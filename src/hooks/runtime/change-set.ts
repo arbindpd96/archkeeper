@@ -105,10 +105,8 @@ export function writeSaid(projectDir: string, said: Said): StateWrite {
  * A record that cannot be cleared costs one question.
  */
 export function forgetAsked(projectDir: string): void {
-  const said = readSaid(projectDir);
-  const { settled, reopened, weaker, large, again } = said;
-  if (Object.values(said).some((one) => one !== undefined)) {
-    writeSaid(projectDir, { settled, reopened, weaker, large, again });
-  }
+  const { asked, askedAt, claimed, failed, noCheck, ...kept } = readSaid(projectDir);
+  // Another window may write its own words at this moment, so nothing is written where nothing is to forget.
+  if ((asked ?? askedAt ?? claimed ?? failed ?? noCheck) !== undefined) writeSaid(projectDir, kept);
   if (readState(projectDir, MEMORY_ASKED) !== null) writeState(projectDir, MEMORY_ASKED, '');
 }

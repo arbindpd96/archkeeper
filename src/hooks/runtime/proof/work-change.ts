@@ -50,14 +50,13 @@ export interface Look {
 
 type IsWork = (file: string) => boolean;
 
-/** When a file was last saved, in milliseconds; undefined when it is gone. */
+/** When a file was last saved, in milliseconds; undefined when it is gone or cannot be looked at. */
 export function timeOf(projectDir: string, file: string): number | undefined {
   try {
     return lstatSync(path.join(projectDir, file), { throwIfNoEntry: false })?.mtimeMs;
-  } catch (error) {
-    // A file took the place of its folder, for which `throwIfNoEntry: false` still throws.
-    if ((error as NodeJS.ErrnoException).code === 'ENOTDIR') return undefined;
-    throw error;
+  } catch {
+    // One such file, as where a file took the place of its folder, must not end the whole stop.
+    return undefined;
   }
 }
 

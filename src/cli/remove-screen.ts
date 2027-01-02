@@ -10,7 +10,7 @@ import { badge, type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { countOf, someOf } from './plan-rows.js';
-import { backupLine, commandLines, type Said, shortFolder } from './screen.js';
+import { backupLine, commandLines, notSetUpHere, type Said, shortFolder } from './screen.js';
 import { startAgain } from './updated-screen.js';
 
 const CHANGED: ReadonlySet<string> = new Set([
@@ -68,11 +68,14 @@ function planRows(theme: Theme, { plan, named, isShared = false }: RemoveFacts, 
     `its records in ${stateDir}/`,
   ];
   const ours = ignoringWords(plan);
+  const kept = keptWords(theme, plan);
   return [
     { label: 'Gone', role: 'danger', text: first.replace(/^its/, `${displayName}'s`) },
     ...more.map((text) => ({ label: '', text })),
     ...named,
-    { label: 'Kept', role: 'done', text: keptWords(theme, plan)?.join(' ') ?? 'everything you wrote' },
+    kept === undefined
+      ? { label: 'Kept', role: 'done', text: 'everything you wrote' }
+      : { label: 'Kept', role: 'look', text: kept.join(' ') },
     ...(ours === undefined ? [] : [{ label: 'Ours', text: `our lines in .gitignore stay. ${ours}` }]),
     { label: 'Backup', text: `${backupsFolder(brand)}/` },
     ...(isShared ? [{ label: 'Team', text: 'gone for everybody once you commit' }] : []),
@@ -138,9 +141,9 @@ export function removedPage(theme: Theme, { plan, backup, pluginCommand, noGit }
 }
 
 /** What a folder without the kit gets, where there is nothing to remove. */
-export function nothingToRemovePage(theme: Theme, brand: Brand): string {
+export function nothingToRemovePage(theme: Theme, root: string, brand: Brand): string {
   return page(
-    mark(theme, 'remove', '', brand),
-    fold(theme, `${brand.displayName} is not set up here. There is nothing to remove.`),
+    mark(theme, 'remove', shortFolder(theme, path.basename(root)), brand),
+    fold(theme, notSetUpHere(brand, 'There is nothing to remove.')),
   );
 }

@@ -14,7 +14,17 @@ export type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
 
 const FAKE_TOKEN = `ghp_${'a'.repeat(36)}`;
 // The git commands that read the local repository; a git that could fetch fails the test.
-const LOCAL_GIT = ['check-ignore', 'config', 'log', 'ls-files', 'ls-tree', 'rev-parse', 'status'];
+const LOCAL_GIT = [
+  'check-ignore',
+  'config',
+  'diff',
+  'log',
+  'ls-files',
+  'ls-tree',
+  'rev-parse',
+  'status',
+  'version',
+];
 
 /** A committed copy of an example under a path with a space and an accent, whose every run is logged. */
 export class Project {
@@ -195,7 +205,8 @@ export async function checkHooks(project: Project, hooks: readonly string[]): Pr
 
 function isLocalGit([program = '', ...args]: readonly string[]): boolean {
   const command = args.find((arg, index) => !arg.startsWith('-') && args[index - 1] !== '-c');
-  return /^git(?:\.exe)?$/i.test(path.basename(program)) && LOCAL_GIT.includes(command ?? '');
+  const isLocal = command === undefined ? args.at(-1) === '--version' : LOCAL_GIT.includes(command);
+  return /^git(?:\.exe)?$/i.test(path.basename(program)) && isLocal;
 }
 
 /**

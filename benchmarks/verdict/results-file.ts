@@ -57,11 +57,23 @@ export interface Results {
   readonly mixed: readonly Shared[];
 }
 
+/** What decides whether a run counts, in a line that was read and in one the harness is about to write. */
+type Countable = Pick<ResultLine, 'counted' | 'reason' | 'costUsd' | 'tokens' | 'model' | 'claudeVersion'> & {
+  readonly checks: readonly unknown[];
+};
+
+/** All tokens of a run, or 0 when Claude Code named none. */
+export function totalTokens({ tokens }: Pick<ResultLine, 'tokens'>): number {
+  if (tokens === null) return 0;
+  return tokens.input + tokens.output + tokens.cacheRead + tokens.cacheCreation;
+}
+
 /** Why a run is left out of the verdict, or undefined when it counts. */
-export function leftOutBecause(line: ResultLine): string | undefined {
+export function leftOutBecause(line: Countable): string | undefined {
   if (!line.counted) return line.reason ?? 'the file gives no reason';
   if (line.checks.length === 0) return 'the line holds no checks';
-  if (line.costUsd === null || line.tokens === null) return 'Claude Code named no cost or no tokens';
+  // No session takes 0 tokens, so a 0 means that the stream named none.
+  if (line.costUsd === null || totalTokens(line) === 0) return 'Claude Code named no cost or no tokens';
   return line.model === null || line.claudeVersion === null
     ? 'Claude Code named no model or no version'
     : undefined;

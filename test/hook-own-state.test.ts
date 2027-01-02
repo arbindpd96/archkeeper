@@ -3,6 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { exactHash } from '../src/core/hash.js';
+import { forgetAsked } from '../src/hooks/runtime/change-set.js';
+import { projectIndex } from '../src/hooks/runtime/duplicates/index-store.js';
 import { LEDGER } from '../src/hooks/runtime/proof/ledger.js';
 import { checkId } from '../src/hooks/runtime/proof/reader.js';
 import { readOwnState, writeState } from '../src/hooks/runtime/state.js';
@@ -22,6 +24,19 @@ function bring(dir: string, name: string, value: object): void {
 
 /** Times from five minutes ago to some hours ahead, one a minute. */
 const times = (): number[] => Array.from({ length: 300 }, (_, at) => Date.now() + (at - 5) * MINUTE);
+
+describe('what was asked', () => {
+  it('is forgotten once, and the record is then left alone', () => {
+    const dir = tempDir();
+    const file = path.join(dir, BRAND.stateDir, 'local/proof-stop');
+    writeState(dir, 'proof-stop', { asked: 'x', weaker: 'y' });
+    forgetAsked(dir);
+    const { ino } = lstatSync(file);
+    expect(readOwnState(dir, 'proof-stop')).toEqual({ weaker: 'y' });
+    forgetAsked(dir);
+    expect(lstatSync(file).ino).toBe(ino);
+  });
+});
 
 describe('state that came along with the project', () => {
   it('is none, while the same state written here is read', () => {
@@ -55,6 +70,17 @@ describe('state that came along with the project', () => {
     bring(dir, 'proof-stop', { askedAt: times().map((time) => ({ session: 'x', about: 'x', time })) });
     save(dir, SOURCE, linesOf(30), 2);
     expect(blockReason(stop(dir))).toContain('code changed and no test');
+  });
+
+  it('does not stand for what the duplicate check knows of the files', () => {
+    const dir = tempDir();
+    writeFiles(dir, { 'a.ts': 'export const a = 1;\n' });
+    const shard = { format: 4, files: { 'a.ts': ['an older version', [], []] } };
+    const known = (): number | undefined => projectIndex(dir, undefined, '', 0)?.unread;
+    bring(dir, 'duplicates/index-0.json', shard);
+    expect(known()).toBe(0);
+    writeState(dir, 'duplicates/index-0.json', shard);
+    expect(known()).toBe(1);
   });
 
   it('does not stand for a question about the notes', () => {

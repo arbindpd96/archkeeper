@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runPrefix } from '../src/core/python-groups.js';
 import { named, pyproject } from './command-roots.js';
 import { ONE_READING, timesReference } from './time-limit.js';
 
@@ -96,6 +97,15 @@ describe('the commands of Python', () => {
       groups('black = ["black"]\nlint = ["ruff"]\n[tool.ruff.format]\n'),
       ['uv run --group lint ruff check .', 'uv run --group lint ruff format .'],
     ],
+    [
+      'a group that reaches it through others, in a circle and with a name that is nowhere',
+      groups(
+        'docs = [{include-group = "gone"}, {include-group = "Lint_All"}]\n' +
+          'lint-all = [{include-group = "docs"}, {include-group = "tests"}]\ntests = ["pytest"]\n' +
+          '[tool.uv]\ndefault-groups = ["nowhere"]\n',
+      ),
+      ['uv run --group docs pytest'],
+    ],
     ['a settings file alone', { 'pytest.ini': '', 'uv.lock': '' }, ['uv run pytest']],
     ['a group whose name is no plain word', groups('"x; rm" = ["pytest"]\n'), []],
     [
@@ -105,6 +115,25 @@ describe('the commands of Python', () => {
     ],
   ])('say where uv finds the tool: %s', (_name, files, expected) => {
     expect(named(files)).toEqual(expected);
+  });
+
+  it.each([
+    ['the last group brings', 'pytest', 'uv run --group g0 '],
+    ['no group brings', 'mypy', 'uv run '],
+  ])('read each of many groups in a chain once for a tool that %s', (_name, tool, prefix) => {
+    const COUNT = 200;
+    let reads = 0;
+    const including = (name: string) => ({
+      get 'include-group'() {
+        reads += 1;
+        return name;
+      },
+    });
+    const chain: Record<string, unknown[]> = {};
+    for (let i = 0; i < COUNT; i += 1) chain[`g${String(i)}`] = [including(`g${String(i + 1)}`)];
+    chain[`g${String(COUNT)}`] = ['pytest'];
+    expect(runPrefix('uv', { 'dependency-groups': chain }, tool)).toBe(prefix);
+    expect(reads).toBe(COUNT);
   });
 
   it('are found in linear time', () => {

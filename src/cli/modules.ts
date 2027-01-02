@@ -40,8 +40,8 @@ const ACTIONS: ReadonlyMap<string | undefined, boolean> = new Map([
 ]);
 const HELP = `
 Without words it lists every part and whether it is on, and writes nothing. on and off change modules.add and
-modules.remove in the config, then do what update does: show the plan, ask, back up and write. A newer kit brings its
-other updates along. off keeps what you changed and the documents you write in, such as decisions and memories.
+modules.remove in the config, then do what update does: show the plan, ask, back up and write. A newer version brings
+its other updates along. off keeps what you changed and the documents you write in, such as decisions and memories.
 base stays on; ${WORDS.remove} takes the whole setup out. The exit codes are update's.`;
 
 function refuse(problem: string, hint: string, ...run: readonly string[]): never {

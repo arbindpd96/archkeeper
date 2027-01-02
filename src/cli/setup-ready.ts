@@ -18,7 +18,6 @@ import { building } from './look/motion.js';
 import type { Theme } from './look/theme.js';
 import { numberedSteps } from './plan-lines.js';
 import type { Planned } from './run.js';
-import { backupLine } from './screen.js';
 import { writingGate } from './setup-screens.js';
 import { besideYours } from './updated-screen.js';
 
@@ -33,8 +32,6 @@ export interface Ready {
   readonly more: readonly string[];
   /** Tools by others that the config composes with and nobody has added yet. */
   readonly tools: readonly ComposeTool[];
-  /** Where the files are as they were before, when setup changed any. */
-  readonly backup: string | undefined;
   /** Whether to say where the extras are, which comes once, with the first setup of a project. */
   readonly namesExtras: boolean;
 }
@@ -46,18 +43,13 @@ function toolLines(theme: Theme, { name, commands, warning }: ComposeTool): stri
 
 /** Everything below the finished gate: what waits for a decision before the commit, and the extras last, in quiet. */
 export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][] {
-  const { steps, sidecars, more, tools, backup, namesExtras } = ready;
+  const { steps, sidecars, more, tools, namesExtras } = ready;
   return [
     ...besideYours(theme, sidecars, brand),
     nextSteps(theme, steps),
     more.flatMap((text) => point(theme, ...stepTexts(text))),
     ...tools.map((tool) => toolLines(theme, tool)),
-    [
-      ...backupLine(theme, backup),
-      ...(namesExtras
-        ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`))
-        : []),
-    ],
+    namesExtras ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`)) : [],
   ];
 }
 
@@ -93,7 +85,6 @@ export interface Ended {
   readonly before: GitState;
   readonly sidecars: readonly string[];
   readonly more: readonly string[];
-  readonly backup: string | undefined;
 }
 
 function readyOf(run: InitRun, planned: Planned, { before, ...rest }: Ended): Ready {
@@ -138,16 +129,25 @@ export async function writeInPerson(
   const replaced = files.filter((file) => typeof planned.plan.expected.get(file) === 'string').length;
   const written = { folder: path.basename(run.root), files: files.length, replaced, waiting };
   const stage = { theme, rows: terminal.rows, write: output.stdout, keyboard: process.stdin };
+  let backup: string | undefined;
   return building(
     stage,
     files.length,
-    (scene) => writingGate(theme, scene, written, brand),
+    (scene) => writingGate(theme, scene, { ...written, backup }, brand),
     (report) => {
       let done = 0;
-      return apply((file) => {
+      const applied = apply((file) => {
         if (file === lockFilePath(brand)) report(files.length, 'the record of every file');
         else if (!isOurs(file)) report(done++, file);
       });
+      backup = backupOfYours(planned, applied);
+      return applied;
     },
   );
+}
+
+// Where the backup is matters to somebody whose own file changed; a new file has none.
+function backupOfYours({ plan }: Planned, { backup }: ApplyResult): string | undefined {
+  const hadOne = [...plan.writes.keys()].some((file) => typeof plan.expected.get(file) === 'string');
+  return hadOne ? backup : undefined;
 }

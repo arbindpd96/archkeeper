@@ -1,11 +1,11 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import type { Answer } from '../src/hooks/runtime/io.js';
 import { noteRuns } from '../src/hooks/runtime/proof/ledger.js';
 import { checkId } from '../src/hooks/runtime/proof/reader.js';
-import { commitFiles, writeFiles } from './helpers.js';
+import { commitFiles, git, writeFiles } from './helpers.js';
 import { agreeTo, blockReason, messageOf, setModified } from './hook-helpers.js';
 import { failed, LOGIN, projectWithNotes, ran, save, SOURCE, stop } from './hook-turn-helpers.js';
 
@@ -181,6 +181,18 @@ describe("the stop's test command", () => {
     before(dir);
     stop(dir, 'Done.');
     expect(runs(dir)).toBe(1);
+  });
+
+  it.each([
+    ['whose name is too long for the disk', `src/${'n'.repeat(300)}.ts`],
+    ['behind a link that points to itself', 'src/loop/total.ts'],
+  ])('starts after a change also where git lists a file %s', (_what, file) => {
+    const dir = project('works\n', COMMAND);
+    ran(dir, 'npm test');
+    save(dir, SOURCE, 'broken\n', -1);
+    symlinkSync('loop', path.join(dir, 'src/loop'));
+    git(dir, 'update-index', '--add', '--cacheinfo', `100644,${'1'.repeat(40)},${file}`);
+    expect(speaking(stop(dir, 'All tests pass.'))).toEqual(['stop check']);
   });
 
   it('starts when the only pass in the list is of next year', () => {

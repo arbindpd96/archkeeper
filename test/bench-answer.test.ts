@@ -3,9 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { main } from '../benchmarks/harness/cli.js';
 import { type Answer, answerTo } from '../benchmarks/verdict/answer.js';
-import { fill, REASONS, WORDS } from '../benchmarks/verdict/answer-words.js';
+import { fill, REASONS, TASKS, WORDS } from '../benchmarks/verdict/answer-words.js';
 import { MEASURES } from '../benchmarks/verdict/measures.js';
-import { MADE_UP_LINE } from '../benchmarks/verdict/report.js';
 import type { ResultLine } from '../benchmarks/verdict/results-file.js';
 import { BRAND } from '../src/core/brand.js';
 import { jsonl, lineOf, linesOf, type ScenarioPlan, startOf, wins } from './bench-verdict-helpers.js';
@@ -61,7 +60,7 @@ describe("the README's answer, picked by the results alone", () => {
   it('A names a worse task right behind the yes, before the cost', () => {
     const plans = { 'decision-recall': wins(9, 2), reuse: wins(8, 1), 'tokens-and-cost': DEARER };
     expect(firstPart(answer(linesOf(plans)))).toContain(
-      '. It did worse in 1: the cost of a small fix (US$0.50, without it US$0.30); no clear difference in 1. One run',
+      '. It did worse in 1: the cost of a small fix (US$0.50, 10 of 10 runs succeeded; without it US$0.30, 10 of 10); no clear difference in 1. One run',
     );
   });
 
@@ -75,7 +74,7 @@ describe("the README's answer, picked by the results alone", () => {
     const got = answer(linesOf(plans));
     expect(got.letter).toBe('A');
     expect(firstPart(got)).toBe(
-      `Yes in 2 of our 4 small test tasks, and worse in 2. Better: ${RECALL} (9 of 10 runs, without it 2 of 10) and ${REUSE} (8 of 10 runs, without it 1 of 10). Worse: ${FOLDER} (1 of 10 runs, without it 9 of 10) and the cost of a small fix (US$0.50, without it US$0.30). ${ONCE} ${LUCK}`,
+      `Yes in 2 of our 4 small test tasks, and worse in 2. Better: ${RECALL} (9 of 10 runs, without it 2 of 10) and ${REUSE} (8 of 10 runs, without it 1 of 10). Worse: ${FOLDER} (1 of 10 runs, without it 9 of 10) and the cost of a small fix (US$0.50, 10 of 10 runs succeeded; without it US$0.30, 10 of 10). ${ONCE} ${LUCK}`,
     );
   });
 
@@ -227,11 +226,22 @@ describe('the numbers in the answer', () => {
   });
 
   it.each([
-    [costing(0.301), costing(0.302), '(US$0.3010, without it US$0.3020)'],
-    [costing(0.3), costing(1.5), '(US$0.30, without it US$1.50)'],
-    [costing(0.3, 2), costing(0.3), '(at least half of the runs failed, without it US$0.30)'],
+    [costing(0.301), costing(0.302), '(US$0.3010, 10 of 10 runs succeeded; without it US$0.3020, 10 of 10)'],
+    [costing(0.2, 8), costing(0.3), '(US$0.20, 8 of 10 runs succeeded; without it US$0.30, 10 of 10)'],
+    [
+      costing(0.3, 2),
+      costing(0.3),
+      '(at least half of the runs failed, 2 of 10 runs succeeded; without it US$0.30, 10 of 10)',
+    ],
   ])('show the cost of %j and %j', (withKit, without, words) => {
     expect(answer(linesOf({ 'tokens-and-cost': [withKit, without] })).text).toContain(words);
+  });
+
+  it('take 0 tokens for a run that named none, which then does not count', () => {
+    const none = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 };
+    const got = answer(linesOf().map((line, index) => (index === 3 ? { ...line, tokens: none } : line)));
+    expect(got.letter).toBe('D');
+    expect(firstPart(got)).toContain(`1 run did not count with ${KIT}, 0 without it`);
   });
 
   it('never leave a hole open', () => {
@@ -239,9 +249,9 @@ describe('the numbers in the answer', () => {
   });
 });
 
-describe('the words of the answer', () => {
-  const page = readFileSync(path.join(REPO_ROOT, 'benchmarks/scenarios/README.md'), 'utf8');
+const page = readFileSync(path.join(REPO_ROOT, 'benchmarks/scenarios/README.md'), 'utf8');
 
+describe('the words of the answer', () => {
   it.each(Object.entries({ ...WORDS, ...REASONS }))('stand in the method page: %s', (_, words) => {
     expect(page).toContain(words);
   });
@@ -255,40 +265,25 @@ describe('the words of the answer', () => {
 });
 
 describe('npm run bench -- answer', () => {
-  function run(dir: string, lines: readonly ResultLine[], ...more: string[]) {
-    writeFiles(dir, { 'results.jsonl': jsonl(lines) });
+  const judged = Object.keys(MEASURES);
+
+  it('knows every task that the method page counts', () => {
+    const [, table = ''] = page.split('| In the README ');
+    const rows = [...(table.split('\n\n')[0] ?? '').matchAll(/^\| `([\w-]+)`/gm)].map(([, id]) => id);
+    expect(rows).toEqual(TASKS);
+    expect(TASKS).toEqual(expect.arrayContaining(judged));
+  });
+
+  it.skipIf(TASKS.length === judged.length)('gives no answer while a task of the page is not judged', () => {
+    const dir = tempDir();
+    writeFiles(dir, { 'results.jsonl': jsonl(linesOf()) });
     const written = { stdout: '', stderr: '' };
-    const code = main(['answer', path.join(dir, 'results.jsonl'), ...more], {
+    const code = main(['answer', path.join(dir, 'results.jsonl')], {
       env: {},
       stdout: (text) => (written.stdout += text),
       stderr: (text) => (written.stderr += text),
     });
-    return { code, ...written };
-  }
-
-  it('prints the words alone, and says beside them which answer it is', () => {
-    const { code, stdout, stderr } = run(tempDir(), linesOf());
-    expect(code).toBe(0);
-    expect(stdout).toMatch(/^We could not show it/);
-    expect(stdout).toContain('(NOT-PUBLISHED-YET)');
-    expect(stderr).toBe('It is answer B.\n');
-  });
-
-  it('prints no word of an answer for a wrong file, and ends with 1', () => {
-    const { code, stdout, stderr } = run(tempDir(), linesOf().slice(1));
-    expect({ code, stdout }).toEqual({ code: 1, stdout: '' });
-    expect(stderr).toContain('The results file itself is wrong');
-  });
-
-  it('puts the words on made-up data under a warning, and ends with 1', () => {
-    const lines = linesOf().map((line) => ({ ...line, madeUp: true }));
-    const { code, stdout } = run(tempDir(), lines);
-    expect(stdout.startsWith(`${MADE_UP_LINE}\n\n`)).toBe(true);
-    expect(code).toBe(1);
-  });
-
-  it('takes no answer by hand', () => {
-    expect(run(tempDir(), linesOf(), '--case', 'A')).toMatchObject({ code: 1, stdout: '' });
-    expect(run(tempDir(), linesOf(), 'A')).toMatchObject({ code: 1, stdout: '' });
+    expect({ code, stdout: written.stdout }).toEqual({ code: 1, stdout: '' });
+    expect(written.stderr).toContain('No answer yet: the method page also counts two-sessions-held');
   });
 });

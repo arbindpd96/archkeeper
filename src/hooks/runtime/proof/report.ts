@@ -19,7 +19,7 @@ const LOOKED_AT = /\b(?:run|ran|running|checked|tested|verified)\b/i;
 const UNCHECKED = /\b(?:untested|unverified)\b/i;
 // `failed` right before another noun, as in "failed logins", speaks of the code.
 const FAILS =
-  /\b(?:fails?|broken|\d+ failures?|fail(?:ed|ing)(?! (?!(?:tests?|checks?|builds?|specs?|again|with|in|on|at|for|because|due|after|when|to|too|here|now|yet)\b)\w))\b/i;
+  /\b(?:fails?|broken|\d+ failures?|fail(?:ed|ing)(?! (?!(?:tests?|checks?|builds?|specs?|again|with|in|on|at|for|because|due|after|when|to|too|here|now|yet|the same)\b)\w))\b/i;
 const MENDED = /\b(?:fix(?:ed|es)?|repaired|resolved|solved|(?:was|were|been) failing|previously)\b/i;
 // The fault is gone: said as such, or as the last word of its part, as in "The fix works".
 const MENDED_NOW =

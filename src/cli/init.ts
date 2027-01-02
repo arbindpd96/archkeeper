@@ -261,7 +261,7 @@ export const setupInit: CommandSetup = (command, session) => {
       agentsFlag(value, catalog.agents),
     )
     .option(
-      '--permissions <preset>',
+      '--permissions <name>',
       'strict asks before a push, publish or release, normal (default) does not; relaxed lets your checks run unasked',
     )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')

@@ -6,7 +6,7 @@ import { rows, table, withCommand } from './look/blocks.js';
 import { fold, page, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { PART_LINES } from './part-lines.js';
-import { shortFolder } from './screen.js';
+import { setItUp, shortFolder } from './screen.js';
 import { STOP_CHECK } from './stop-option.js';
 
 const BASE = 'base';
@@ -56,7 +56,7 @@ export function partsPage(theme: Theme, facts: PartsFacts, brand: Brand): string
     onRows,
     facts.stopWaits === undefined ? [] : setTests(theme, facts.stopWaits.helps, brand),
     offRows,
-    facts.isSetUp ? howToTurn(theme, on, off, hint) : notSetUp(theme, hint),
+    facts.isSetUp ? howToTurn(theme, on, off, hint) : setItUp(theme, brand),
   );
 }
 
@@ -129,8 +129,4 @@ function howToTurn(
     ...(first === undefined ? [] : fold(theme, toned('command', npxLine('parts', 'on', first.id)))),
     ...(last === undefined ? [] : fold(theme, toned('command', npxLine('parts', 'off', last.id)))),
   ];
-}
-
-function notSetUp(theme: Theme, hint: string): string[] {
-  return withCommand(theme, `Not set up here yet${hint}. Run:`, npxLine('setup'));
 }

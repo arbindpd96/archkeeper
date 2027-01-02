@@ -48,8 +48,8 @@
         Python, React, TypeScript and
         JavaScript
 
-   Not set up here yet (--verbose
-   names every part). Run:
+   ‹name› is not set up here.
+   Set it up:
    npx ‹name› setup
 
 == 40 columns, colour
@@ -102,8 +102,8 @@
         ‹grey›Python, React, TypeScript and‹/›
         ‹grey›JavaScript‹/›
 
-   Not set up here yet (--verbose
-   names every part). Run:
+   ‹name› is not set up here.
+   Set it up:
    ‹bold teal›npx ‹name› setup‹/›
 
 == 80 columns, plain
@@ -126,7 +126,8 @@
    off  other rules       Django, FastAPI, Next.js, Python, React, TypeScript
                           and JavaScript
 
-   Not set up here yet (--verbose names every part). Run:
+   ‹name› is not set up here.
+   Set it up:
    npx ‹name› setup
 
 == 80 columns, colour
@@ -149,7 +150,8 @@
    ‹grey›off‹/›  other rules       Django, FastAPI, Next.js, Python, React, TypeScript
                           and JavaScript
 
-   Not set up here yet (--verbose names every part). Run:
+   ‹name› is not set up here.
+   Set it up:
    ‹bold teal›npx ‹name› setup‹/›
 
 == 120 columns, plain
@@ -171,7 +173,8 @@
    off  stop-check        runs your tests before Claude stops
    off  other rules       Django, FastAPI, Next.js, Python, React, TypeScript and JavaScript
 
-   Not set up here yet (--verbose names every part). Run:
+   ‹name› is not set up here.
+   Set it up:
    npx ‹name› setup
 
 == 120 columns, colour
@@ -193,5 +196,6 @@
    ‹grey›off‹/›  stop-check        runs your tests before Claude stops
    ‹grey›off‹/›  other rules       Django, FastAPI, Next.js, Python, React, TypeScript and JavaScript
 
-   Not set up here yet (--verbose names every part). Run:
+   ‹name› is not set up here.
+   Set it up:
    ‹bold teal›npx ‹name› setup‹/›

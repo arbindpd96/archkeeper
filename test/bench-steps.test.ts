@@ -67,6 +67,14 @@ describe('a run over two sessions', () => {
     });
   });
 
+  it.each([
+    ['time', { duration_ms: undefined }, { durationMs: 0 }],
+    ['tokens', { modelUsage: {} }, { tokens: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 } }],
+  ])('knows no %s for the run when one session named none', (_, missing, sum) => {
+    const run = held([{ stream: streamOf() }, { stream: streamOf(missing) }]);
+    expect(run.transcript.result).toMatchObject(sum);
+  });
+
   it('gives the second session only what the first left of the run’s cost limit', () => {
     const { asked } = held([{ stream: streamOf() }, { stream: streamOf() }]);
     expect(asked.map(({ capUsd }) => capUsd)).toEqual([1, 0.7]);

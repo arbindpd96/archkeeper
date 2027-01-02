@@ -250,7 +250,7 @@ describe('check for a person', () => {
     const dir = realTemp();
     writeFiles(dir, { 'CLAUDE.md': '@gone.md\n' });
     const { stdout } = await check(dir);
-    expect(stdout).toContain('is not set up here, so only your notes were checked.');
+    expect(stdout).toContain('is not set up here. Only your notes were checked.\n   Set it up:\n');
     expect(stdout).toContain('80 of 100');
     expect(stdout).not.toContain('Type in Claude Code');
   });

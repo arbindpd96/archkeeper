@@ -8,7 +8,7 @@ import { columnsOf, fold, shortened, toned } from './look/lines.js';
 import type { Scene } from './look/motion.js';
 import type { Theme } from './look/theme.js';
 import { countOf, recordRow, YOURS } from './plan-rows.js';
-import { shortFolder, wholeCommands } from './screen.js';
+import { backupLine, shortFolder, wholeCommands } from './screen.js';
 
 const LONGEST_FILE = 48;
 /**
@@ -192,13 +192,17 @@ export interface Written {
   /** How many of them were there before, each of which gets a backup. */
   readonly replaced: number;
   readonly waiting: number;
+  /** Where the files are as they were before, once setup has changed any. */
+  readonly backup?: string | undefined;
 }
 
-/** The gate while setup writes, and once everything is in place. */
+/** The gate while setup writes, and once everything is in place, then with the backup right below it. */
 export function writingGate(theme: Theme, scene: Scene, written: Written, brand: Brand): string[] {
+  const isBuilt = scene.building === BUILT;
   const inside = (room: Theme): string[] =>
-    scene.building === BUILT ? readyLines(room, written) : writingLines(room, scene, written);
-  return gate(theme, { title: WORDS.setup, inside }, scene.building, brand);
+    isBuilt ? readyLines(room, written) : writingLines(room, scene, written);
+  const above = gate(theme, { title: WORDS.setup, inside }, scene.building, brand);
+  return isBuilt ? [...above, ...backupLine(theme, written.backup)] : above;
 }
 
 function writingLines(theme: Theme, { done, label }: Scene, { files, replaced }: Written): string[] {
@@ -217,6 +221,6 @@ function readyLines(theme: Theme, { folder, files, waiting }: Written): string[]
   const wrote = files === 0 ? 'Only our own records changed.' : `${countOf(files)} in place.`;
   return [
     ...fold(theme, [toned(role, text), ` ${wrote}`]),
-    ...(waiting === 0 ? [] : fold(theme, toned('look', `${wait} for your decision, see below`))),
+    ...(waiting === 0 ? [] : fold(theme, badge(theme, 'look', `${wait} for your decision.`))),
   ];
 }

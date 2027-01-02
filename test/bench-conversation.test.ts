@@ -143,13 +143,13 @@ describe('the conversations of a start', () => {
     ]);
   });
 
-  it('say that a run does not count when its line in the results held a secret', () => {
-    const counted: unknown[] = [];
+  it('stay back when the line of a run in the results held a secret', () => {
+    const kept: string[] = [];
     const session: Session = (request) => {
       const { stream } = BARE(request);
       return { stream: stream.replace('"model":"', `"model":"ghp_${'a'.repeat(36)}`) };
     };
-    const sink = { save: (line: string) => counted.push(JSON.parse(line)), empty: () => undefined };
+    const sink = { save: (line: string) => kept.push(line), empty: () => undefined };
     const run = () =>
       runBenchmark(PLAN, session, {
         result: () => undefined,
@@ -157,7 +157,7 @@ describe('the conversations of a start', () => {
         conversations: sink,
       });
     expect(run).toThrow('likely secret');
-    expect(counted).toMatchObject([{ counted: false }]);
+    expect(kept).toEqual([]);
   });
 
   it('name no folder of the machine, in no value and no property name', () => {

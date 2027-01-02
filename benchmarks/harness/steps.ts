@@ -79,7 +79,13 @@ function totalOf(sessions: readonly Transcript[]): RunResult | undefined {
   const last = results.at(-1);
   if (last === undefined) return undefined;
   const costs = results.flatMap(({ costUsd }) => costUsd ?? []);
-  const tokens = (kind: keyof Tokens): number => sumOf(results.map((result) => result.tokens[kind]));
+  // A session that names no tokens or no time reads as 0. One such session makes the whole run's sum unknown.
+  const allNamed = (values: readonly number[]): boolean =>
+    values.length === sessions.length && !values.includes(0);
+  const hasTokens = allNamed(results.map((result) => sumOf(Object.values<number>({ ...result.tokens }))));
+  const tokens = (kind: keyof Tokens): number =>
+    hasTokens ? sumOf(results.map((result) => result.tokens[kind])) : 0;
+  const times = results.map(({ durationMs }) => durationMs);
   return {
     ...last,
     // A sum without one of the sessions would pass for the whole cost.
@@ -91,7 +97,7 @@ function totalOf(sessions: readonly Transcript[]): RunResult | undefined {
       cacheCreation: tokens('cacheCreation'),
     },
     turns: sumOf(results.map(({ turns }) => turns)),
-    durationMs: sumOf(results.map(({ durationMs }) => durationMs)),
+    durationMs: allNamed(times) ? sumOf(times) : 0,
   };
 }
 

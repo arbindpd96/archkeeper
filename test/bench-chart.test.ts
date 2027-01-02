@@ -142,7 +142,7 @@ describe('the benchmark chart', () => {
     ).toBe(2);
     expect(CHART).toContain('>Too close to tell from luck (p = 1.0000).<');
     expect(said(CHART)).toContain(
-      'The middle half of the runs: US$0.2400 to US$0.2900 with, US$0.2200 to US$0.2700 without; they touch or overlap.',
+      'The middle half of the runs: US$0.24 to US$0.29 with, US$0.22 to US$0.27 without; they touch or overlap.',
     );
     expect(said(chartOf(linesOf({ reuse: wins(10, 0) })))).toContain(
       'like this less than 1 time in 10,000 (p &lt; 0.0001).',
@@ -154,7 +154,7 @@ describe('the benchmark chart', () => {
   it('draws the middle halves apart where its words say so, also beside one very dear run', () => {
     const chart = ALL['one dear run'] ?? '';
     expect(said(chart)).toContain(
-      'US$0.1020 to US$0.1070 with, US$0.1220 to US$0.1270 without; they do not touch, so it counts.',
+      'US$0.10 to US$0.11 with, US$0.12 to US$0.13 without; they do not touch, so it counts.',
     );
     expect(said(chart)).toContain('Dearer than the scale shows: 1, at most US$6.00.');
     const bars = [...chart.matchAll(/<rect x="([\d.]+)" y="\d+" width="([\d.]+)" height="5" class="range"/g)];
@@ -255,6 +255,26 @@ describe('the benchmark chart', () => {
     expect(failed).not.toMatch(/NaN|Infinity|undefined/);
     expect(count(failed, 'class="value">failed<')).toBe(2);
     expect(failed).not.toContain('>US$');
+    expect(said(failed)).toContain('No run passed, with it or without it, so there is no cost to compare.');
+    expect(said(failed)).not.toContain('failed to failed');
+  });
+
+  it('writes four decimals where two would hide a difference, and below 10 cents', () => {
+    const same = (cost: number) => ({ successes: 10, costs: Array.from({ length: 10 }, () => cost) });
+    const close = chartOf(linesOf({ 'tokens-and-cost': [same(0.301), same(0.302)] }));
+    expect(close).toContain('class="value">US$0.3010<');
+    expect(said(close)).toContain('US$0.3010 to US$0.3010 with, US$0.3020 to US$0.3020 without; they do not');
+    const cents = chartOf(linesOf({ 'tokens-and-cost': [same(0.0123), same(0.2311)] }));
+    expect(cents).toContain('class="value">US$0.0123<');
+    expect(cents).toContain('class="value">US$0.23<');
+  });
+
+  it.each(Object.entries(ALL))('leaves no number alone at the start of a line in %s', (_, chart) => {
+    const begun = textsOf(chart).filter(
+      ({ kind, from, words }) => kind === 'small' && from === 24 && /^\d/.test(words),
+    );
+    // The line of the tasks and the line of the day begin a sentence of their own.
+    expect(begun.filter(({ words }) => !/^\d+ tasks, |^\d{4}-\d{2}-\d{2}/.test(words))).toEqual([]);
   });
 
   it('names a model with brackets as it is', () => {

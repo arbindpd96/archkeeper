@@ -86,7 +86,7 @@ checkScreens({
   'remove-kept': draw(KEPT),
   'remove-kept-yes': draw({ ...KEPT, next: 'removes' }),
   'remove-every': draw({ ...KEPT, every: [...noticeRows([['removes', 'red', WHY]]), ...FACTS.named] }),
-  'remove-nothing': (theme) => nothingToRemovePage(theme, BRAND),
+  'remove-nothing': (theme) => nothingToRemovePage(theme, FACTS.root, BRAND),
   'remove-done': (theme) => removedPage(theme, DONE),
   'remove-done-kept': (theme) =>
     removedPage(theme, { ...DONE, plan: KEPT.plan, pluginCommand: 'claude plugin uninstall a@b' }),
@@ -193,7 +193,8 @@ describe('remove at a terminal', () => {
   it('says calmly that nothing is set up, with the exit code of before', async () => {
     const { dir } = fixtureCopy('ts-app');
     const ran = await runUninstall(dir, [], { interactive: true });
-    expect(ran.stdout).toContain('There is nothing to remove.');
+    expect(ran.stdout).toMatch(new RegExp(` remove {2}${path.basename(dir).slice(0, 12)}`, 'u'));
+    expect(ran.stdout).toContain('is not set up here. There is nothing to remove.');
     expect(ran.code).toBe((await runUninstall(dir, ['--yes'])).code);
   });
 

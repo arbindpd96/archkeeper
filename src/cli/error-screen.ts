@@ -14,6 +14,7 @@ import { capital, commandLines, screenFor, sentence } from './screen.js';
 import { reasonOf } from './thrown.js';
 
 const LINE = /^line (\d+)/;
+const NOTHING_WRITTEN = 'Nothing was written.';
 
 /** An error as a screen: what stopped, where, the way out, and that nothing was written where that is sure. */
 export function errorPage(theme: Theme, error: unknown, command: string, brand: Brand): string {
@@ -38,7 +39,7 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
     line === undefined ? [] : rows(theme, [{ label: 'Where', text: `${error.file}:${line}` }]),
     commandLines(theme, { text: error.hint, run: error.run }),
     // A command refuses what it was given before it writes anything.
-    error instanceof UsageError ? fold(theme, 'Nothing was written.') : [],
+    error instanceof UsageError ? fold(theme, NOTHING_WRITTEN) : [],
   );
 }
 
@@ -63,8 +64,15 @@ export function mistypedPage(theme: Theme, message: string, command: string, bra
   return page(
     mark(theme, command, '', brand),
     fold(theme, badge(theme, 'danger', stopped)),
-    withCommand(theme, 'To see them all, run:', help),
+    withCommand(theme, `To see ${soughtIn(what)}, run:`, help),
+    fold(theme, NOTHING_WRITTEN),
   );
+}
+
+// What the help has for somebody who typed this: the list of what they missed, or how the command is used.
+function soughtIn(message: string): string {
+  if (message.startsWith('unknown command ')) return 'all commands';
+  return /^(?:unknown )?option /.test(message) ? 'all options' : 'how it is used';
 }
 
 /** Prints what {@link mistypedPage} says on stderr, or for a script the message and one line with the way to the help. */

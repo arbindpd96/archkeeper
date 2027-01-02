@@ -554,16 +554,14 @@ function writeState(projectDir, name, content, brand = BRAND) {
 		};
 	}
 }
-function readState(projectDir, name, brand = BRAND) {
+function readOwnState(projectDir, name) {
 	try {
-		return readSmall(stateFile(projectDir, name, brand, false)[0]);
-	} catch {
-		return null;
-	}
-}
-function readJsonState(projectDir, name, brand = BRAND) {
-	try {
-		return JSON.parse(readState(projectDir, name, brand) ?? "");
+		const [file, rootReal] = stateFile(projectDir, name, BRAND, false);
+		const value = JSON.parse(readSmall(file) ?? "");
+		return isRecord(value) && value.place === exactHash(placeOf(rootReal, BRAND)) ? {
+			...value,
+			place: void 0
+		} : void 0;
 	} catch {
 		return;
 	}
@@ -1029,8 +1027,12 @@ var init_source_files = __esmMin((() => {
 	SKIPPED_FILE = /(?:\.d\.[cm]?ts|\.min\.[cm]?js|[._-](?:generated|gen|test|spec|stories)\.\w+|_pb2(?:_grpc)?\.py|(?:^|\/)(?:test_[^/]*|conftest|secrets?|credentials?)\.\w+)$/i;
 }));
 function versionOf(projectDir, relative) {
-	const stats = lstatSync(path.join(projectDir, relative), { throwIfNoEntry: false });
-	return stats?.isFile() === true ? `${String(stats.size)} ${String(stats.ctimeMs)}` : void 0;
+	try {
+		const stats = lstatSync(path.join(projectDir, relative), { throwIfNoEntry: false });
+		return stats?.isFile() === true ? `${String(stats.size)} ${String(stats.ctimeMs)}` : void 0;
+	} catch {
+		return;
+	}
 }
 function readSource(projectDir, relative) {
 	const read = readProjectFile(projectDir, relative, MAX_FILE_BYTES);
@@ -1038,8 +1040,8 @@ function readSource(projectDir, relative) {
 	return read.text.split("\n").some((line) => line.length > MAX_LINE) ? "" : read.text;
 }
 function readShard(projectDir, shard) {
-	const stored = readJsonState(projectDir, shardName(shard));
-	const files = isRecord(stored) && stored.format === FORMAT ? stored.files : void 0;
+	const stored = readOwnState(projectDir, shardName(shard));
+	const files = stored?.format === FORMAT ? stored.files : void 0;
 	return isRecord(files) && Object.values(files).every(isEntry) ? files : {};
 }
 function readEntry(projectDir, file, version) {
@@ -1058,11 +1060,11 @@ function readEntry(projectDir, file, version) {
 }
 function writeShards(projectDir, shards, changed) {
 	for (const shard of changed) {
-		const text = JSON.stringify({
+		const content = {
 			format: FORMAT,
 			files: shards[shard]
-		});
-		if (text.length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), text);
+		};
+		if (JSON.stringify(content).length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), content);
 	}
 }
 function filesToHold(all, held, edited) {
@@ -1127,7 +1129,7 @@ var init_index_store = __esmMin((() => {
 	GENERATED_MARK = /@generated|DO NOT EDIT|auto-?generated/i;
 	FORMAT = 4;
 	SHARDS = 24;
-	MAX_SHARD_LENGTH = 1e6;
+	MAX_SHARD_LENGTH = 999900;
 	shardName = (shard) => `duplicates/index-${String(shard)}.json`;
 	shardOf = (file) => hashOf(file) % SHARDS;
 	isEntry = (value) => Array.isArray(value) && Array.isArray(value[1]) && value[1].every((item) => Array.isArray(item) && Array.isArray(item[1]) && Array.isArray(item[2])) && Array.isArray(value[2]) && value[2].every((item) => isRecord(item) && typeof item.text === "string");

@@ -27,19 +27,26 @@ function listsOf(table: unknown): Lists {
   );
 }
 
-/** Whether a group, or one that it includes, brings the package. */
-function brings(lists: Lists, name: string, tool: string): boolean {
-  const names = new Set([name]);
-  // A set that grows while it is read, so that groups which include each other end.
-  for (const next of names) {
-    const list = lists.get(next) ?? [];
-    if (stringsOf(list).flatMap(requirementName).includes(tool)) return true;
-    for (const entry of list) {
-      const included = recordOf(entry)?.['include-group'];
-      if (typeof included === 'string') names.add(normalized(included));
+function includedIn(list: readonly unknown[]): string[] {
+  const names = list.map((entry) => recordOf(entry)?.['include-group']);
+  return stringsOf(names).map(normalized);
+}
+
+/** Every group that brings the package, itself or through groups it includes, found in one pass over all of them. */
+function groupsWith(lists: Lists, tool: string): ReadonlySet<string> {
+  const found = new Set<string>();
+  const includers = new Map<string, string[]>();
+  for (const [name, list] of lists) {
+    if (stringsOf(list).flatMap(requirementName).includes(tool)) found.add(name);
+    for (const included of includedIn(list)) {
+      const known = includers.get(included);
+      if (known === undefined) includers.set(included, [name]);
+      else known.push(name);
     }
   }
-  return false;
+  // A set that grows while it is read, so each group is followed once and groups which include each other end.
+  for (const name of found) for (const includer of includers.get(name) ?? []) found.add(includer);
+  return found;
 }
 
 /** The groups of a project, with uv's older list of development packages as a part of `dev`. */
@@ -57,8 +64,8 @@ function defaultGroups(uv: Table, groups: Lists): string[] {
   return chosen === undefined ? ['dev'] : stringsOf(chosen).map(normalized);
 }
 
-const firstWith = (lists: Lists, tool: string): string | undefined =>
-  [...lists.keys()].find((name) => brings(lists, name, tool));
+const firstIn = (lists: Lists, found: ReadonlySet<string>): string | undefined =>
+  [...lists.keys()].find((name) => found.has(name));
 
 /** The group or extra that `uv run` must name for a tool, or undefined where it needs none. */
 function sourceOf(
@@ -68,14 +75,16 @@ function sourceOf(
   const uv = recordOf(recordOf(project?.tool)?.uv);
   const own = recordOf(project?.project);
   const groups = groupsOf(project, uv);
+  const found = groupsWith(groups, tool);
   // uv installs the project's dependencies and its default groups by itself, and nothing else.
   const isThere =
     stringsOf(own?.dependencies).flatMap(requirementName).includes(tool) ||
-    defaultGroups(uv, groups).some((name) => brings(groups, name, tool));
+    defaultGroups(uv, groups).some((name) => found.has(name));
   if (isThere) return undefined;
-  const group = firstWith(groups, tool);
+  const group = firstIn(groups, found);
   if (group !== undefined) return { option: '--group', name: group };
-  const extra = firstWith(listsOf(own?.['optional-dependencies']), tool);
+  const extras = listsOf(own?.['optional-dependencies']);
+  const extra = firstIn(extras, groupsWith(extras, tool));
   return extra === undefined ? undefined : { option: '--extra', name: extra };
 }
 

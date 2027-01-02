@@ -4,8 +4,9 @@
 
    + webshop is ready. 28 files in
    place.
-   3 files wait for your decision,
-   see below
+   ! 3 files wait for your decision.
+   Backup: .‹name›/local/backup/
+   20270102T052534710Z-0d834caa
 
    docs/architecture.md.‹name›-new
    CLAUDE.md.‹name›-new
@@ -34,9 +35,12 @@
       in Claude Code
       /start
 
-   - Install what the new
-     eslint.config.mjs needs: npm
-     install --save-dev eslint
+   - To use eslint.config.mjs, add to
+     your dev dependencies: eslint,
+     @eslint/js, typescript-eslint.
+   - The stop check is off. Turn it
+     on with:
+     npx ‹name› setup --stop-check
 
    - Add Superpowers:
      claude plugin install superpowers@claude-plugins-official --scope project
@@ -49,17 +53,15 @@
      specify init --help before
      --force.
 
-   Backup: .‹name›/local/backup/
-   20270102T052534710Z-0d834caa
-
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
    ‹grey›setup‹/›
 
    ‹bold green›✓ webshop is ready.‹/› 28 files in
    place.
-   ‹bold amber›3 files wait for your decision,‹/›
-   ‹bold amber›see below‹/›
+   ‹bold amber›! 3 files wait for your decision.‹/›
+   Backup: ‹bold›.‹name›/local/backup/‹/›
+   ‹bold›20270102T052534710Z-0d834caa‹/›
 
    ‹bold›docs/architecture.md.‹name›-new‹/›
    ‹bold›CLAUDE.md.‹name›-new‹/›
@@ -88,9 +90,12 @@
       in Claude Code
       ‹bold teal›/start‹/›
 
-   · Install what the new
-     eslint.config.mjs needs: npm
-     install --save-dev eslint
+   · To use eslint.config.mjs, add to
+     your dev dependencies: eslint,
+     @eslint/js, typescript-eslint.
+   · The stop check is off. Turn it
+     on with:
+     ‹bold teal›npx ‹name› setup --stop-check‹/›
 
    · Add Superpowers:
      ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
@@ -103,15 +108,13 @@
      specify init --help before
      --force.
 
-   Backup: ‹bold›.‹name›/local/backup/‹/›
-   ‹bold›20270102T052534710Z-0d834caa‹/›
-
 == 80 columns, plain
    ‹name›
    setup
 
    + webshop is ready. 28 files in place.
-   3 files wait for your decision, see below
+   ! 3 files wait for your decision.
+   Backup: .‹name›/local/backup/20270102T052534710Z-0d834caa
 
    docs/architecture.md.‹name›-new
    CLAUDE.md.‹name›-new
@@ -135,8 +138,10 @@
    3  Build your first feature: type in Claude Code
       /start
 
-   - Install what the new eslint.config.mjs needs: npm install --save-dev
-     eslint
+   - To use eslint.config.mjs, add to your dev dependencies: eslint,
+     @eslint/js, typescript-eslint.
+   - The stop check is off. Turn it on with:
+     npx ‹name› setup --stop-check
 
    - Add Superpowers:
      claude plugin install superpowers@claude-plugins-official --scope project
@@ -146,8 +151,6 @@
      specify init --here --integration claude
      Commit first: specify init --here may replace files. Read specify init
      --help before --force.
-
-   Backup: .‹name›/local/backup/20270102T052534710Z-0d834caa
 
 == 80 columns, colour
 
@@ -161,8 +164,9 @@
    ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
    ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
    ‹teal›█████‹/›   ‹bold green›✓ webshop is ready.‹/› 28 files in place.                     ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold amber›! 3 files wait for your decision.‹/›                          ‹teal›█████‹/›
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+   Backup: ‹bold›.‹name›/local/backup/20270102T052534710Z-0d834caa‹/›
 
    ‹bold›docs/architecture.md.‹name›-new‹/›
    ‹bold›CLAUDE.md.‹name›-new‹/›
@@ -186,8 +190,10 @@
    ‹grey›3‹/›  Build your first feature: type in Claude Code
       ‹bold teal›/start‹/›
 
-   · Install what the new eslint.config.mjs needs: npm install --save-dev
-     eslint
+   · To use eslint.config.mjs, add to your dev dependencies: eslint,
+     @eslint/js, typescript-eslint.
+   · The stop check is off. Turn it on with:
+     ‹bold teal›npx ‹name› setup --stop-check‹/›
 
    · Add Superpowers:
      ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
@@ -198,14 +204,13 @@
      Commit first: specify init --here may replace files. Read specify init
      --help before --force.
 
-   Backup: ‹bold›.‹name›/local/backup/20270102T052534710Z-0d834caa‹/›
-
 == 120 columns, plain
    ‹name›
    setup
 
    + webshop is ready. 28 files in place.
-   3 files wait for your decision, see below
+   ! 3 files wait for your decision.
+   Backup: .‹name›/local/backup/20270102T052534710Z-0d834caa
 
    docs/architecture.md.‹name›-new
    CLAUDE.md.‹name›-new
@@ -227,7 +232,10 @@
    3  Build your first feature: type in Claude Code
       /start
 
-   - Install what the new eslint.config.mjs needs: npm install --save-dev eslint
+   - To use eslint.config.mjs, add to your dev dependencies: eslint, @eslint/js,
+     typescript-eslint.
+   - The stop check is off. Turn it on with:
+     npx ‹name› setup --stop-check
 
    - Add Superpowers:
      claude plugin install superpowers@claude-plugins-official --scope project
@@ -237,8 +245,6 @@
      specify init --here --integration claude
      Commit first: specify init --here may replace files. Read specify init --help before
      --force.
-
-   Backup: .‹name›/local/backup/20270102T052534710Z-0d834caa
 
 == 120 columns, colour
 
@@ -252,8 +258,9 @@
    ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
    ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
    ‹teal›█████‹/›   ‹bold green›✓ webshop is ready.‹/› 28 files in place.                     ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold amber›! 3 files wait for your decision.‹/›                          ‹teal›█████‹/›
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+   Backup: ‹bold›.‹name›/local/backup/20270102T052534710Z-0d834caa‹/›
 
    ‹bold›docs/architecture.md.‹name›-new‹/›
    ‹bold›CLAUDE.md.‹name›-new‹/›
@@ -275,7 +282,10 @@
    ‹grey›3‹/›  Build your first feature: type in Claude Code
       ‹bold teal›/start‹/›
 
-   · Install what the new eslint.config.mjs needs: npm install --save-dev eslint
+   · To use eslint.config.mjs, add to your dev dependencies: eslint, @eslint/js,
+     typescript-eslint.
+   · The stop check is off. Turn it on with:
+     ‹bold teal›npx ‹name› setup --stop-check‹/›
 
    · Add Superpowers:
      ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
@@ -285,5 +295,3 @@
      ‹bold teal›specify init --here --integration claude‹/›
      Commit first: specify init --here may replace files. Read specify init --help before
      --force.
-
-   Backup: ‹bold›.‹name›/local/backup/20270102T052534710Z-0d834caa‹/›

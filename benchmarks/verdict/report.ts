@@ -36,10 +36,22 @@ export const OUTCOME_WORDS: Readonly<Record<Outcome, string>> = {
   'no verdict': 'no result',
 };
 
-/** A cost as text: with four decimals below US$1, so that two small ones which differ do not read as equal. */
-export const dollars = (value: number): string =>
-  value === Infinity ? 'failed' : `US$${value.toFixed(value < 1 ? 4 : 2)}`;
+const withDecimals =
+  (digits: (value: number) => number) =>
+  (value: number): string =>
+    value === Infinity ? 'failed' : `US$${value.toFixed(digits(value))}`;
+
+/** A cost as text, for chart and README: with two decimals, or four below 10 cents. */
+export const dollars = withDecimals((value) => (value < 0.1 ? 4 : 2));
+// The report is there to check the sums with, so it rounds less.
+const closeDollars = withDecimals((value) => (value < 1 ? 4 : 2));
 const MINUTE_MS = 60_000;
+
+/** How to write costs that stand side by side: with four decimals where two that differ would read as equal. */
+export const dollarsBeside = (...pairs: readonly (readonly [number, number])[]): typeof dollars =>
+  pairs.some(([one, other]) => one !== other && dollars(one) === dollars(other))
+    ? withDecimals(() => 4)
+    : dollars;
 
 /** A whole number as text, such as `1,000,000`. */
 export const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
@@ -89,8 +101,8 @@ function armLines(arm: string, measure: Measure, summary: ArmSummary): string[] 
   const time = durationMs === undefined ? 'not known for every run' : spreadText(durationMs, minutes);
   return [
     `  ${arm} the kit: ${String(runs)} runs count, ${String(faultsOf(summary))} do not; ${String(successes)} succeeded`,
-    ...(measure.kind === 'cost' ? [`    the measure: ${spreadText(spread, dollars)}`] : []),
-    `    all runs that count: tokens ${spreadText(tokens, whole)}; cost ${spreadText(costUsd, dollars)}; minutes ${time}`,
+    ...(measure.kind === 'cost' ? [`    the measure: ${spreadText(spread, closeDollars)}`] : []),
+    `    all runs that count: tokens ${spreadText(tokens, whole)}; cost ${spreadText(costUsd, closeDollars)}; minutes ${time}`,
     ...leftOut.map(leftOutLine),
   ];
 }

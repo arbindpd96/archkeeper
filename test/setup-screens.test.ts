@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT, UNBUILT } from '../src/cli/look/banner.js';
 import { page } from '../src/cli/look/lines.js';
+import { npxLine } from '../src/core/command-words.js';
 import type { Theme } from '../src/cli/look/theme.js';
 import { type Ready, readyBlocks } from '../src/cli/setup-ready.js';
 import { planPage, type PlanWords, sizeGate, type Written, writingGate } from '../src/cli/setup-screens.js';
@@ -68,7 +69,6 @@ const READY: Ready = {
   sidecars: [],
   more: [],
   tools: [],
-  backup: undefined,
   namesExtras: true,
 };
 const WAITING: Ready = {
@@ -76,11 +76,15 @@ const WAITING: Ready = {
   sidecars: ['docs/architecture.md', 'CLAUDE.md', '.claude/settings.json'].map((file) =>
     sidecarPath(file, BRAND),
   ),
-  more: ['Install what the new eslint.config.mjs needs: npm install --save-dev eslint'],
+  more: [
+    'To use eslint.config.mjs, add to your dev dependencies: eslint, @eslint/js, typescript-eslint.',
+    `The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.`,
+  ],
   tools: [KIT.compose.superpowers, KIT.compose.specKit],
-  backup: `${BRAND.stateDir}/local/backup/20270102T052534710Z-0d834caa`,
   namesExtras: false,
 };
+const BACKUP = `${BRAND.stateDir}/local/backup/20270102T052534710Z-0d834caa`;
+const THREE_WAIT: Written = { folder: 'webshop', files: 28, replaced: 2, waiting: 3, backup: BACKUP };
 
 checkScreens({
   'setup-size': (theme) => page(sizeGate(theme, 'webshop', BRAND)),
@@ -100,7 +104,7 @@ checkScreens({
     ),
   'setup-ready': ended({ folder: 'webshop', files: 28, replaced: 0, waiting: 0 }, READY),
   'setup-ready-records': ended({ folder: 'webshop', files: 0, replaced: 0, waiting: 0 }, READY),
-  'setup-ready-waiting': ended({ folder: 'webshop', files: 28, replaced: 2, waiting: 3 }, WAITING),
+  'setup-ready-waiting': ended(THREE_WAIT, WAITING),
 });
 
 /** Every file of a user that setup adds lines to, and a skill of each of these names. */
@@ -120,9 +124,9 @@ describe('the height of the screens', () => {
     expect(height + QUESTION).toBeLessThan(24);
   });
 
-  it('names what waits for a decision before the commit', () => {
-    const written = { folder: 'webshop', files: 28, replaced: 2, waiting: 3 };
-    const screen = ended(written, WAITING)(plainTheme(80));
+  it('names the backup first, then what waits for a decision, both before the commit', () => {
+    const screen = ended(THREE_WAIT, WAITING)(plainTheme(80));
+    expect(screen).toMatch(/\n {3}! 3 files wait for your decision\.\n {3}Backup: \S+\n\n/);
     expect(screen.indexOf('Our new version')).toBeGreaterThan(0);
     expect(screen.indexOf('Our new version')).toBeLessThan(screen.indexOf('git add -A'));
   });
@@ -134,9 +138,7 @@ describe('the height of the screens', () => {
   });
 
   it('keeps the whole arch in such a window, also where setup changed files that were there', () => {
-    const backup = `${BRAND.stateDir}/local/backup/20270102T052534710Z-0d834caa`;
-    const written = { folder: 'webshop', files: 28, replaced: 2, waiting: 0 };
-    const screen = ended(written, { ...READY, backup })(colourTheme(80));
+    const screen = ended({ ...THREE_WAIT, waiting: 0 }, READY)(colourTheme(80));
     const above = screen.split('\n').slice(0, -24);
     expect(above.filter((line) => line.trim() !== '')).toEqual([]);
   });

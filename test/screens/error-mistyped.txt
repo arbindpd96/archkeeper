@@ -4,8 +4,10 @@
    x Stopped. Unknown command 'chek'.
    Did you mean check?
 
-   To see them all, run:
+   To see all commands, run:
    npx ‹name› --help
+
+   Nothing was written.
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
@@ -13,37 +15,47 @@
    ‹bold red›✗ Stopped. Unknown command 'chek'.‹/›
    ‹bold red›Did you mean check?‹/›
 
-   To see them all, run:
+   To see all commands, run:
    ‹bold teal›npx ‹name› --help‹/›
+
+   Nothing was written.
 
 == 80 columns, plain
    ‹name›
 
    x Stopped. Unknown command 'chek'. Did you mean check?
 
-   To see them all, run:
+   To see all commands, run:
    npx ‹name› --help
+
+   Nothing was written.
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
 
    ‹bold red›✗ Stopped. Unknown command 'chek'. Did you mean check?‹/›
 
-   To see them all, run:
+   To see all commands, run:
    ‹bold teal›npx ‹name› --help‹/›
+
+   Nothing was written.
 
 == 120 columns, plain
    ‹name›
 
    x Stopped. Unknown command 'chek'. Did you mean check?
 
-   To see them all, run:
+   To see all commands, run:
    npx ‹name› --help
+
+   Nothing was written.
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
 
    ‹bold red›✗ Stopped. Unknown command 'chek'. Did you mean check?‹/›
 
-   To see them all, run:
+   To see all commands, run:
    ‹bold teal›npx ‹name› --help‹/›
+
+   Nothing was written.

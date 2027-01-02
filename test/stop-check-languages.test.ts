@@ -134,6 +134,18 @@ describe('turning on the stop check in a project of another language', () => {
     expect(shown).not.toContain('stop-check is on.');
   });
 
+  it('shows the line to paste each time, and a script gets the steps only of a run that changed something', async () => {
+    const dir = await mediumOf(MAKE);
+    await runModules(dir, ON, answers('yes'));
+    const again = await runModules(dir, ON, answers());
+    const shown = unfolded(again.stdout);
+    expect(shown).toContain('stop-check is in your setup, but runs nothing yet. Nothing was written.');
+    expect(shown).toContain('it found no test command that it can run, and it never runs make. Add this');
+    expect(again.stdout).toMatch(/\n {3}"options": \{ "stop-check": .+\n {3}Then run /u);
+    const script = await runModules(dir, [...ON, '--json', '--yes']);
+    expect(JSON.parse(script.stdout)).toMatchObject({ applied: { changed: false }, nextSteps: [] });
+  });
+
   it('asks and writes nothing more after a no to its command, and says it is on after a yes', async () => {
     const dir = await mediumOf(GO);
     const before = projectText(dir);

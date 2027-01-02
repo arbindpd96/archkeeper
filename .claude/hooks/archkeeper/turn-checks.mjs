@@ -496,15 +496,8 @@ function writeSaid(projectDir, said) {
 	return writeState(projectDir, PROOF_SAID, said);
 }
 function forgetAsked(projectDir) {
-	const said = readSaid(projectDir);
-	const { settled, reopened, weaker, large, again } = said;
-	if (Object.values(said).some((one) => one !== void 0)) writeSaid(projectDir, {
-		settled,
-		reopened,
-		weaker,
-		large,
-		again
-	});
+	const { asked, askedAt, claimed, failed, noCheck, ...kept } = readSaid(projectDir);
+	if ((asked ?? askedAt ?? claimed ?? failed ?? noCheck) !== void 0) writeSaid(projectDir, kept);
 	if (readState(projectDir, "memory-stop.json") !== null) writeState(projectDir, MEMORY_ASKED, "");
 }
 const LANGUAGE_FILES = { go: {
@@ -681,9 +674,8 @@ const MOST_NAMES = 2e4;
 function timeOf(projectDir, file) {
 	try {
 		return lstatSync(path.join(projectDir, file), { throwIfNoEntry: false })?.mtimeMs;
-	} catch (error) {
-		if (error.code === "ENOTDIR") return void 0;
-		throw error;
+	} catch {
+		return;
 	}
 }
 function modifiedAt(projectDir, file) {
@@ -2026,9 +2018,9 @@ const CLEAN = String.raw`(?<!Snapshots:.*)\d pass(?:ed|ing)|\b0 fail|[Ff]ail\w*:
 const IS_CLEAN = new RegExp(CLEAN);
 const SAYS_FAILED = new RegExp(`\\n(?:${SUMMARIES.join("|")}).*$(?![^]*(?:${CLEAN}))`, "m");
 const FAILURE_LINE = /fail|error|assert|expected|not ok|✗|×|✖|panic|traceback/i;
-const COUNTS_ALONE = /^(?!.*timeout)(?:cd [^;&|<>\n]+&& *)?[^;&|<>(`\n]+(?:2>&1 *)?(?:(?:&&|[;\n])\s*(?:cd|echo|pwd|ls|git (?:status|add|diff --stat))\b[^;&|<>(`\n]*)+$/;
+const COUNTS_ALONE = /^(?!.*timeout)(?:cd [^;&|<>\n]+&& *)?[^;&|<>(`\n]+(?:2>&1 *)?(?:(?:&&|[;\n])\s*(?:cd|echo|pwd|ls(?![^;&\n]* -[-\w]*[gilnos])|git (?:status|add|diff --stat))\b[^;&|<>(`\n]*)+$/;
 const NONE_FAILED = /(?:^ *|[,;] *)0 (?:fail|err)\w*|\b(?:fail|error)\w*:? +0(?=[,;)]|\s*$)/gim;
-const PASSED = /(?<!:)\b[1-9]\d* (?:pass(?:ed|ing)?\b|examples?,)|\b(?:pass|passed:|run:) +[1-9]|\nok +\t/i;
+const PASSED = /\b[1-9]\d* (?:pass(?:ed|ing)?\b|examples?,)|\b(?:pass|passed:|run:) +[1-9]|\nok +\t/i;
 const SHOWS_ZERO = /(?:exit\D{0,9}|=|^)0\s*$/im;
 const IN_DOUBT = /exit\D{0,9}[1-9]|\*{3}|killed|abort|interrupt|timed out|terminated|hangup|segment|not [fmr]|no test|truncated/i;
 const MAKE_RAN_NOTHING = /^\n*(?:g?make\S*: .*\n+)*g?make\S*: (?:.*is up to date\.|Nothing to be.*)\n+(?:g?make\S*: L.*\n+)*$/;
@@ -2249,7 +2241,7 @@ const DENIAL = /\b(?:not|never|no|none|cannot|\w{1,10}n't)\b/i;
 const GOOD_END = /\b(?:pass\w*|succeed\w*|works?|working|green|clean|compiles?|fixed|solved|done|finished)\b/i;
 const LOOKED_AT = /\b(?:run|ran|running|checked|tested|verified)\b/i;
 const UNCHECKED = /\b(?:untested|unverified)\b/i;
-const FAILS = /\b(?:fails?|broken|\d+ failures?|fail(?:ed|ing)(?! (?!(?:tests?|checks?|builds?|specs?|again|with|in|on|at|for|because|due|after|when|to|too|here|now|yet)\b)\w))\b/i;
+const FAILS = /\b(?:fails?|broken|\d+ failures?|fail(?:ed|ing)(?! (?!(?:tests?|checks?|builds?|specs?|again|with|in|on|at|for|because|due|after|when|to|too|here|now|yet|the same)\b)\w))\b/i;
 const MENDED = /\b(?:fix(?:ed|es)?|repaired|resolved|solved|(?:was|were|been) failing|previously)\b/i;
 const MENDED_NOW = /(?<!\b(?:an?|the) )\b(?:(?:fixed|repaired|resolved|solved)\b|works? (?:now|again|fine|correctly|properly|as)\b|works?(?=[^\p{L}]*$))/iu;
 const DONE = /(?<!\b(?:an?|the) )\b(?:done|finished|completed?)\b/i;

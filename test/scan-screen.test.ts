@@ -124,7 +124,7 @@ describe('what the screen of a scan says', () => {
     expect(shown).toContain('and 298 more. See them all with:');
     const one = { runs: 1, allows: 0, sends: 0, unknown: 0, note: 0, notChecked: 0 };
     expect(draw({ ...FULL, counts: one, findings: [found({})] })(plainTheme(80))).toContain(
-      'Look at this 1 place before',
+      'Look at this place before',
     );
   });
 
@@ -135,7 +135,7 @@ describe('what the screen of a scan says', () => {
     const theirs = found({ id: 'mcp-remote', kind: 'sends', text: 'https://example.com' });
     const mixed = report({ counts: { ...NONE, runs: 9, sends: 1 }, findings: [...ours, theirs] });
     const shown = draw(mixed)(plainTheme(80));
-    expect(shown).toContain('Look at this 1 place before you open it.');
+    expect(shown).toContain('Look at this place before you open it.');
     expect(shown).toContain(`- ${ROW}`);
     expect(shown.indexOf('example.com')).toBeLessThan(shown.indexOf(ROW));
     expect(shown).not.toContain('guard');
@@ -189,7 +189,7 @@ describe('what the screen of a scan says', () => {
 
 /** How a line at the margin may begin; what comes from the folder never stands there. */
 const AT_THE_MARGIN =
-  /^ {3}(?:█▀█ {2}\S+ scan(?: |$)|[✗!·] (?:Look at th(?:is|ese) \d+ places? before|Don't trust|runs |allows |sends |unknown |note |ours |unread )|Found (?:nothing that|only hooks and commands of)|and \d+ more\. |See (?:what could|each of them)|npx|Not shown |Sandbox |Based on |Quotes |Not read |A short list |Nothing was )/;
+  /^ {3}(?:█▀█ {2}\S+ scan(?: |$)|[✗!·] (?:Look at (?:this place|these \d+ places) before|Don't trust|runs |allows |sends |unknown |note |ours |unread )|Found (?:nothing that|only hooks and commands of)|and \d+ more\. |See (?:what could|each of them)|npx|Not shown |Sandbox |Based on |Quotes |Not read |A short list |Nothing was )/;
 
 describe('every attack there is a recipe for, on a terminal', () => {
   it.each(RECIPES.filter((name) => cannotBuild(recipe(name)) === undefined))(

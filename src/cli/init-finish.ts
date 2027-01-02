@@ -151,13 +151,7 @@ async function written(run: InitRun, planned: Planned, waiting: number): Promise
   return run.inPerson && planned.written.length > 0 ? writeInPerson(run, planned, waiting, apply) : apply();
 }
 
-// Where the backup is matters to somebody whose own file changed; a new file has none.
-function backupOfYours({ plan }: Planned, { backup }: ApplyResult): string | undefined {
-  const hadOne = [...plan.writes.keys()].some((file) => typeof plan.expected.get(file) === 'string');
-  return hadOne ? backup : undefined;
-}
-
-function sayDone(run: InitRun, planned: Planned, applied: ApplyResult, before: GitState): void {
+function sayDone(run: InitRun, planned: Planned, before: GitState): void {
   const sidecars = pendingSidecars(planned.plan, run.brand);
   if (!run.inPerson) {
     for (const line of stepLines(sidecars, doneSteps(run, planned), run.brand)) run.asking.report.say(line);
@@ -165,7 +159,7 @@ function sayDone(run: InitRun, planned: Planned, applied: ApplyResult, before: G
   }
   const ignored = teamAdvice(run) === 'ignored' ? [IGNORED_STEP] : [];
   const more = [...ignored, ...moreSteps(run, planned)];
-  showReady(run, planned, { before, sidecars, more, backup: backupOfYours(planned, applied) });
+  showReady(run, planned, { before, sidecars, more });
 }
 
 /**
@@ -191,7 +185,7 @@ export async function applyPlanned(
   sayAgents(run, planned);
   const steps = printedSteps(run, planned, applied);
   if (applied.changed) {
-    sayDone(run, planned, applied, before);
+    sayDone(run, planned, before);
   } else {
     sayUnchanged(run, planned);
     sayChosen(run, steps);

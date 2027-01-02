@@ -1,7 +1,8 @@
+import type { Brand } from '../core/brand.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { type Asking, confirmApply, type YesOrNo } from './asking.js';
 import type { Session } from './context.js';
-import { badge } from './look/blocks.js';
+import { badge, withCommand } from './look/blocks.js';
 import { columnsOf, type Content, fold, page, shortened, toned } from './look/lines.js';
 import { inCi } from './look/terminal.js';
 import { type Theme, themeFor } from './look/theme.js';
@@ -89,6 +90,25 @@ export function wholeCommands(text: string, room = Infinity): Content {
   return text
     .split(COMMAND)
     .map((part, i) => (i % 2 === 1 && columnsOf(part) <= room ? toned('command', part) : part));
+}
+
+/** A sentence like {@link wholeCommands} does it, but where it ends with its only command, that stands on a line of its own. */
+export function commandLast(text: string): Content[] {
+  const [said = '', command = '', end, ...more] = text.split(COMMAND);
+  if (end !== '.' || more.length > 0) return [wholeCommands(text)];
+  return [`${said.trimEnd()}:`, toned('command', command)];
+}
+
+/** What a person gets in a folder that was never set up, with what follows from it, as each command says it. */
+export const notSetUpHere = ({ displayName }: Brand, then = ''): string =>
+  `${displayName} is not set up here.${then && ` ${then}`}`;
+
+/** That sentence, and the command that sets the folder up. */
+export function setItUp(theme: Theme, brand: Brand, then?: string): string[] {
+  return [
+    ...fold(theme, notSetUpHere(brand, then)),
+    ...withCommand(theme, 'Set it up:', npxLine(WORDS.setup)),
+  ];
 }
 
 /** The question under a plan. */

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { checkEdit } from '../src/hooks/runtime/duplicates/duplicates.js';
 import type { Answer } from '../src/hooks/runtime/io.js';
-import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
+import { git, REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
 import { HOME, injectedContext } from './hook-helpers.js';
 import { timeLimit } from './time-limit.js';
 
@@ -264,6 +264,13 @@ describe("the duplicate checker's index", () => {
     expect(run.status).toBe(0);
     const edit = { file_path: 'src/z.ts', old_string: '', new_string: CREATE_SLUG };
     expect(injectedContext(check(dir, edit))).toContain('looks like slugify');
+  });
+
+  it('goes on where git lists a file whose name is too long for the disk', () => {
+    const dir = gitProject({ 'a.ts': SLUGIFY });
+    const entry = `100644,${'1'.repeat(40)},${'n'.repeat(300)}.ts`;
+    git(dir, 'update-index', '--add', '--cacheinfo', entry);
+    expect(injectedContext(write(dir, 'b.ts', CREATE_SLUG))).toContain('looks like slugify');
   });
 
   it.each([

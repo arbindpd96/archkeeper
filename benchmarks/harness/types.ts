@@ -147,6 +147,8 @@ export interface RunRecord {
   readonly reason: string | null;
   readonly checks: readonly Check[];
   readonly hooks: readonly Omit<HookEntry, 'stdout'>[];
+  /** How often Claude called each tool, by name and without what it asked of it. */
+  readonly tools: Readonly<Record<string, number>>;
   /** The `subtype` of the last result, or `account_limit` when the plan's or the key's own limit ended the run. */
   readonly ended: string | null;
   readonly costUsd: number | null;

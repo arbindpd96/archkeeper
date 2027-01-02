@@ -91,13 +91,22 @@ describe('a mistyped command line', () => {
     ['a word like none', ['zzzzzz'], "Unknown command 'zzzzzz'.", []],
     ['an old name', ['doctor', '--jsn'], "Unknown option '--jsn'. Did you mean --json?", ['check']],
     ['an option before any command', ['-C'], "Option '-C, --cwd <dir>' argument missing.", []],
-  ])('gets a page of six lines that names the nearest word and the help: %s', async (_, args, why, of) => {
+  ])('gets a page that names the nearest word and the help: %s', async (_, args, why, of) => {
     const { code, stdout, stderr } = await ran(args);
     expect([code, stdout]).toEqual([1, '']);
     const [title, ...lines] = shownLines(stderr);
     expect(title).toMatch(new RegExp(`${[BRAND.displayName, ...of].join(' ')}$`, 'u'));
     const help = [npxLine(), ...of, '--help'].join(' ');
-    expect(lines).toEqual(['', `   ✗ Stopped. ${why}`, '', '   To see them all, run:', `   ${help}`]);
+    const sought = why.startsWith('Unknown command') ? 'commands' : 'options';
+    const [stopped, see] = [`   ✗ Stopped. ${why}`, `   To see all ${sought}, run:`];
+    expect(lines).toEqual(['', stopped, '', see, `   ${help}`, '', '   Nothing was written.']);
+  });
+
+  it('points to how the command is used where a word is too many', async () => {
+    const { stderr } = await ran(['check', 'a']);
+    const lines = shownLines(stderr);
+    const at = lines.indexOf('   To see how it is used, run:');
+    expect(lines[at + 1]).toBe(`   ${npxLine('check', '--help')}`);
   });
 
   it('keeps its two lines for a script', async () => {

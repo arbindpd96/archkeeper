@@ -51,7 +51,7 @@
            here: Bash(git push:*).
            The rule leaves
            .claude/settings.json.
-   ‹bold green›Kept‹/›    2 files you changed or
+   ‹bold amber›Kept‹/›    2 files you changed or
            added:
            .claude/skills/why/SKILL.md,
            docs/decisions.md
@@ -102,7 +102,7 @@
            leave .claude/settings.json.
    ‹bold red›Rules‹/›   No longer needs your yes here: Bash(git push:*). The rule leaves
            .claude/settings.json.
-   ‹bold green›Kept‹/›    2 files you changed or added: .claude/skills/why/SKILL.md,
+   ‹bold amber›Kept‹/›    2 files you changed or added: .claude/skills/why/SKILL.md,
            docs/decisions.md
    ‹grey›Backup‹/›  .‹name›/local/backup/
    ‹grey›Team‹/›    gone for everybody once you commit
@@ -145,7 +145,7 @@
            .claude/settings.json.
    ‹bold red›Rules‹/›   No longer needs your yes here: Bash(git push:*). The rule leaves
            .claude/settings.json.
-   ‹bold green›Kept‹/›    2 files you changed or added: .claude/skills/why/SKILL.md, docs/decisions.md
+   ‹bold amber›Kept‹/›    2 files you changed or added: .claude/skills/why/SKILL.md, docs/decisions.md
    ‹grey›Backup‹/›  .‹name›/local/backup/
    ‹grey›Team‹/›    gone for everybody once you commit
 

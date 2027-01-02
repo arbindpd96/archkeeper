@@ -126,6 +126,6 @@ describe('the list of parts', () => {
   it('says what to run where nothing is set up', async () => {
     const { stdout, code } = await runModules(fixtureCopy('ts-app').dir, [], { interactive: true });
     expect(code).toBe(0);
-    expect(stdout).toContain('Not set up here yet (--verbose names every part). Run:');
+    expect(stdout).toContain(`is not set up here.\n   Set it up:\n   ${npxLine('setup')}\n`);
   });
 });

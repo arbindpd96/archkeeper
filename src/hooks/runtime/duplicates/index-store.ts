@@ -2,7 +2,7 @@ import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../../core/text.js';
 import { readProjectFile } from '../../../system/project.js';
-import { readJsonState, writeState } from '../state.js';
+import { readOwnState, writeState } from '../state.js';
 import { type Declaration, declarationsIn } from './declarations.js';
 import { functionsOf, tokenize } from './functions.js';
 import { hashOf, isComparable, type Keys, profileOf } from './profile.js';
@@ -14,11 +14,16 @@ const MAX_LINE = 1000;
 
 const GENERATED_MARK = /@generated|DO NOT EDIT|auto-?generated/i;
 
-// What tells one version of a file from the next, its size and change time; undefined for a link or no file. No archive
-// and no checkout can set a change time, so an index that came with the project never fits.
+// What tells one version of a file from the next, its size and change time; undefined for a link, or a file that is gone.
+// No archive and no checkout can set a change time, so an index that came with the project never fits.
 function versionOf(projectDir: string, relative: string): string | undefined {
-  const stats = lstatSync(path.join(projectDir, relative), { throwIfNoEntry: false });
-  return stats?.isFile() === true ? `${String(stats.size)} ${String(stats.ctimeMs)}` : undefined;
+  try {
+    const stats = lstatSync(path.join(projectDir, relative), { throwIfNoEntry: false });
+    return stats?.isFile() === true ? `${String(stats.size)} ${String(stats.ctimeMs)}` : undefined;
+  } catch {
+    // One file that cannot be looked at must not end the check of all others.
+    return undefined;
+  }
 }
 
 /** A source file's text, or '' when it is a link, too large, outside the project, or looks generated. */
@@ -44,9 +49,9 @@ type Shard = Record<string, Entry | undefined>;
 
 // Raised whenever what a shard holds, or how code is read into it, changes, so an older one is built again.
 const FORMAT = 4;
-// State over 1 MB is not read back, so the index is split by path into parts that stay under it.
+// State over 1 MB is not read back, so the index is split by path into parts that stay under it with their folder's mark.
 const SHARDS = 24;
-const MAX_SHARD_LENGTH = 1_000_000;
+const MAX_SHARD_LENGTH = 999_900;
 
 const shardName = (shard: number): string => `duplicates/index-${String(shard)}.json`;
 const shardOf = (file: string): number => hashOf(file) % SHARDS;
@@ -60,10 +65,10 @@ const isEntry = (value: unknown): boolean =>
   Array.isArray(value[2]) &&
   value[2].every((item: unknown) => isRecord(item) && typeof item.text === 'string');
 
-// A shard that is missing, damaged or of another format counts as empty, and is written again.
+// A shard that is missing, damaged, of another format or from another folder counts as empty, and is written again.
 function readShard(projectDir: string, shard: number): Shard {
-  const stored = readJsonState(projectDir, shardName(shard));
-  const files = isRecord(stored) && stored.format === FORMAT ? stored.files : undefined;
+  const stored = readOwnState(projectDir, shardName(shard));
+  const files = stored?.format === FORMAT ? stored.files : undefined;
   return isRecord(files) && Object.values(files).every(isEntry) ? (files as Shard) : {};
 }
 
@@ -95,8 +100,8 @@ export interface ProjectIndex {
 // Two sessions may write at once. Each shard is replaced whole, so the last one wins and what it lacks is read again.
 function writeShards(projectDir: string, shards: readonly Shard[], changed: ReadonlySet<number>): void {
   for (const shard of changed) {
-    const text = JSON.stringify({ format: FORMAT, files: shards[shard] });
-    if (text.length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), text);
+    const content = { format: FORMAT, files: shards[shard] };
+    if (JSON.stringify(content).length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), content);
   }
 }
 

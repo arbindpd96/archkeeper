@@ -25,7 +25,7 @@ import { type Content, fold, toned } from './look/lines.js';
 import { npmRunsSaid, npmSettingsSaid } from './npm-settings.js';
 import { projectView } from './project-view.js';
 import { hookRuns, isSelected, type Planned } from './run.js';
-import { wholeCommands } from './screen.js';
+import { commandLast, wholeCommands } from './screen.js';
 import { stopExample } from './stop-example.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 import { scriptLines, showBeforeAsking } from './unasked-commands.js';
@@ -256,11 +256,11 @@ function lineToPaste(
 
 const TO_PASTE = /(?<=with your command:) (".+[\]}]) (?=Then run )/;
 
-/** A Next step as a screen shows it: a line to paste stands alone and in one piece, so that it can be copied whole. */
+/** A Next step as a screen shows it: what to paste or to run last stands alone and whole, so that it can be copied. */
 export function stepTexts(step: string): Content[] {
   const [before = '', line, after = ''] = step.split(TO_PASTE);
-  const pasted = line === undefined ? [] : [toned('command', line), wholeCommands(after)];
-  return [wholeCommands(before), ...pasted];
+  if (line === undefined) return commandLast(step);
+  return [wholeCommands(before), toned('command', line), wholeCommands(after)];
 }
 
 /** What the Next step about the stop check needs of a run. */

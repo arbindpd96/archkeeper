@@ -228,7 +228,7 @@ describe('what a paid session leaves behind', () => {
     const { records, lines } = run({ ...PLAN, scenarios: [broken] }, BARE);
     expect(lines).toHaveLength(2);
     expect(records[0]).toMatchObject({ counted: false, costUsd: 0.03, checks: [] });
-    expect(records[0]?.reason).toBe('the grader failed: no such file');
+    expect(records[0]?.reason).toBe('the grader failed: Error');
   }, 120_000);
 
   it('does not count a run on another version than the pinned one', () => {

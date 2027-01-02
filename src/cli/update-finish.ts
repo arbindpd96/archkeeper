@@ -4,6 +4,7 @@ import { counted, escapeUnprintable } from '../core/text.js';
 import { doneLine, RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
 import { sayDiffs } from './reporter.js';
+import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { choiceSaved, partState, stayingOff, staysOff } from './module-news.js';
 import { autoModeSteps } from './permission-warnings.js';
@@ -140,8 +141,10 @@ export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer
     lines: updatedLines(facts, run.brand),
     page: (theme) => {
       const git = { noGit: before === 'not-a-repo', openWork: before === 'dirty' };
+      // `parts` sends a person here to set the command, so a part that was on already says how once more.
+      const told = facts.stopRunsNothing && !changed ? { steps: stopCheckSteps(run, planned, true) } : {};
       // Nothing was asked where nothing changes, so the title stands right above.
-      return `${changed ? '' : '\n'}${updatedPage(theme, { ...facts, ...git }, run.brand)}`;
+      return `${changed ? '' : '\n'}${updatedPage(theme, { ...facts, ...git, ...told }, run.brand)}`;
     },
   });
   const exitCode = waits(waiting) ? 2 : 0;

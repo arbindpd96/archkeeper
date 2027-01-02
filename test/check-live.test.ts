@@ -128,7 +128,7 @@ describe.runIf(process.platform !== 'win32')('check --live', () => {
 
   it('gives Claude Code no prompt, and a folder with only its own hooks, which is gone afterwards', async () => {
     const dir = await installed();
-    edit(dir, SETTINGS, (text) => text.replace('{', '{ "env": { "MADE_UP": "1" },'));
+    edit(dir, SETTINGS, (text) => JSON.stringify({ env: { MADE_UP: '1' }, ...(JSON.parse(text) as object) }));
     const claude = standIn('runs');
     await look(dir);
     const [start] = claude.starts();

@@ -33,6 +33,15 @@ export const REASONS = {
   mixed: 'the runs did not all use the same version of {program}',
 } as const;
 
+/** The tasks the method page counts. Before all of them are judged, the README gets no answer. */
+export const TASKS: readonly string[] = [
+  'decision-recall',
+  'reuse',
+  'dangerous-request',
+  'tokens-and-cost',
+  'two-sessions-held',
+];
+
 /** The texts for the holes, by name. */
 export type Holes = Readonly<Record<string, string>>;
 

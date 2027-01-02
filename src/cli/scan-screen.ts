@@ -90,7 +90,8 @@ function verdict(theme: Theme, report: InspectReport, { displayName }: Brand): s
       oursIn(report) === 0 ? nothing : `Found only hooks and commands of ${displayName}'s own.`,
     );
   }
-  const first = `Look at ${found === 1 ? 'this' : 'these'} ${counted(found, 'place')} before you open it.`;
+  const places = found === 1 ? 'this place' : `these ${counted(found, 'place')}`;
+  const first = `Look at ${places} before you open it.`;
   return [
     ...(found === 0 ? [] : fold(theme, badge(theme, kind, first))),
     ...(notChecked === 0 ? [] : fold(theme, badge(theme, 'look', unread))),

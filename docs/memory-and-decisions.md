@@ -76,4 +76,6 @@ Above the block the line does nothing, since git goes by the last line that matc
 - a table of the folders git tracks, the largest ones where there are more than 40. A folder's purpose comes from its own package file, such as `package.json` or `Cargo.toml`; the others stay empty until you run `/map`. While all of them are empty, Claude offers it once on each computer
 - the entry points in `package.json` and `pyproject.toml`
 
+In 13 of 25 public projects the first map has a row that holds the newest change to the code and at most a tenth of the project; before, in 6. One of the 13 is doubtful, and we chose the order of the rows on these same projects, so yours may do less well. [How we counted](../benchmarks/first-map/README.md)
+
 Run `/map` after a module, package, command or shared util is added or removed. Each session with an active feature starts with the map's Overview, without a Mermaid drawing in it. Where that does not fit beside the notes, Claude gets one line that says where to read it, so keep the Overview short.

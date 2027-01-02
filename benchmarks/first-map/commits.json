@@ -1,0 +1,1626 @@
+[
+  {
+    "project": "claude-code-action",
+    "commits": [
+      {
+        "commit": "b4703608000d30d6a111cd21abd87d051ab75da9",
+        "files": ["src/modes/agent/index.ts", "test/modes/agent.test.ts"]
+      },
+      {
+        "commit": "a1c1ca95b1c7d4bc259239f197fef687e3c00ebf",
+        "files": [
+          "base-action/action.yml",
+          "base-action/bun.lock",
+          "base-action/package.json",
+          "bun.lock",
+          "package.json",
+          "src/entrypoints/run.ts"
+        ]
+      },
+      {
+        "commit": "f3db8b254736e07f018623d6dac3d25aa09ea6e2",
+        "files": ["base-action/action.yml", "src/entrypoints/run.ts"]
+      },
+      {
+        "commit": "578801c3ce6861e02f029cd4c73504d2f8e47014",
+        "files": [
+          "base-action/action.yml",
+          "base-action/bun.lock",
+          "base-action/package.json",
+          "bun.lock",
+          "package.json",
+          "src/entrypoints/run.ts"
+        ]
+      },
+      {
+        "commit": "42fe31ceb91c00e91831f65c280aa1daebd1b29f",
+        "files": [
+          "base-action/action.yml",
+          "base-action/bun.lock",
+          "base-action/package.json",
+          "bun.lock",
+          "package.json",
+          "src/entrypoints/run.ts"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "mcp-python-sdk",
+    "commits": [
+      {
+        "commit": "528341bdd3b0a60b68823050865b18243e6c49ac",
+        "files": [
+          ".gitattributes",
+          ".github/dependabot.yml",
+          ".github/workflows/deploy-docs.yml",
+          ".github/workflows/docs-preview.yml",
+          ".github/workflows/shared.yml",
+          ".gitignore",
+          ".pre-commit-config.yaml",
+          "AGENTS.md",
+          "CONTRIBUTING.md",
+          "docs/.overrides/.icons/mcp.svg",
+          "docs/advanced/index.md",
+          "docs/extra.css",
+          "docs/js/language-switch.js",
+          "docs/site.yml",
+          "docs_site/.prettierrc.yaml",
+          "docs_site/README.md",
+          "docs_site/__init__.py",
+          "docs_site/__main__.py",
+          "docs_site/assets/api.css",
+          "docs_site/assets/css/00-base.css",
+          "docs_site/assets/css/10-header.css",
+          "docs_site/assets/css/20-layout.css",
+          "docs_site/assets/css/30-navigation.css",
+          "docs_site/assets/css/40-prose.css",
+          "docs_site/assets/css/50-code.css",
+          "docs_site/assets/css/60-home.css",
+          "docs_site/assets/css/70-search.css",
+          "docs_site/assets/css/80-media.css",
+          "docs_site/assets/css/90-older-browsers.css",
+          "docs_site/assets/fonts/LICENSE.txt",
+          "docs_site/assets/fonts/geist-cyrillic-wght-normal.woff2",
+          "docs_site/assets/fonts/geist-latin-ext-wght-normal.woff2",
+          "docs_site/assets/fonts/geist-latin-wght-italic.woff2",
+          "docs_site/assets/fonts/geist-latin-wght-normal.woff2",
+          "docs_site/assets/fonts/geist-mono-latin-wght-normal.woff2",
+          "docs_site/assets/js/copy.js",
+          "docs_site/assets/js/diagrams.js",
+          "docs_site/assets/js/dom.js",
+          "docs_site/assets/js/menus.js",
+          "docs_site/assets/js/moved-anchors.js",
+          "docs_site/assets/js/navigation.js",
+          "docs_site/assets/js/scrolling-blocks.js",
+          "docs_site/assets/js/search/dialog.js",
+          "docs_site/assets/js/search/excerpts.js",
+          "docs_site/assets/js/search/index.js",
+          "docs_site/assets/js/search/open.js",
+          "docs_site/assets/js/search/query.js",
+          "docs_site/assets/js/search/rank.js",
+          "docs_site/assets/js/search/score-api.js",
+          "docs_site/assets/js/search/score-guides.js",
+          "docs_site/assets/js/search/words.js",
+          "docs_site/assets/js/site.js",
+          "docs_site/assets/js/storage.js",
+          "docs_site/assets/js/symbol-cards.js",
+          "docs_site/assets/js/tabs.js",
+          "docs_site/assets/js/theme.js",
+          "docs_site/assets/js/urls.js",
+          "docs_site/assets/noscript.css",
+          "docs_site/assets/social.png",
+          "docs_site/browser_tests/package-lock.json",
+          "docs_site/browser_tests/package.json",
+          "docs_site/browser_tests/playwright.config.js",
+          "docs_site/browser_tests/site.spec.js",
+          "docs_site/build.py",
+          "docs_site/config.py",
+          "docs_site/examples.py",
+          "docs_site/guides.py",
+          "docs_site/highlight.py",
+          "docs_site/home.py",
+          "docs_site/links.py",
+          "docs_site/llms.py",
+          "docs_site/model.py",
+          "docs_site/reference/__init__.py",
+          "docs_site/reference/blocks.py",
+          "docs_site/reference/classes.py",
+          "docs_site/reference/docstrings.py",
+          "docs_site/reference/entries.py",
+          "docs_site/reference/inventory.py",
+          "docs_site/reference/pages.py",
+          "docs_site/reference/render.py",
+          "docs_site/reference/signatures.py",
+          "docs_site/reference/symbols.py",
+          "docs_site/reference/templates/page.html",
+          "docs_site/render.py",
+          "docs_site/search.py",
+          "docs_site/seo.py",
+          "docs_site/serve.py",
+          "docs_site/syntax.py",
+          "docs_site/templates/404.html",
+          "docs_site/templates/base.html",
+          "docs_site/templates/components.html",
+          "docs_site/templates/head.html",
+          "docs_site/templates/home.html",
+          "docs_site/templates/icons.svg",
+          "docs_site/templates/page.html",
+          "docs_site/templates/partials/header.html",
+          "docs_site/templates/partials/search.html",
+          "docs_site/templates/partials/sidebar.html",
+          "docs_site/templates/redirect.html",
+          "docs_site/theme.py",
+          "docs_site/translations.py",
+          "i18n/README.md",
+          "i18n/de/ui.json",
+          "i18n/es/ui.json",
+          "i18n/fr/ui.json",
+          "i18n/general-prompt.md",
+          "i18n/hi/glossary.json",
+          "i18n/hi/ui.json",
+          "i18n/ja/ui.json",
+          "i18n/ko/ui.json",
+          "i18n/languages.yml",
+          "i18n/pt/ui.json",
+          "i18n/ru/ui.json",
+          "i18n/tr/ui.json",
+          "i18n/uk/ui.json",
+          "i18n/zh-hant/ui.json",
+          "i18n/zh/ui.json",
+          "mkdocs.yml",
+          "pyproject.toml",
+          "scripts/build-docs.sh",
+          "scripts/docs/build.sh",
+          "scripts/docs/build_config.py",
+          "scripts/docs/check_crossrefs.py",
+          "scripts/docs/check_render_order.py",
+          "scripts/docs/gen_ref_pages.py",
+          "scripts/docs/llms_txt.py",
+          "scripts/docs/translations.py",
+          "scripts/gen_surface_types.py",
+          "scripts/serve-docs.sh",
+          "tests/docs/test_build.py",
+          "tests/docs/test_build_config.py",
+          "tests/docs/test_reference.py",
+          "tests/docs/test_translations.py",
+          "tests/docs_src/test_shape.py",
+          "uv.lock"
+        ]
+      },
+      {
+        "commit": "8472c8a24364fe3015cae5948de5f58904edd708",
+        "files": [
+          "docs/handlers/elicitation.md",
+          "src/mcp-types/mcp_types/_types.py",
+          "tests/types/test_methods.py"
+        ]
+      },
+      {
+        "commit": "159edd355ced5c9be0ae6f3b8a51981e71af9a8e",
+        "files": ["docs/fastmcp.md", "docs/index.md", "mkdocs.yml"]
+      },
+      {
+        "commit": "73dee24e3e3fed5bb860c1c8e7eb2a0f06274c05",
+        "files": [
+          "docs/run/asgi.md",
+          "docs/troubleshooting.md",
+          "src/mcp/client/stdio.py",
+          "src/mcp/server/apps.py",
+          "src/mcp/server/auth/provider.py",
+          "src/mcp/server/lowlevel/server.py",
+          "src/mcp/server/mcpserver/server.py"
+        ]
+      },
+      {
+        "commit": "cd8cbdc11b0e4cde4e893850a42bc91c776c012b",
+        "files": ["src/mcp/server/_streamable_http_modern.py", "tests/server/test_streamable_http_modern.py"]
+      }
+    ]
+  },
+  {
+    "project": "pydantic-ai",
+    "commits": [
+      {
+        "commit": "57814cd773f42551d45e011dfde0a12426bcaeae",
+        "files": [
+          "pydantic_ai_slim/pydantic_ai/_instrumentation.py",
+          "pydantic_ai_slim/pydantic_ai/capabilities/instrumentation.py",
+          "pydantic_ai_slim/pydantic_ai/messages.py",
+          "tests/test_logfire.py"
+        ]
+      },
+      {
+        "commit": "19d5175a0d1ad72c6a8d6ee56a17c5cf16edfb95",
+        "files": [
+          "agent_docs/graph.md",
+          "docs/graph/builder/joins.md",
+          "pydantic_graph/pydantic_graph/graph_builder.py",
+          "pydantic_graph/pydantic_graph/join.py",
+          "tests/graph/builder/test_joins_and_reducers.py"
+        ]
+      },
+      {
+        "commit": "e04ba03cf5f4a7350063d41c13ea47537f2173c1",
+        "files": [
+          "docs/harness/temporal.md",
+          "pydantic_ai_slim/pydantic_ai/durable_exec/_base.py",
+          "pydantic_ai_slim/pydantic_ai/durable_exec/_capability_operation.py",
+          "pydantic_ai_slim/pydantic_ai/durable_exec/_toolset.py",
+          "pydantic_ai_slim/pydantic_ai/durable_exec/temporal/_durability.py",
+          "scripts/durable_exec_contract.json",
+          "tests/durable_exec/temporal/test_durability_tools.py",
+          "tests/durable_exec/test_capability_durable_operation.py",
+          "tests/durable_exec/test_durable_unit_side_effects.py"
+        ]
+      },
+      {
+        "commit": "2718746d3b88796a25d1efe7aa36dc4652da3d73",
+        "files": ["docs/mcp/client.md", "tests/test_examples.py"]
+      },
+      {
+        "commit": "8fef6b98b62d7e6d855f3c10e2b5f94cb0cd0419",
+        "files": [
+          ".github/api-compatibility-waivers/6ccc497787ef76cf4d5f6abc1381470be3ea9b2b403b9476bfeaf4735d16c318.json",
+          "pydantic_ai_slim/pydantic_ai/models/openrouter.py"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "langchain",
+    "commits": [
+      {
+        "commit": "f78aa929c32f53bcf1f5e89964b3f6e7853659df",
+        "files": [
+          "libs/core/langchain_core/messages/utils.py",
+          "libs/core/tests/unit_tests/messages/test_utils.py"
+        ]
+      },
+      {
+        "commit": "fa7da1c8db821b751c5a32814e9e89b2cba6ec54",
+        "files": ["libs/partners/openrouter/langchain_openrouter/data/_profiles.py"]
+      },
+      {
+        "commit": "81934f246e3dc226f68f247e7c1b400cf7495d10",
+        "files": [
+          "libs/partners/fireworks/langchain_fireworks/data/_profiles.py",
+          "libs/partners/huggingface/langchain_huggingface/data/_profiles.py",
+          "libs/partners/openrouter/langchain_openrouter/data/_profiles.py"
+        ]
+      },
+      {
+        "commit": "fb831a9eebaf71a063c955b5a9efee4c8f6f704b",
+        "files": ["libs/core/langchain_core/tools/base.py", "libs/core/tests/unit_tests/test_tools.py"]
+      },
+      {
+        "commit": "3d5bfa35f957a80a9f43c97ed9b63d7889b71380",
+        "files": [
+          "libs/partners/fireworks/langchain_fireworks/data/_profiles.py",
+          "libs/partners/huggingface/langchain_huggingface/data/_profiles.py",
+          "libs/partners/openrouter/langchain_openrouter/data/_profiles.py"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "airflow",
+    "commits": [
+      {
+        "commit": "8d66ccbd8dafaf8624d11ad433f218cbcb83d0e7",
+        "files": [
+          "airflow-core/src/airflow/ui/src/components/AdvancedSearchToggle.tsx",
+          "airflow-core/src/airflow/ui/src/layouts/Details/SearchDags.tsx",
+          "airflow-core/src/airflow/ui/src/layouts/Details/SearchTasks.tsx"
+        ]
+      },
+      {
+        "commit": "179a63110df5fc67dbb397627b3ce2be843d4040",
+        "files": [
+          "providers/cncf/kubernetes/src/airflow/providers/cncf/kubernetes/operators/custom_object_launcher.py",
+          "providers/cncf/kubernetes/tests/unit/cncf/kubernetes/operators/test_custom_object_launcher.py"
+        ]
+      },
+      {
+        "commit": "2af6e3ab9685798e0ac1cb7d76eec9559dde5f23",
+        "files": [
+          "providers/common/ai/docs/operators/llm_branch.rst",
+          "providers/common/ai/src/airflow/providers/common/ai/operators/llm_branch.py",
+          "providers/common/ai/src/airflow/providers/common/ai/policies/retry.py",
+          "providers/common/ai/src/airflow/providers/common/ai/utils/decision.py",
+          "providers/common/ai/tests/unit/common/ai/decorators/test_llm.py",
+          "providers/common/ai/tests/unit/common/ai/decorators/test_llm_branch.py",
+          "providers/common/ai/tests/unit/common/ai/operators/test_llm_branch.py",
+          "providers/common/ai/tests/unit/common/ai/policies/test_retry.py",
+          "providers/common/ai/tests/unit/common/ai/utils/test_decision.py"
+        ]
+      },
+      {
+        "commit": "f310c0c87ad8b830150c91d7c84c8a9607a5a8a5",
+        "files": [
+          "airflow-core/src/airflow/ui/public/i18n/locales/ko/common.json",
+          "airflow-core/src/airflow/ui/public/i18n/locales/ko/components.json"
+        ]
+      },
+      {
+        "commit": "a2a04fd3e8303ad40f645e1bac3c830edc15b3ac",
+        "files": [
+          "providers/databricks/docs/connections/databricks.rst",
+          "providers/databricks/docs/toolsets/unity_mcp.rst",
+          "providers/databricks/src/airflow/providers/databricks/hooks/databricks_base.py",
+          "providers/databricks/tests/unit/databricks/hooks/test_databricks_base.py"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "transformers",
+    "commits": [
+      {
+        "commit": "ade58b2e77395ce98de234af58736bef63c0245b",
+        "files": ["src/transformers/trainer_utils.py", "tests/trainer/test_trainer_checkpointing.py"]
+      },
+      {
+        "commit": "81f57e97b1df6b7320efb5024134aa5cfebe7cf9",
+        "files": [
+          "src/transformers/pipelines/base.py",
+          "tests/pipelines/test_pipelines_video_classification.py"
+        ]
+      },
+      {
+        "commit": "42980a4ff9ec2513aa37f4e30b7a8c255aebd58f",
+        "files": ["src/transformers/data/data_collator.py", "tests/trainer/test_data_collator.py"]
+      },
+      {
+        "commit": "2ced59757e2b83bb0b78066f065eb71ed7d1eaa4",
+        "files": [
+          "src/transformers/models/lighton_ocr/modular_lighton_ocr.py",
+          "src/transformers/models/lighton_ocr/processing_lighton_ocr.py",
+          "src/transformers/models/pixtral/image_processing_pil_pixtral.py",
+          "src/transformers/models/pixtral/image_processing_pixtral.py",
+          "tests/models/pixtral/test_image_processing_pixtral.py"
+        ]
+      },
+      {
+        "commit": "7229b8ec419a0f01c87d78716f40a7907165784b",
+        "files": [
+          "src/transformers/trainer.py",
+          "tests/trainer/distributed/scripts/context_parallel_predict.py",
+          "tests/trainer/distributed/test_trainer_distributed_fsdp.py"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "ruff",
+    "commits": [
+      {
+        "commit": "a9021780829f902e04e3ab0f1991c66e1f09c220",
+        "files": ["crates/ruff_python_parser/src/parser/expression.rs"]
+      },
+      {
+        "commit": "1bc40e755464d5e39792f956cbdb7e1f42545281",
+        "files": [
+          "crates/ty_python_semantic/src/lib.rs",
+          "crates/ty_python_semantic/src/types.rs",
+          "crates/ty_python_semantic/src/types/literal.rs",
+          "hawk.toml"
+        ]
+      },
+      {
+        "commit": "4372a5d3a0ed18e093119c4a67662abadf736b6a",
+        "files": [
+          "crates/ruff_python_parser/src/lexer.rs",
+          "crates/ruff_python_parser/src/lexer/cursor.rs",
+          "crates/ruff_python_parser/src/lexer/indentation.rs"
+        ]
+      },
+      {
+        "commit": "5efba1af6cdd71c36d41e42216def2e31cf73592",
+        "files": [
+          "Cargo.lock",
+          "crates/ruff/src/commands/analyze_graph.rs",
+          "crates/ruff/src/version.rs",
+          "crates/ruff_db/Cargo.toml",
+          "crates/ruff_db/src/diagnostic/mod.rs",
+          "crates/ruff_db/src/system.rs",
+          "crates/ruff_db/src/system/os.rs",
+          "crates/ruff_db/src/system/test.rs",
+          "crates/ty/docs/configuration.md",
+          "crates/ty/src/args.rs",
+          "crates/ty/src/lib.rs",
+          "crates/ty/src/version.rs",
+          "crates/ty/tests/cli/config_option.rs",
+          "crates/ty/tests/file_watching.rs",
+          "crates/ty_project/src/lib.rs",
+          "crates/ty_project/src/metadata.rs",
+          "crates/ty_project/src/metadata/configuration_file.rs",
+          "crates/ty_project/src/metadata/options.rs",
+          "crates/ty_project/src/metadata/pyproject.rs",
+          "crates/ty_project/src/metadata/required_version.rs",
+          "crates/ty_project/src/script.rs",
+          "crates/ty_project/src/test.rs",
+          "crates/ty_project/src/uv/environments.rs",
+          "crates/ty_server/src/server.rs",
+          "crates/ty_server/src/system.rs",
+          "crates/ty_test/src/db.rs",
+          "crates/ty_wasm/src/lib.rs",
+          "fuzz/Cargo.lock",
+          "hawk.toml",
+          "ty.schema.json"
+        ]
+      },
+      {
+        "commit": "c43b2afd786a3169a2dae50238f41932bfa81474",
+        "files": [
+          "crates/ruff/src/commands/analyze_graph.rs",
+          "crates/ruff/src/lib.rs",
+          "crates/ruff_db/src/diagnostic/mod.rs",
+          "crates/ruff_db/src/lib.rs",
+          "crates/ruff_db/src/system.rs",
+          "crates/ruff_db/src/system/os.rs",
+          "crates/ruff_db/src/system/test.rs",
+          "crates/ty/src/lib.rs",
+          "crates/ty/src/server.rs",
+          "crates/ty_project/src/lib.rs",
+          "crates/ty_project/src/metadata/options.rs",
+          "crates/ty_python_semantic/src/fixes.rs",
+          "crates/ty_server/src/lib.rs",
+          "crates/ty_server/src/server.rs",
+          "crates/ty_server/src/system.rs",
+          "crates/ty_test/src/db.rs",
+          "crates/ty_wasm/src/lib.rs",
+          "hawk.toml"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "uv",
+    "commits": [
+      {
+        "commit": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d",
+        "files": [
+          ".github/automations-dispatch.json",
+          ".github/secure-token-service.json",
+          ".github/workflows/publish-test-inventory.yml",
+          "scripts/publish_test_inventory.py",
+          "scripts/publish_test_inventory.py.lock"
+        ]
+      },
+      { "commit": "088beee13e32d7c6c15ec163c8df6bda1a120311", "files": ["crates/uv-cache/src/lib.rs"] },
+      {
+        "commit": "b6e048468d2432972f505e74467b86095b26db70",
+        "files": [
+          "crates/uv-resolver/src/candidate_selector.rs",
+          "crates/uv-resolver/src/preferences.rs",
+          "crates/uv-resolver/src/resolver/mod.rs",
+          "crates/uv-resolver/src/resolver/prefetch.rs",
+          "crates/uv-resolver/src/resolver/requests.rs",
+          "crates/uv/tests/sync/sync.rs"
+        ]
+      },
+      { "commit": "1bd308f6848f211c09685ee8dbc4475e12c3d0e9", "files": ["crates/uv-fs/src/link.rs"] },
+      { "commit": "785927d651811c3a33d844acb392734cd533593a", "files": ["crates/uv-cache/src/lib.rs"] }
+    ]
+  },
+  {
+    "project": "deno",
+    "commits": [
+      {
+        "commit": "5dc81de6790f4e801eb44cc78f2a313ed11b31f7",
+        "files": [
+          "ext/node_sqlite/database.rs",
+          "ext/node_sqlite/lib.rs",
+          "ext/node_sqlite/statement.rs",
+          "tests/unit_node/sqlite_test.ts"
+        ]
+      },
+      {
+        "commit": "72792abf2efe73049763a13dba1068cc5849726c",
+        "files": ["libs/cli_parser/src/parse.rs", "libs/cli_parser/src/tests_full.rs"]
+      },
+      { "commit": "7dd2f2cbf1e97d1b40132a0e4202a22e172be81e", "files": ["ext/node/ops/http2/session.rs"] },
+      {
+        "commit": "5ab50febe61f7aafbc13f102f5a2af7b17d601f8",
+        "files": [
+          "ext/node/ops/tls_wrap.rs",
+          "tests/unit_node/testdata/tls_attach_gc.ts",
+          "tests/unit_node/tls_test.ts"
+        ]
+      },
+      { "commit": "6f5e8eb1a04c12ef91d19ae31d4e1bd148302392", "files": ["tools/release/npm/install_api.cjs"] }
+    ]
+  },
+  {
+    "project": "biome",
+    "commits": [
+      {
+        "commit": "e5076ae3f9275792a6420761d5579d499059eeb6",
+        "files": [
+          ".changeset/brave-melons-ask.md",
+          ".changeset/fuzzy-coats-cry.md",
+          ".changeset/twenty-experts-sink.md",
+          "Cargo.toml",
+          "crates/biome_cli/src/commands/check.rs",
+          "crates/biome_cli/src/commands/ci.rs",
+          "crates/biome_cli/src/commands/daemon.rs",
+          "crates/biome_cli/src/commands/format.rs",
+          "crates/biome_cli/src/commands/inspect/file/mod.rs",
+          "crates/biome_cli/src/commands/lint.rs",
+          "crates/biome_cli/src/commands/migrate.rs",
+          "crates/biome_cli/src/commands/mod.rs",
+          "crates/biome_cli/src/commands/rage.rs",
+          "crates/biome_cli/src/commands/search.rs",
+          "crates/biome_cli/src/main.rs",
+          "crates/biome_cli/src/runner/impls/commands/custom_execution.rs",
+          "crates/biome_cli/src/runner/impls/commands/traversal.rs",
+          "crates/biome_cli/src/runner/mod.rs",
+          "crates/biome_cli/src/service/mod.rs",
+          "crates/biome_cli/tests/cases/config_path.rs",
+          "crates/biome_cli/tests/cases/inspect_file.rs",
+          "crates/biome_cli/tests/cases/overrides_formatter.rs",
+          "crates/biome_cli/tests/main.rs",
+          "crates/biome_cli/tests/snapshots/main_cases_config_extends/extends_missing_imported_manifest_has_no_resolver_cause.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_extends/extends_rejects_bare_biome_manifest_package.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_extends/extends_rejects_deep_manifest_config_imports.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_extends/extends_rejects_package_manifest_outside_package.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_extends/extends_should_raise_an_error_for_unresolved_configuration.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_extends/extends_should_raise_an_error_for_unresolved_configuration_and_show_verbose.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_path/explicit_config_path_keeps_includes_relative_to_the_project.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_path/raises_an_error_for_no_configuration_file_found.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_config_path/raises_an_error_when_the_config_file_is_not_json.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_editorconfig/end_of_line_parse_error.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_editorconfig/indent_size_parse_error.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_editorconfig/non_closed_section.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_editorconfig/root_parse_error.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_inspect_file/reports_configuration_errors.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_plugins/rejects_bare_plugin_package.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_plugins/rejects_package_plugin_manifest_outside_package.snap",
+          "crates/biome_cli/tests/snapshots/main_cases_suppressions/suppress_rejects_plugin_name_unusable_in_suppressions.snap",
+          "crates/biome_cli/tests/snapshots/main_commands_format/invalid_config_file_path.snap",
+          "crates/biome_cli/tests/snapshots/main_commands_lint/missing_plugins_report_their_paths.snap",
+          "crates/biome_configuration/Cargo.toml",
+          "crates/biome_configuration/src/lib.rs",
+          "crates/biome_formatter_test/src/spec.rs",
+          "crates/biome_formatter_test/src/test_prettier_snapshot.rs",
+          "crates/biome_html_formatter/tests/quick_test.rs",
+          "crates/biome_lsp/src/server.rs",
+          "crates/biome_lsp/src/server.tests.rs",
+          "crates/biome_lsp/src/server_goto.tests.rs",
+          "crates/biome_lsp/src/session.rs",
+          "crates/biome_module_graph/tests/spec_tests/support.rs",
+          "crates/biome_service/benches/format_embedded.rs",
+          "crates/biome_service/benches/pull_diagnostics.rs",
+          "crates/biome_service/src/configuration.rs",
+          "crates/biome_service/src/file_handlers/html/parse_embedded_nodes.tests.rs",
+          "crates/biome_service/src/scanner.rs",
+          "crates/biome_service/src/scanner.tests.rs",
+          "crates/biome_service/src/scanner/referenced_files.tests.rs",
+          "crates/biome_service/src/scanner/test_utils.rs",
+          "crates/biome_service/src/scanner/watcher.rs",
+          "crates/biome_service/src/scanner/watcher.tests.rs",
+          "crates/biome_service/src/scanner/workspace_bridges.rs",
+          "crates/biome_service/src/scanner/workspace_scanner_bridge.tests.rs",
+          "crates/biome_service/src/workspace.rs",
+          "crates/biome_service/src/workspace.tests.rs",
+          "crates/biome_service/src/workspace/client.rs",
+          "crates/biome_service/src/workspace/md_embeds.tests.rs",
+          "crates/biome_service/src/workspace/project_configuration.rs",
+          "crates/biome_service/src/workspace/server.e2e.rs",
+          "crates/biome_service/src/workspace/server.rs",
+          "crates/biome_service/src/workspace/server.tests.rs",
+          "crates/biome_service/src/workspace_types.rs",
+          "crates/biome_test_utils/src/lib.rs",
+          "crates/biome_wasm/src/lib.rs",
+          "packages/@biomejs/backend-jsonrpc/src/workspace.ts",
+          "packages/@biomejs/js-api/src/common.ts",
+          "packages/@biomejs/js-api/src/wasm.ts",
+          "packages/@biomejs/js-api/tests/applyConfiguration.test.ts",
+          "packages/@biomejs/js-api/tests/reactCompiler.test.ts",
+          "xtask/coverage/src/svelte/svelte_tests.rs"
+        ]
+      },
+      {
+        "commit": "2150a992ba7a7452127862b5fc76fe57d1d04cf1",
+        "files": [
+          ".changeset/curvy-peaches-warn.md",
+          "crates/biome_cli/src/commands/check.rs",
+          "crates/biome_cli/src/commands/ci.rs",
+          "crates/biome_cli/src/commands/lint.rs",
+          "crates/biome_cli/src/runner/execution.rs",
+          "crates/biome_cli/src/runner/mod.rs",
+          "crates/biome_cli/tests/commands/check.rs",
+          "crates/biome_cli/tests/commands/ci.rs",
+          "crates/biome_cli/tests/snapshots/main_commands_check/check_only_project_rule.snap",
+          "crates/biome_cli/tests/snapshots/main_commands_ci/ci_only_project_rule.snap"
+        ]
+      },
+      {
+        "commit": "55e266c1ea63ebae49897ad83f70371a3f87f819",
+        "files": [
+          ".changeset/scss-return-list-layout.md",
+          "crates/biome_css_formatter/src/utils/scss_list_layout.rs",
+          "crates/biome_css_formatter/tests/specs/scss/at-rule/statement-long-list.scss",
+          "crates/biome_css_formatter/tests/specs/scss/at-rule/statement-long-list.scss.snap"
+        ]
+      },
+      {
+        "commit": "5fa13724e17153f654b5a1f16240ec7a762b7e00",
+        "files": [
+          ".changeset/fix-use-arrow-function-prototype.md",
+          "crates/biome_js_analyze/src/lint/complexity/use_arrow_function.rs",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/invalidPrototype.js",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/invalidPrototype.js.snap",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/invalidPrototype.ts",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/invalidPrototype.ts.snap",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/validPrototype.js",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/validPrototype.js.snap",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/validPrototype.ts",
+          "crates/biome_js_analyze/tests/specs/complexity/useArrowFunction/validPrototype.ts.snap"
+        ]
+      },
+      {
+        "commit": "198d04927fe0f6ccf258aebeeeb4388dd77ae423",
+        "files": [
+          ".changeset/fix-escaped-css-class-names.md",
+          "crates/biome_css_analyze/src/lint/nursery/no_unused_classes.rs",
+          "crates/biome_css_analyze/tests/specs/nursery/noUnusedClasses/invalid.css",
+          "crates/biome_css_analyze/tests/specs/nursery/noUnusedClasses/invalid.css.snap",
+          "crates/biome_css_analyze/tests/specs/nursery/noUnusedClasses/valid.css",
+          "crates/biome_css_analyze/tests/specs/nursery/noUnusedClasses/valid.css.snap",
+          "crates/biome_css_analyze/tests/specs/nursery/noUnusedClasses/valid.jsx",
+          "crates/biome_css_syntax/src/css_escape.rs",
+          "crates/biome_css_syntax/src/lib.rs",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/invalid.html",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/invalid.html.snap",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid-linked-stylesheet/styles.css",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid-linked-stylesheet/valid.html",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid-linked-stylesheet/valid.html.snap",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid-upward-global-styles/App.vue",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid-upward-global-styles/App.vue.snap",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid-upward-global-styles/Button.vue",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid-upward-global-styles/Button.vue.snap",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid.html",
+          "crates/biome_html_analyze/tests/specs/nursery/noUndeclaredClasses/valid.html.snap",
+          "crates/biome_js_analyze/tests/specs/nursery/noUndeclaredClasses/valid/styles.css",
+          "crates/biome_js_analyze/tests/specs/nursery/noUndeclaredClasses/valid/valid.jsx",
+          "crates/biome_js_analyze/tests/specs/nursery/noUndeclaredClasses/valid/valid.jsx.snap",
+          "crates/biome_module_graph/src/css_module_info/mod.rs",
+          "crates/biome_module_graph/src/css_module_info/traverse.rs",
+          "crates/biome_module_graph/src/css_module_info/visitor.rs",
+          "crates/biome_module_graph/src/db/queries/css.rs",
+          "crates/biome_module_graph/src/html_module_info/mod.rs",
+          "crates/biome_module_graph/src/html_module_info/visitor.rs"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "ghostty",
+    "commits": [
+      {
+        "commit": "7141f98deb36e7bc14d2786d6a5eacd0e009a7a4",
+        "files": ["src/apprt/gtk/winproto/wayland.zig"]
+      },
+      {
+        "commit": "bd736a58a0c0e8218f91a0fc33be3dd91f330b85",
+        "files": [
+          "macos/Sources/Features/QuickTerminal/QuickTerminalSize.swift",
+          "macos/Tests/QuickTerminalSizeTests.swift"
+        ]
+      },
+      { "commit": "81c9ee7b1b9fc6870bc707fb611ff0b541b8631e", "files": ["src/apprt/gtk/class/surface.zig"] },
+      {
+        "commit": "277bf810a6c08c4e8460c2afd7d2d00ce92bfb6d",
+        "files": [
+          "build.zig.zon",
+          "deps/packages.json",
+          "deps/packages.nix",
+          "deps/packages.txt",
+          "flatpak/zig-packages.json"
+        ]
+      },
+      {
+        "commit": "5123a918e0fcac363bbeeb8fbb906a72eaa7a6d8",
+        "files": ["src/apprt/gtk/class/render_surface.zig"]
+      }
+    ]
+  },
+  {
+    "project": "svelte",
+    "commits": [
+      {
+        "commit": "a0ffefdcdae2c2ca21746a32c52ab838a0e839ec",
+        "files": [
+          ".changeset/blob-url-origin.md",
+          "packages/svelte/src/reactivity/url.js",
+          "packages/svelte/tests/runtime-browser/samples/svelte-url-blob-origin/_config.js",
+          "packages/svelte/tests/runtime-browser/samples/svelte-url-blob-origin/main.svelte"
+        ]
+      },
+      {
+        "commit": "4bbf84e4fa2d130d66dbc0532f14ee94ea08bef2",
+        "files": [
+          ".changeset/fix-shorthand-directive-names.md",
+          "documentation/docs/98-reference/.generated/compile-errors.md",
+          "packages/svelte/messages/compile-errors/template.md",
+          "packages/svelte/src/compiler/errors.js",
+          "packages/svelte/src/compiler/phases/1-parse/read/expression.js",
+          "packages/svelte/src/compiler/phases/1-parse/state/element.js",
+          "packages/svelte/tests/validator/test.ts"
+        ]
+      },
+      {
+        "commit": "90d4772c9809476eda1daa6a22a19c9d1d471c30",
+        "files": [
+          ".changeset/thin-draw-stroke.md",
+          "packages/svelte/src/transition/index.js",
+          "packages/svelte/src/transition/index.test.ts"
+        ]
+      },
+      {
+        "commit": "92c71b8e84e5b08eef2f587254258944ab7f0a8b",
+        "files": [
+          ".changeset/bind-group-invalid-target-error.md",
+          "packages/svelte/src/compiler/phases/2-analyze/visitors/BindDirective.js",
+          "packages/svelte/tests/compiler-errors/samples/bind-group-global-member/_config.js",
+          "packages/svelte/tests/compiler-errors/samples/bind-group-global-member/main.svelte",
+          "packages/svelte/tests/compiler-errors/samples/bind-group-undeclared-member/_config.js",
+          "packages/svelte/tests/compiler-errors/samples/bind-group-undeclared-member/main.svelte"
+        ]
+      },
+      {
+        "commit": "e8005242f1e431cd34a5c71f4b44838866fafc43",
+        "files": [
+          ".changeset/scoped-literal-class-ssr.md",
+          "packages/svelte/src/compiler/phases/3-transform/server/visitors/shared/element.js",
+          "packages/svelte/tests/server-side-rendering/samples/class-directive-scoped-literal/_expected.html",
+          "packages/svelte/tests/server-side-rendering/samples/class-directive-scoped-literal/main.svelte"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "react",
+    "commits": [
+      {
+        "commit": "599f5cd016e136d27f191af4312be13d20284397",
+        "files": ["packages/react-dom-bindings/src/client/ReactInputSelection.js"]
+      },
+      {
+        "commit": "289b9c1c00a5e00710afb8ca9c95e536e8c2b5d1",
+        "files": ["packages/react-dom-bindings/src/events/getEventTarget.js"]
+      },
+      {
+        "commit": "dafdbf657cefa80ca8aac9979afdc2301773602e",
+        "files": ["packages/react-dom-bindings/src/client/inputValueTracking.js"]
+      },
+      {
+        "commit": "8a1563f469e1ea5aeb42ff192b132a894c3efd96",
+        "files": [
+          ".github/workflows/compiler_discord_notify.yml",
+          ".github/workflows/compiler_playground.yml",
+          ".github/workflows/compiler_prereleases.yml",
+          ".github/workflows/compiler_prereleases_manual.yml",
+          ".github/workflows/compiler_prereleases_nightly.yml",
+          ".github/workflows/compiler_rust.yml",
+          ".github/workflows/compiler_rust_publish.yml",
+          ".github/workflows/compiler_rust_version.yml",
+          ".github/workflows/compiler_typescript.yml",
+          ".github/workflows/devtools_cdt_mcp_publish.yml",
+          ".github/workflows/devtools_discord_notify.yml",
+          ".github/workflows/devtools_regression_tests.yml",
+          ".github/workflows/runtime_build_and_test.yml",
+          ".github/workflows/runtime_commit_artifacts.yml",
+          ".github/workflows/runtime_discord_notify.yml",
+          ".github/workflows/runtime_eslint_plugin_e2e.yml",
+          ".github/workflows/runtime_fuzz_tests.yml",
+          ".github/workflows/runtime_release_from_ci.yml",
+          ".github/workflows/runtime_sizebot_comment.yml",
+          ".github/workflows/shared_check_maintainer.yml",
+          ".github/workflows/shared_close_direct_sync_branch_prs.yml",
+          ".github/workflows/shared_label_core_team_prs.yml",
+          ".github/workflows/shared_lint.yml",
+          ".github/workflows/shared_stale.yml",
+          ".nvmrc",
+          "CONTRIBUTING.md",
+          "fixtures/flight/package.json",
+          "packages/react-server-dom-webpack/src/__tests__/ReactFlightDOMEdge-test.js",
+          "packages/react-server-dom-webpack/src/__tests__/ReactFlightDOMNode-test.js",
+          "packages/react-server/src/__tests__/ReactFlightAsyncDebugInfo-test.js",
+          "packages/shared/__tests__/ReactDOMFrameScheduling-test.js",
+          "scripts/jest/ReactDOMServerIntegrationEnvironment.js"
+        ]
+      },
+      {
+        "commit": "0572957be4b113c763d7345f58ccfa79de80bc0e",
+        "files": [
+          "packages/react/src/__tests__/ReactJSXRuntime-test.js",
+          "packages/react/src/jsx/ReactJSXElement.js"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "material-ui",
+    "commits": [
+      {
+        "commit": "253ffc5bfe9220789059f81805975263f42e850c",
+        "files": ["packages/mui-material/src/locale/hrHR.ts", "packages/mui-material/src/locale/srRS.ts"]
+      },
+      {
+        "commit": "488287048d37dc269d949d74c9fabb9b33fd06b0",
+        "files": [
+          "packages/mui-material/src/locale/locale.test.tsx",
+          "packages/mui-material/src/locale/ruRU.ts",
+          "packages/mui-material/src/locale/ukUA.ts"
+        ]
+      },
+      {
+        "commit": "55a5ba0a0b01c9d6c98523cdbee2d28f454aa229",
+        "files": [
+          "docs/pages/material-ui/api/dialog.json",
+          "docs/translations/api-docs/dialog/dialog.json",
+          "packages/mui-material/src/Dialog/Dialog.d.ts",
+          "packages/mui-material/src/Dialog/Dialog.js",
+          "packages/mui-material/src/Dialog/Dialog.test.js"
+        ]
+      },
+      {
+        "commit": "46f27bf0ae631184bfaa4b555e895129dc27b136",
+        "files": [
+          "packages/mui-material/src/LinearProgress/LinearProgress.js",
+          "packages/mui-material/src/LinearProgress/LinearProgress.test.js"
+        ]
+      },
+      {
+        "commit": "a2cab0feeea7123273114b831724c8d01f67b49f",
+        "files": [
+          "packages/mui-material/src/Unstable_TrapFocus/FocusTrap.test.tsx",
+          "packages/mui-material/src/Unstable_TrapFocus/FocusTrap.tsx"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "payload",
+    "commits": [
+      {
+        "commit": "c3bb921197a77055b2870b1f63206c935adb3893",
+        "files": [
+          "docs/admin/preview.mdx",
+          "docs/live-preview/overview.mdx",
+          "docs/migration-guide/v4.mdx",
+          "examples/localization/src/collections/Pages/index.ts",
+          "examples/localization/src/collections/Posts/index.ts",
+          "packages/codemod/README.md",
+          "packages/codemod/src/registry.ts",
+          "packages/codemod/src/transforms/migrate-preview-url-args/basic.input.ts",
+          "packages/codemod/src/transforms/migrate-preview-url-args/basic.output.ts",
+          "packages/codemod/src/transforms/migrate-preview-url-args/index.spec.ts",
+          "packages/codemod/src/transforms/migrate-preview-url-args/index.ts",
+          "packages/codemod/src/transforms/migrate-preview-url-args/no-match.input.ts",
+          "packages/payload/src/config/types.ts",
+          "packages/ui/src/utilities/buildFormState.ts",
+          "packages/ui/src/utilities/handleLivePreview.ts",
+          "packages/ui/src/utilities/handlePreview.ts",
+          "packages/ui/src/views/Document/index.tsx",
+          "test/live-preview/collections/ConditionalURL.ts",
+          "test/live-preview/int.spec.ts",
+          "test/live-preview/shared.ts"
+        ]
+      },
+      {
+        "commit": "777176c217cbf628431696ce418c61b447515f23",
+        "files": [
+          "docs/configuration/collections.mdx",
+          "docs/migration-guide/v4.mdx",
+          "docs/plugins/seo.mdx",
+          "examples/localization/src/collections/Pages/index.ts",
+          "examples/localization/src/collections/Posts/index.ts",
+          "examples/localization/src/payload.config.ts",
+          "packages/codemod/README.md",
+          "packages/codemod/src/registry.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/aliased.input.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/aliased.output.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/basic.input.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/basic.output.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/index.spec.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/index.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/no-match.input.ts",
+          "packages/codemod/src/transforms/remove-seo-generate-url/no-match.output.ts",
+          "packages/codemod/src/transforms/remove-seo-has-generate-fn/basic.input.ts",
+          "packages/codemod/src/transforms/remove-seo-has-generate-fn/basic.output.ts",
+          "packages/codemod/src/transforms/remove-seo-has-generate-fn/index.spec.ts",
+          "packages/codemod/src/transforms/remove-seo-has-generate-fn/index.ts",
+          "packages/payload/src/admin/forms/Form.ts",
+          "packages/plugin-seo/src/exports/types.ts",
+          "packages/plugin-seo/src/fields/Preview/PreviewComponent.tsx",
+          "packages/plugin-seo/src/fields/Preview/index.ts",
+          "packages/plugin-seo/src/index.ts",
+          "packages/plugin-seo/src/types.ts",
+          "packages/ui/src/forms/Form/useFormState.ts",
+          "packages/ui/src/providers/DocumentInfo/index.tsx",
+          "packages/ui/src/providers/DocumentInfo/types.ts",
+          "packages/ui/src/utilities/buildFormState.ts",
+          "packages/ui/src/utilities/getFrontendURL.ts",
+          "packages/ui/src/views/Document/index.tsx",
+          "templates/ecommerce/src/collections/Pages/index.ts",
+          "templates/ecommerce/src/collections/Products/index.ts",
+          "templates/ecommerce/src/payload.config.ts",
+          "templates/ecommerce/src/plugins/index.ts",
+          "templates/website/src/collections/Pages/index.ts",
+          "templates/website/src/collections/Posts/index.ts",
+          "templates/website/src/plugins/index.ts",
+          "templates/with-vercel-website/src/collections/Pages/index.ts",
+          "templates/with-vercel-website/src/collections/Posts/index.ts",
+          "templates/with-vercel-website/src/plugins/index.ts",
+          "test/a11y/config.ts",
+          "test/a11y/globals/Menu/index.ts",
+          "test/plugin-seo/collections/Pages.ts",
+          "test/plugin-seo/collections/PagesWithImportedFields.ts",
+          "test/plugin-seo/config.ts",
+          "test/plugin-seo/e2e.spec.ts",
+          "test/plugin-seo/int.spec.ts",
+          "test/plugin-seo/payload-types.ts"
+        ]
+      },
+      {
+        "commit": "1a180a82a6830d26f3bbac76b665bb1dc80cf173",
+        "files": [
+          "packages/plugin-form-builder/src/collections/FormSubmissions/hooks/sendEmail.ts",
+          "packages/plugin-form-builder/src/utilities/lexical/converters/link.ts",
+          "packages/plugin-form-builder/src/utilities/lexical/serializeLexical.ts",
+          "test/plugin-form-builder/collections/Pages.ts",
+          "test/plugin-form-builder/int.spec.ts"
+        ]
+      },
+      {
+        "commit": "f730639c5a89e285049b5270f2c0f72117a8f267",
+        "files": [
+          "docs/configuration/collections.mdx",
+          "docs/configuration/globals.mdx",
+          "docs/migration-guide/v4.mdx",
+          "docs/rich-text/converting-jsx.mdx",
+          "packages/codemod/README.md",
+          "packages/codemod/src/registry.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/aliased.input.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/aliased.output.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/basic.input.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/basic.output.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/index.spec.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/index.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/no-match.input.ts",
+          "packages/codemod/src/transforms/remove-lexical-internal-doc-to-href/no-match.output.ts",
+          "packages/codemod/src/utils/removeCallOption.ts",
+          "packages/payload/src/index.ts",
+          "packages/payload/src/types/index.ts",
+          "packages/payload/src/utilities/generateFrontendURL.ts",
+          "packages/richtext-lexical/src/features/converters/lexicalToHtml/async/converters/link.ts",
+          "packages/richtext-lexical/src/features/converters/lexicalToHtml/sync/converters/link.ts",
+          "packages/richtext-lexical/src/features/converters/lexicalToJSX/converter/converters/link.tsx",
+          "packages/richtext-lexical/src/features/link/markdownTransformer.spec.ts",
+          "packages/richtext-lexical/src/features/link/markdownTransformer.ts",
+          "packages/richtext-lexical/src/features/link/server/frontendURL.ts",
+          "packages/richtext-lexical/src/features/link/server/graphQLPopulationPromise.ts",
+          "packages/richtext-lexical/src/features/link/server/index.ts",
+          "packages/richtext-lexical/src/features/link/server/schema.ts",
+          "packages/richtext-lexical/src/features/typesServer.ts",
+          "packages/richtext-lexical/src/hooks.spec.ts",
+          "packages/richtext-lexical/src/hooks.ts",
+          "packages/richtext-lexical/src/lexical/config/server/sanitize.ts",
+          "packages/richtext-lexical/src/utilities/chainPopulationPromises.ts",
+          "templates/website/src/collections/Pages/index.ts",
+          "templates/website/src/collections/Posts/index.ts",
+          "templates/website/src/components/RichText/index.tsx",
+          "templates/with-vercel-website/src/collections/Pages/index.ts",
+          "templates/with-vercel-website/src/collections/Posts/index.ts",
+          "templates/with-vercel-website/src/components/RichText/index.tsx",
+          "test/_community/payload-types.ts",
+          "test/a11y/payload-types.ts",
+          "test/access-control/payload-types.ts",
+          "test/admin/payload-types.ts",
+          "test/auth/payload-types.ts",
+          "test/benchmark-blocks/payload-types.ts",
+          "test/config/int.spec.ts",
+          "test/database/payload-types.ts",
+          "test/dataloader/payload-types.ts",
+          "test/field-error-states/payload-types.ts",
+          "test/field-perf/payload-types.ts",
+          "test/fields/payload-types.ts",
+          "test/form-state/payload-types.ts",
+          "test/hooks/payload-types.ts",
+          "test/lexical-mdx/payload-types.ts",
+          "test/lexical/collections/Text/index.ts",
+          "test/lexical/lexical.int.spec.ts",
+          "test/lexical/payload-types.ts",
+          "test/live-preview/payload-types.ts",
+          "test/localization-rtl/payload-types.ts",
+          "test/localization/int.spec.ts",
+          "test/localization/payload-types.ts",
+          "test/locked-documents/payload-types.ts",
+          "test/plugin-form-builder/payload-types.ts",
+          "test/plugin-import-export/payload-types.ts",
+          "test/plugin-multi-tenant/payload-types.ts",
+          "test/plugin-seo/payload-types.ts",
+          "test/queues/payload-types.ts",
+          "test/select/payload-types.ts",
+          "test/trash/payload-types.ts",
+          "test/types/payload-types.ts",
+          "test/types/types.spec.ts",
+          "test/uploads/payload-types.ts",
+          "test/v4/payload-types.ts",
+          "test/versions/payload-types.ts"
+        ]
+      },
+      {
+        "commit": "c7c62faa3e113dd262c67cab5103f4ef8662071c",
+        "files": [
+          "packages/drizzle/src/queries/getTableColumnFromPath.ts",
+          "packages/drizzle/src/queries/parseParams.ts",
+          "test/database/getConfig.ts",
+          "test/database/payload-types.ts",
+          "test/database/relationship-joins.int.spec.ts",
+          "test/joins/localized-group.config.ts",
+          "test/joins/localized-group.int.spec.ts"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "playwright",
+    "commits": [
+      {
+        "commit": "602ecb864aa7e1c362406cc23ed9820346c556d1",
+        "files": ["packages/playwright-core/src/tools/backend/tab.ts", "tests/mcp/webmcp-dynamic.spec.ts"]
+      },
+      {
+        "commit": "733b1b9b66741c76dc32582b98b56854f787af19",
+        "files": [
+          "packages/playwright/src/matchers/toMatchAriaSnapshot.ts",
+          "tests/playwright-test/aria-snapshot-file.spec.ts"
+        ]
+      },
+      {
+        "commit": "cd098485ca6c59cf2674279ffbe68eb7bac53569",
+        "files": [
+          "packages/playwright-core/src/tools/backend/network.ts",
+          "packages/playwright-core/src/tools/backend/response.ts",
+          "tests/mcp/output-max-size.spec.ts"
+        ]
+      },
+      {
+        "commit": "58a6fa5106f27f4552619e466b6b9859b2c62f98",
+        "files": [
+          "packages/playwright-core/src/server/transport.ts",
+          "tests/config/testserver/index.ts",
+          "tests/library/browsertype-connect.spec.ts",
+          "tests/registry.md"
+        ]
+      },
+      {
+        "commit": "6fb7fdeb54b472587dbde02ff8f50e7c08092198",
+        "files": [
+          "packages/playwright-core/src/client/eventEmitter.ts",
+          "tests/page/page-listeners.spec.ts",
+          "tests/registry.md"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "workers-sdk",
+    "commits": [
+      {
+        "commit": "9ef6f5f5aa3176c5ce3800724f1affce6029d5cc",
+        "files": [
+          ".changeset/inspector-proxy-dispose-handshake.md",
+          "packages/miniflare/src/index.ts",
+          "packages/miniflare/src/plugins/core/inspector-proxy/inspector-proxy-controller.ts",
+          "packages/miniflare/src/plugins/core/inspector-proxy/inspector-proxy.ts",
+          "packages/miniflare/test/plugins/core/inspector-proxy/index.spec.ts"
+        ]
+      },
+      {
+        "commit": "acc1aba9c1f0515ade1b228ed4c7f6ad8480c539",
+        "files": [
+          ".changeset/default-compat-date-17866.md",
+          ".changeset/dependabot-update-17866.md",
+          "packages/workers-utils/src/default-compat-date.ts",
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml"
+        ]
+      },
+      {
+        "commit": "f6b0459f8873115869248c14c3f6e3ddee627322",
+        "files": [
+          ".changeset/inspector-proxy-runtime-error.md",
+          "packages/miniflare/src/plugins/core/inspector-proxy/inspector-proxy.ts",
+          "packages/miniflare/test/plugins/core/inspector-proxy/index.spec.ts"
+        ]
+      },
+      {
+        "commit": "86b424997ab25e68e4d3977555f1bcd1515ea0a7",
+        "files": [
+          ".changeset/empty-pages-placement.md",
+          "packages/wrangler/src/__tests__/pages/pages-download-config.test.ts",
+          "packages/wrangler/src/pages/download-config.ts"
+        ]
+      },
+      {
+        "commit": "0825052f8c6c2678a4cdc66ffa3114b4f2702742",
+        "files": [
+          ".changeset/email-routing-catch-all-hint-domain.md",
+          "packages/wrangler/src/__tests__/email-routing.test.ts",
+          "packages/wrangler/src/email-routing/rules/list.ts"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "prometheus",
+    "commits": [
+      {
+        "commit": "af9983c9b63dba93ac6ae78f1bc2b806bce8aec5",
+        "files": [
+          "config/config.go",
+          "config/config_test.go",
+          "config/testdata/empty_alertmanager_config.bad.yml"
+        ]
+      },
+      {
+        "commit": "e35825187246efe0da4728c9b1819c4392affcdc",
+        "files": ["model/textparse/openmetricsparse.go", "model/textparse/openmetricsparse_test.go"]
+      },
+      {
+        "commit": "18f12be47f0c7c4e97bf28b38ce5ff9ef9103640",
+        "files": ["promql/functions.go", "promql/promqltest/testdata/functions.test"]
+      },
+      {
+        "commit": "a9f5f406aa6be5115dd2ef721a17ce57c5b49c45",
+        "files": [
+          "model/histogram/float_histogram.go",
+          "model/histogram/float_histogram_test.go",
+          "model/histogram/generic.go",
+          "model/histogram/histogram.go",
+          "model/histogram/histogram_test.go",
+          "promql/engine_test.go"
+        ]
+      },
+      {
+        "commit": "87347c6a43d0e90f33318373e17cf6e7985c7ff1",
+        "files": ["config/config.go", "docs/configuration/configuration.md", "scrape/scrape_test.go"]
+      }
+    ]
+  },
+  {
+    "project": "rails",
+    "commits": [
+      {
+        "commit": "e74ea732ce703f13c54667a8408c4674448e9d12",
+        "files": [
+          "activerecord/CHANGELOG.md",
+          "activerecord/lib/active_record/associations/association_scope.rb",
+          "activerecord/test/cases/associations/eager_test.rb"
+        ]
+      },
+      {
+        "commit": "8e4deb6a3541eec922bfcf5fd356549518bf3897",
+        "files": [
+          "actionview/lib/action_view/helpers/text_helper.rb",
+          "actionview/test/template/text_helper_test.rb"
+        ]
+      },
+      {
+        "commit": "54a6f5fe11c4b38d7998c39af123bdb6900d9043",
+        "files": [
+          "activerecord/CHANGELOG.md",
+          "activerecord/lib/active_record/associations/join_dependency/join_association.rb",
+          "activerecord/test/cases/associations/eager_test.rb"
+        ]
+      },
+      {
+        "commit": "c66c13144bd552efc0c948e816f8382a1e523c6d",
+        "files": [
+          "activerecord/CHANGELOG.md",
+          "activerecord/lib/active_record/connection_adapters/sqlite3_adapter.rb",
+          "activerecord/test/cases/adapters/sqlite3/sqlite3_adapter_test.rb"
+        ]
+      },
+      {
+        "commit": "9dbb4bd180edc5c3cf2c747f47b0c5a901bb144f",
+        "files": [
+          "activerecord/lib/active_record/associations/association_scope.rb",
+          "activerecord/test/cases/associations/eager_test.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "aspire",
+    "commits": [
+      {
+        "commit": "07da6f438682394dc923562bead94cbee69497f1",
+        "files": [
+          "src/Aspire.Hosting/Backchannel/AuxiliaryBackchannelRpcTarget.cs",
+          "tests/Aspire.Hosting.Tests/Backchannel/AuxiliaryBackchannelRpcTargetTests.cs"
+        ]
+      },
+      {
+        "commit": "9ca1373d5705a454fa6e130c4b62b9419f73204d",
+        "files": [
+          "src/Aspire.Hosting.Docker/DockerComposePublishingContext.cs",
+          "tests/Aspire.Hosting.Docker.Tests/DockerComposePublisherTests.cs",
+          "tests/Aspire.Hosting.Docker.Tests/Snapshots/DockerComposePublisherTests.PublishAsync_KeepsFilesOfContainerDirectoryTogether.verified.yaml"
+        ]
+      },
+      {
+        "commit": "6a425a73c50017145c496355ee886469bc6f5c06",
+        "files": [
+          "src/Aspire.Hosting.Foundry/Project/ProjectResource.cs",
+          "tests/Aspire.Hosting.Foundry.Tests/ProjectResourceTests.cs"
+        ]
+      },
+      {
+        "commit": "3d72959923da9a2bbcfce66540e635da44f86df1",
+        "files": [
+          "src/Aspire.Hosting.Kubernetes/KubernetesResource.cs",
+          "tests/Aspire.Hosting.Kubernetes.Tests/KubernetesPublisherTests.cs",
+          "tests/Aspire.Hosting.Kubernetes.Tests/Snapshots/KubernetesPublisherTests.PublishAsync_ResolvesEndpointsOfExcludedResourceWithBindMount.verified.yaml"
+        ]
+      },
+      {
+        "commit": "690e5bff193dc6e33ea225ba4829daf309bee0cb",
+        "files": [
+          "tests/Infrastructure.Tests/GenerateTestSummary/GenerateTestSummaryToolTests.cs",
+          "tools/GenerateTestSummary/TestSummaryGenerator.cs"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "vite",
+    "commits": [
+      {
+        "commit": "17d82fb24ce125e67ef358fc81afe89096503274",
+        "files": ["packages/vite/src/node/__tests__/build.spec.ts"]
+      },
+      {
+        "commit": "1bfb74f93b5c48ae44e5eddb4c6d5e91529ba028",
+        "files": ["packages/vite/src/client/overlay.ts", "playground/html/__tests__/html.spec.ts"]
+      },
+      {
+        "commit": "c8c84b27c2a0c4fbedc6f376aac24da41815b1b3",
+        "files": ["packages/vite/src/node/__tests__/config.spec.ts", "packages/vite/src/node/config.ts"]
+      },
+      {
+        "commit": "690cb74d7eb0e8fef467e9064998681091e39a45",
+        "files": ["packages/vite/src/node/server/bundledDev.ts"]
+      },
+      {
+        "commit": "b96439aacc84011b01de174a98930dd298886f89",
+        "files": ["packages/vite/src/node/__tests__/plugins/css.spec.ts"]
+      }
+    ]
+  },
+  {
+    "project": "express",
+    "commits": [
+      {
+        "commit": "2b40687138943154feb41dbf378b3c795db54c72",
+        "files": ["lib/application.js", "lib/request.js", "lib/response.js", "lib/utils.js", "lib/view.js"]
+      },
+      {
+        "commit": "7fca6d437993883852cf7904d5dbf8e66ee6bbd5",
+        "files": [
+          "examples/README.md",
+          "examples/ssl/index.js",
+          "examples/typescript/index.ts",
+          "examples/typescript/package.json",
+          "examples/typescript/tsconfig.json",
+          "test/acceptance/ssl.js"
+        ]
+      },
+      {
+        "commit": "d2bf34ffa8fd3dc3f86c1c9d9013a8172ac1309e",
+        "files": [
+          ".eslintignore",
+          ".eslintrc.yml",
+          "eslint.config.mjs",
+          "examples/auth/index.js",
+          "examples/content-negotiation/db.js",
+          "examples/content-negotiation/index.js",
+          "examples/content-negotiation/users.js",
+          "examples/cookie-sessions/index.js",
+          "examples/cookies/index.js",
+          "examples/downloads/index.js",
+          "examples/ejs/index.js",
+          "examples/error-pages/index.js",
+          "examples/error/index.js",
+          "examples/hello-world/index.js",
+          "examples/markdown/index.js",
+          "examples/multi-router/controllers/api_v1.js",
+          "examples/multi-router/controllers/api_v2.js",
+          "examples/multi-router/index.js",
+          "examples/mvc/controllers/main/index.js",
+          "examples/mvc/controllers/pet/index.js",
+          "examples/mvc/controllers/user-pet/index.js",
+          "examples/mvc/controllers/user/index.js",
+          "examples/mvc/db.js",
+          "examples/mvc/index.js",
+          "examples/mvc/lib/boot.js",
+          "examples/online/index.js",
+          "examples/params/index.js",
+          "examples/resource/index.js",
+          "examples/route-map/index.js",
+          "examples/route-middleware/index.js",
+          "examples/route-separation/index.js",
+          "examples/route-separation/post.js",
+          "examples/route-separation/site.js",
+          "examples/route-separation/user.js",
+          "examples/search/index.js",
+          "examples/search/public/client.js",
+          "examples/session/index.js",
+          "examples/session/redis.js",
+          "examples/static-files/index.js",
+          "examples/vhost/index.js",
+          "examples/view-constructor/github-view.js",
+          "examples/view-constructor/index.js",
+          "examples/view-locals/index.js",
+          "examples/view-locals/user.js",
+          "examples/web-service/index.js",
+          "lib/application.js",
+          "lib/express.js",
+          "lib/request.js",
+          "lib/response.js",
+          "lib/utils.js",
+          "lib/view.js",
+          "package.json",
+          "test/Route.js",
+          "test/Router.js",
+          "test/acceptance/auth.js",
+          "test/acceptance/content-negotiation.js",
+          "test/acceptance/cookie-sessions.js",
+          "test/acceptance/cookies.js",
+          "test/acceptance/downloads.js",
+          "test/acceptance/ejs.js",
+          "test/acceptance/error-pages.js",
+          "test/acceptance/error.js",
+          "test/acceptance/hello-world.js",
+          "test/acceptance/markdown.js",
+          "test/acceptance/multi-router.js",
+          "test/acceptance/mvc.js",
+          "test/acceptance/params.js",
+          "test/acceptance/resource.js",
+          "test/acceptance/route-map.js",
+          "test/acceptance/route-separation.js",
+          "test/acceptance/vhost.js",
+          "test/acceptance/view-constructor.js",
+          "test/acceptance/web-service.js",
+          "test/app.all.js",
+          "test/app.diagnostics.js",
+          "test/app.engine.js",
+          "test/app.head.js",
+          "test/app.js",
+          "test/app.listen.js",
+          "test/app.locals.js",
+          "test/app.options.js",
+          "test/app.param.js",
+          "test/app.render.js",
+          "test/app.request.js",
+          "test/app.response.js",
+          "test/app.route.js",
+          "test/app.router.js",
+          "test/app.routes.error.js",
+          "test/app.use.js",
+          "test/config.js",
+          "test/exports.js",
+          "test/express.json.js",
+          "test/express.raw.js",
+          "test/express.static.js",
+          "test/express.text.js",
+          "test/express.urlencoded.js",
+          "test/middleware.basic.js",
+          "test/regression.js",
+          "test/req.accepts.js",
+          "test/req.acceptsCharsets.js",
+          "test/req.acceptsEncodings.js",
+          "test/req.acceptsLanguages.js",
+          "test/req.baseUrl.js",
+          "test/req.fresh.js",
+          "test/req.get.js",
+          "test/req.host.js",
+          "test/req.hostname.js",
+          "test/req.ip.js",
+          "test/req.ips.js",
+          "test/req.is.js",
+          "test/req.path.js",
+          "test/req.protocol.js",
+          "test/req.query.js",
+          "test/req.range.js",
+          "test/req.route.js",
+          "test/req.secure.js",
+          "test/req.signedCookies.js",
+          "test/req.stale.js",
+          "test/req.subdomains.js",
+          "test/req.xhr.js",
+          "test/res.append.js",
+          "test/res.attachment.js",
+          "test/res.clearCookie.js",
+          "test/res.cookie.js",
+          "test/res.download.js",
+          "test/res.format.js",
+          "test/res.get.js",
+          "test/res.json.js",
+          "test/res.jsonp.js",
+          "test/res.links.js",
+          "test/res.locals.js",
+          "test/res.location.js",
+          "test/res.redirect.js",
+          "test/res.render.js",
+          "test/res.send.js",
+          "test/res.sendFile.js",
+          "test/res.sendStatus.js",
+          "test/res.set.js",
+          "test/res.status.js",
+          "test/res.type.js",
+          "test/res.vary.js",
+          "test/support/env.js",
+          "test/support/tmpl.js",
+          "test/support/utils.js",
+          "test/utils.js",
+          "test/view.js"
+        ]
+      },
+      {
+        "commit": "8d3860859ac1cf6b3fe886079cf2961ced5e188c",
+        "files": [
+          "examples/README.md",
+          "examples/auth/index.js",
+          "examples/auth/views/login.ejs",
+          "examples/cookies/index.js",
+          "examples/error-pages/views/500.ejs",
+          "examples/markdown/index.js",
+          "examples/mvc/controllers/pet/index.js",
+          "examples/mvc/controllers/user-pet/index.js",
+          "examples/mvc/controllers/user/index.js",
+          "examples/online/index.js",
+          "examples/params/index.js",
+          "examples/resource/index.js",
+          "examples/route-middleware/index.js",
+          "examples/route-separation/user.js",
+          "examples/vhost/index.js",
+          "examples/view-constructor/github-view.js",
+          "examples/view-constructor/index.js",
+          "examples/web-service/index.js",
+          "test/acceptance/auth.js",
+          "test/acceptance/cookies.js",
+          "test/acceptance/error-pages.js",
+          "test/acceptance/mvc.js",
+          "test/acceptance/params.js",
+          "test/acceptance/resource.js",
+          "test/acceptance/route-separation.js",
+          "test/acceptance/vhost.js",
+          "test/acceptance/view-constructor.js",
+          "test/acceptance/web-service.js"
+        ]
+      },
+      {
+        "commit": "df1d3f5ff2cc0496689fa393beaefd8ae6ba0afe",
+        "files": [
+          "examples/auth/index.js",
+          "examples/content-negotiation/index.js",
+          "examples/cookie-sessions/index.js",
+          "examples/cookies/index.js",
+          "examples/downloads/index.js",
+          "examples/ejs/index.js",
+          "examples/error-pages/index.js",
+          "examples/error/index.js",
+          "examples/hello-world/index.js",
+          "examples/markdown/index.js",
+          "examples/multi-router/index.js",
+          "examples/mvc/index.js",
+          "examples/online/index.js",
+          "examples/params/index.js",
+          "examples/resource/index.js",
+          "examples/route-map/index.js",
+          "examples/route-middleware/index.js",
+          "examples/route-separation/index.js",
+          "examples/search/index.js",
+          "examples/session/index.js",
+          "examples/vhost/index.js",
+          "examples/view-constructor/index.js",
+          "examples/view-locals/index.js",
+          "examples/web-service/index.js"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "flask",
+    "commits": [
+      { "commit": "49943b5a94413a530761350f04e896f76e8d620e", "files": ["src/flask/app.py"] },
+      {
+        "commit": "f2ef7a553e800989f5e7c4ed4487dfd011c6dd40",
+        "files": ["src/flask/app.py", "src/flask/wrappers.py", "tests/test_basic.py"]
+      },
+      { "commit": "d086db856be187255b8ec61ef409357393020f32", "files": ["src/flask/sansio/app.py"] },
+      {
+        "commit": "329c32b916938d33fec41f40eb7ed854bf0b3e2b",
+        "files": ["src/flask/app.py", "tests/test_testing.py"]
+      },
+      {
+        "commit": "728c5e440af704a786384159184f695cf04ecbe7",
+        "files": [
+          ".github/workflows/tests.yaml",
+          "CHANGES.rst",
+          "docs/installation.rst",
+          "pyproject.toml",
+          "src/flask/cli.py",
+          "src/flask/helpers.py",
+          "src/flask/sessions.py",
+          "tests/test_appctx.py",
+          "tests/test_basic.py",
+          "tests/test_config.py",
+          "tests/test_json_tag.py",
+          "uv.lock"
+        ]
+      }
+    ]
+  },
+  {
+    "project": "gin",
+    "commits": [
+      {
+        "commit": "83c3daf63456e7c05774e27678c345cad2f11a8d",
+        "files": ["render/reader.go", "render/reader_test.go"]
+      },
+      {
+        "commit": "f8b21b878c985ffba6fd48a99ccabb78acb0407d",
+        "files": ["binding/default_validator.go", "binding/default_validator_test.go"]
+      },
+      { "commit": "4886642619ebd17d088cb456569f2f873bd9ed20", "files": ["gin.go", "routes_test.go"] },
+      { "commit": "97b77598878866b4d89207ca1771f73760fbe7dd", "files": ["auth.go", "auth_test.go"] },
+      { "commit": "27797b1555615c36e807deaa7fe0b8623475c425", "files": ["context_test.go", "tree_test.go"] }
+    ]
+  },
+  {
+    "project": "spring-petclinic",
+    "commits": [
+      {
+        "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+        "files": [
+          "build.gradle",
+          "pom.xml",
+          "src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java",
+          "src/main/resources/application.properties"
+        ]
+      },
+      {
+        "commit": "03af5eaf646207b42d9b51fe55c4ae8c92e7935d",
+        "files": [
+          "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "src/main/resources/templates/owners/ownersList.html",
+          "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java"
+        ]
+      },
+      {
+        "commit": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+        "files": [
+          "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+          "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+          "src/main/java/org/springframework/samples/petclinic/system/WebConfiguration.java",
+          "src/test/java/org/springframework/samples/petclinic/PetClinicConcurrencyTests.java",
+          "src/test/java/org/springframework/samples/petclinic/system/CrashControllerIntegrationTests.java"
+        ]
+      },
+      {
+        "commit": "89f56936c2e0449de24d7656a6072c04277314de",
+        "files": ["src/test/java/org/springframework/samples/petclinic/PetClinicIntegrationTests.java"]
+      },
+      { "commit": "71ee189d6097f5253fd2e2ac7869bbfd08b2d4ba", "files": [".gitattributes"] }
+    ]
+  }
+]

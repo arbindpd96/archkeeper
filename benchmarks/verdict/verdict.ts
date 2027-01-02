@@ -1,7 +1,7 @@
 import { ACCOUNT_LIMIT } from '../harness/account-limit.js';
 import type { Arm } from '../harness/types.js';
 import { type Measure, MEASURES, succeeded } from './measures.js';
-import { kitOf, leftOutBecause, type ResultLine, type Results } from './results-file.js';
+import { kitOf, leftOutBecause, type ResultLine, type Results, totalTokens } from './results-file.js';
 import { type Start, startsOf } from './starts.js';
 import { fisherP, type Spread, spreadOf } from './stats.js';
 
@@ -72,11 +72,6 @@ export function runsPerArm({ scenarios }: Verdict): string {
   const counts = scenarios.flatMap(({ arms }) => [arms.with.runs, arms.without.runs]);
   const [fewest, most] = [Math.min(...counts), Math.max(...counts)];
   return fewest === most ? String(fewest) : `${String(fewest)} to ${String(most)}`;
-}
-
-function totalTokens({ tokens }: ResultLine): number {
-  if (tokens === null) return 0;
-  return tokens.input + tokens.output + tokens.cacheRead + tokens.cacheCreation;
 }
 
 // A stream without a time reads as 0, and no session takes that long.

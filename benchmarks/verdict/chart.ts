@@ -15,7 +15,7 @@ import {
   textEndingAt,
   WIDTH,
 } from './chart-marks.js';
-import { chance, countsText, daysText, dollars, earlyText, OUTCOME_WORDS } from './report.js';
+import { chance, countsText, daysText, dollars, dollarsBeside, earlyText, OUTCOME_WORDS } from './report.js';
 import { ARMS } from './results-file.js';
 import type { Spread } from './stats.js';
 import {
@@ -52,7 +52,8 @@ const TALLY: readonly (readonly [Outcome, number])[] = [
 
 function folded(content: string): string[] {
   const lines = [''];
-  for (const word of content.split(' ')) {
+  // A number stays beside the word in front of it, since alone on a line it says nothing.
+  for (const word of content.split(/ (?!\d)/)) {
     const line = `${lines.at(-1) ?? ''} ${word}`.trimStart();
     if (line.length > MOST_LETTERS && lines.at(-1) !== '') lines.push(word);
     else lines[lines.length - 1] = line;
@@ -82,9 +83,14 @@ interface CostRow {
   readonly arm: Arm;
   /** The cost at the right end of the scale. */
   readonly most: number;
+  /** How both arms write their median. */
+  readonly format: (cost: number) => string;
 }
 
-function costRow({ y, arm, most }: CostRow, { values, spread, runs, successes }: ArmSummary): string[] {
+function costRow(
+  { y, arm, most, format }: CostRow,
+  { values, spread, runs, successes }: ArmSummary,
+): string[] {
   const size = 10;
   const placeOf = (cost: number): number =>
     cost === Infinity
@@ -101,7 +107,7 @@ function costRow({ y, arm, most }: CostRow, { values, spread, runs, successes }:
     // Around its middle, so that a half of one single amount is seen too.
     box((from + to - width) / 2, y + 15, width, 5),
     box(placeOf(spread.median) - 1.5, y - 4, 3, 28),
-    textEndingAt(RIGHT, y + 9, 'value', dollars(spread.median)),
+    textEndingAt(RIGHT, y + 9, 'value', format(spread.median)),
     textEndingAt(RIGHT, y + 29, 'small', `${String(successes)} of ${String(runs)} passed`),
   ];
 }
@@ -127,10 +133,12 @@ function beyondScale(verdict: ScenarioVerdict): string {
 }
 
 function armRow(y: number, verdict: ScenarioVerdict, arm: Arm): string[] {
-  const summary = verdict.arms[arm];
+  const { arms, measure } = verdict;
+  const summary = arms[arm];
+  const format = dollarsBeside([arms.with.spread.median, arms.without.spread.median]);
   const row =
-    verdict.measure.kind === 'cost'
-      ? costRow({ y, arm, most: endOfScale(verdict) }, summary)
+    measure.kind === 'cost'
+      ? costRow({ y, arm, most: endOfScale(verdict), format }, summary)
       : successRow(y, arm, summary);
   return [text(LEFT, y + 14, 'small', `${arm} ${BRAND.displayName}`), ...row];
 }
@@ -146,10 +154,16 @@ function costScale(y: number, verdict: ScenarioVerdict): string[] {
 }
 
 // Two amounts can differ by less than a picture shows, so the sentence names them.
-function costCertainty({ arms, outcome }: ScenarioVerdict): string {
-  const half = ({ q1, q3 }: Spread): string => `${dollars(q1)} to ${dollars(q3)}`;
+function costCertainty(verdict: ScenarioVerdict): string {
+  if (costsOf(verdict).length === 0) {
+    return 'No run passed, with it or without it, so there is no cost to compare.';
+  }
+  const { arms, outcome } = verdict;
+  const [withKit, without] = [arms.with.spread, arms.without.spread];
+  const format = dollarsBeside([withKit.q3, without.q1], [without.q3, withKit.q1]);
+  const half = ({ q1, q3 }: Spread): string => `${format(q1)} to ${format(q3)}`;
   const so = outcome === 'no difference' ? 'they touch or overlap' : 'they do not touch, so it counts';
-  return `The middle half of the runs: ${half(arms.with.spread)} with, ${half(arms.without.spread)} without; ${so}.`;
+  return `The middle half of the runs: ${half(withKit)} with, ${half(without)} without; ${so}.`;
 }
 
 function timesIn(p: number): string {

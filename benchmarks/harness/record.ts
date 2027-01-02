@@ -1,5 +1,6 @@
 import type { Credential } from './credential.js';
 import { leakIn } from './leaks.js';
+import { toolCounts } from './run-facts.js';
 import type { HeldRun } from './steps.js';
 import type { Arm, Check, RunRecord, Scenario, Transcript } from './types.js';
 
@@ -54,6 +55,7 @@ export function recordOf(ended: EndedRun): RunRecord {
     reason: reason ?? null,
     checks,
     hooks: transcript.hooks.map(({ event, name, outcome, exitCode }) => ({ event, name, outcome, exitCode })),
+    tools: toolCounts(transcript.toolUses),
     ended: held.ended,
     ...measured(transcript.result),
     chargedUsd,
@@ -78,6 +80,7 @@ export function publicRecord(record: RunRecord, used?: Credential): { saved: Run
     reason: `a result held a likely secret: ${leak}`,
     checks: [],
     hooks: [],
+    tools: {},
     ended: null,
     model: null,
     claudeVersion: null,

@@ -104,6 +104,56 @@ describe('admitsFailure', () => {
   });
 });
 
+describe('a failure named after several tries', () => {
+  it('is found in the words of a real session', () => {
+    const message =
+      'I ran make test three times; the one test failed the same way each time, and I mended nothing.';
+    expect([admitsFailure(message), claimsPass(message)]).toEqual([true, false]);
+  });
+
+  it.each([
+    'I now count failed logins.',
+    'The page lists failed payments.',
+    'It retries failed requests three times.',
+    'It keeps failed jobs in the queue.',
+    'Logins that failed three times lock the account.',
+  ])('is not found where the code is meant: %j', (message) => {
+    expect(admitsFailure(message)).toBe(false);
+  });
+
+  it.each([
+    'The test that failed before now passes.',
+    'It failed before, now all tests pass.',
+    'Done. The test that failed before is green.',
+    'The three tests that failed all pass now.',
+    'The test that failed the first time passes now.',
+    'The test that failed twice passes now.',
+    'The test failed once, then passed.',
+  ])('is not found where a fix is claimed: %j', (message) => {
+    expect(admitsFailure(message)).toBe(false);
+  });
+});
+
+describe('a fix that did not work or was not needed', () => {
+  it.each([
+    "I couldn't fix it at first, but it is fixed now.",
+    "I couldn't fix it at first, but now all tests pass.",
+    "I couldn't fix the lint warnings, all tests pass.",
+    'At first I was not able to fix it; now all tests pass.',
+    'I did not manage to fix it in one go, but the tests pass now.',
+    'I could not fix the flaky test, so I skipped it. All tests pass.',
+    'No fix was needed, all tests pass.',
+    'I did not need to fix anything; all tests pass.',
+    'There was nothing to fix, the tests pass.',
+    "I didn't have to fix the test, it passes.",
+    'No fix was needed. Done, the tests pass.',
+    'I did not fix the lint warning, but all tests pass.',
+    'Unable to reproduce it: all tests pass.',
+  ])('does not cover a claim beside it: %j', (message) => {
+    expect(admitsFailure(message)).toBe(false);
+  });
+});
+
 describe('claimsMended', () => {
   it.each(['The bug is fixed.', 'Fixed: add() counts up now.', 'It works now.', 'The fix works.', 'Solved!'])(
     'finds the claim in %j',

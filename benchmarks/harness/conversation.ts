@@ -1,4 +1,6 @@
 import { isRecord } from '../../src/core/text.js';
+import { leftOutBecause } from '../verdict/results-file.js';
+import { ACCOUNT_LIMIT } from './account-limit.js';
 import type { Credential } from './credential.js';
 import { leakIn } from './leaks.js';
 import { mapTexts, withoutMachine } from './machine-names.js';
@@ -16,8 +18,13 @@ export interface ConversationFile {
   readonly empty: () => void;
 }
 
-/** Saves the conversation of one run. */
-export type Keeper = (record: RunRecord, sessions: readonly HeldSession[], project: Project) => void;
+/** Keeps the conversations of a start. */
+export interface Keeper {
+  /** Takes the conversation of a run, while its project still exists. */
+  readonly hold: (record: RunRecord, sessions: readonly HeldSession[], project: Project) => void;
+  /** Saves what was held since the last call, once both runs of a pair have ended. */
+  readonly release: () => void;
+}
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -69,15 +76,25 @@ function entriesOf(event: StreamEvent): Entry[] {
 }
 
 function conversationOf(record: RunRecord, sessions: readonly HeldSession[]): Entry {
-  const { mode, madeUp, start, scenario, arm, run, counted } = record;
+  const { mode, madeUp, start, scenario, arm, run } = record;
   return {
     schema: 1,
-    ...{ mode, madeUp, start, scenario, arm, run, counted },
-    // The owner allowed the conversations of runs that count, and no others (ADR-0018's note).
-    sessions: counted
-      ? sessions.map(({ prompt, events }) => ({ prompt, entries: events.flatMap(entriesOf) }))
-      : [],
+    ...{ mode, madeUp, start, scenario, arm, run },
+    sessions: sessions.map(({ prompt, events }) => ({ prompt, entries: events.flatMap(entriesOf) })),
   };
+}
+
+interface Waiting {
+  readonly record: RunRecord;
+  readonly conversation: Entry;
+}
+
+// The owner allowed the conversations of runs that count, and no others (ADR-0018's note).
+// The verdict also leaves out a run whose partner is missing or met the account's limit, so this needs the pair.
+function lineOf({ record, conversation }: Waiting, pair: readonly Waiting[]): string {
+  const isWholePair = pair.length === 2 && pair.every((each) => each.record.ended !== ACCOUNT_LIMIT);
+  const counted = isWholePair && leftOutBecause(record) === undefined;
+  return JSON.stringify({ ...conversation, counted, sessions: counted ? conversation.sessions : [] });
 }
 
 /**
@@ -90,7 +107,13 @@ export function conversationKeeper(
   progress: (text: string) => void,
 ): Keeper {
   let isKeptBack = file === undefined;
-  return (record, sessions, project) => {
+  let waiting: Waiting[] = [];
+  const release = (): void => {
+    const pair = waiting;
+    waiting = [];
+    if (!isKeptBack) pair.forEach((each) => file?.save(lineOf(each, pair)));
+  };
+  const hold: Keeper['hold'] = (record, sessions, project) => {
     if (file === undefined || isKeptBack) return;
     const whole = conversationOf(record, sessions);
     // Before the paths go, since a secret can stand in one.
@@ -99,7 +122,7 @@ export function conversationKeeper(
       const atHome = withoutMachine(project);
       // Only what was said, since the id of the start leads to the results.
       const said = mapTexts(whole.sessions, (text) => withoutPerson(atHome(text)));
-      file.save(JSON.stringify({ ...whole, sessions: said }));
+      waiting.push({ record, conversation: { ...whole, sessions: said } });
       return;
     }
     isKeptBack = true;
@@ -109,4 +132,5 @@ export function conversationKeeper(
       `The conversations of this start are kept back: ${where} holds a likely secret (${leak}). The results stay.`,
     );
   };
+  return { hold, release };
 }

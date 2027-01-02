@@ -85,9 +85,9 @@ The third stands only alone: where a task has fewer than 10 runs, the second say
 
 ### What fills the holes
 
-`npm run bench -- answer <file>` prints the answer. It takes nothing but the results file, so nobody can pick another one.
+`npm run bench -- answer <file>` prints the answer. It takes nothing but the results file, so nobody can pick another one. It gives none before every task in the table below is judged.
 
-- **`{betterTasks}` and `{worseTasks}`** name each task in the words below, with its numbers in brackets: how many runs succeeded with the kit and without it, or the cost for a task that cost decides.
+- **`{betterTasks}` and `{worseTasks}`** name each task in the words below, with its numbers in brackets: how many runs succeeded with the kit and without it, or the cost and the successes, for a task that cost decides.
 - **`{tokens…}` and `{minutes…}`** are sums over all tasks. For each task the script takes the middle value of its runs that count, also of those that failed. Tokens that Claude Code reads again from its cache are in it. If a run named no time, that sentence is "One run of all {tasks} tasks took {tokensWith} tokens, without {product} {tokensWithout}. How long it took is not known for every run."
 - **`{lostWith}` and `{lostWithout}`** say on which side runs did not count, since only the side with the kit can lose one to a fault of the kit. Both count over all tasks.
 - **The parts in `[ ]`** become one sentence, with a semicolon between them and a capital at the start.

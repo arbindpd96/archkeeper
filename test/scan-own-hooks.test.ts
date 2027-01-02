@@ -71,7 +71,8 @@ describe("the kit's own hooks on the screen of a scan, in a real project", () =>
     expect(ours).toBe(before.ours);
     expect(shown.indexOf('guard-0.mjs')).toBeGreaterThan(shown.indexOf('✗ runs'));
     expect(shown.indexOf('guard-0.mjs')).toBeLessThan(shown.indexOf('· ours'));
-    const places = (text: string): number => Number(/Look at th(?:is|ese) (\d+) /u.exec(text)?.[1]);
+    const places = (text: string): number =>
+      text.includes('Look at this place ') ? 1 : Number(/Look at these (\d+) /u.exec(text)?.[1]);
     expect(places(shown) - places(before.shown)).toBe(count);
   });
 

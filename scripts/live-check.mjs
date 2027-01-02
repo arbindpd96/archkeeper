@@ -53,6 +53,15 @@ function checkPlace({ GITHUB_REF, GITHUB_EVENT_NAME, RUNNER_ENVIRONMENT }) {
   exitWith("live-check: it uses the owner's sign-in, so it runs only in its workflow, from main.", 2);
 }
 
+// A fixed text, which reads the place for its notes from a file beside it: no path ever becomes part of a program.
+const RECORDER = `#!/usr/bin/env node
+import { appendFileSync, readFileSync } from 'node:fs';
+const { calls } = JSON.parse(readFileSync(new URL('recorded.json', import.meta.url), 'utf8'));
+const args = process.argv.slice(2);
+process.on('exit', (code) => appendFileSync(calls, JSON.stringify({ args, code }) + '\\n'));
+await import('./dist/cli.mjs');
+`;
+
 /** Puts the package where npx finds it, with a first file that notes each call outside the project. */
 function installKit(project, tarball, calls) {
   const modules = path.join(project, 'node_modules');
@@ -60,16 +69,8 @@ function installKit(project, tarball, calls) {
   const kit = path.join(modules, BRAND.npmName);
   mkdirSync(kit);
   execFileSync('tar', ['-xzf', tarball, '-C', kit, '--strip-components=1']);
-  const recorder = [
-    '#!/usr/bin/env node',
-    "import { appendFileSync } from 'node:fs';",
-    'const args = process.argv.slice(2);',
-    `const note = (code) => appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ args, code }) + '\\n');`,
-    "process.on('exit', note);",
-    "await import('./dist/cli.mjs');",
-    '',
-  ].join('\n');
-  writeFileSync(path.join(kit, 'recorded.mjs'), recorder, { mode: 0o755 });
+  writeFileSync(path.join(kit, 'recorded.json'), JSON.stringify({ calls }));
+  writeFileSync(path.join(kit, 'recorded.mjs'), RECORDER, { mode: 0o755 });
   symlinkSync(`../${BRAND.npmName}/recorded.mjs`, path.join(modules, '.bin', BRAND.npmName));
 }
 

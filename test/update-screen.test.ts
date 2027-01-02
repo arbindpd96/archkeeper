@@ -201,7 +201,7 @@ it.each([
 it.each([40, 60, 80])('keeps the command of a step in one piece at %i columns', (columns) => {
   const command = `npx ${BRAND.npmName} setup --stop-check`;
   const steps = [RESTART_STEP, `The stop check is off. Turn it on with ${command}.`];
-  expect(end({ steps })(plainTheme(columns))).toContain(command);
+  expect(end({ steps })(plainTheme(columns))).toMatch(new RegExp(`with:\n +${command}\n`, 'u'));
 });
 
 const answers = (...given: (string | boolean | undefined)[]) => ({ interactive: true, answers: given });

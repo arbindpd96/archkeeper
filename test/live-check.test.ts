@@ -15,6 +15,8 @@ const ON_GITHUB = {
   GITHUB_EVENT_NAME: 'workflow_dispatch',
   RUNNER_ENVIRONMENT: 'github-hosted',
 };
+// The live check runs on GitHub's Linux machine only, and tar on Windows takes the C: of a path for a computer's name.
+const POSIX = process.platform !== 'win32';
 const REFUSED = 'it runs only in its workflow, from main';
 
 /** A package whose setup makes a plan with --dry-run and else writes a file. */
@@ -87,7 +89,7 @@ function liveCheck(body: string, env: NodeJS.ProcessEnv = {}) {
   return { status, said, starts };
 }
 
-describe('the two calls of the live check', () => {
+describe.runIf(POSIX)('the two calls of the live check', () => {
   it('are green when a plan was made and no file was written, and the token stays unseen', () => {
     const { status, said, starts } = liveCheck(PLAN + DONE);
     expect(said).toContain('1 writes nothing where nobody can answer: YES (the plan was made');
@@ -248,7 +250,7 @@ function packageCheck(more: {
   return { status, said: stdout + stderr, outputs, summary, folder };
 }
 
-describe('the package of the live check', () => {
+describe.runIf(POSIX)('the package of the live check', () => {
   it("is the Release run's own, and the page says what to click", () => {
     const { status, said, outputs, summary, folder } = packageCheck({});
     expect(said).toContain('kit.tgz, shasum ');

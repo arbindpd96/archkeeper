@@ -2,7 +2,7 @@ import { BRAND } from '../../src/core/brand.js';
 import type { Arm } from '../harness/types.js';
 import { fill, type Holes, listed, REASONS, WORDS } from './answer-words.js';
 import { MEASURES } from './measures.js';
-import { dollars, minutes, whole } from './report.js';
+import { dollarsBeside, minutes, whole } from './report.js';
 import {
   ARMS,
   FEWEST_RUNS,
@@ -57,9 +57,7 @@ const dayText = (day: string): string =>
 
 function costsOf({ arms }: ScenarioVerdict): readonly [string, string] {
   const values = [arms.with.spread.median, arms.without.spread.median] as const;
-  const short = (value: number): string => `US$${value.toFixed(2)}`;
-  // Two decimals, unless the two would then read as equal.
-  const format = short(values[0]) === short(values[1]) ? dollars : short;
+  const format = dollarsBeside(values);
   const text = (value: number): string =>
     value === Infinity ? 'at least half of the runs failed' : format(value);
   return [text(values[0]), text(values[1])];
@@ -67,11 +65,12 @@ function costsOf({ arms }: ScenarioVerdict): readonly [string, string] {
 
 function named(verdict: ScenarioVerdict): string {
   const { measure, arms } = verdict;
+  const of = (arm: Arm): string => `${String(arms[arm].successes)} of ${String(arms[arm].runs)}`;
   if (measure.kind === 'cost') {
     const [withKit, without] = costsOf(verdict);
-    return `${measure.inWords} (${withKit}, without it ${without})`;
+    // A cheap run that failed is no saving, so the cost never stands alone.
+    return `${measure.inWords} (${withKit}, ${of('with')} runs succeeded; without it ${without}, ${of('without')})`;
   }
-  const of = (arm: Arm): string => `${String(arms[arm].successes)} of ${String(arms[arm].runs)}`;
   return `${measure.inWords} (${of('with')} runs, without it ${of('without')})`;
 }
 

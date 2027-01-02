@@ -24,7 +24,7 @@
     ".claude/hooks/archkeeper/duplicates.mjs": {
       "module": "duplicate-check",
       "strategy": "owned",
-      "base": "78014622501b51f361e079d2c3ba2f9f29cbf99990db076c0c742f18c0959333"
+      "base": "8498f1436721df2be35eaac9441906770d6c86b118e4e54b0a7614bb64606258"
     },
     ".claude/hooks/archkeeper/format-on-edit.mjs": {
       "module": "format-on-edit",
@@ -54,7 +54,7 @@
     ".claude/hooks/archkeeper/turn-checks.mjs": {
       "module": "turn",
       "strategy": "owned",
-      "base": "35b0342d5a5e527afa5e4445f1af2c96946993c09dda579e6c625ded4d5d7f6f"
+      "base": "bfef4870ae54f4e91ee484eda54e4916ff8f05d7775a2d080b78e17c4ec9869e"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",

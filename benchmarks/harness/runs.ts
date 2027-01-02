@@ -3,10 +3,11 @@ import { ACCOUNT_LIMIT } from './account-limit.js';
 import { type Budget, createBudget, type Limits } from './budget.js';
 import { type ConversationFile, conversationKeeper, type Keeper } from './conversation.js';
 import type { Credential } from './credential.js';
-import { gradeRun } from './grading.js';
+import { GraderFault, gradeRun } from './grading.js';
 import { pairsOf, type Slot } from './order.js';
 import { withProject } from './project.js';
 import { describeRun, publicRecord, recordOf } from './record.js';
+import { factsOf } from './run-facts.js';
 import { holdRun, requestsOf } from './steps.js';
 import type { Check, Project, PublishedKit, RunRecord, Scenario, Session, Transcript } from './types.js';
 
@@ -57,14 +58,22 @@ interface Grades {
   readonly checks: readonly Check[];
 }
 
+const ERROR_CODE = /^[A-Z][A-Z_]{1,40}$/;
+
+// The log is public, and the message of any other error can quote what Claude wrote.
+function faultText(error: unknown): string {
+  if (error instanceof GraderFault) return error.message;
+  if (!(error instanceof Error)) return 'an unknown error';
+  return 'code' in error && typeof error.code === 'string' && ERROR_CODE.test(error.code)
+    ? error.code
+    : error.name;
+}
+
 function grades(scenario: Scenario, projectDir: string, transcript: Transcript): Grades {
   try {
     return { reason: undefined, checks: gradeRun(scenario.grade, { projectDir, transcript }) };
   } catch (error) {
-    return {
-      reason: `the grader failed: ${error instanceof Error ? error.message : String(error)}`,
-      checks: [],
-    };
+    return { reason: `the grader failed: ${faultText(error)}`, checks: [] };
   }
 }
 
@@ -93,11 +102,12 @@ function runSlot({ plan, start, session, sink, budget, keep }: Bench, slot: Slot
     const record = recordOf({ ...aboutPlan(plan), date, start, ...slot, held, reason, checks, chargedUsd });
     const { saved, leak } = publicRecord(record, credential);
     sink.result(JSON.stringify(saved));
-    keep(saved, held.sessions, project);
+    keep.hold(saved, held.sessions, project);
     if (leak !== undefined) {
       throw new Error(`A result held a likely secret (${leak}), so only its numbers were saved. Stopped.`);
     }
     sink.progress(describeRun(record));
+    sink.progress(`  ${factsOf(record)}`);
     return record;
   };
   return withProject(scenario, arm, hold, kit);
@@ -145,6 +155,7 @@ export function runBenchmark(plan: Plan, session: Session, sink: Sink): Summary 
     for (const slot of pair) {
       if (budget.canStart(1) && !isLimited(records)) records.push(runSlot(bench, slot));
     }
+    keep.release();
   }
   const total = planned.flat().length;
   if (records.length < total || isLimited(records)) stopped ??= stopReason(bench, records, []);

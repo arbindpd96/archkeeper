@@ -9,7 +9,7 @@ import { mark } from './look/banner.js';
 import { badge, finding, type Kind, meter, withCommand } from './look/blocks.js';
 import { beside, fold, page, shortened } from './look/lines.js';
 import { type Theme, within } from './look/theme.js';
-import { wholeCommands } from './screen.js';
+import { setItUp, wholeCommands } from './screen.js';
 
 const MOST_SHOWN = 3;
 const LONGEST_FOLDER = 40;
@@ -131,10 +131,9 @@ function shownOf(facts: CheckFacts): readonly DoctorFinding[] {
 export function checkPage(theme: Theme, facts: CheckFacts, brand: Brand): string {
   const { folder, isSetUp, isVerbose } = facts;
   const shown = shownOf(facts);
-  const notSetUp = `${brand.displayName} is not set up here, so only your notes were checked. Set it up:`;
   return page(
     mark(theme, WORDS.check, shortened(theme, folder, LONGEST_FOLDER), brand),
-    isSetUp ? [] : withCommand(theme, notSetUp, npxLine('setup')),
+    isSetUp ? [] : setItUp(theme, brand, 'Only your notes were checked.'),
     [...scoreLines(theme, facts), ...problemLines(theme, facts)],
     ...shown.map((found) => findingBlock(theme, found, isVerbose)),
     ...linesBelow(theme, facts, shown.filter(({ severity }) => severity !== 'info').length),

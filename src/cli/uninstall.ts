@@ -197,7 +197,7 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   if (theme === undefined) {
     say(paint('bold', `${run.brand.displayName} ${WORDS.remove} in ${escapeUnprintable(run.root)}`));
   } else if (!isSetUp(run)) {
-    run.session.context.output.stdout(nothingToRemovePage(theme, run.brand));
+    run.session.context.output.stdout(nothingToRemovePage(theme, run.root, run.brand));
     return 1;
   }
   const planned = plannedRun(run);

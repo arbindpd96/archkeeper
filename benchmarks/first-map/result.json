@@ -1,0 +1,50 @@
+{
+  "places": {
+    "projects": 25,
+    "newest": 13,
+    "newestPossible": 13,
+    "commits": 125,
+    "hits": 52,
+    "hitsPossible": 61,
+    "threeOfFive": 9
+  },
+  "rows": { "all": 853, "withPurpose": 180 },
+  "purposes": {
+    "withManifest": {
+      "missing": 5,
+      "not checkable": 3,
+      "not shown": 6,
+      "right": 11,
+      "rightly empty": 4,
+      "wrong": 1
+    },
+    "withoutManifest": { "missing": 3, "not shown": 1, "rightly empty": 26 }
+  },
+  "marks": {
+    "claude-code-action": "H-H--",
+    "mcp-python-sdk": "H-HHH",
+    "pydantic-ai": "H--HH",
+    "langchain": "-----",
+    "airflow": "-oo-o",
+    "transformers": "HHH-H",
+    "ruff": "-----",
+    "uv": "HoHoo",
+    "deno": "HHHHH",
+    "biome": "-HH--",
+    "ghostty": "HHHHH",
+    "svelte": "-----",
+    "react": "HHHHH",
+    "material-ui": "HHHHH",
+    "payload": "--o--",
+    "playwright": "HH---",
+    "workers-sdk": "H-H--",
+    "prometheus": "-HHH-",
+    "rails": "-H--H",
+    "aspire": "HooHH",
+    "vite": "-H---",
+    "express": "HH---",
+    "flask": "-----",
+    "gin": "-----",
+    "spring-petclinic": "-----"
+  }
+}

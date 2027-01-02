@@ -26,11 +26,11 @@ const SAYS_FAILED = new RegExp(`\\n(?:${SUMMARIES.join('|')}).*$(?![^]*(?:${CLEA
 /** A line that may tell of a failure. */
 export const FAILURE_LINE = /fail|error|assert|expected|not ok|✗|×|✖|panic|traceback/i;
 // One command, and behind it only such as print no count, so a count is its own. `timeout` stops a run without a word.
+// With `-l` and some other options, `ls` prints a number before a name, as in `2025 pass.ts`.
 const COUNTS_ALONE =
-  /^(?!.*timeout)(?:cd [^;&|<>\n]+&& *)?[^;&|<>(`\n]+(?:2>&1 *)?(?:(?:&&|[;\n])\s*(?:cd|echo|pwd|ls|git (?:status|add|diff --stat))\b[^;&|<>(`\n]*)+$/;
+  /^(?!.*timeout)(?:cd [^;&|<>\n]+&& *)?[^;&|<>(`\n]+(?:2>&1 *)?(?:(?:&&|[;\n])\s*(?:cd|echo|pwd|ls(?![^;&\n]* -[-\w]*[gilnos])|git (?:status|add|diff --stat))\b[^;&|<>(`\n]*)+$/;
 const NONE_FAILED = /(?:^ *|[,;] *)0 (?:fail|err)\w*|\b(?:fail|error)\w*:? +0(?=[,;)]|\s*$)/gim;
-// A name that `ls -la` prints follows a time or a year, as in `19:30 examples`.
-const PASSED = /(?<!:)\b[1-9]\d* (?:pass(?:ed|ing)?\b|examples?,)|\b(?:pass|passed:|run:) +[1-9]|\nok +\t/i;
+const PASSED = /\b[1-9]\d* (?:pass(?:ed|ing)?\b|examples?,)|\b(?:pass|passed:|run:) +[1-9]|\nok +\t/i;
 const SHOWS_ZERO = /(?:exit\D{0,9}|=|^)0\s*$/im;
 // A run that was stopped or ran nothing, a limit not met, and an output that was cut.
 const IN_DOUBT =

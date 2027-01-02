@@ -1,0 +1,218 @@
+[
+  {
+    "project": "react",
+    "folder": "packages/react-reconciler/",
+    "manifest": true,
+    "readme": "Experimental package for creating custom React renderers",
+    "in": ["own"],
+    "judged": { "purpose": "React package for creating custom renderers.", "right": true }
+  },
+  {
+    "project": "uv",
+    "folder": "crates/uv-distribution/",
+    "manifest": true,
+    "readme": "An internal component of uv",
+    "in": ["own"],
+    "judged": { "purpose": "This is an internal component crate of uv", "right": true }
+  },
+  { "project": "svelte", "folder": "playgrounds/sandbox/", "manifest": true, "readme": null },
+  {
+    "project": "material-ui",
+    "folder": "examples/material-ui-vite-ts/",
+    "manifest": true,
+    "readme": "Example: Material UI with Vite in TypeScript",
+    "in": ["own"]
+  },
+  { "project": "vite", "folder": "playground/css-sourcemap/", "manifest": true, "readme": null },
+  {
+    "project": "react",
+    "folder": "packages/react-dom/",
+    "manifest": true,
+    "readme": "Entry point to the DOM and server renderers for React",
+    "in": ["own"],
+    "judged": { "purpose": "React package for working with the DOM.", "right": true }
+  },
+  {
+    "project": "uv",
+    "folder": "crates/uv-python-discovery/",
+    "manifest": true,
+    "readme": "Discovers and selects Python installations",
+    "in": ["own"]
+  },
+  {
+    "project": "workers-sdk",
+    "folder": "fixtures/workers-with-assets-only/",
+    "manifest": true,
+    "readme": "Test fixture: a Workers project with assets only",
+    "in": ["own"]
+  },
+  {
+    "project": "payload",
+    "folder": "packages/create-payload-app/",
+    "manifest": true,
+    "readme": "CLI for starting a new Payload project",
+    "in": ["own", "root"]
+  },
+  {
+    "project": "ruff",
+    "folder": "crates/ruff/",
+    "manifest": true,
+    "readme": "Entry point to Ruff's command line",
+    "in": ["own"],
+    "judged": { "purpose": "An extremely fast Python linter and code formatter", "right": false }
+  },
+  {
+    "project": "ruff",
+    "folder": "crates/ruff_benchmark/",
+    "manifest": true,
+    "readme": "Benchmarks the linter and the formatter",
+    "in": ["own"],
+    "judged": { "purpose": "Ruff Micro-benchmarks", "right": true }
+  },
+  { "project": "playwright", "folder": "packages/recorder/", "manifest": true, "readme": null },
+  {
+    "project": "material-ui",
+    "folder": "examples/material-ui-nextjs-ts-v4-v5-migration/",
+    "manifest": true,
+    "readme": "Example: Material UI and Next.js with `@mui/styles`, in TypeScript",
+    "in": ["own"]
+  },
+  { "project": "payload", "folder": "test/", "manifest": true, "readme": null },
+  {
+    "project": "deno",
+    "folder": "cli/",
+    "manifest": true,
+    "readme": "Provides the deno executable and the user-facing APIs",
+    "in": ["own"],
+    "judged": { "purpose": "Provides the deno executable", "right": true }
+  },
+  {
+    "project": "deno",
+    "folder": "libs/npm/",
+    "manifest": true,
+    "readme": "npm registry client and dependency resolver of the Deno CLI",
+    "in": ["own"],
+    "judged": { "purpose": "npm registry client and dependency resolver used in the Deno CLI", "right": true }
+  },
+  { "project": "vite", "folder": "playground/css-lightningcss/", "manifest": true, "readme": null },
+  {
+    "project": "aspire",
+    "folder": "src/Aspire.Dashboard/",
+    "manifest": true,
+    "readme": "Browser app that shows run-time information about a distributed application",
+    "in": ["own"]
+  },
+  {
+    "project": "biome",
+    "folder": "crates/biome_css_formatter/",
+    "manifest": true,
+    "readme": "Biome's CSS formatter",
+    "in": ["own"],
+    "judged": { "purpose": "Biome's CSS formatter", "right": true }
+  },
+  {
+    "project": "rails",
+    "folder": "actionmailer/",
+    "manifest": true,
+    "readme": "Library to generate, send and test emails",
+    "in": ["own", "root"]
+  },
+  {
+    "project": "pydantic-ai",
+    "folder": "src/pydantic_ai_pax/",
+    "manifest": true,
+    "readme": "Pax, a coding agent in the terminal, built on the Pydantic AI Harness",
+    "in": ["own"],
+    "judged": { "purpose": "A capability-aware streaming terminal client for Pydantic AI", "right": true }
+  },
+  {
+    "project": "airflow",
+    "folder": "airflow-core/",
+    "manifest": true,
+    "readme": "Airflow's core package: scheduler, API server, dag file processor and triggerer",
+    "in": ["own"],
+    "judged": { "purpose": "Core packages for Apache Airflow, schedule and API server", "right": true }
+  },
+  { "project": "airflow", "folder": "airflow-e2e-tests/", "manifest": true, "readme": null },
+  {
+    "project": "flask",
+    "folder": "examples/javascript/",
+    "manifest": true,
+    "readme": "Example: post form data and read a JSON response with JavaScript",
+    "in": ["own"],
+    "judged": { "purpose": "Demonstrates making AJAX requests to Flask.", "right": true }
+  },
+  {
+    "project": "workers-sdk",
+    "folder": "packages/pages-shared/",
+    "manifest": true,
+    "readme": "Code shared between Wrangler and Cloudflare Pages, internal",
+    "in": ["own", "root"]
+  },
+  { "project": "biome", "folder": "crates/biome_js_analyze/", "manifest": true, "readme": null },
+  { "project": "ghostty", "folder": "pkg/freetype/", "manifest": true, "readme": null },
+  {
+    "project": "langchain",
+    "folder": "libs/langchain_v1/",
+    "manifest": true,
+    "readme": "LangChain itself: a ready agent architecture and model integrations for building agents",
+    "in": ["own"],
+    "judged": { "purpose": "Building applications with LLMs through composability", "right": true }
+  },
+  {
+    "project": "rails",
+    "folder": "actionview/",
+    "manifest": true,
+    "readme": "Looks up and renders view templates, and gives view helpers",
+    "in": ["own", "root"]
+  },
+  { "project": "ghostty", "folder": "pkg/harfbuzz/", "manifest": true, "readme": null },
+  { "project": "deno", "folder": "tests/testdata/", "manifest": false, "readme": null },
+  { "project": "flask", "folder": "docs/patterns/", "manifest": false, "readme": null },
+  { "project": "payload", "folder": "docs/", "manifest": false, "readme": null },
+  { "project": "material-ui", "folder": ".github/", "manifest": false, "readme": null },
+  { "project": "claude-code-action", "folder": ".github/ISSUE_TEMPLATE/", "manifest": false, "readme": null },
+  { "project": "prometheus", "folder": "model/textparse/", "manifest": false, "readme": null },
+  { "project": "mcp-python-sdk", "folder": "tests/", "manifest": false, "readme": null },
+  { "project": "prometheus", "folder": "discovery/aws/", "manifest": false, "readme": null },
+  {
+    "project": "mcp-python-sdk",
+    "folder": "docs_src/",
+    "manifest": false,
+    "readme": "Sources of the code examples in the README",
+    "in": ["root"]
+  },
+  {
+    "project": "aspire",
+    "folder": "src/Components/",
+    "manifest": false,
+    "readme": "Aspire's client integrations, as NuGet packages",
+    "in": ["own"]
+  },
+  { "project": "airflow", "folder": "providers/apache/", "manifest": false, "readme": null },
+  { "project": "playwright", "folder": ".github/", "manifest": false, "readme": null },
+  { "project": "flask", "folder": ".github/", "manifest": false, "readme": null },
+  { "project": "ruff", "folder": ".agents/", "manifest": false, "readme": null },
+  { "project": "rails", "folder": "actionview/lib/", "manifest": false, "readme": null },
+  { "project": "gin", "folder": ".github/", "manifest": false, "readme": null },
+  { "project": "express", "folder": "examples/session/", "manifest": false, "readme": null },
+  { "project": "deno", "folder": "libs/", "manifest": false, "readme": null },
+  { "project": "playwright", "folder": "tests/playwright-test/", "manifest": false, "readme": null },
+  { "project": "ghostty", "folder": "src/font/", "manifest": false, "readme": null },
+  { "project": "ghostty", "folder": "include/", "manifest": false, "readme": null },
+  { "project": "claude-code-action", "folder": ".github/workflows/", "manifest": false, "readme": null },
+  { "project": "vite", "folder": "docs/guide/", "manifest": false, "readme": null },
+  {
+    "project": "rails",
+    "folder": "tools/",
+    "manifest": false,
+    "readme": "Utilities for developing Rails itself",
+    "in": ["own"]
+  },
+  { "project": "material-ui", "folder": "docs/translations/", "manifest": false, "readme": null },
+  { "project": "express", "folder": "examples/route-separation/", "manifest": false, "readme": null },
+  { "project": "react", "folder": ".github/workflows/", "manifest": false, "readme": null },
+  { "project": "transformers", "folder": "tests/utils/", "manifest": false, "readme": null },
+  { "project": "aspire", "folder": ".github/", "manifest": false, "readme": null },
+  { "project": "react", "folder": ".github/", "manifest": false, "readme": null }
+]

@@ -29,6 +29,8 @@ npm run numbers
 - **What it costs has a limit.** `budgets.json` holds the most that the tokens, the wait and the download may reach, and `npm run check` and CI hold them to it.
 - **The machine is named.** The block says where the wait was timed. The weekly Corpus workflow measures everything again on GitHub's Linux machine and keeps the result for 30 days, for everybody who is signed in to GitHub. Its file goes to `results/numbers.json` through a pull request.
 
+**The first map** has a count of its own, which is not part of `npm run numbers`: [does it name the place of the work?](first-map/README.md)
+
 ### The tokens, counted again
 
 `npm run context` estimates each size. Once one has moved by more than 5% since Claude Code counted it, it says so and stays green: counting again is the maintainer's, before a release. Until then `npm run numbers -- --out` and the README's check fail on new numbers. The count needs a signed-in Claude Code, since a signed-out one only estimates:
@@ -82,14 +84,14 @@ A benchmark that stopped early ends with exit code 1 and keeps its results.
 
 `npm run bench -- check <file>` fails when a line holds a likely secret, is not JSON, or when there are no lines. The workflow uploads a file only after it passes. Results hold grades, tokens and costs, never the conversation.
 
-**The conversations** go to a second file, `--conversations`, with one line per run: the requests, what Claude wrote, its tool calls with their answers, and what the hooks printed. `start`, `scenario`, `arm` and `run` lead to the line in the results. The owner allowed only those of runs that count: a run that does not count has an empty line, and the workflow uploads no conversations of a development start, a trial or a probe.
+**The conversations** go to a second file, `--conversations`, with one line per run: the requests, what Claude wrote, its tool calls with their answers, and what the hooks printed. `start`, `scenario`, `arm` and `run` lead to the line in the results. The owner allowed only those of runs that count: a run that does not count has an empty line, also when only its partner in the other arm is missing or met the account's limit. So both are written once the pair has ended. The workflow uploads no conversations of a development start, a trial or a probe.
 
 - **Left out:** Claude's thinking, all that the stream says about the account and the program, and the text of Claude Code's own errors, which can name the account.
 - **Names in place of paths:** `<project>`, `<home>`, `<user>` and a few more stand for the folders and the name of the machine.
 - **Names in place of a person's details:** `<address>` stands for an e-mail address, unless it is on a name for examples such as `example.com`, and `<id>` for a UUID or the number of a request or an account. A name written out in a text is not found.
 - **One likely secret keeps the whole file back.** The harness empties it, says so, and goes on. The workflow then uploads the results alone, and the job fails so that somebody looks.
 
-**The log is public at once.** For each run it says how many checks passed, or why the run does not count. When Claude Code writes an error, the log says only what it is about, such as the sign-in or a limit.
+**The log is public at once.** For each run it says how many checks passed, or why the run does not count. A second line names the tools Claude called and how often, each check that did not pass, how many of our hooks ended well, the minutes and the tokens, so that a start can be judged without a word of its conversations. Of an error in a grader it gives only the kind. When Claude Code writes an error, the log says only what it is about, such as the sign-in or a limit.
 
 Both files stay on the run's page for 90 days, for everybody who is signed in to GitHub. Into this repository they come only through a pull request.
 

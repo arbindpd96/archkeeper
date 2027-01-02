@@ -56,12 +56,14 @@ describe('a passed run with a command behind it counts as passed', () => {
     expect(noted('make test; echo "$?"; git status', `${NODE}${shown}\n${status}`)).toEqual([true]);
   });
 
-  it.each(['cd app && npm test 2>&1; pwd; ls src', 'npm test\ngit add -A && git diff --stat'])(
-    'in the line %j',
-    (command) => {
-      expect(noted(command, NODE)).toEqual([true]);
-    },
-  );
+  it.each([
+    'cd app && npm test 2>&1; pwd; ls src',
+    'npm test\ngit add -A && git diff --stat',
+    'npm test; ls -a src/my-list',
+    'npm test; ls; git status -s',
+  ])('in the line %j', (command) => {
+    expect(noted(command, NODE)).toEqual([true]);
+  });
 });
 
 describe('a run that stays unknown', () => {
@@ -87,10 +89,22 @@ describe('a run that stays unknown', () => {
     expect(noted('npm test; git status --short', output)).toEqual([null]);
   });
 
-  it.each(['19:30 examples', ' 2026 examples', '19:30 pass'])('no test ran, and ls prints %j', (name) => {
-    const output = `/usr/bin/python: No module named pytest\ndrwxr-xr-x  3 a  staff  96  2 Jan ${name}\n`;
-    expect(noted('python -m pytest; ls -la', output)).toEqual([null]);
-  });
+  const LISTED = ['19:30 examples', ' 2026 examples', '19:30 pass', ' 2025 pass'];
+  it.each([...LISTED, ' 2025 pass-through.ts', ' 2025 passed.txt'])(
+    'no test ran, and ls prints %j',
+    (name) => {
+      const output = `/usr/bin/python: No module named pytest\ndrwxr-xr-x  3 a  staff  96  2 Jan ${name}\n`;
+      expect(noted('python -m pytest; ls -la', output)).toEqual([null]);
+    },
+  );
+
+  it.each(['-l', '-al src', 'src -l', '-a -l', '-s', '-i', '-go', '-n', '--full-time'])(
+    'ls %s prints a number before a name',
+    (options) => {
+      expect(noted(`npm test; ls ${options}`, '8 pass.ts\n')).toEqual([null]);
+      expect(noted(`npm test; git status && ls ${options}; pwd`, '8 pass.ts\n')).toEqual([null]);
+    },
+  );
 
   const STOPPED = 'Killed: 9,Terminated,Hangup,Segmentation fault,Interrupt,timed out,did not run';
   it.each(STOPPED.split(','))('it was stopped: %s', (word) => {
@@ -159,6 +173,8 @@ it.each([
   '\nok ',
   '\u001B[',
   '; ls',
+  ' -',
+  '-',
   ';',
   'cd a && ',
   '2>&1 ',
