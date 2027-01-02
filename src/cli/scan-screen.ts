@@ -48,7 +48,7 @@ export function scanPage(theme: Theme, report: InspectReport, screen: ScanScreen
   return page(
     mark(theme, 'scan', shortFolder(theme, folder), brand),
     report.startedInside ? startedInside(theme) : [],
-    verdict(theme, report),
+    verdict(theme, report, brand),
     ...(verbose ? everything(theme, report) : firstFindings(theme, report, screen)),
     [
       ...rows(theme, [
@@ -71,16 +71,22 @@ function startedInside(theme: Theme): string[] {
   ];
 }
 
-function foundIn({ counts }: InspectReport): number {
-  return INSPECT_KINDS.reduce((sum, kind) => sum + counts[kind], 0);
+const oursIn = ({ findings }: InspectReport): number => findings.filter(({ kit }) => kit).length;
+
+// Without the kit's own hooks. One that the report leaves out counts like a stranger's.
+function foundIn(report: InspectReport): number {
+  return INSPECT_KINDS.reduce((sum, kind) => sum + report.counts[kind], -oursIn(report));
 }
 
-function verdict(theme: Theme, report: InspectReport): string[] {
+function verdict(theme: Theme, report: InspectReport, { displayName }: Brand): string[] {
   const { note, notChecked } = report.counts;
   const found = foundIn(report);
   const kind = found > note ? 'danger' : 'look';
   const unread = `Don't trust it yet: ${counted(notChecked, 'place')} could not be read.`;
-  if (found + notChecked === 0) return fold(theme, 'Found nothing that runs, is allowed or is sent.');
+  if (found + notChecked === 0) {
+    const nothing = 'Found nothing that runs, is allowed or is sent.';
+    return fold(theme, oursIn(report) === 0 ? nothing : `Found only hooks of ${displayName}'s own.`);
+  }
   const first = `Look at ${found === 1 ? 'this' : 'these'} ${counted(found, 'place')} before you open it.`;
   return [
     ...(found === 0 ? [] : fold(theme, badge(theme, kind, first))),
@@ -104,22 +110,41 @@ function findingBlock(theme: Theme, found: ListedFinding, verbose: boolean): str
   });
 }
 
-// The kit's own hooks come last, so that they never push a stranger's out of the few that are shown.
+// The kit's own hooks come last, so that they never stand before a stranger's.
 function inOrder({ findings }: InspectReport): ListedFinding[] {
   const sorted = INSPECT_KINDS.flatMap((kind) => findings.filter((found) => found.kind === kind));
   return [...sorted.filter(({ kit }) => !kit), ...sorted.filter(({ kit }) => kit)];
 }
 
+// One row for all of the kit's own hooks, in the kit's words alone. `--verbose` lists each (ADR-0020, R7).
+function ownHooks(theme: Theme, ours: number, { kit }: InspectReport, { displayName }: Brand): string[] {
+  if (ours === 0) return [];
+  return finding(theme, {
+    kind: 'note',
+    word: 'ours',
+    place: '',
+    what: `${displayName} ${kit.running}: ${counted(ours, 'hook')}, unchanged`,
+    meaning: "They start by themselves and can run this project's own tools.",
+  });
+}
+
+function restLine(more: number, unread: number): string {
+  if (more > 0) return `and ${String(more)} more. See them all with:`;
+  return unread > 0 ? 'See what could not be read, and why, with:' : 'See each hook with:';
+}
+
 function firstFindings(theme: Theme, report: InspectReport, screen: ScanScreen): string[][] {
-  const first = inOrder(report).slice(0, SHOWN);
-  const more = foundIn(report) - first.length;
+  const ours = oursIn(report);
+  const shown = inOrder(report)
+    .filter(({ kit }) => !kit)
+    .slice(0, SHOWN);
+  const more = foundIn(report) - shown.length;
   const unread = report.counts.notChecked;
-  const rest =
-    more > 0 ? `and ${String(more)} more. See them all with:` : 'See what could not be read, and why, with:';
   const command = npxLine('scan', '--verbose', folderWord(report.root, screen.platform));
   return [
-    ...first.map((found) => findingBlock(theme, found, false)),
-    more + unread > 0 ? withCommand(theme, rest, command) : [],
+    ...shown.map((found) => findingBlock(theme, found, false)),
+    ownHooks(theme, ours, report, screen.brand),
+    more + unread + ours > 0 ? withCommand(theme, restLine(more, unread), command) : [],
   ];
 }
 

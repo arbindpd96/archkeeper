@@ -13,7 +13,7 @@
         file, /sync-design
 
    Not set up here yet. Run:
-   npx ‹name›
+   npx ‹name› setup
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
@@ -30,7 +30,7 @@
         ‹grey›file, /sync-design‹/›
 
    Not set up here yet. Run:
-   ‹bold teal›npx ‹name›‹/›
+   ‹bold teal›npx ‹name› setup‹/›
 
 == 80 columns, plain
    ‹name› parts  webshop
@@ -41,7 +41,7 @@
    off  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
-   npx ‹name›
+   npx ‹name› setup
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
@@ -52,7 +52,7 @@
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
-   ‹bold teal›npx ‹name›‹/›
+   ‹bold teal›npx ‹name› setup‹/›
 
 == 120 columns, plain
    ‹name› parts  webshop
@@ -63,7 +63,7 @@
    off  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
-   npx ‹name›
+   npx ‹name› setup
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
@@ -74,4 +74,4 @@
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
-   ‹bold teal›npx ‹name›‹/›
+   ‹bold teal›npx ‹name› setup‹/›

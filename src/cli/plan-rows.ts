@@ -6,11 +6,20 @@ import type { Row } from './look/blocks.js';
 import { shortened } from './look/lines.js';
 import type { Role, Theme } from './look/theme.js';
 import type { StyleFormat } from './output.js';
+import { wholeCommands } from './screen.js';
 import { DENY_OR_ASK_RULE, named, type Notice } from './update-report.js';
 
 /** A number of files in words, with a word such as `new ` before "files" where one is given. */
 export function countOf(files: number, kind = ''): string {
   return counted(files, `${kind}file`);
+}
+
+/** The row that promises a person that their own lines stay. */
+export const YOURS: Row = { label: 'Yours', text: 'your own lines stay as they are' };
+
+/** The row for the records that a run writes in a folder of the kit's own. */
+export function recordRow(folder: string): Row {
+  return { label: 'Ours', text: `our records in ${folder}/` };
 }
 
 const NAMED = 3;
@@ -68,7 +77,7 @@ export function noticeRows(notices: readonly Notice[]): Row[] {
   return notices.map(([label, style, text, op]) => ({
     label: LABELS[label] ?? label,
     role: roleOf(style),
-    text: wordsOf(text, op),
+    text: wholeCommands(wordsOf(text, op)),
   }));
 }
 

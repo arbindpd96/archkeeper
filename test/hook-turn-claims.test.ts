@@ -35,6 +35,34 @@ describe('a claim after a failed check', () => {
     failed(dir, 'npm test');
     expect(blockReason(stop(dir, message))).toContain(FAILED);
   });
+
+  it('gets its own sentence, once, when Claude was told of the failure before', () => {
+    const dir = project();
+    failed(dir, 'npm test');
+    expect(blockReason(stop(dir, 'Done.'))).toContain(FAILED);
+    expect(blockReason(stop(dir, 'One test still fails.', SENT_BACK))).toBeUndefined();
+    expect(blockReason(stop(dir, 'The cart is ready.'))).toBeUndefined();
+    expect(blockReason(stop(dir, `Done. ${CLAIM}`))).toContain(CLAIMED);
+    expect(blockReason(stop(dir, `Done. ${CLAIM}`))).toBeUndefined();
+  });
+
+  it('is answered with the failure, once, when only a narrower run had passed before it', () => {
+    const dir = project();
+    ran(dir, 'npm test -- test/cart.test.ts');
+    failed(dir, 'npm test');
+    expect(blockReason(stop(dir, 'Done.'))).toContain(FAILED);
+    expect(blockReason(stop(dir, CLAIM, SENT_BACK))).toContain(FAILED);
+    expect(blockReason(stop(dir, CLAIM, SENT_BACK))).toBeUndefined();
+    expect(blockReason(stop(dir, CLAIM))).toBeUndefined();
+  });
+
+  it('is left alone when a check of another kind failed and the tests did pass', () => {
+    const dir = project();
+    ran(dir, 'npm test');
+    failed(dir, 'npm run lint');
+    expect(blockReason(stop(dir, 'Done.'))).toContain('the last lint run');
+    expect(blockReason(stop(dir, CLAIM))).toBeUndefined();
+  });
 });
 
 describe('a sentence said before', () => {
@@ -107,6 +135,8 @@ describe('a turn that was sent back', () => {
     failed(dir, 'npm test');
     expect(blockReason(stop(dir, 'Done.', SENT_BACK))).toContain(FAILED);
     failed(dir, 'npm test');
+    forgetAsked(dir);
+    expect(blockReason(stop(dir, 'Done.', SENT_BACK))).toBeUndefined();
     forgetAsked(dir);
     expect(stop(dir, 'Done.', SENT_BACK)).toEqual(SILENT);
   });

@@ -68,6 +68,9 @@ export function stringField(record: unknown, name: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+/** The session a payload is of; empty when it names none, so that such calls count as one session. */
+export const sessionOf = (payload: Payload): string => stringField(payload, 'session_id') ?? '';
+
 /**
  * Whether the block of a Stop hook already keeps Claude working, so that a hook can return at once and never loops.
  * Any value of `stop_hook_active` but false counts. A missing field reads as false.

@@ -56,6 +56,7 @@ function played(): Promise<Played> {
       [/^hook=(\S+)$/u, (_dir, [command]) => ranOf(command)],
       [/^cat (\S+)$/u, (dir, [command, file = '']) => ranOf(command, [read(dir, file).trimEnd()])],
       [/^node \$hook < (\S+)( \| fold -s -w (\d+))?$/u, hookAnswers],
+      [/^echo$/u, (_dir, [command]) => ranOf(command)],
       [
         /^echo '([^']*)' >> (\S+)$/u,
         (dir, [command, text = '', file = '']) => {
@@ -81,6 +82,11 @@ describe('proof.tape shows what the hook at the end of a turn answers, within it
     expect(said[1]).toContain(
       'you wrote that the tests pass, but no test run has passed since the last change',
     );
+  });
+
+  it('ends the answer, which has no line break, before the next prompt', async () => {
+    const commands = (await played()).runs.map(({ command }) => command);
+    expect(commands[commands.findIndex((command) => command.includes('| fold')) + 1]).toBe('echo');
   });
 
   it('starts the hook that setup writes', async () => {

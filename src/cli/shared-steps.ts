@@ -10,6 +10,6 @@ export function sharedSteps(run: Run, planned: Planned, updating = false): strin
     ...designSteps(run, planned),
     ...lintSteps(run.rootReal, planned),
     ...hookIgnoreSteps(run.rootReal, planned, run.brand),
-    ...stopCheckSteps(planned, run.brand, updating),
+    ...stopCheckSteps(run, planned, updating),
   ];
 }

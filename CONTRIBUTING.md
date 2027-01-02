@@ -2,7 +2,7 @@
 
 Thanks for helping. Most rules are enforced by tooling, so CI will tell you when something is off.
 
-## Your first contribution, in 15 minutes
+## Your first contribution
 
 You need git and Node.js 22.22.2, 24.15 or 26, or a later release of these. Pick a [good first issue](https://github.com/arbindpd96/archkeeper/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) and say in it that you take it. Fork this repository on GitHub, then get your fork and see what the kit does to a copy of an example project:
 
@@ -16,28 +16,55 @@ cp -r examples/ts-app ../try-app
 node dist/cli.mjs setup --yes --cwd ../try-app
 ```
 
-Two messages are expected: npm's vulnerabilities are in development tools, not in our package, and `try-app` does not use git.
+Setup warns that `try-app` is not a git repository. That is expected. If npm names vulnerabilities, they are in development tools, not in our package.
 
-Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. A change in `src/`, `modules/`, `packs/` or `schema/` needs a changelog line: run `npm run changeset`, and choose patch for a fix or minor for something new. After a change in `modules/`, `src/hooks/` or `src/system/`, also run `npm run dogfood`. Then run the test file your change belongs to, check the types and commit:
+Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. Then run what belongs to your change:
+
+| You changed                               | Run                                                                                                   |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| A page, such as `README.md` or in `docs/` | `npx vitest run test/page-links.test.ts`                                                              |
+| Code in `src/`                            | `npx vitest related --run src/hooks/runtime/proof/check-kinds.ts` with your file, `npm run typecheck` |
+| A test                                    | `npx vitest run test/detect.test.ts` with your file, `npm run typecheck`                              |
+| `src/`, `modules/`, `packs/` or `schema/` | `npm run changeset`: patch for a fix, minor for something new, and a changelog line                   |
+| `modules/`, `src/hooks/` or `src/system/` | `npm run dogfood`, and commit what it changes here                                                    |
+
+- **`related` starts hundreds of test files?** Then half the code uses your file, as with `src/core/detect.ts`. Stop it, and run only the tests that name the file: `git grep -l "core/detect.js" test` finds them. CI runs the others.
+- **A page can have a test of its own.** `git grep -l guards.md test` finds those of `docs/guards.md`.
+- **A stored output differs on purpose?** Add `-u` at the end, after the file, and read what changed. In front of the file it renews the outputs of all tests.
+
+Commit and push:
 
 ```bash
-npx vitest run test/detect.test.ts
-npm run typecheck
 git add -A
 git commit -m "fix(core): say what changed"
 git push -u origin fix/my-change
 ```
 
-The commit hook formats and checks your files. Open a pull request on GitHub, and CI runs everything else. Open it as ready for review, not as a draft: on a draft, the check `CI passed` is always red. To run it all yourself first, use `npm run check`.
+The commit hook formats and checks your files. Open a pull request on GitHub, as ready for review and not as a draft: on a draft, the check `CI passed` is always red. CI runs everything else, in about 10 to 25 minutes. On your first pull request it may wait until the maintainer starts it. To run it all yourself first, use `npm run check`; you don't have to.
+
+When a check is red, open it: the last lines say what to do. The table under [What CI checks](#what-ci-checks) names the command that repeats it on your computer.
 
 ## Workflow
 
 - To add coding rules for a framework or a language, follow [Write a standards pack](docs/packs.md): it needs no code.
 - To add another coding agent to `--agents`, follow [Add your agent](docs/add-your-agent.md).
+- To have `AGENTS.md` name the commands of one more language, follow [Add a language's commands](#add-a-languages-commands).
 - For anything that is not small, agree on the approach in the issue first.
 - Branch names and commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat/<short-name>`, `feat(core): add module loader`. So does the PR title, which becomes the squash-merge message.
 - CI must be green. PRs merge by **rebase** (to keep atomic commits) or **squash** (for noisy histories).
 - Commits are authored by people. Do not add AI co-author trailers or "generated with" lines; commitlint and CI reject them.
+
+## Add a language's commands
+
+`setup` writes into `AGENTS.md` how to build and test a project. One more language, such as Swift with its `Package.swift`, takes about ten lines:
+
+1. **Name it** in `LANGUAGES` and `LANGUAGE_NAMES` in `src/core/stack-profile.ts`.
+2. **Say its commands** in `src/core/language-commands.ts`: a function that looks at the files in the project's root, and its row in `READERS`. Name a command only where a file proves it. A linter, for example, needs its own settings file.
+3. **Let it count as a check** in `src/hooks/runtime/proof/check-kinds.ts`. Without this, Claude is asked for a check although it ran the tests.
+4. **Test it** with a row in `test/command-table.test.ts` and one in `test/hook-check-kinds.test.ts`. If `test/code-intelligence.test.ts` fails, Claude Code has no plugin for the language: add its name to `WITHOUT_PLUGIN` there.
+5. **Tell people:** `docs/features.md` lists the languages, and `README.md` and `docs/problems.md` count them. `npx vitest run test/language-pages.test.ts` shows what each must say.
+
+You need no file in `packs/languages/`. The `language.json` there adds a formatter that runs after each edit, and `pack.json` adds coding rules. Then follow the table above: types, changeset (minor) and dogfood.
 
 ## What CI checks
 
@@ -157,6 +184,7 @@ Shell writes are not checked for secrets, so review fixtures that a command adds
 - Added a package, module or shared util? Update `docs/architecture.md` in the same PR.
 - Made a project-wide decision? Add an ADR (`docs/adr/`, copy the template) and a row in `docs/decisions.md`.
 - Shipped a user-facing feature? Add it to the README, with a section there or a page under `docs/` that the README links to, and a demo GIF (`docs/media/tapes/<feature>.tape`, see [Demo GIFs](#demo-gifs)).
+- Changing a line that the kit writes into a user's `AGENTS.md` or `CLAUDE.md` (`modules/*/files/`)? Do it only when the line is wrong, never just to make it sound better: whoever edited that line, or one beside it, can get a conflict to settle at their next update.
 
 ## Demo GIFs
 

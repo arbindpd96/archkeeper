@@ -35,6 +35,9 @@ function referenceTime(): number {
   return processorTime() - start;
 }
 
+/** The most of the fixed work that one reading of a very long text may take. A reading in linear time takes far less. */
+export const ONE_READING = 20;
+
 /**
  * Returns how many times as long as a fixed piece of work a step computes.
  * A slow machine slows both, so unlike a time this grows only when the step itself gets slower.

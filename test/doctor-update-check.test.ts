@@ -42,7 +42,7 @@ describe('INS-04 for what the project itself changed (#42)', () => {
     addScript(dir, 'typecheck', 'tsc --noEmit');
     const found = onlyFinding(dir, 'INS-04');
     expect(found).toMatchObject({ severity: 'info', file: LOCK });
-    expect(found.problem).toBe('update would change 1 path: AGENTS.md.');
+    expect(found.problem).toBe('update would change 1 file: AGENTS.md.');
     expect(found.why).toContain('or someone changed what we wrote and the lock');
     const ran = await runDoctor(dir, ['--strict'], { brand: BRAND, programs: calmPrograms() });
     expect(ran.code).toBe(0);
@@ -126,7 +126,7 @@ describe('INS-04, the paths it names', () => {
     vouch(dir, WHY, OBEY);
     removeModules(dir, 'feature-memory', 'format-on-edit', 'stop-check');
     const { problem } = onlyFinding(dir, 'INS-04');
-    expect(problem).toMatch(/^update would change \d+ paths: \.claude\/skills\/why\/SKILL\.md, .+ more\.$/);
+    expect(problem).toMatch(/^update would change \d+ files: \.claude\/skills\/why\/SKILL\.md, .+ more\.$/);
     expect(problem).not.toContain(BRAND.stateDir);
     expect(problem).not.toMatch(/[0-9a-f]{64}/);
   });

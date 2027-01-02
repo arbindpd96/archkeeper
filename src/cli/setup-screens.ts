@@ -7,7 +7,7 @@ import { badge, type Row, rows } from './look/blocks.js';
 import { columnsOf, fold, shortened, toned } from './look/lines.js';
 import type { Scene } from './look/motion.js';
 import type { Theme } from './look/theme.js';
-import { countOf } from './plan-rows.js';
+import { countOf, recordRow, YOURS } from './plan-rows.js';
 import { shortFolder } from './screen.js';
 
 const LONGEST_FILE = 48;
@@ -125,8 +125,8 @@ function planRows(theme: Theme, files: PlanFiles, words: PlanWords): Row[] {
     { label: 'For', text: found },
     ...shown,
     ...(left === 0 ? [] : [{ label: '', text: `and ${countOf(left, 'more ')}` }]),
-    ...(records === undefined ? [] : [{ label: 'Ours', text: `our records in ${records}/` }]),
-    { label: 'Yours', text: 'your own lines stay as they are' },
+    ...(records === undefined ? [] : [recordRow(records)]),
+    YOURS,
     ...(hooks === undefined ? [] : [{ label: 'Hooks', role: 'look' as const, text: hooks }]),
     ...strict,
     { label: 'Undo', text: 'one command takes it out again' },

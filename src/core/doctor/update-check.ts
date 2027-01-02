@@ -105,7 +105,7 @@ export function updateFindings(install: Install, pending: Pending, brand: Brand)
   const what =
     listed.length === 0
       ? 'only our own records'
-      : `${String(listed.length)} ${listed.length === 1 ? 'path' : 'paths'}: ${named(listed)}`;
+      : `${String(listed.length)} ${listed.length === 1 ? 'file' : 'files'}: ${named(listed)}`;
   const first = lacksHook ? 'first put back each hook that is gone, as INS-08 says; then ' : '';
   return [
     {

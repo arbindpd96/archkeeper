@@ -22,7 +22,8 @@ function withTestScript(test: string): string {
 const step = (command: string): string =>
   `The stop check runs "${command}" before Claude stops (checks.stop in ${CONFIG}).`;
 
-const OFF = 'The stop check is off, since no test command that ends by itself was found.';
+const OFF =
+  'The stop check is off: it found no test command that it can run, and it never runs make or just.';
 
 interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];

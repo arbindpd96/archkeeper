@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkId, checksIn, commitsIn, simpleCommands } from '../src/hooks/runtime/proof/reader.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { timesReference } from './time-limit.js';
 
 /** The checks of a line in short: the kind, with `?` where the line hides the result. */
 function found(line: string, extra?: readonly string[]): string {
@@ -137,7 +137,7 @@ describe('what is no check', () => {
     'ls',
     'echo "npm test"',
     "echo 'a && npm test'",
-    'bash -c "npm test"',
+    'bash -c "echo npm test"',
     'node scripts/demo.js',
     'npm run dev',
     'ruff format .',
@@ -241,9 +241,22 @@ it('reads a very long line without getting stuck', () => {
     `timeout ${'mise exec a '.repeat(20_000)}`,
     'mise exec a -- '.repeat(20_000),
     `${'('.repeat(50_000)}npm test`,
-    'if npm test;'.repeat(2_000),
   ];
-  const start = processorTime();
-  for (const line of lines) checksIn(line);
-  expect(processorTime() - start).toBeLessThan(timeLimit(1000));
+  const times = timesReference(() => {
+    for (const line of lines) checksIn(line);
+  });
+  expect(times).toBeLessThan(10);
 });
+
+it.each(['if npm test;', 'npm test && ', 'git commit -m a && '])(
+  'takes time in step with the length of a line of %j',
+  (part) => {
+    const taken = (count: number): number =>
+      timesReference(() => {
+        const line = part.repeat(count);
+        checksIn(line);
+        commitsIn(line);
+      });
+    expect(taken(20_000)).toBeLessThan(10);
+  },
+);

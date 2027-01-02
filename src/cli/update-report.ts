@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { type HeldCause, heldCause } from '../core/held-cause.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
@@ -126,17 +127,34 @@ function choiceNotices(run: UpdateRun, planned: UpdatePlanned): Notice[] {
   return isOn ? leftOutNotices(planned, ids) : documentNotices(run.rootReal, planned, ids);
 }
 
-// A part that `turn` leaves out, since its user took out or changed the Stop hook it once had, and the way back.
-function quietPartNotices({ plan, modules }: UpdatePlanned, brand: Brand): Notice[] {
-  const owned = plan.lock.json.get(SETTINGS_FILE);
-  return modules.flatMap((id): Notice[] => {
-    const hook = ownStopHook(id, brand);
-    const why = hook && whyLeftOut(hook, (key) => owned?.has(key) === true, plan.lock.removed);
+/** Why `turn` leaves a part out: its user took out or changed the Stop hook it once had. */
+export function whyQuiet(
+  id: string,
+  { plan: { lock } }: Pick<UpdatePlanned, 'plan'>,
+  brand: Brand,
+): ReturnType<typeof whyLeftOut> {
+  const hook = ownStopHook(id, brand);
+  return hook && whyLeftOut(hook, (key) => lock.json.get(SETTINGS_FILE)?.has(key) === true, lock.removed);
+}
+
+/** The Stop hooks of their own that a plan takes from parts which `turn` speaks for from then on, by path. */
+export function replacedHooks(planned: UpdatePlanned, brand: Brand): Set<string> {
+  const scripts = planned.modules
+    .filter((id) => whyQuiet(id, planned, brand) === undefined)
+    .flatMap((id) => ownStopHook(id, brand)?.script ?? []);
+  return new Set(scripts.filter((script) => planned.plan.writes.get(script) === null));
+}
+
+// Each part that is left out so, and the way back.
+function quietPartNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
+  return planned.modules.flatMap((id): Notice[] => {
+    const why = whyQuiet(id, planned, brand);
     if (why === undefined) return [];
+    const turnOn = npxLine('parts', 'on', id);
     const text =
       why === 'taken out'
-        ? `${id}: you took out its hook, so Claude hears nothing of it at the end of a turn; parts on ${id} brings it back`
-        : `${id}: its old hook in ${SETTINGS_FILE} goes on alone; to get the new one, delete that hook there and run parts on ${id}`;
+        ? `${id}: you took out its hook, so Claude hears nothing of it at the end of a turn; ${turnOn} brings it back`
+        : `${id}: its old hook in ${SETTINGS_FILE} goes on alone; to get the new one, delete that hook there and run ${turnOn}`;
     return [['left out', 'yellow', text]];
   });
 }

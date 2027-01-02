@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { named, pyproject } from './command-roots.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { ONE_READING, timesReference } from './time-limit.js';
 
 describe('the commands of Python', () => {
   const BLACK = ['black', 'ruff', 'pytest'];
@@ -61,8 +61,9 @@ describe('the commands of Python', () => {
 
   it('are found in linear time', () => {
     const files = { 'pyproject.toml': pyproject(['black']), '.pre-commit-config.yaml': '\n'.repeat(200_000) };
-    const started = processorTime();
-    expect(named(files)).toEqual(['black .']);
-    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+    const times = timesReference(() => {
+      expect(named(files)).toEqual(['black .']);
+    });
+    expect(times).toBeLessThan(ONE_READING);
   });
 });

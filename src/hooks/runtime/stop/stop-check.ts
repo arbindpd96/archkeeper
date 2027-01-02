@@ -5,8 +5,8 @@ import {
   block,
   type HookInput,
   noAnswer,
+  sessionOf,
   stopHookActive,
-  stringField,
   systemMessage,
 } from '../io.js';
 import type { HookContext, HookModule } from '../launch.js';
@@ -108,8 +108,8 @@ function answerOf(check: Check, result: Result): Answer {
   return say(`${check.name} failed, then passed when run again, so a test may be flaky`);
 }
 
-// The run's own files, such as the caches tests write, join the change set it checked. A result that cannot be recorded
-// never blocks, since nothing would then count the tries (ADR-0015).
+// The run's own files, such as the caches tests write, join the change set it checked. Where the memory cannot be
+// written it never blocks, since nothing would then count the tries (ADR-0015).
 function runAndRecord(check: Check, found: FoundCommand): Answer {
   const { projectDir, blocks, session } = check;
   const result = resultOf(check, found);
@@ -127,10 +127,10 @@ function runAndRecord(check: Check, found: FoundCommand): Answer {
     last: kind,
     [kind]: fingerprint,
   });
-  const problem = unsaved ?? unnoted;
-  return problem === undefined
-    ? answerOf(check, result)
-    : noAnswer(`${problem}: ${howItEnded(check, result)}`);
+  if (unsaved !== undefined) return noAnswer(`${unsaved}: ${howItEnded(check, result)}`);
+  const answer = answerOf(check, result);
+  // The list of runs counts no tries, so a failure goes back to Claude without it too.
+  return unnoted === undefined || answer.kind === 'refuse' ? answer : { ...answer, note: unnoted };
 }
 
 // A change set already settled runs nothing. The user still hears that the tests fail when Claude stops with nothing
@@ -194,12 +194,11 @@ function memoryFor(projectDir: string, session: string, active: boolean): StopMe
 }
 
 function answer(input: HookInput, { projectDir }: HookContext): Answer {
-  if (input.problem !== undefined) return noAnswer(`stop-check: ${input.problem}`);
   const { command, seconds } = settingsOf(readModuleOptions(projectDir, 'stop-check'));
   if (command.length === 0) return noAnswer();
   const fingerprint = changeFingerprint(projectDir, command);
-  if (fingerprint === null) return noAnswer('stop-check: git could not say what changed, so nothing ran');
-  const session = stringField(input.payload, 'session_id') ?? '';
+  if (fingerprint === null) return noAnswer('git could not say what changed, so no test ran');
+  const session = sessionOf(input.payload);
   const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
   const blocks = blocksOf(memory, session);
   const name = quoted(command.join(' '));

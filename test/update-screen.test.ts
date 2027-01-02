@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '../src/cli/look/theme.js';
 import type { Waiting } from '../src/cli/update-conflicts.js';
@@ -19,6 +20,8 @@ import { inBlock, onKitLine } from './update-merge-paths.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SETTINGS = '.claude/settings.json';
+const ONE_HOOK = `${BRAND.hookDir}/turn-checks.mjs`;
+const PROOF_HOOK = `${BRAND.hookDir}/proof-stop.mjs`;
 
 interface Parts {
   readonly ops?: readonly PlanOp[];
@@ -54,6 +57,8 @@ function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from =
       profile: { languages: ['typescript'] },
       lockFormat: undefined,
       existing: undefined,
+      settings: `"${BRAND.hookDir}/guard-secrets.mjs"`,
+      options: new Map(),
     },
     next: { config: { preset: 'medium', skills: 'files', options: {} } },
     previousLock: { modules: ['base', 'safety'] },
@@ -62,13 +67,13 @@ function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from =
   } as unknown as UpdatePlanned;
 }
 
-const runWith = (flags: UpdateRun['flags'] = {}): UpdateRun =>
+const runWith = (flags: UpdateRun['flags'] = {}, version = '0.4.0'): UpdateRun =>
   ({
     ...{
       flags,
       command: 'update',
       brand: BRAND,
-      kit: { name: 'kit', version: '0.4.0' },
+      kit: { name: 'kit', version },
       rootReal: '/nowhere',
     },
     session: { catalog: KIT },
@@ -97,6 +102,13 @@ const EVERYDAY: Parts = {
   },
   isNew: ['.claude/rules/new.md'],
   conflicts: [WHY],
+};
+
+const QUIET: Parts = {
+  from: '0.4.0',
+  ops: [op('create', ONE_HOOK), op('replaceBlock', 'AGENTS.md'), op('delete', PROOF_HOOK)],
+  writes: { [ONE_HOOK]: 'a', 'AGENTS.md': 'a', [PROOF_HOOK]: null, [`${BRAND.stateDir}/lock.json`]: '{}' },
+  isNew: [ONE_HOOK],
 };
 
 const draw =
@@ -133,7 +145,9 @@ checkScreens({
   'update-kept-several': everyKept(HELD.ambiguous),
   'update-kept-comment': everyKept(HELD.commented),
   'update-nothing': draw({ from: '0.4.0' }),
+  'update-news': (theme) => updatePage(theme, runWith({}, '0.5.0'), plannedWith(QUIET)),
   'update-done': end({}),
+  'update-done-open-work': end({ openWork: true }),
   'update-same': end({ changed: false, backup: undefined, steps: [] }),
   'update-waits': end({ waiting: WAITS }),
   'update-by-hand': end({
@@ -178,6 +192,12 @@ it.each([
   expect(shown).not.toMatch(/commit/iu);
 });
 
+it.each([40, 60, 80])('keeps the command of a step in one piece at %i columns', (columns) => {
+  const command = `npx ${BRAND.npmName} setup --stop-check`;
+  const steps = [RESTART_STEP, `The stop check is off. Turn it on with ${command}.`];
+  expect(end({ steps })(plainTheme(columns))).toContain(command);
+});
+
 const answers = (...given: (string | boolean | undefined)[]) => ({ interactive: true, answers: given });
 
 describe('update at a terminal', () => {
@@ -201,7 +221,7 @@ describe('update at a terminal', () => {
     expect(ran.stdout).toContain('Updated. Everything fits.');
     const again = await runUpdate(dir, [], { ...NEXT, ...answers() });
     expect([again.code, again.asked]).toEqual([0, []]);
-    expect(again.stdout).toContain('Up to date. Nothing was written.');
+    expect(again.stdout).toMatch(/ update {2}1\.1\.0\n\n +\S Up to date\. Nothing was written\.\n$/u);
   });
 
   it('says which file waits after a conflict, and exits with 2', async () => {
@@ -251,6 +271,7 @@ describe('parts on and off at a terminal', () => {
     const dir = await project('medium');
     const off = await runModules(dir, ['off', 'knowledge'], answers('yes'));
     expect(off.asked).toEqual([expect.stringMatching(/^Turn knowledge off\?/u)]);
+    expect(off.stdout).toContain(` parts  ${path.basename(dir).slice(0, 10)}`);
     expect(off.stdout).toContain('knowledge is off. What you wrote stays.');
     const on = await runModules(dir, ['on', 'knowledge'], answers('yes'));
     expect(on.stdout).toContain('knowledge is on.');

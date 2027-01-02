@@ -189,7 +189,7 @@ Each feature's memory is `docs/features/<feature>/MEMORY.md`. The active feature
 
 ## Claude Code
 
-- Change rules that every AI tool shares in AGENTS.md.
+- Change a rule for all AI tools in AGENTS.md.
 - For a change that touches several files, propose plan mode before editing.
 - After a wrong turn, name `/rewind` to the user instead of patching on; it misses files only shell commands changed.
 - When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.
@@ -419,7 +419,7 @@ Each feature's memory is `docs/features/<feature>/MEMORY.md`. The active feature
 
 ## Claude Code
 
-- Change rules that every AI tool shares in AGENTS.md.
+- Change a rule for all AI tools in AGENTS.md.
 - For a change that touches several files, propose plan mode before editing.
 - After a wrong turn, name `/rewind` to the user instead of patching on; it misses files only shell commands changed.
 - When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.

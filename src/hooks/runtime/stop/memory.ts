@@ -27,7 +27,7 @@ export function readMemory(projectDir: string): StopMemory {
 /** Writes the memory; undefined once written, else the problem, for a one-line note. */
 export function remember(projectDir: string, memory: StopMemory): string | undefined {
   const saved = writeState(projectDir, STATE, JSON.stringify(memory));
-  return saved.written ? undefined : `stop-check: ${slashed(saved.problem)}`;
+  return saved.written ? undefined : slashed(saved.problem);
 }
 
 /** How often this session was blocked in its current turn; anything that is no count reads as none. */

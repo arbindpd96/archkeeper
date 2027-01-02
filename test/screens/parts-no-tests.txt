@@ -1,0 +1,85 @@
+== 40 columns, plain
+   ‹name› parts  webshop
+
+   On: 2 parts
+   on   base
+        CLAUDE.md, AGENTS.md and the
+        basic rules
+   on   stop-check
+        has no test command yet, so
+        nothing runs
+
+   To set the test command, run:
+   npx ‹name› parts on stop-check
+
+   Turn one on or off with:
+   npx ‹name› parts off stop-check
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›On: 2 parts‹/›
+   ‹bold green›on‹/›   base
+        ‹grey›CLAUDE.md, AGENTS.md and the‹/›
+        ‹grey›basic rules‹/›
+   ‹bold green›on‹/›   stop-check
+        ‹grey›has no test command yet, so‹/›
+        ‹grey›nothing runs‹/›
+
+   To set the test command, run:
+   ‹bold teal›npx ‹name› parts on stop-check‹/›
+
+   Turn one on or off with:
+   ‹bold teal›npx ‹name› parts off stop-check‹/›
+
+== 80 columns, plain
+   ‹name› parts  webshop
+
+   On: 2 parts
+   on  base        CLAUDE.md, AGENTS.md and the basic rules
+   on  stop-check  has no test command yet, so nothing runs
+
+   To set the test command, run:
+   npx ‹name› parts on stop-check
+
+   Turn one on or off with:
+   npx ‹name› parts off stop-check
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›On: 2 parts‹/›
+   ‹bold green›on‹/›  base        CLAUDE.md, AGENTS.md and the basic rules
+   ‹bold green›on‹/›  stop-check  has no test command yet, so nothing runs
+
+   To set the test command, run:
+   ‹bold teal›npx ‹name› parts on stop-check‹/›
+
+   Turn one on or off with:
+   ‹bold teal›npx ‹name› parts off stop-check‹/›
+
+== 120 columns, plain
+   ‹name› parts  webshop
+
+   On: 2 parts
+   on  base        CLAUDE.md, AGENTS.md and the basic rules
+   on  stop-check  has no test command yet, so nothing runs
+
+   To set the test command, run:
+   npx ‹name› parts on stop-check
+
+   Turn one on or off with:
+   npx ‹name› parts off stop-check
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›On: 2 parts‹/›
+   ‹bold green›on‹/›  base        CLAUDE.md, AGENTS.md and the basic rules
+   ‹bold green›on‹/›  stop-check  has no test command yet, so nothing runs
+
+   To set the test command, run:
+   ‹bold teal›npx ‹name› parts on stop-check‹/›
+
+   Turn one on or off with:
+   ‹bold teal›npx ‹name› parts off stop-check‹/›

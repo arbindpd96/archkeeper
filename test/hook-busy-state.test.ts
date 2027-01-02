@@ -4,9 +4,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
+import type { Answer } from '../src/hooks/runtime/io.js';
 import { LEDGER, noteRuns, readLedger, type Run } from '../src/hooks/runtime/proof/ledger.js';
 import { removeState, writeState } from '../src/hooks/runtime/state.js';
-import { REPO_ROOT, tempDir, writeFiles } from './helpers.js';
+import { stopCheck } from '../src/hooks/runtime/stop/stop-check.js';
+import { REPO_ROOT, tempDir, tempRepo, writeFiles } from './helpers.js';
+import { agreeTo, blockReason } from './hook-helpers.js';
 import { LOCK, lockOf } from './hook-turn-helpers.js';
 
 vi.mock('node:fs', async (original) => {
@@ -96,6 +99,32 @@ describe('state that another program has open for a moment', () => {
   });
 });
 
+describe('a run of the stop check that cannot be added to the list', () => {
+  /** What the stop check answers after its program ended with this code, where the list cannot be written. */
+  function answerAfter(code: number): Answer {
+    const dir = tempRepo({ '.gitignore': 'node_modules/\n', 'src/a.ts': 'export {};\n' });
+    const options = { 'stop-check': { 'checks.stop': ['checker'] } };
+    writeFiles(dir, {
+      [`${BRAND.stateDir}/config.json`]: JSON.stringify({ preset: 'full', options }),
+      'node_modules/checker/package.json': JSON.stringify({ name: 'checker', bin: './check.js' }),
+      'node_modules/checker/check.js': `process.exit(${String(code)});\n`,
+      'src/a.ts': 'export const a = 1;\n',
+    });
+    agreeTo(dir, ['checker']);
+    fs.mkdirSync(path.join(dir, LOCAL, LEDGER));
+    const context = { projectDir: fs.realpathSync.native(dir), home: tempDir() };
+    return stopCheck.answer({ payload: { stop_hook_active: false } }, context);
+  }
+
+  it('sends Claude back after a failure all the same, and says nothing of a pass', () => {
+    const [failed, passed] = [answerAfter(1), answerAfter(0)];
+    expect(blockReason(failed)).toContain('stop check: "checker" exited 1 (try 1 of 3)');
+    expect(blockReason(passed)).toBeUndefined();
+    const note = expect.stringMatching(/checks\.json is not a regular file$/) as string;
+    expect([failed, passed]).toMatchObject([{ note }, { note }]);
+  });
+});
+
 const TOGETHER = 8;
 // Loaded before the hook. It holds the hook back until all are ready, and counts the steps that the system refused.
 const COUNTER = `import fs from 'node:fs';
@@ -103,7 +132,7 @@ import { syncBuiltinESMExports } from 'node:module';
 const { GATE, NAME } = process.env;
 const { existsSync, writeFileSync } = fs;
 const refused = {};
-for (const step of ['mkdirSync', 'openSync', 'renameSync', 'rmSync']) {
+for (const step of ['lstatSync', 'mkdirSync', 'openSync', 'readdirSync', 'renameSync', 'rmSync']) {
   const real = fs[step];
   fs[step] = (...args) => {
     try {
@@ -163,9 +192,7 @@ describe('eight hooks that note a check at the same moment', () => {
     // The run on Windows answers with this line how often a file is refused there.
     process.stdout.write(`refused on ${process.platform}: ${JSON.stringify(refusals(gate))}\n`);
     const ledger = readLedger(dir);
-    expect(typeof ledger === 'string' ? ledger : ledger.runs.map(({ session }) => session).sort()).toEqual(
-      names,
-    );
+    expect(ledger?.runs.map(({ session }) => session).sort()).toEqual(names);
     expect(localOf(dir)).toEqual(['.gitignore', LEDGER, 'noting']);
     expect(fs.readdirSync(path.join(dir, LOCAL, 'noting'))).toEqual([]);
   });

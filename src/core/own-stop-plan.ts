@@ -1,4 +1,5 @@
 import type { Brand } from './brand.js';
+import { contentHash } from './hash.js';
 import { findEntry, parseDocument } from './json-entries.js';
 import { entryKey } from './json-keys.js';
 import type { Lock, Removal } from './lock.js';
@@ -42,6 +43,20 @@ export function takenOutByHand(
         (previous.files.has(hook.script) && snapshot.get(hook.script) === undefined),
     )
     .map(({ key }) => ({ path: SETTINGS_FILE, key }));
+}
+
+/** The registrations of Stop hooks whose script a person changed: each goes on alone, as a changed registration does. */
+export function changedStopHooks(
+  previous: Lock,
+  { snapshot, modules, brand }: { snapshot: Snapshot; modules: readonly string[]; brand: Brand },
+): ReadonlySet<string> {
+  const changed = hooksOf(modules, brand).filter(({ script }) => {
+    const state = snapshot.get(script);
+    const entry = previous.files.get(script);
+    if (state?.kind !== 'file' || entry === undefined) return false;
+    return ![entry.base, entry.pending].includes(contentHash(state.content));
+  });
+  return new Set(changed.map(({ key }) => key));
 }
 
 /** A lock after a restore of the settings, and an operation for each module that `turn` speaks for again. */

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// CI's tarball is up to 1.4 kB larger than a Mac's, and small kit changes should not each need a README edit.
+// CI's tarball is a little larger than a Mac's, and small kit changes should not each need a README edit.
 const TOLERANCE = 0.05;
 
 const numberIn = (cell) => Number(/\d[\d,.]*/.exec(cell)?.[0].replaceAll(',', ''));

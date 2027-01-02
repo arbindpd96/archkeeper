@@ -924,7 +924,7 @@ function architectureMap(projectDir, preset) {
 	const read = readProjectFile(projectDir, ARCHITECTURE, MAX_DOC_BYTES);
 	return "text" in read ? {
 		file: ARCHITECTURE,
-		text: read.text
+		text: toLf(read.text)
 	} : void 0;
 }
 function emptyMapLine(projectDir, map) {

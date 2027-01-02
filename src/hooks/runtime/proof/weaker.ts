@@ -1,6 +1,6 @@
 import { BRAND } from '../../../core/brand.js';
 import { readProjectFile } from '../../../system/project.js';
-import { changeGit, type WorkChange } from './work-change.js';
+import { gitAbout, type WorkChange } from './work-change.js';
 
 const TEST_FILE =
   /(?:^|\/)(?:tests?|__tests__|specs?)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.py$/;
@@ -34,9 +34,8 @@ const NAMES = Object.keys(PATTERNS) as (keyof Counts)[];
 
 // Neither a program nor a filter that the repository's own config names may run.
 function diff({ projectDir }: WorkChange, options: string, files: readonly string[]): string {
-  const command = `--literal-pathspecs diff --no-ext-diff --no-textconv --no-color --no-renames ${options} HEAD --`;
-  const run = files.length === 0 ? undefined : changeGit(projectDir)?.([...command.split(' '), ...files]);
-  return run?.status === 0 ? run.stdout : '';
+  const command = `diff --no-ext-diff --no-textconv --no-color --no-renames ${options} HEAD`;
+  return gitAbout(projectDir, command, files) ?? '';
 }
 
 function textOf(projectDir: string, file: string): string | undefined {
@@ -125,8 +124,15 @@ export function changedLines(change: WorkChange, files: readonly string[]): numb
   return rows.length === 0 ? undefined : counts.reduce((total, count) => total + count, 0);
 }
 
-/** A line for the person when the change is larger than most people read with care. */
-export function largeLine(change: WorkChange): string | undefined {
+interface Size {
+  readonly files: number;
+  readonly lines: number;
+  /** False when reading stopped at a limit, so there are more lines. */
+  readonly isAll: boolean;
+}
+
+/** How large a change is, those of new files included and lock files left out. */
+export function sizeOf(change: WorkChange): Size {
   const isCounted = (file: string): boolean => !LOCK_FILE.test(file);
   const tracked = change.tracked.filter(isCounted);
   const added = change.untracked.filter(isCounted);
@@ -137,7 +143,12 @@ export function largeLine(change: WorkChange): string | undefined {
       lines += more.length;
     },
   });
+  return { files: tracked.length + added.length, lines, isAll };
+}
+
+/** A line for the person when the change is larger than most people read with care. */
+export function largeLine(change: WorkChange): string | undefined {
+  const { files, lines, isAll } = sizeOf(change);
   if (lines <= LARGE) return undefined;
-  const files = tracked.length + added.length;
   return `${BRAND.displayName}: this change is ${isAll ? '' : 'at least '}${String(lines)} lines in ${plural(files, 'file', 'files')}. Few people read more than ${String(LARGE)} lines with care: ask Claude to commit it in parts you can read one by one.`;
 }

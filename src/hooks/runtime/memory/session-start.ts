@@ -1,6 +1,6 @@
 import { BRAND } from '../../../core/brand.js';
 import { SLASH } from '../../../core/slash-names.js';
-import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
+import { escapeUnprintable, escapeUnprintableKeepingLines, toLf } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, noAnswer, stringField, TRUNCATED } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { configFile, configPreset, readModuleOptions } from '../options.js';
@@ -135,7 +135,7 @@ function snapshotSection(snapshot: Snapshot | undefined): string[] {
 function architectureMap(projectDir: string, preset: Preset): JudgedFile | undefined {
   if (!OVERVIEW_PRESETS.includes(preset)) return undefined;
   const read = readProjectFile(projectDir, ARCHITECTURE, MAX_DOC_BYTES);
-  return 'text' in read ? { file: ARCHITECTURE, text: read.text } : undefined;
+  return 'text' in read ? { file: ARCHITECTURE, text: toLf(read.text) } : undefined;
 }
 
 function emptyMapLine(projectDir: string, map: JudgedFile | undefined): string[] {

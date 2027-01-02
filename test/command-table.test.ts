@@ -4,7 +4,7 @@ import { projectValues } from '../src/core/project-values.js';
 import type { Stack } from '../src/core/schema-parts.js';
 import { stackSummary } from '../src/core/stack-profile.js';
 import { named, packageJson, pyproject, viewOf } from './command-roots.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { ONE_READING, timesReference } from './time-limit.js';
 
 type Files = Readonly<Record<string, string>>;
 
@@ -81,11 +81,12 @@ describe('the runner file of a project', () => {
       '  a:\n'.repeat(100_000),
       `${' '.repeat(100_000)}a:\n`,
     ];
-    const started = processorTime();
-    for (const text of long) {
-      expect(named({ Makefile: text, justfile: text, 'Taskfile.yml': `tasks:\n${text}` })).toEqual([]);
-    }
-    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+    const times = timesReference(() => {
+      for (const text of long) {
+        expect(named({ Makefile: text, justfile: text, 'Taskfile.yml': `tasks:\n${text}` })).toEqual([]);
+      }
+    });
+    expect(times).toBeLessThan(ONE_READING);
   });
 });
 

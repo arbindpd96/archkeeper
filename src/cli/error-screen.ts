@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
 import { ArchkeeperError, problemLine, UsageError } from '../core/errors.js';
 import { pluginRepository } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
@@ -8,8 +9,8 @@ import { mark } from './look/banner.js';
 import { badge, rows, withCommand } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import { type Theme, themeFor } from './look/theme.js';
-import { printError } from './output.js';
-import { commandLines, screenFor, sentence } from './screen.js';
+import { printError, styled } from './output.js';
+import { capital, commandLines, screenFor, sentence } from './screen.js';
 import { reasonOf } from './thrown.js';
 
 const LINE = /^line (\d+)/;
@@ -52,6 +53,29 @@ function reasonIn(error: ArchkeeperError): string {
 function nameOf(typed: string | undefined): string {
   if (typed === undefined) return '';
   return COMMANDS.find(({ name, was = [] }) => typed === name || was.includes(typed))?.name ?? '';
+}
+
+/** A wrong command line as a screen: what we do not know, the nearest word we do, and where all of them stand. */
+export function mistypedPage(theme: Theme, message: string, command: string, brand: Brand): string {
+  const [what = '', meant = ''] = message.replace(/^error: /, '').split('\n');
+  const stopped = `Stopped. ${sentence(capital(what))} ${meant.slice(1, -1)}`.trimEnd();
+  const help = [npxLine(), command, '--help'].filter((word) => word !== '').join(' ');
+  return page(
+    mark(theme, command, '', brand),
+    fold(theme, badge(theme, 'danger', stopped)),
+    withCommand(theme, 'To see them all, run:', help),
+  );
+}
+
+/** Prints what {@link mistypedPage} says on stderr, or for a script the message and one line with the way to the help. */
+export function printMistyped(session: Session, command: string | undefined, message: string): void {
+  const { output, errors, brand } = session.context;
+  const isScreen = errors?.isScreen === true && screenFor(session) !== undefined;
+  output.stderr(
+    isScreen
+      ? mistypedPage(themeFor(errors), message, nameOf(command), brand)
+      : `${styled(output, 'red', message, 'stderr')}\nTry: ${npxLine()} --help\n`,
+  );
 }
 
 /** Prints an error on stderr: as a screen where a person reads stderr, else as the two lines a script gets. */

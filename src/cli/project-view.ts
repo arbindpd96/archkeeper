@@ -55,7 +55,10 @@ export function foldersAbove(rootReal: string): string[] {
 export function mapView(rootReal: string): ProjectView {
   const read = (file: string): string | undefined => {
     try {
-      const bytes = readFileBytes(confinedPath(rootReal, file, 'read for the map'), MAX_MANIFEST_BYTES);
+      const absolute = confinedPath(rootReal, file, 'read for the map');
+      // Windows opens a symlink like the file it leads to, so it is looked at first.
+      if (lstatOrUndefined(absolute)?.isFile() !== true) return undefined;
+      const bytes = readFileBytes(absolute, MAX_MANIFEST_BYTES);
       return bytes === undefined ? undefined : STRICT_UTF8.decode(bytes);
     } catch {
       return undefined;

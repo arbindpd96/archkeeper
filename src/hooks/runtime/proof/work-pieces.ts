@@ -3,8 +3,8 @@ import type { Run } from './ledger.js';
 import { changedLines } from './weaker.js';
 import { newest, type WorkChange } from './work-change.js';
 
-/** A change up to this many lines in one file needs no check of its own. */
-const SMALL = 10;
+/** A change up to this many lines in one file needs no check of its own, and no notes. */
+export const SMALL = 10;
 
 /** What a check has to follow: all that is not committed yet is one piece, and so is each commit of the session. */
 export interface Piece {
@@ -43,7 +43,8 @@ export function commitsOf(runs: readonly Run[], session: string): Run[] {
   return firsts.filter((commit) => commit.session === session && !replaced.has(commit.id));
 }
 
-function isSmallChange(change: WorkChange & { readonly head: string }): boolean {
+/** Whether a change is up to 10 lines in one file that git tracks. */
+export function isSmallChange(change: WorkChange): boolean {
   const { tracked, untracked } = change;
   if (tracked.length !== 1 || untracked.length > 0) return false;
   return (changedLines(change, tracked) ?? Infinity) <= SMALL;

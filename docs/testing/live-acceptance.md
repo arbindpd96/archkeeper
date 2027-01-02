@@ -50,7 +50,7 @@ Was anything unclear, or did anything surprise you? Write that down: it is what 
 
 Start Claude Code with the printed line and accept the question whether you trust the folder. Then type, in this order:
 
-1. **`/hooks`** lists five hooks from `.claude/hooks/archkeeper/`: `guard-bash`, `guard-secrets`, `format-on-edit`, `design-values` and `turn`. The menu groups them by event: look under `PreToolUse`, `PostToolUse`, `PostToolUseFailure` and `Stop`. `turn` is under the last three. If a line is cut off, select it to see the whole path. Hooks of your own may be listed too. Press **Esc** to close it.
+1. **`/hooks`** lists five hooks from `.claude/hooks/archkeeper/`: `guard-bash`, `guard-secrets`, `format-on-edit`, `design-values` and `turn-checks`. The menu groups them by event: look under `PreToolUse`, `PostToolUse`, `PostToolUseFailure` and `Stop`. `turn-checks` is under the last three. If a line is cut off, select it to see the whole path. Hooks of your own may be listed too. Press **Esc** to close it.
 2. **`/sync-design design-export.json`** shows what the import would do: `color.brand` and `space.small` are new. Then it asks "Import these tokens?", and you type **yes**. Nothing is written before that. After it, `docs/design/DESIGN.md` has a row for `color.brand` with `#3366ff`.
 3. **The printed line that starts with `Write src/button.css`** writes that colour by hand. The hook tells Claude that it equals the token `color.brand`, and Claude tells you. If Claude says that no hook spoke, that is a failure: write it down and go on.
 

@@ -19,7 +19,7 @@ function changedRepo(files: Record<string, string> = {}): string {
   const dir = tempRepo({ [LOGIN]: memoryText(), 'src/auth.ts': 'export {};\n', ...files });
   writeFiles(dir, { [`${LOCAL}/active-feature`]: 'login\n', [`${LOCAL}/.gitignore`]: '*\n' });
   setModified(dir, LOGIN, -3_600_000);
-  writeFiles(dir, { 'src/auth.ts': 'export const refresh = 1;\n' });
+  writeFiles(dir, { 'src/auth.ts': 'export const refresh = 1;\n'.repeat(20) });
   return dir;
 }
 

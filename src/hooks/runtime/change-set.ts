@@ -7,11 +7,12 @@ const PROOF_SAID = 'proof-stop';
 /** Where the memory part keeps the change set it last asked about. */
 export const MEMORY_ASKED = 'memory-stop.json';
 
-/** What the proof part says once for a change: three sentences to Claude and two lines for the person. */
-export type SaidKey = 'asked' | 'askedAt' | 'claimed' | 'failed' | 'weaker' | 'large' | 'again';
+/** What the proof part says once: three sentences to Claude and three lines for the person. */
+export type SaidKey = 'asked' | 'askedAt' | 'claimed' | 'failed' | 'failing' | 'weaker' | 'large' | 'again';
 /**
  * For each of them, the change it was last said about, and for `claimed` and `failed` that of each session.
  * `askedAt` is when which session was asked to run a check. `again` holds the sessions told twice in their turn.
+ * `failing` is, for each session, the kind of check whose failure the person was told of.
  */
 export type Said = Readonly<Partial<Record<SaidKey, string | undefined>>>;
 
@@ -85,7 +86,7 @@ export function writeSaid(projectDir: string, said: Said): StateWrite {
  * A record that cannot be cleared costs one question.
  */
 export function forgetAsked(projectDir: string): void {
-  const { weaker, large, again, ...asked } = readSaid(projectDir);
-  if (Object.keys(asked).length > 0) writeSaid(projectDir, { weaker, large, again });
+  const { failing, weaker, large, again, ...asked } = readSaid(projectDir);
+  if (Object.keys(asked).length > 0) writeSaid(projectDir, { failing, weaker, large, again });
   if (readState(projectDir, MEMORY_ASKED) !== null) writeState(projectDir, MEMORY_ASKED, '');
 }

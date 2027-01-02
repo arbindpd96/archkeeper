@@ -154,7 +154,7 @@ your-project/
 │   ├── rules/archkeeper/            the standards for your languages
 │   └── skills/                      /start  /save  /why  /decide  /map  /resolve  /fix
 ├── docs/
-│   ├── architecture.md              the living map: what exists and where
+│   ├── architecture.md              a first map of your folders, which /map completes
 │   ├── decisions.md, adr/           why things are the way they are
 │   ├── glossary.md, mistakes.md     your project's terms, and what not to try again
 │   └── features/<name>/MEMORY.md    goal, decisions, done, next step
@@ -162,5 +162,14 @@ your-project/
 ```
 
 The commands in `AGENTS.md` come from your project's own files: build, test, lint, format and type check, for TypeScript, JavaScript, Python, Rust, Go, .NET, Java, Zig, Ruby and PHP, and from a `Makefile`, `justfile` or `Taskfile.yml`. It names only what those files show. In an npm, pnpm or Yarn workspace where two or more packages have tests, one more line can say how to test a single one, and Claude then reads about 30 tokens more in every session.
+
+| Your project has                                                | `AGENTS.md` names                           | Why                                                 |
+| --------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------- |
+| `go.mod` and a `main.go`                                        | `go build ./...`, `go test ./...`           | The files of the language show both                 |
+| The same, and a `Makefile` with `test`                          | `go build ./...`, `make test`               | Your own target comes before our guess              |
+| A `test` script in `package.json`, and a `Makefile` with `test` | `npm run test`                              | Your script comes before both                       |
+| A `test` script, and a `Cargo.toml`                             | `npm run test`                              | Nothing shows that you run the Rust tests           |
+| The same, and `cargo test` in the README                        | `npm run test`, `cargo build`, `cargo test` | Now something does, and each row names its language |
+| `pytest`, and a `Cargo.toml` that maturin builds                | `pytest`                                    | The Rust code is the inside of the Python package   |
 
 Commit them all, so that your team gets the same setup. Git ignores the parts that are only for your computer. With `--agents`, Codex and Gemini CLI get [files of their own](other-agents.md) too.

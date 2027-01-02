@@ -44,6 +44,8 @@ export interface JsonJob {
   readonly ownable: Ownable;
   /** What the hook script at a path holds once the plan is applied; only the kit's script is registered. */
   readonly script: (path: string) => ScriptState;
+  /** Whether the entry of a hook stays although the kit no longer writes it, since the user changed its script. */
+  readonly goesOn?: (key: string) => boolean;
   readonly brand: Brand;
 }
 
@@ -214,6 +216,10 @@ function dropEntry(merge: Merge, key: string, base: string): void {
   const entry = lookup(merge, key);
   if (entry !== undefined && entryHash(entry.node) !== base) {
     record(merge, 'skip', key, `${HELD.dropped} the user changed it; kept`);
+    return;
+  }
+  if (entry !== undefined && job.goesOn?.(key) === true) {
+    record(merge, 'skip', key, `${HELD.dropped} the user changed its script; kept`);
     return;
   }
   if (entry !== undefined && !tryRemove(merge, key, entry)) {

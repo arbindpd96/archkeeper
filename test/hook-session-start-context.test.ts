@@ -215,6 +215,10 @@ describe('session-start and a map without purposes', () => {
     expect(said(layout('| `src/` | Code |', ...EMPTY))).toBe(false);
   });
 
+  it('offers it for a map with Windows line ends too', () => {
+    expect(said(layout(...EMPTY).replaceAll('\n', '\r\n'))).toBe(true);
+  });
+
   it('takes no other table for an empty map, and overlooks no row that is a link', () => {
     const variables = '| Variable | Default |\n| --- | --- |\n| `PORT` | |\n| `HOST` | |\n';
     expect(said(`## Layout\n\n- \`src/\`: the code\n\n${variables}`)).toBe(false);

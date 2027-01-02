@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { admitsFailure, claimsPass, saysNotRun } from '../src/hooks/runtime/proof/report.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { ONE_READING, timesReference } from './time-limit.js';
 
 describe('claimsPass', () => {
   it.each([
@@ -114,8 +114,9 @@ describe('saysNotRun', () => {
 });
 
 it('reads a long message in linear time', () => {
-  const started = processorTime();
   const message = `${'tests '.repeat(200_000)}${'*'.repeat(1_000_000)}\n${'\n'.repeat(1_000_000)}`;
-  expect([claimsPass(message), admitsFailure(message), saysNotRun(message)]).toEqual([false, false, false]);
-  expect(processorTime() - started).toBeLessThan(timeLimit(2_000));
+  const times = timesReference(() => {
+    expect([claimsPass(message), admitsFailure(message), saysNotRun(message)]).toEqual([false, false, false]);
+  });
+  expect(times).toBeLessThan(ONE_READING);
 });

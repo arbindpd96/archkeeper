@@ -3,11 +3,12 @@ import { isRecord } from '../../../core/text.js';
 import type { Git } from '../../../system/git.js';
 import { realOrUndefined } from '../../../system/project.js';
 import type { ToolRun } from '../../../system/tools.js';
-import { type HookInput, type Payload, stringField } from '../io.js';
+import { type HookInput, type Payload, sessionOf, stringField } from '../io.js';
 import type { HookContext } from '../launch.js';
 import { readModuleOptions, stringListOption } from '../options.js';
 import { isFeatureWork } from '../work-files.js';
-import { noteRuns, type Run } from './ledger.js';
+import { ANSI, saysFailed } from './failed-output.js';
+import { noteRuns, type Run, shortId } from './ledger.js';
 import { whileNoting } from './noting.js';
 import { type Check, checkId, checksIn, commitsIn } from './reader.js';
 import { changeGit, modifiedAt, newest, timeOf } from './work-change.js';
@@ -15,11 +16,9 @@ import { changeGit, modifiedAt, newest, timeOf } from './work-change.js';
 const PROOF_MODULE = 'proof';
 const FAILED = 'PostToolUseFailure';
 const COMMIT_FILES = 'diff-tree --root -r --numstat --no-renames -z --relative'.split(' ');
-const ID_LENGTH = 12;
 // Where HEAD went, the newest move first: the commit and how it came about.
 const MOVES = 'log -g -n 50 --no-show-signature --format=%H%x09%gs HEAD'.split(' ');
 
-const ANSI = new RegExp(String.raw`\x1b\[[0-9;]*[A-Za-z]`, 'g');
 const NUMBER = /0x[0-9a-f]+|\d+(?:\.\d+)?/gi;
 const FAILURE_LINE = /fail|error|assert|expected|not ok|✗|×|✖|panic|traceback/i;
 const FIRST_FAILURES = 20;
@@ -40,7 +39,7 @@ function signatureOf(error: string): string {
     .map((line) => line.replace(NUMBER, '#').trim())
     .filter((line) => line !== '');
   const failures = lines.filter((line) => FAILURE_LINE.test(line)).slice(0, FIRST_FAILURES);
-  return exactHash((failures.length > 0 ? failures : lines.slice(-LAST_LINES)).join('\n')).slice(0, 12);
+  return shortId(exactHash((failures.length > 0 ? failures : lines.slice(-LAST_LINES)).join('\n')));
 }
 
 // A command in the background has only started when the hook runs, so its result is not known.
@@ -53,8 +52,6 @@ function isInBackground({ tool_input: input, tool_response: response }: Payload)
 function certainlyRan({ own, fallback }: Check, failed: boolean): boolean {
   return !fallback || (failed && own);
 }
-
-const sessionOf = (payload: Payload): string => stringField(payload, 'session_id') ?? '';
 
 // Claude's shell stays in the folder it went to, and the same command there runs other tests.
 function ranInProject(payload: Payload, projectDir: string): boolean {
@@ -70,8 +67,14 @@ function checkRuns(payload: Payload, checks: readonly Check[], context: HookCont
   const isInProject = ranInProject(payload, context.projectDir);
   const isKnown = !isInBackground(payload);
   const shared = { at: endOf(context), session: sessionOf(payload) };
-  const failure = { ok: false, signature: signatureOf(stringField(payload, 'error') ?? '') };
+  // A command that failed has its output in the error.
+  const from = { ...payload, ...(isRecord(payload.tool_response) && payload.tool_response) };
+  const streams = ['error', 'stdout', 'stderr'].map((name) => stringField(from, name) ?? '');
+  const failure = { ok: false, signature: signatureOf(streams.join('\n')) };
   const result = failed ? failure : { ok: true };
+  // With two test runs in one line, the output does not tell which of them failed.
+  const isTold =
+    isKnown && checks.filter(({ kind }) => kind === 'test').length === 1 && saysFailed(...streams);
   return checks
     .filter((check) => certainlyRan(check, failed))
     .map(({ kind, words, alone, own, last }) => ({
@@ -80,7 +83,9 @@ function checkRuns(payload: Payload, checks: readonly Check[], context: HookCont
       id: checkId(words),
       alone: alone && isInProject,
       // A line that failed may have failed at a command after the check.
-      ...(own && isKnown && (last || !failed) ? result : { ok: null }),
+      ...(own && isKnown && (last || !failed)
+        ? result
+        : { ok: null, ...(isTold && kind === 'test' && failure) }),
     }));
 }
 
@@ -127,8 +132,8 @@ function commitRun(projectDir: string, session: string, { id, replaces }: Made, 
   const size = work.length === 1 ? { lines: work[0]?.lines ?? 0 } : {};
   const shared = { at: Date.now(), session, kind: 'commit', alone: true, ok: true } as const;
   const times = kept.length < work.length ? { changedAt, keptAt: newest(kept) } : { changedAt };
-  const before = replaces === undefined ? {} : { replaces: replaces.slice(0, ID_LENGTH) };
-  return [{ ...shared, id: head.slice(0, ID_LENGTH), ...before, ...times, ...size }];
+  const before = replaces === undefined ? {} : { replaces: shortId(replaces) };
+  return [{ ...shared, id: shortId(head), ...before, ...times, ...size }];
 }
 
 function ownChecks(projectDir: string): { readonly extra: readonly string[]; readonly problem?: string } {
@@ -145,11 +150,11 @@ function ownChecks(projectDir: string): { readonly extra: readonly string[]; rea
  * Claude Code gives no exit code, so the event is the result. No word of the command and no output is kept.
  * The list is started also when there is nothing to note, and an interrupted command leaves it alone.
  */
-export function noteAfter({ payload, problem: unread }: HookInput, context: HookContext): Noted {
+export function noteAfter({ payload }: HookInput, context: HookContext): Noted {
   const { projectDir } = context;
   const line = stringField(payload.tool_input, 'command');
   if (line === undefined || payload.tool_name !== 'Bash' || payload.is_interrupt === true) {
-    return { runs: [], problem: unread };
+    return { runs: [] };
   }
   const { extra, problem } = ownChecks(projectDir);
   const isDone = payload.hook_event_name !== FAILED && !isInBackground(payload);

@@ -12,8 +12,8 @@ import { quoted } from '../core/text.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
 import { withoutKitLint } from './init-lint.js';
-import { chooseStopCheck } from './init-stop-check.js';
-import { settle } from './init-tools.js';
+import { chooseStopCheck, waitingStopCheck } from './init-stop-check.js';
+import { settle, type Settled } from './init-tools.js';
 import { previousLock } from './install.js';
 import { fold, page } from './look/lines.js';
 import { jsonLine } from './output.js';
@@ -22,6 +22,7 @@ import { type ExistingConfig, moduleChanges, readExistingConfig } from './projec
 import { projectView } from './project-view.js';
 import type { Reporter } from './reporter.js';
 import { screenFor, tell } from './screen.js';
+import { STOP_CHECK } from './stop-option.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
 import { moduleWords } from './update-config.js';
 import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
@@ -125,7 +126,7 @@ async function withStopCheck(
   const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
   const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
   const asker = { ...run, flags: {}, inPerson: screenFor(run.session) !== undefined, agreesByFlag: false };
-  const stopCheck = await chooseStopCheck(asker, settled, profile);
+  const stopCheck = await chooseStopCheck(asker, settled, profile, choice.ids.includes(STOP_CHECK));
   if (stopCheck === CANCELLED) return CANCELLED;
   const { options, seen } = stopCheck;
   return options === undefined ? { choice } : { choice: { ...choice, options }, stopSeen: seen };
@@ -152,15 +153,21 @@ async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number
   return answered === CANCELLED ? cancelled(run) : runUpdate({ ...run, ...answered });
 }
 
+function stateOf(
+  run: UpdateRun,
+  existing: ExistingConfig,
+): Pick<Settled, 'resolution'> & Pick<PartsFacts, 'stopWaits'> {
+  const profile = profileOf(run);
+  const { preset, modules } = existing.config;
+  const settled = settle(run, profile, existing, { preset, ...modules });
+  return { resolution: settled.resolution, stopWaits: waitingStopCheck(run.rootReal, settled, profile) };
+}
+
 // Each module, on while the config and the detected tools keep it, with the resolver's reason where it leaves one out.
-function moduleRows(run: UpdateRun, existing: ExistingConfig | undefined): ModulesReport['modules'] {
-  const resolution =
-    existing === undefined
-      ? { modules: [], dropped: [] }
-      : settle(run, profileOf(run), existing, {
-          preset: existing.config.preset,
-          ...existing.config.modules,
-        }).resolution;
+function moduleRows(
+  run: UpdateRun,
+  resolution: Pick<Settled['resolution'], 'modules' | 'dropped'> = { modules: [], dropped: [] },
+): ModulesReport['modules'] {
   const on = new Set(resolution.modules.map((kit) => kit.manifest.id));
   const why = new Map(resolution.dropped.map(({ id, reason }) => [id, reason]));
   return partsOf(run.session.catalog).map(({ manifest: { id, description } }) => {
@@ -181,12 +188,14 @@ function partsLines({ parts, isSetUp }: PartsFacts, { paint }: Reporter): string
 
 function list(run: UpdateRun): number {
   const existing = configOf(run);
-  const modules = moduleRows(run, existing);
+  const state = existing === undefined ? undefined : stateOf(run, existing);
+  const modules = moduleRows(run, state?.resolution);
   const facts: PartsFacts = {
     folder: path.basename(run.root),
     isSetUp: existing !== undefined,
     parts: modules,
     verbose: run.flags.verbose === true,
+    stopWaits: state?.stopWaits,
   };
   tell(run.session, {
     lines: partsLines(facts, run.asking.report),

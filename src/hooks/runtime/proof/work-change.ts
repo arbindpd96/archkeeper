@@ -3,9 +3,12 @@ import path from 'node:path';
 import { type Git, gitRunner } from '../../../system/git.js';
 import { changedFiles, projectStatus, type StatusEntry } from '../git-status.js';
 
-const GIT_BUDGET_MS = 3000;
+/** The longest that git's calls for one look at a change, or for the note of a commit, take together. */
+export const GIT_BUDGET_MS = 3000;
 // Far more files than a person adds by hand: an unignored folder of libraries must not slow the stop down.
 const MOST_NEW_FILES = 2000;
+/** How many characters of names one command gets: Windows starts none with more than 32,767 in all. */
+const MOST_NAMES = 20_000;
 
 /** The work files that differ from HEAD, and when they were last saved. */
 export interface WorkChange {
@@ -51,14 +54,40 @@ export function changeGit(projectDir: string): Git | undefined {
   return gitRunner(projectDir, GIT_BUDGET_MS);
 }
 
+function inParts(names: readonly string[]): string[][] {
+  const parts: string[][] = [];
+  let length = Infinity;
+  for (const name of names) {
+    // A space before each name, and quotes around one that has a space itself.
+    length += name.length + 3;
+    if (length > MOST_NAMES) {
+      parts.push([]);
+      length = name.length + 3;
+    }
+    parts.at(-1)?.push(name);
+  }
+  return parts;
+}
+
+/** What git prints about these files, asked in as many parts as their names need; undefined when git cannot say. */
+export function gitAbout(projectDir: string, command: string, files: readonly string[]): string | undefined {
+  const git = changeGit(projectDir);
+  let text = '';
+  for (const part of inParts(files)) {
+    const run = git?.([...`--literal-pathspecs ${command} --`.split(' '), ...part]);
+    if (run?.status !== 0) return undefined;
+    text += run.stdout;
+  }
+  return text;
+}
+
 // git status lists a new folder once, and its own time says nothing about an edit inside it.
 function filesIn(projectDir: string, entries: readonly string[]): readonly string[] {
   const folders = entries.filter((entry) => entry.endsWith('/'));
   if (folders.length === 0) return entries;
-  const command = '--literal-pathspecs ls-files --others --exclude-standard -z --'.split(' ');
-  const listed = changeGit(projectDir)?.([...command, ...folders]);
-  if (listed?.status !== 0) return entries;
-  const inside = listed.stdout.split('\0').filter((file) => file !== '');
+  const listed = gitAbout(projectDir, 'ls-files --others --exclude-standard -z', folders);
+  if (listed === undefined) return entries;
+  const inside = listed.split('\0').filter((file) => file !== '');
   return [...entries.filter((entry) => !entry.endsWith('/')), ...inside].slice(0, MOST_NEW_FILES);
 }
 

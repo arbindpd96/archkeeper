@@ -121,7 +121,8 @@ describe('the line about weaker tests', () => {
       });
       return Math.min(...times);
     };
-    expect(took(60_000) / took(30_000)).toBeLessThan(3);
+    // Windows counts processor time in steps of 16 ms, and may count none.
+    expect(took(60_000)).toBeLessThan(Math.max(3 * took(30_000), 100));
   });
 
   it('runs no program that the repository names for its diffs', () => {

@@ -43,7 +43,7 @@ export const ROW_PROGRAMS = /^([\w-]+|\(([^()]|\([^()]*\))*\))/;
 export function serviceRule({ program, args, heredocs }: Command): Verdict | null {
   const words = `${[program, ...args].join(' ').replaceAll('\n', ' ')} \n${heredocs.join('\n')} `;
   const has = (source = ''): boolean => new RegExp(source, 'i').test(words);
-  // Node.js takes 5 ms to build all rows as one pattern. A row cannot match a text that names none of its programs.
+  // Building all rows as one pattern is slow in Node.js. A row cannot match a text that names none of its programs.
   const isDelete = DELETE_ROWS.some(
     (row) =>
       has(ROW_PROGRAMS.exec(row)?.[0]) &&

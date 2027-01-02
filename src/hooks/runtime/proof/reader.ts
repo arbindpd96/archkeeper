@@ -1,5 +1,6 @@
 import { exactHash } from '../../../core/hash.js';
-import { type CheckKind, kindOf } from './check-kinds.js';
+import { type CheckKind, kindsOf, onlyStarts, shellLine } from './check-kinds.js';
+import { shortId } from './ledger.js';
 
 type Joint = '' | '&&' | '||' | ';' | '|' | '&';
 
@@ -19,7 +20,7 @@ export interface Check {
   readonly alone: boolean;
   /** Whether the line can only pass when this check did. */
   readonly own: boolean;
-  /** Whether no command follows it, so that a line which failed did not fail after it. */
+  /** Whether nothing follows it, so that a line which failed did not fail after it. */
   readonly last: boolean;
   /** Whether it stands after `||` or in a condition's branch, so that it may never have run. */
   readonly fallback: boolean;
@@ -131,12 +132,31 @@ const OPENS = /^(?:if|while|until|function)$/;
 const CLOSES = /^(?:fi|done|\})$/;
 
 // Whether the commands before one leave it open if it runs: right after `||`, in brackets after one, or in a branch.
-function mayNotRun({ grouped }: SimpleCommand, before: readonly SimpleCommand[]): boolean {
-  const firsts = before.map(({ words }) => words[0] ?? '');
-  const open = firsts.filter((word) => OPENS.test(word)).length;
-  const closed = firsts.filter((word) => CLOSES.test(word)).length;
-  const isAfterOr = grouped && before.some(({ after }) => after === '||');
-  return before.at(-1)?.after === '||' || isAfterOr || open > closed;
+// It counts on from command to command, since a line may hold thousands.
+function mayNotRun(commands: readonly SimpleCommand[]): boolean[] {
+  let depth = 0;
+  let hadOr = false;
+  return commands.map(({ words: [first = ''], grouped }, at) => {
+    const isOpen = commands[at - 1]?.after === '||' || (grouped && hadOr) || depth > 0;
+    depth += Number(OPENS.test(first)) - Number(CLOSES.test(first));
+    hadOr ||= commands[at]?.after === '||';
+    return isOpen;
+  });
+}
+
+interface Unfolded extends SimpleCommand {
+  readonly detached: boolean;
+}
+
+// The commands of a line, with those that `bash -c "…"` runs in its place, unless the project names the whole of it.
+function unfolded(line: string, extra: readonly string[]): Unfolded[] {
+  return (simpleCommands(line) ?? []).flatMap((command) => {
+    const detached = onlyStarts(command.words);
+    const inner = simpleCommands(shellLine(command.words)) ?? [];
+    return inner.length === 0 || extra.includes(command.words.join(' '))
+      ? [{ ...command, detached }]
+      : inner.map((one) => ({ ...one, detached, grouped: true, after: one.after || command.after }));
+  });
 }
 
 /**
@@ -144,14 +164,21 @@ function mayNotRun({ grouped }: SimpleCommand, before: readonly SimpleCommand[])
  * This is no guard: where it cannot tell, it finds nothing.
  */
 export function checksIn(line: string, extra: readonly string[] = []): Check[] {
-  const commands = simpleCommands(line) ?? [];
-  return commands.flatMap((command, at): Check[] => {
-    const { words, after } = command;
-    const kind = kindOf(words, extra);
-    if (kind === undefined) return [];
-    const own = commands.slice(at).every((one) => one.after === '' || one.after === '&&');
-    const fallback = mayNotRun(command, commands.slice(0, at));
-    return [{ kind, words, alone: commands.length === 1, own, last: after === '', fallback }];
+  const commands = unfolded(line, extra);
+  // After pipefail a pipe fails when any command in it does.
+  const clear = /^set -\w*o pipefail\b/.test(line) ? /^(?:&&|\|)?$/ : /^(?:&&)?$/;
+  const lastBreak = commands.findLastIndex(({ after }) => !clear.test(after));
+  const open = mayNotRun(commands);
+  return commands.flatMap(({ words, after, grouped, detached }, at): Check[] => {
+    const kinds = kindsOf(words, extra);
+    if (kinds.length === 0) return [];
+    const alone = commands.length === 1 && !grouped;
+    const own = !detached && at > lastBreak;
+    const fallback = open[at] === true;
+    // Nobody knows which of several targets failed, so only the last kind takes the failure.
+    return kinds.map((kind) => {
+      return { kind, words, alone, own, last: after === '' && kind === kinds.at(-1), fallback };
+    });
   });
 }
 
@@ -165,15 +192,24 @@ const isCommit = ({ words }: SimpleCommand): boolean => gitSubcommand(words) ===
 
 /** How many commits a shell line makes with git. One that stands in for another after `||` makes none of its own. */
 export function commitsIn(line: string): number {
-  const commands = simpleCommands(line) ?? [];
-  return commands.filter((command, at) => {
-    const start = commands.slice(0, at).findLastIndex(({ after }) => after !== '&&' && after !== '||') + 1;
-    const before = commands.slice(start, at);
-    return isCommit(command) && !(before.some(isCommit) && mayNotRun(command, before));
-  }).length;
+  return chainsOf(simpleCommands(line) ?? []).reduce((count, chain) => {
+    const open = mayNotRun(chain);
+    const first = chain.findIndex(isCommit);
+    return count + chain.filter((command, at) => isCommit(command) && !(at > first && open[at])).length;
+  }, 0);
 }
 
-/** What tells one check from another without its words: 12 characters of their hash. */
+// The commands that `&&` and `||` join.
+function chainsOf(commands: readonly SimpleCommand[]): SimpleCommand[][] {
+  const chains: SimpleCommand[][] = [[]];
+  for (const command of commands) {
+    chains.at(-1)?.push(command);
+    if (command.after !== '&&' && command.after !== '||') chains.push([]);
+  }
+  return chains;
+}
+
+/** What tells one check from another without its words. */
 export function checkId(words: readonly string[]): string {
-  return exactHash(JSON.stringify(words)).slice(0, 12);
+  return shortId(exactHash(JSON.stringify(words)));
 }

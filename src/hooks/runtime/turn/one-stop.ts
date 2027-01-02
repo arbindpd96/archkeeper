@@ -35,11 +35,13 @@ export function oneStop(input: HookInput, context: HookContext, modules: readonl
   waitForNotes(context.projectDir);
   const tests = modules.includes('stop-check') ? stopCheck.answer(input, context) : noAnswer();
   if (outcomeOf(tests) === 'block') return tests;
-  // Once the person was told how the tests stand, proof does not send a turn back again.
-  const isTold = tests.kind === 'done' && isText(tests.output?.systemMessage);
+  const haveTold = tests.kind === 'done' && isText(tests.output?.systemMessage);
+  // The notes are asked for first, so that proof knows whether the turn goes on.
+  const notes = modules.includes('feature-memory') ? memoryStop.answer(input, context) : noAnswer();
+  const others = { haveTold, goOn: outcomeOf(notes) === 'block' };
   return together([
     tests,
-    modules.includes('proof') ? proofAnswer(input, context, !isTold) : noAnswer(),
-    modules.includes('feature-memory') ? memoryStop.answer(input, context) : noAnswer(),
+    modules.includes('proof') ? proofAnswer(input, context, others) : noAnswer(),
+    notes,
   ]);
 }

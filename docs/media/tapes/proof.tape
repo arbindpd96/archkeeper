@@ -3,7 +3,8 @@
 # the example's made-up/ hold what Claude Code would send after a command and when Claude wants to stop. The tests ran,
 # then a file changed, so "All tests pass." is sent back with one sentence; after a new test run the same words get no
 # answer. Each line typed after a # says in plain words what the next one stands for, and the text beside the picture
-# says that the events are made up. fold breaks the hook's one line between words.
+# says that the events are made up. fold breaks the hook's one line between words, and echo ends it, since the hook
+# prints no line break and the next prompt would stand right behind its answer.
 # test/proof-tape.test.ts plays these lines in-process and holds the screen to its frame and each Wait+Screen to one
 # line its command prints.
 # fixture: turn-app
@@ -21,7 +22,7 @@ Enter
 Sleep 700ms
 Type "# Now Claude wants to stop, and says: All tests pass."
 Enter
-Type "node $hook < made-up/says-tests-pass.json | fold -s -w 98"
+Type "node $hook < made-up/says-tests-pass.json | fold -s -w 98 && echo"
 Enter
 Wait+Screen /since the last change/
 Sleep 4s

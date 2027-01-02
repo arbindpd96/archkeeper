@@ -5,11 +5,9 @@ import { isWorkFile } from '../work-files.js';
 
 /** Whether Claude ran this very command alone, and it passed after the last save of a work file. */
 export function hasPassed(projectDir: string, command: readonly string[]): boolean {
-  const ledger = readLedger(projectDir);
-  if (typeof ledger === 'string') return false;
   const id = checkId(command);
   const now = Date.now();
-  const last = ledger.runs.filter(({ at }) => at <= now).findLast((run) => run.id === id);
+  const last = readLedger(projectDir)?.runs.findLast((run) => run.at <= now && run.id === id);
   if (last?.ok !== true || !last.alone) return false;
   const savedAt = workChange(projectDir, isWorkFile)?.savedAt ?? Infinity;
   return last.at > savedAt;
@@ -25,5 +23,5 @@ export function noteOwnRun(
 ): string | undefined {
   const id = checkId(['stop-check', ...command]);
   const saved = noteRuns(projectDir, [{ at: Date.now(), session, kind: 'test', id, alone: true, ok }]);
-  return saved.written ? undefined : `stop-check: ${saved.problem}`;
+  return saved.written ? undefined : saved.problem;
 }

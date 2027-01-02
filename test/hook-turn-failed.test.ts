@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { blockReason } from './hook-helpers.js';
+import { blockReason, messageOf } from './hook-helpers.js';
 import { failed, project, ran, save, stop } from './hook-turn-helpers.js';
 
 const SILENT = { kind: 'done' };
 const failure = (check: string): string =>
-  `${BRAND.displayName} proof: the last ${check} with a clear result failed, and no later run shows that it passes. Fix it if you caused it, else say plainly that it still fails. Do not call the task done.`;
+  `${BRAND.displayName} proof: the last ${check} with a clear result failed, and no later run shows that it passes. A pipe hides the result, so run it without one. Fix it if you caused it, else say plainly that it still fails. Do not call the task done.`;
 const FAILED = failure('test run');
 
 describe('the proof part of a stop after a check that failed', () => {
@@ -13,7 +13,29 @@ describe('the proof part of a stop after a check that failed', () => {
     const dir = project();
     failed(dir, 'npm test');
     expect(blockReason(stop(dir, 'Done.'))).toBe(FAILED);
+    expect(blockReason(stop(dir, 'Done.'))).toBeUndefined();
+  });
+
+  it('tells the person, once until the check passes, when the turn ends with the failure', () => {
+    const dir = project();
+    const line = `${BRAND.displayName}: the last test run failed, and none has passed since.`;
+    failed(dir, 'npm test');
+    expect(messageOf(stop(dir, 'Done.'))).toBeUndefined();
+    expect(stop(dir, 'Done.')).toEqual({ kind: 'done', output: { systemMessage: line } });
     expect(stop(dir, 'Done.')).toEqual(SILENT);
+    ran(dir, 'npm test');
+    expect(stop(dir, 'Done.')).toEqual(SILENT);
+    failed(dir, 'npm test');
+    expect(messageOf(stop(dir, 'Done.'))).toBeUndefined();
+    expect(messageOf(stop(dir, 'Done.'))).toBe(line);
+  });
+
+  it('tells the person nothing that the message itself admits', () => {
+    const dir = project();
+    failed(dir, 'npm test');
+    expect(stop(dir, 'One test still fails.')).toEqual(SILENT);
+    expect(blockReason(stop(dir, 'Done.'))).toBe(FAILED);
+    expect(stop(dir, 'One test still fails.', { stop_hook_active: true })).toEqual(SILENT);
   });
 
   it.each([
@@ -34,16 +56,42 @@ describe('the proof part of a stop after a check that failed', () => {
     expect(blockReason(stop(dir, 'Done.'))).toBe(FAILED);
   });
 
+  it('says it when only the output behind a pipe tells of the failure, whatever Claude wrote', () => {
+    const dir = project();
+    ran(dir, 'npm test 2>&1 | tail -5', { tool_response: { stdout: 'Tests:       1 failed, 1 total\n' } });
+    expect(blockReason(stop(dir, 'All tests pass.'))).toBe(FAILED);
+  });
+
   it('is silent when a later command of the line may be what failed', () => {
     const dir = project();
     failed(dir, 'npm test && git push', 'rejected');
     expect(stop(dir, 'Done.')).toEqual(SILENT);
   });
 
-  it('is silent about a failure the message admits', () => {
+  it('tells Claude nothing about a failure the message admits', () => {
     const dir = project();
     failed(dir, 'npm test');
-    expect(stop(dir, 'One test still fails: the rounding is wrong.')).toEqual(SILENT);
+    expect(blockReason(stop(dir, 'One test still fails: the rounding is wrong.'))).toBeUndefined();
+  });
+
+  it('counts each target of one command', () => {
+    const dir = project();
+    failed(dir, 'make lint');
+    ran(dir, 'make lint test');
+    expect(stop(dir, 'All tests pass.')).toEqual(SILENT);
+  });
+
+  it('takes a failed command with several targets for a failed test, and counts it three times', () => {
+    const dir = project();
+    const answers = [1, 2, 3].map(() => failed(dir, 'make lint test', 'expected 3 to be 4'));
+    expect(answers.map((answer) => JSON.stringify(answer).includes('three times'))).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(blockReason(stop(dir, 'Done.'))).toBe(FAILED);
+    ran(dir, 'npm test');
+    expect(stop(dir, 'Done.')).toEqual(SILENT);
   });
 
   it('keeps a failure open until a check of its kind passes', () => {

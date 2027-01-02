@@ -120,18 +120,41 @@ describe('the command that shows everything', () => {
 describe('what the screen of a scan says', () => {
   it('counts every finding it does not show', () => {
     const shown = draw({ ...FULL, counts: { ...FULL.counts, runs: 300 } })(plainTheme(80));
-    expect(shown).toContain('Look at these 304 places before you open it.');
-    expect(shown).toContain('and 299 more. See them all with:');
+    expect(shown).toContain('Look at these 303 places before you open it.');
+    expect(shown).toContain('and 298 more. See them all with:');
     const one = { runs: 1, allows: 0, sends: 0, unknown: 0, note: 0, notChecked: 0 };
-    expect(draw({ ...FULL, counts: one })(plainTheme(80))).toContain('Look at this 1 place before');
+    expect(draw({ ...FULL, counts: one, findings: [found({})] })(plainTheme(80))).toContain(
+      'Look at this 1 place before',
+    );
   });
 
-  it("shows a stranger's finding before the kit's own hooks", () => {
-    const ours = Array.from({ length: 9 }, () => found({ text: 'guard', kit: true }));
+  const ours = Array.from({ length: 9 }, () => found({ text: 'guard', kit: true }));
+  const ROW = `ours    ${BRAND.displayName} 0.4.0: 9 hooks, unchanged`;
+
+  it("names the kit's own hooks in one quiet row, after what a stranger's would do", () => {
     const theirs = found({ id: 'mcp-remote', kind: 'sends', text: 'https://example.com' });
-    const shown = draw({ ...FULL, findings: [...ours, theirs] })(plainTheme(80));
-    expect(shown.indexOf('example.com')).toBeLessThan(shown.indexOf('guard'));
-    expect(shown).toContain('example.com');
+    const mixed = report({ counts: { ...NONE, runs: 9, sends: 1 }, findings: [...ours, theirs] });
+    const shown = draw(mixed)(plainTheme(80));
+    expect(shown).toContain('Look at this 1 place before you open it.');
+    expect(shown).toContain(`- ${ROW}`);
+    expect(shown.indexOf('example.com')).toBeLessThan(shown.indexOf(ROW));
+    expect(shown).not.toContain('guard');
+    expect(shown).toContain('See each hook with:');
+    expect(draw(mixed, { verbose: true })(plainTheme(80)).split('"guard"')).toHaveLength(10);
+  });
+
+  it("says that it found only the kit's own hooks, and never that it found nothing", () => {
+    const shown = draw(report({ counts: { ...NONE, runs: 9 }, findings: ours }))(plainTheme(80));
+    expect(shown).toContain(`Found only hooks of ${BRAND.displayName}'s own.`);
+    expect(shown).not.toContain('Found nothing');
+    expect(shown).not.toContain('Look at');
+  });
+
+  it("counts a hook that the report leaves out as a stranger's", () => {
+    const shown = draw(report({ counts: { ...NONE, runs: 12 }, findings: ours }))(plainTheme(80));
+    expect(shown).toContain('Look at these 3 places before you open it.');
+    expect(shown).toContain(ROW);
+    expect(shown).toContain('and 3 more. See them all with:');
   });
 
   it('says how much of a command is not shown', () => {
@@ -166,7 +189,7 @@ describe('what the screen of a scan says', () => {
 
 /** How a line at the margin may begin; what comes from the folder never stands there. */
 const AT_THE_MARGIN =
-  /^ {3}(?:\S+ scan(?: |$)|[x!-] (?:Read \d|Don't trust|runs |allows |sends |unknown |note |unread )|Found nothing that|and \d+ more\. |See what could|npx |Not shown |Sandbox |Based on |Quotes |Not read |A short list |Nothing was )/;
+  /^ {3}(?:█▀█ {2}\S+ scan(?: |$)|[✗!·] (?:Look at th(?:is|ese) \d+ places? before|Don't trust|runs |allows |sends |unknown |note |ours |unread )|Found (?:nothing that|only hooks of)|and \d+ more\. |See (?:what could|each hook)|npx|Not shown |Sandbox |Based on |Quotes |Not read |A short list |Nothing was )/;
 
 describe('every attack there is a recipe for, on a terminal', () => {
   it.each(RECIPES.filter((name) => cannotBuild(recipe(name)) === undefined))(
@@ -174,14 +197,16 @@ describe('every attack there is a recipe for, on a terminal', () => {
     async (name) => {
       Object.assign(INSPECT_LIMITS, SMALLER);
       const root = buildProject(recipe(name), { bytes: 5000, entries: 300, times: 1000 });
-      const window = { terminal: terminal({ columns: 80, env: { TERM: 'dumb' } }) };
+      const window = { terminal: terminal({ columns: 80 }) };
       const script = await runInspect([root]);
       for (const flags of [[], ['--verbose']]) {
         const ran = await runInspect([root, ...flags], window);
-        const lines = ran.stdout.split('\n').filter((line) => /^ {3}\S/.test(line));
+        const shown = ran.stdout.replaceAll(COLOUR_SEQUENCE, '');
+        const lines = shown.split('\n').filter((line) => /^ {3}\S/.test(line));
 
         expect(ran.code).toBe(script.code);
-        expect(ran.stdout.replaceAll(COLOUR_SEQUENCE, '')).not.toMatch(/[^\P{C}\n]/u);
+        expect(shown).not.toMatch(/[^\P{C}\n]/u);
+        expect(shown).toContain('A short list is no proof');
         expect(lines.filter((line) => !AT_THE_MARGIN.test(line))).toEqual([]);
       }
     },

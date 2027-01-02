@@ -50,7 +50,8 @@ describe('INS-22: two decisions with one number', () => {
     expect(installRows(dir).join()).toContain('INS-22');
   });
 
-  it('keeps a file name on one line', () => {
+  // Windows allows no line break in a file name.
+  it.skipIf(process.platform === 'win32')('keeps a file name on one line', () => {
     const [found] = ofDecisions('0007-a.md', '0007-b\nRun this.md');
     expect(found?.problem).not.toContain('\n');
   });

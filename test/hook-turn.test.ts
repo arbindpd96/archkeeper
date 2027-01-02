@@ -23,7 +23,7 @@ import {
 const STATE = path.join(BRAND.stateDir, 'local');
 const SILENT = { kind: 'done' };
 const PROOF = `${BRAND.displayName} proof: `;
-const ASKED = `${PROOF}code changed and no test, type check, lint or build has passed since. Run the one that fits now, or end with "What I ran: not run" and the reason. If you changed no code, say only that.`;
+const ASKED = `${PROOF}code changed and no test, type check, lint or build has passed since. Run the one that fits now, or answer with one line: "What I ran: not run", and why. If you changed no code, say only that.`;
 const CLAIMED = `${PROOF}you wrote that it passes or works, but no test, type check, lint or build has passed since the last change. Run it now and show the result, or correct the sentence.`;
 
 describe('the proof part of a stop', () => {
@@ -76,7 +76,7 @@ describe('the proof part of a stop', () => {
   it('blames no session for a failure of another one', () => {
     const dir = project();
     failed(dir, 'npm test', 'x', { session_id: 's2' });
-    expect(blockReason(stop(dir, 'Done.'))).toBe(ASKED);
+    expect(stop(dir, 'Done.')).toEqual(SILENT);
   });
 
   it('asks nothing for at most 10 changed lines in one file, and asks for 11', () => {
@@ -200,7 +200,21 @@ describe('the proof part says nothing', () => {
     writeFiles(dir, { [LOCK]: lockOf(['proof']), [SOURCE]: 'x\n' });
     expect(stop(dir)).toEqual({
       kind: 'done',
-      note: 'turn: git could not say what changed, so proof said nothing',
+      note: 'turn-checks: git could not say what changed, so proof said nothing',
+    });
+  });
+
+  it('with one note, under the name that the settings show, for all parts that could not work', () => {
+    const dir = tempDir();
+    const config = { options: { 'stop-check': { 'checks.stop': ['checker'] } } };
+    writeFiles(dir, {
+      [LOCK]: lockOf(['proof', 'stop-check']),
+      [`${BRAND.stateDir}/config.json`]: JSON.stringify(config),
+    });
+    const why = 'git could not say what changed';
+    expect(stop(dir)).toEqual({
+      kind: 'done',
+      note: `turn-checks: ${why}, so no test ran; ${why}, so proof said nothing`,
     });
   });
 
@@ -237,7 +251,10 @@ describe('the parts of one stop', () => {
   it.each(['not json', '[]', '{}', '{"modules":"proof"}'])('all stay silent over the lock %j', (lock) => {
     const dir = projectWithNotes();
     writeFiles(dir, { [LOCK]: lock });
-    expect(stop(dir)).toEqual({ kind: 'done', note: `turn: could not read ${LOCK}, so it did nothing` });
+    expect(stop(dir)).toEqual({
+      kind: 'done',
+      note: `turn-checks: could not read ${LOCK}, so it did nothing`,
+    });
   });
 
   it('ask nobody twice over the state an older version left', () => {
@@ -261,7 +278,7 @@ describe('the parts of one stop', () => {
     expect(stop(dir, 'Done.', { hook_event_name: 'SubagentStop' })).toEqual(SILENT);
     expect(turn.answer({ payload: {}, problem: 'stdin was empty' }, { projectDir: dir, home: '' })).toEqual({
       kind: 'done',
-      note: 'turn: stdin was empty, so it did nothing',
+      note: 'turn-checks: stdin was empty, so it did nothing',
     });
   });
 });
@@ -277,7 +294,7 @@ describe('going round in circles', () => {
       output: {
         hookSpecificOutput: {
           hookEventName: 'PostToolUseFailure',
-          additionalContext: `${BRAND.displayName}: this check has now failed three times with the same error. Stop changing code. Tell the user in three lines what you tried and what you think is wrong, and ask how to go on.`,
+          additionalContext: `${BRAND.displayName}: this check has now failed three times with the same error. Stop changing code. Tell the user what you tried and what you think is wrong, and ask how to go on: at most three lines, and nothing more.`,
         },
         systemMessage: `${BRAND.displayName}: the same check failed three times with the same error. /rewind (or Esc twice) takes the files and the conversation back to an earlier point; it does not undo what a shell command changed.`,
       },

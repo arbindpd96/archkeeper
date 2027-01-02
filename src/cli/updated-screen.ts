@@ -16,7 +16,7 @@ import type { UpdatedFacts } from './update-run.js';
 
 /** The last screen of an update: that everything fits, or each file to settle and how. */
 export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): string {
-  const { backup, waiting, steps } = facts;
+  const { backup, waiting } = facts;
   const files = waiting.sidecars.length + waiting.conflicts.length;
   const [first] = files === 0 && facts.changed ? facts.staysOff : [];
   const end =
@@ -30,7 +30,7 @@ export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): st
     (facts.staysOff.length === 0 ? [] : [...off, choiceSaved(facts.choice)]).flatMap((said) =>
       commandLines(theme, said),
     ),
-    stepRows(theme, steps, waiting, facts.noGit),
+    stepRows(theme, facts),
   );
 }
 
@@ -100,12 +100,13 @@ function runUpdate(theme: Theme, then: string): string[] {
   return withCommand(theme, `Then run this once${then}:`, npxLine('update'));
 }
 
-/** The last step after a change; without git there is nothing to commit to. */
-export function startAgain(noGit = false): string {
-  return noGit ? 'Start Claude Code again.' : 'Commit, then start Claude Code again.';
+/** The last step after a change; without git there is nothing to commit to, and open work is looked at first. */
+export function startAgain(noGit = false, openWork = false): string {
+  if (noGit) return 'Start Claude Code again.';
+  return `${openWork ? 'Look at the changes and commit them' : 'Commit'}, then start Claude Code again.`;
 }
 
-function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting, noGit = false): string[] {
+function stepRows(theme: Theme, { steps, waiting, noGit = false, openWork }: UpdatedFacts): string[] {
   const { sidecars, conflicts, gitConflicts } = waiting;
   if (sidecars.length + gitConflicts.length > 0) {
     const others = steps.filter((step) => step !== RESTART_STEP);
@@ -116,7 +117,7 @@ function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting, noGi
   }
   const restart =
     conflicts.length === 0
-      ? startAgain(noGit)
+      ? startAgain(noGit, openWork)
       : `Settle the files above${noGit ? '' : ' and commit'}, then start Claude Code again.`;
   return numbered(
     theme,

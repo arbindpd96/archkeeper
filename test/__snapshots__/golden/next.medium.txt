@@ -2,8 +2,8 @@
 176215df0c1fbdb652ec744690159c790ec5453ea95cc2d8fee7f0493ce5b68b  state        .acmekit/base/176215df0c1fbdb652ec744690159c790ec5453ea95cc2d8fee7f0493ce5b68b
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
-3b964de4295d45b9d3bc3bc738587d1826f1257e45b772b6fe5fefecfb9d255f  state        .acmekit/base/3b964de4295d45b9d3bc3bc738587d1826f1257e45b772b6fe5fefecfb9d255f
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
+4465e1793d06789eca699fe9400eb8fcd4bca6ae04777f791a3633055ee7f417  state        .acmekit/base/4465e1793d06789eca699fe9400eb8fcd4bca6ae04777f791a3633055ee7f417
 487d835041eda06f18218bb204e5023f0685855dfab19cae4d335171659cd2e3  state        .acmekit/base/487d835041eda06f18218bb204e5023f0685855dfab19cae4d335171659cd2e3
 4e33726ee7f752c2461ccf8238e6fdffb49656eb18890f805b529200adaea303  state        .acmekit/base/4e33726ee7f752c2461ccf8238e6fdffb49656eb18890f805b529200adaea303
 5364c56314df8e48d6fc3cb183a9e9b651257b54ba2b72dc7c2af9770eed35e4  state        .acmekit/base/5364c56314df8e48d6fc3cb183a9e9b651257b54ba2b72dc7c2af9770eed35e4
@@ -26,7 +26,7 @@ df8445a4643856e87db2964ce1c55869339f04c5d288a1647985c4045f574096  state        .
 fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb  state        .acmekit/base/fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb
 6d80fbac1f9cfb3d9063a6ee397772df29bf5900f29b6fce94791c4cfe564c19  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-081e79e46c5258bcf69bae3bf980066d16f2c84d8224e9d5ca10df500919f986  state        .acmekit/lock.json
+73623e7901226b50c028b2dde87fb59a0e85f0c8c7e7c8fa888d429c179f68f7  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  owned        .claude/hooks/acmekit/pre-compact.mjs
@@ -47,7 +47,7 @@ c46b288105a20ac0eaacbe8d7e9bda852e03eaf87c8d97c6917adc56e10831f6  owned        .
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 64f3a7796f3047fb40b5e7ee31494dfdabc44e26becad5104a819cf9cd7086c8  blocks       .gitignore
 34d81fcf52eeedffeec1be57174a0c55adfc9271d2baf44af7dbeda71ca3e028  blocks       AGENTS.md
-04ac900f61a7bf253fe343de22f86ec07bfb8f42a4d3db30dfd312a705fe06e1  blocks       CLAUDE.md
+ffd82bac9f778e48b23216e9c6642b4288e3cc3a1ab13970d8f5dbb57da2f14f  blocks       CLAUDE.md
 d57e648bada3d9c00192a1aaf99ab3cad4fbb4debd84abb07317bf7322449d0e  user         bun.lock
 352c829f9f658f90eef7a90183872c4f83e48f080bb6265fd34d0dd09a347d73  create-only  docs/adr/0000-template.md
 b8f0ff273edaf1eec8facec87d4f3e0bc71ccd10d468ef67f875dfa4b7d49c8d  create-only  docs/architecture.md
@@ -70,7 +70,7 @@ b5c4383fbf153ea0d527315f74f02741cb70721db40c0edf85d6721855f3aee0  create-only  d
 
 ## Claude Code
 
-- Change rules that every AI tool shares in AGENTS.md.
+- Change a rule for all AI tools in AGENTS.md.
 - For a change that touches several files, propose plan mode before editing.
 - After a wrong turn, name `/rewind` to the user instead of patching on; it misses files only shell commands changed.
 - When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.

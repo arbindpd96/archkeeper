@@ -21,8 +21,8 @@ const NAMED: Readonly<Record<string, string>> = {
   RELAXED: 'relaxed',
   PERMISSIONS: 'permissions',
 };
-/** It has the pattern that finds the commands in a remedy, which is no text that names one. */
-const PATTERN_FILE = 'check-screen.ts';
+/** It has the pattern that finds the commands in a sentence, which is no text that names one. */
+const PATTERN_FILE = path.join('cli', 'screen.ts');
 
 /** A text of ours as a person could get it, and the commands in it, each in full. */
 interface Text {
@@ -143,8 +143,9 @@ function textsIn(file: string): Text[] {
 function sources(): string[] {
   return ['src/core', 'src/cli'].flatMap((folder) =>
     readdirSync(path.join(REPO_ROOT, folder), { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.ts') && file !== PATTERN_FILE)
-      .map((file) => path.join(REPO_ROOT, folder, file)),
+      .filter((file) => file.endsWith('.ts'))
+      .map((file) => path.join(REPO_ROOT, folder, file))
+      .filter((file) => !file.endsWith(path.join(path.sep, PATTERN_FILE))),
   );
 }
 

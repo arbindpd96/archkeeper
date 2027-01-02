@@ -23,7 +23,7 @@ Look in the agent's own documentation, not in a blog post. Keep the address of e
 
 ## 2. Write the file
 
-Get the repository as [CONTRIBUTING](../CONTRIBUTING.md#your-first-contribution-in-15-minutes) says. The example is an agent we made up, Sunday Coder. Its file is `packs/agents/sunday.json`, so people type `--agents sunday`:
+Get the repository as [CONTRIBUTING](../CONTRIBUTING.md#your-first-contribution) says. The example is an agent we made up, Sunday Coder. Its file is `packs/agents/sunday.json`, so people type `--agents sunday`:
 
 ```json
 {

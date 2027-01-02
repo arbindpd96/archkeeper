@@ -51,6 +51,10 @@ const slower = (dir: string, part: Part): void => {
   changeGroup(dir, part, (group) => ({ hooks: group.hooks.map((hook) => ({ ...hook, timeout: 77 })) }));
 };
 
+const ownLine = (dir: string, part: Part): void => {
+  edit(dir, scriptOf(part), (text) => `${text}// my line\n`);
+};
+
 async function updated(dir: string, args: readonly string[] = ['--yes']): Promise<InitRan> {
   const ran = await runUpdate(dir, args, REAL);
   expect(ran.code, ran.stderr).toBe(0);
@@ -75,6 +79,32 @@ it.each([
   expect(code).toBe(0);
   expect(stdout).toContain('/turn-checks.mjs');
   expect(stdout).not.toMatch(/New with this update|New part|^ +turn|Parts .*\bturn,/m);
+});
+
+describe('the old hooks on the screen of an update', () => {
+  const PERSON = { ...REAL, interactive: true, columns: 100 };
+  const shown = async (dir: string, ...flags: string[]): Promise<string> =>
+    (await runUpdate(dir, ['--dry-run', ...flags], PERSON)).stdout;
+
+  it('are replaced and not gone, and every file says by what', async () => {
+    const dir = await oldProject();
+    const short = await shown(dir);
+    expect(short).toMatch(/^ +Replaced +3 of our hooks, by one that does the work of all 3$/m);
+    expect(short).toMatch(/^ +Yours +your own lines stay as they are$/m);
+    expect(short).not.toMatch(/^ +Gone/m);
+    const every = await shown(dir, '--verbose');
+    expect(every.match(/^ +Replaced +\S+\.mjs: now in turn-checks\.mjs$/gm)).toHaveLength(3);
+  });
+
+  it('are fewer where a part is off or its user took the hook out, and then no row speaks for all', async () => {
+    const dir = await oldProject();
+    takeOut(dir, 'proof');
+    const short = await shown(dir);
+    expect(short).toMatch(/^ +Replaced +2 of our hooks, by one that does the work of both$/m);
+    expect(short).toMatch(/^ +Gone +1 file /m);
+    expect(short).not.toMatch(/^ +Yours/m);
+    expect(short).toContain(`npx ${BRAND.npmName} parts on proof`);
+  });
 });
 
 describe('a part whose own Stop hook its user took out', () => {
@@ -174,9 +204,12 @@ describe('a part whose own Stop hook still stands', () => {
     expect(spokenFor(dir)).toEqual(EACH);
   });
 
-  it.each(EACH)('speaks alone where its user changed the entry, until that is gone: %s', async (part) => {
+  it.each([
+    ...EACH.map((part) => ['entry', part, slower] as const),
+    ...EACH.map((part) => ['script', part, ownLine] as const),
+  ])('speaks alone where its user changed the %s, until the entry is gone: %s', async (_, part, change) => {
     const dir = await oldProject();
-    slower(dir, part);
+    change(dir, part);
     const { stdout } = await updated(dir);
     expect(registrations(dir, part)).toBe(1);
     expect(spokenFor(dir)).toEqual(without(part));
@@ -184,9 +217,18 @@ describe('a part whose own Stop hook still stands', () => {
 
     await runUpdate(dir, RESTORE, REAL);
     expect(spokenFor(dir)).toEqual(without(part));
+    expect(existsSync(path.join(dir, scriptOf(part)))).toBe(true);
+    expect((await runUpdate(dir, ['--check'], REAL)).code).toBe(0);
 
     takeOut(dir, part);
     expect((await turned(dir, 'on', part)).code).toBe(0);
     expect(spokenFor(dir)).toEqual(EACH);
+  });
+
+  it('goes with its part when that is turned off, though its user changed the script', async () => {
+    const dir = await oldProject();
+    ownLine(dir, 'proof');
+    expect((await turned(dir, 'off', 'proof')).code).toBe(0);
+    expect(registrations(dir, 'proof')).toBe(0);
   });
 });

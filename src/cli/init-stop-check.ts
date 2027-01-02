@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { type LanguageTest, languageTest } from '../core/command-table.js';
 import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
@@ -11,6 +12,7 @@ import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import { quotedCommand } from '../core/shown.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
+import { programTool } from '../hooks/runtime/project-tools.js';
 import { commandMeaning } from '../hooks/runtime/stop/agreement.js';
 import { chosen } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
@@ -20,7 +22,9 @@ import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import { type Content, fold, toned } from './look/lines.js';
 import { npmRunsSaid, npmSettingsSaid } from './npm-settings.js';
+import { projectView } from './project-view.js';
 import { hookRuns, isSelected, type Planned } from './run.js';
+import { wholeCommands } from './screen.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 import { scriptLines, showBeforeAsking } from './unasked-commands.js';
 
@@ -137,8 +141,23 @@ export interface StopChoice {
   readonly seen?: string;
 }
 
+// Only what the hook itself finds on this computer. On Windows it takes an .exe alone, which Maven and Gradle lack.
+function runnableTest(
+  rootReal: string,
+  profile: StackProfile,
+  stack: readonly Stack[],
+): LanguageTest | undefined {
+  const test = languageTest(profile, stack, projectView(rootReal));
+  const [program = ''] = test?.command.split(' ') ?? [];
+  return 'tool' in programTool(rootReal, program) ? test : undefined;
+}
+
 // Shows what the command stands for, then asks. What is shown and what a yes covers come from one reading.
-async function askStopCheck(run: InitRun, command: string[]): Promise<StopChoice | Cancelled> {
+async function askStopCheck(
+  run: InitRun,
+  command: string[],
+  own?: LanguageTest,
+): Promise<StopChoice | Cancelled> {
   const meaning = commandMeaning(run.rootReal, command);
   const { theme } = run.asking.report;
   const { script, settings } = 'id' in meaning ? meaning : {};
@@ -147,7 +166,13 @@ async function askStopCheck(run: InitRun, command: string[]): Promise<StopChoice
     [
       ...fold(theme, toned('look', text)),
       ...scriptLines(theme, npmRunsSaid(run.rootReal, command, script), npmSettingsSaid(settings)),
-      ...fold(theme, 'It runs without asking, with any code in this project. Say yes only if you trust it.'),
+      ...(own?.refused === undefined
+        ? []
+        : fold(theme, `This project also has ${own.refused}, which the check cannot run.`)),
+      ...fold(
+        theme,
+        `It runs without asking, with any code in this project. Say yes only if you trust it${own === undefined ? '' : ' and it ends by itself'}.`,
+      ),
     ],
   ]);
   const question = `Run ${text} each time Claude wants to stop?`;
@@ -171,27 +196,42 @@ async function turnedOn(
   return options === undefined ? {} : { options };
 }
 
+function isOpen(settled: Settled, isNamed: boolean): boolean {
+  const command = stopCommand(settled.next.config);
+  return isSelected(settled, STOP_CHECK) && (command === undefined || (isNamed && command.length === 0));
+}
+
 /**
  * The stop check's command that init records, from `--stop-check` or a question; without options it records nothing.
- * A no is recorded as `[]`, so nobody is asked twice (ADR-0015).
+ * A no is recorded as `[]`, so nobody is asked twice (ADR-0015), unless `isNamed`: they turn on this very part.
  */
 export async function chooseStopCheck(
   run: InitRun,
   settled: Settled,
   profile: StackProfile,
+  isNamed = false,
 ): Promise<StopChoice | Cancelled> {
   const proposed = proposedStopCommand(profile, settled);
   if (run.flags.stopCheck === true) return turnedOn(run, flagged(run, settled, profile), proposed);
-  if (
-    !run.asking.interactive ||
-    run.flags.guided === true ||
-    !isSelected(settled, STOP_CHECK) ||
-    stopCommand(settled.next.config) !== undefined ||
-    proposed === undefined
-  ) {
-    return {};
-  }
-  return askStopCheck(run, proposed);
+  if (!run.asking.interactive || run.flags.guided === true || !isOpen(settled, isNamed)) return {};
+  if (proposed !== undefined) return askStopCheck(run, proposed);
+  const test = runnableTest(run.rootReal, profile, settled.stack);
+  return test === undefined ? {} : askStopCheck(run, test.command.split(' '), test);
+}
+
+/**
+ * A stop check that is on without a command, and whether naming it gets further: to a question, or to a line to paste.
+ * After an earlier no in a project without a command to ask about, it does not.
+ */
+export function waitingStopCheck(
+  rootReal: string,
+  settled: Settled,
+  profile: StackProfile,
+): { readonly helps: boolean } | undefined {
+  if (!isOpen(settled, true)) return undefined;
+  const isUnasked = stopCommand(settled.next.config) === undefined;
+  const known = proposedStopCommand(profile, settled) ?? runnableTest(rootReal, profile, settled.stack);
+  return { helps: isUnasked || known !== undefined };
 }
 
 /** The test command detection finds for a plan's stack, which is the one `--stop-check` stands for. */
@@ -214,17 +254,24 @@ const TO_PASTE = /(?<=with your command:) (".+[\]}]) (?=Then run )/;
 /** A Next step as a screen shows it: a line to paste stands alone and in one piece, so that it can be copied whole. */
 export function stepTexts(step: string): Content[] {
   const [before = '', line, after = ''] = step.split(TO_PASTE);
-  return line === undefined ? [step] : [before, toned('command', line), after];
+  const pasted = line === undefined ? [] : [toned('command', line), wholeCommands(after)];
+  return [wholeCommands(before), ...pasted];
 }
 
-// The flag helps only where init finds a command for it to set. Elsewhere the step shows what to paste.
-function offStep(planned: Planned, brand: Brand): string {
-  if (detectedStopCommand(planned) !== undefined) {
-    return `The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.`;
+/** What the Next step about the stop check needs of a run. */
+type StepsRun = Pick<InitRun, 'rootReal' | 'brand'>;
+
+// The flag sets only a script of package.json or pytest (ADR-0023). Another language's command needs its question, and
+// where there is none the step shows what to paste.
+function offStep({ rootReal, brand }: StepsRun, planned: Planned): string {
+  const turnOn = (command: string): string => `The stop check is off. Turn it on with ${command}.`;
+  if (detectedStopCommand(planned) !== undefined) return turnOn(npxLine('setup', '--stop-check'));
+  if (runnableTest(rootReal, planned.profile, planned.stack) !== undefined) {
+    return turnOn(npxLine('parts', 'on', STOP_CHECK));
   }
   const [place, line] = lineToPaste(planned.next);
   return (
-    'The stop check is off, since no test command that ends by itself was found. ' +
+    'The stop check is off: it found no test command that it can run, and it never runs make or just. ' +
     `Add this${place} in ${configPath(brand)}, with your command: ${line} ` +
     `Then run ${npxLine('update')}, which asks for your yes.`
   );
@@ -262,12 +309,13 @@ function stillRunsStep(runs: string, where: string, why: StillRuns): string {
 }
 
 /** The Next step about the stop check: what it runs, that it is off, or why it still runs; none after a recorded no. */
-export function stopCheckSteps(planned: Planned, brand: Brand, updating = false): string[] {
+export function stopCheckSteps(run: StepsRun, planned: Planned, updating = false): string[] {
+  const { brand } = run;
   const selected = planned.modules.includes(STOP_CHECK);
   const command = stopCommand(planned.next.config);
   const where = optionPlace(brand);
   if (!hookRuns(planned, STOP_CHECK, brand)) return [];
-  if (selected && command === undefined) return [offStep(planned, brand)];
+  if (selected && command === undefined) return [offStep(run, planned)];
   if (command === undefined || command.length === 0) return [];
   if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
   const runs = quotedCommand(command);

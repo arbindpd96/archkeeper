@@ -8,6 +8,7 @@ import { BRAND } from '../src/core/brand.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
 import { fixtureCopy, git, read, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
+import { linesOf } from './hook-turn-helpers.js';
 import { projectText } from './install-helpers.js';
 import { moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -182,7 +183,7 @@ describe('the memory hooks (#35, ADR-0015)', () => {
     writeFiles(dir, { [`${BRAND.stateDir}/local/active-feature`]: `${name}\n` });
     const hourAgo = new Date(Date.now() - 3_600_000);
     utimesSync(path.join(dir, memory), hourAgo, hourAgo);
-    writeFiles(dir, { 'src/greet.ts': 'export const greet = (name: string): string => `Hi ${name}`;\n' });
+    writeFiles(dir, { 'src/greet.ts': linesOf(20) });
     const hooks = new Map(registered(dir).filter(([event]) => MEMORY_EVENTS.includes(event)));
     expect([...hooks.keys()].sort()).toEqual([...MEMORY_EVENTS].sort());
     const run = (event: string, payload: unknown): string => runHook(dir, hooks.get(event) ?? [], payload);

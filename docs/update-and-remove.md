@@ -10,7 +10,7 @@ If your project already has hooks of its own, they stay and run beside archkeepe
 
 ## Update
 
-`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. It names each part the new version turns on, which you can [turn off](#turn-parts-on-or-off) again. It never overwrites an edit. Where you and the new version both changed a skill (the file behind a slash command) or a block, such as one in `AGENTS.md`, it merges the two after a backup.
+`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. In a terminal it first says what is new for you, in at most three lines. It names each part the new version turns on, which you can [turn off](#turn-parts-on-or-off) again. It never overwrites an edit. Where you and the new version both changed a skill (the file behind a slash command) or a block, such as one in `AGENTS.md`, it merges the two after a backup.
 
 ### When both changed the same lines
 

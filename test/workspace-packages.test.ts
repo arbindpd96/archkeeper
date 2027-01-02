@@ -7,7 +7,7 @@ import { directDependencies } from '../src/core/direct-dependencies.js';
 import { packageFiles } from '../src/core/workspace-packages.js';
 import { packageJson, viewOf } from './command-roots.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { ONE_READING, timesReference } from './time-limit.js';
 
 const WEB = packageJson(['lint'], {
   dependencies: { react: '19.0.0' },
@@ -103,8 +103,9 @@ describe('the packages of a workspace', () => {
 
   it('are found in linear time', () => {
     const texts = [`packages:\n${'  - a\n'.repeat(100_000)}`, `packages:\n  - ${'a/'.repeat(200_000)}*`];
-    const started = processorTime();
-    for (const text of texts) below({ 'pnpm-workspace.yaml': text });
-    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+    const times = timesReference(() => {
+      for (const text of texts) below({ 'pnpm-workspace.yaml': text });
+    });
+    expect(times).toBeLessThan(ONE_READING);
   });
 });

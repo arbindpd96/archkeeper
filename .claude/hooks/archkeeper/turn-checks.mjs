@@ -69,6 +69,7 @@ function stringField(record, name) {
 	const value = record[name];
 	return typeof value === "string" ? value : void 0;
 }
+const sessionOf = (payload) => stringField(payload, "session_id") ?? "";
 function stopHookActive(payload) {
 	const active = payload.stop_hook_active;
 	return active !== void 0 && active !== false;
@@ -470,8 +471,9 @@ function writeSaid(projectDir, said) {
 	return writeState(projectDir, PROOF_SAID, `${JSON.stringify(said)}\n`);
 }
 function forgetAsked(projectDir) {
-	const { weaker, large, again, ...asked } = readSaid(projectDir);
+	const { failing, weaker, large, again, ...asked } = readSaid(projectDir);
 	if (Object.keys(asked).length > 0) writeSaid(projectDir, {
+		failing,
 		weaker,
 		large,
 		again
@@ -628,6 +630,221 @@ function projectStatus(projectDir, untracked) {
 function changedFiles(status, isWork) {
 	return status.entries.map((entry) => entry.path).filter(isWork).sort();
 }
+const GIT_BUDGET_MS = 3e3;
+const MOST_NEW_FILES = 2e3;
+const MOST_NAMES = 2e4;
+function timeOf(projectDir, file) {
+	try {
+		return lstatSync(path.join(projectDir, file), { throwIfNoEntry: false })?.mtimeMs;
+	} catch (error) {
+		if (error.code === "ENOTDIR") return void 0;
+		throw error;
+	}
+}
+function modifiedAt(projectDir, file) {
+	return timeOf(projectDir, file) ?? (file === "." ? 0 : modifiedAt(projectDir, path.posix.dirname(file)));
+}
+const newest = (times) => times.reduce((last, time) => Math.max(last, time), 0);
+function changeGit(projectDir) {
+	return gitRunner(projectDir, GIT_BUDGET_MS);
+}
+function inParts(names) {
+	const parts = [];
+	let length = 1e400;
+	for (const name of names) {
+		length += name.length + 3;
+		if (length > MOST_NAMES) {
+			parts.push([]);
+			length = name.length + 3;
+		}
+		parts.at(-1)?.push(name);
+	}
+	return parts;
+}
+function gitAbout(projectDir, command, files) {
+	const git = changeGit(projectDir);
+	let text = "";
+	for (const part of inParts(files)) {
+		const run = git?.([...`--literal-pathspecs ${command} --`.split(" "), ...part]);
+		if (run?.status !== 0) return void 0;
+		text += run.stdout;
+	}
+	return text;
+}
+function filesIn(projectDir, entries) {
+	const folders = entries.filter((entry) => entry.endsWith("/"));
+	if (folders.length === 0) return entries;
+	const listed = gitAbout(projectDir, "ls-files --others --exclude-standard -z", folders);
+	if (listed === void 0) return entries;
+	const inside = listed.split("\0").filter((file) => file !== "");
+	return [...entries.filter((entry) => !entry.endsWith("/")), ...inside].slice(0, MOST_NEW_FILES);
+}
+const isNew = ({ record }) => record.startsWith("?");
+function workChange(projectDir, isWork) {
+	const status = projectStatus(projectDir, true);
+	if (status === void 0) return void 0;
+	const work = status.entries.filter(({ path: file }) => isWork(file));
+	const tracked = work.filter((entry) => !isNew(entry)).map((entry) => entry.path);
+	const untracked = filesIn(projectDir, work.filter(isNew).map((entry) => entry.path)).filter(isWork);
+	const left = work.flatMap(({ from }) => from === void 0 ? [] : [from]);
+	const changed = [
+		...tracked,
+		...untracked,
+		...left
+	];
+	return {
+		projectDir,
+		head: status.head,
+		files: changedFiles(status, isWork),
+		tracked,
+		untracked,
+		savedAt: newest(changed.map((file) => modifiedAt(projectDir, file))),
+		keptAt: newest(changed.map((file) => timeOf(projectDir, file) ?? 0))
+	};
+}
+const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|specs?)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.py$/;
+const LOCK_FILE = /(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|(?:yarn|bun|uv|poetry|Cargo)\.lock|go\.sum|[^/]*\.snap)$/;
+const MAX_FILE_BYTES = 1e6;
+const LARGE = 400;
+const ENOUGH_LINES = 10 * LARGE;
+const MOST_CHARACTERS = 4e6;
+const FEWER_ASSERTIONS = -3;
+const PATTERNS = {
+	tests: /^\s*(?:(?:it|test|specify)(?:\.(?:each|concurrent|only|skip|todo|fails|failing)\b[^(`]*|\s*)[(`]|(?:async\s+)?def\s+test\w*\s*\()/,
+	skipped: /\b(?:it|test|describe|suite|context)\.skip\b|\bx(?:it|test|describe)\s*\(|\btest\.fixme\b|@pytest\.mark\.skip\b(?!if)|@unittest\.skip\b(?!If|Unless)|\bpytest\.skip\s*\(/,
+	expectedToFail: /\b(?:it|test)\.(?:fails|failing)\b|@pytest\.mark\.xfail\b|\bpytest\.xfail\s*\(|@unittest\.expectedFailure\b/,
+	only: /\b(?:it|test|describe)\.only\b|\bf(?:it|describe)\s*\(/,
+	alwaysTrue: /\|\|\s*true\b|^\s*assert\b.*\bor\s+True\b|^\s*assert\s+True\s*(?:$|,|#)|expect\(\s*true\s*\)\.toBe\(\s*true\s*\)/,
+	assertions: /\bexpect(?:TypeOf)?\s*\(|^\s*assert\b|\bassert(?:\.\w+)?\s*\(|\bself\.assert\w+\s*\(|\bpytest\.raises\s*\(/
+};
+const NAMES$2 = Object.keys(PATTERNS);
+function diff({ projectDir }, options, files) {
+	return gitAbout(projectDir, `diff --no-ext-diff --no-textconv --no-color --no-renames ${options} HEAD`, files) ?? "";
+}
+function textOf$2(projectDir, file) {
+	const read = readProjectFile(projectDir, file, MAX_FILE_BYTES);
+	return "text" in read ? read.text : void 0;
+}
+const linesIn = (text) => text === void 0 || text.includes("\0") ? [] : text.replace(/\n$/, "").split("\n");
+function readNewFiles(projectDir, files, { isEnough, take }) {
+	let characters = 0;
+	for (const file of files) {
+		if (characters > MOST_CHARACTERS || isEnough()) return false;
+		const text = textOf$2(projectDir, file);
+		characters += text?.length ?? 0;
+		take(linesIn(text));
+	}
+	return true;
+}
+function countLine(counts, text, by, names) {
+	for (const name of names) if (PATTERNS[name].test(text)) counts[name] += by;
+}
+function countsOf(change) {
+	const counts = {
+		tests: 0,
+		skipped: 0,
+		expectedToFail: 0,
+		only: 0,
+		alwaysTrue: 0,
+		assertions: 0
+	};
+	const isTest = (file) => TEST_FILE.test(file);
+	for (const line of diff(change, "-U0", change.tracked.filter(isTest)).split("\n")) if (/^(?:\+(?!\+\+)|-(?!--))/.test(line)) countLine(counts, line.slice(1), line.startsWith("+") ? 1 : -1, NAMES$2);
+	return readNewFiles(change.projectDir, change.untracked.filter(isTest), {
+		isEnough: () => counts.tests >= 0 && counts.assertions >= 0,
+		take: (lines) => {
+			for (const line of lines) countLine(counts, line, 1, ["tests", "assertions"]);
+		}
+	}) ? counts : {
+		...counts,
+		tests: Math.max(0, counts.tests),
+		assertions: Math.max(0, counts.assertions)
+	};
+}
+const plural = (count, one, many) => `${String(count)} ${count === 1 ? one : many}`;
+function partsOf$1({ tests, skipped, expectedToFail, only, alwaysTrue, assertions }) {
+	const isHollow = tests >= 0 && assertions <= FEWER_ASSERTIONS;
+	return [
+		tests < 0 ? plural(-tests, "test fewer", "tests fewer") : "",
+		skipped > 0 ? plural(skipped, "test skipped", "tests skipped") : "",
+		expectedToFail > 0 ? plural(expectedToFail, "test marked as expected to fail", "tests marked as expected to fail") : "",
+		only > 0 ? `${String(only)} "only" left in, so the other tests do not run` : "",
+		alwaysTrue > 0 ? plural(alwaysTrue, "assertion that can never fail", "assertions that can never fail") : "",
+		isHollow ? `${String(-assertions)} assertions fewer` : ""
+	].filter((part) => part !== "");
+}
+function weakerLine(change) {
+	const parts = partsOf$1(countsOf(change));
+	if (parts.length === 0) return void 0;
+	return `${BRAND.displayName}: in the tests this change has ${parts.join(", ")}. Look at them before you accept it.`;
+}
+function changedLines(change, files) {
+	const rows = diff(change, "--numstat", files).split("\n").filter((row) => row !== "");
+	const counts = rows.flatMap((row) => row.split("	").slice(0, 2)).map((count) => Number(count) || 0);
+	return rows.length === 0 ? void 0 : counts.reduce((total, count) => total + count, 0);
+}
+function sizeOf(change) {
+	const isCounted = (file) => !LOCK_FILE.test(file);
+	const tracked = change.tracked.filter(isCounted);
+	const added = change.untracked.filter(isCounted);
+	let lines = changedLines(change, tracked) ?? 0;
+	const isAll = readNewFiles(change.projectDir, added, {
+		isEnough: () => lines > ENOUGH_LINES,
+		take: (more) => {
+			lines += more.length;
+		}
+	});
+	return {
+		files: tracked.length + added.length,
+		lines,
+		isAll
+	};
+}
+function largeLine(change) {
+	const { files, lines, isAll } = sizeOf(change);
+	if (lines <= LARGE) return void 0;
+	return `${BRAND.displayName}: this change is ${isAll ? "" : "at least "}${String(lines)} lines in ${plural(files, "file", "files")}. Few people read more than ${String(LARGE)} lines with care: ask Claude to commit it in parts you can read one by one.`;
+}
+const isSettled = (time, checks) => checks.some(({ at, ok }) => at > time && ok !== false);
+function commitsOf(runs, session) {
+	const made = runs.filter(({ kind }) => kind === "commit");
+	const replaced = new Set(made.map((commit) => commit.replaces));
+	return made.filter(({ id }, at) => made.findIndex((other) => other.id === id) === at).filter((commit) => commit.session === session && !replaced.has(commit.id));
+}
+function isSmallChange(change) {
+	const { tracked, untracked } = change;
+	if (tracked.length !== 1 || untracked.length > 0) return false;
+	return (changedLines(change, tracked) ?? 1e400) <= 10;
+}
+function openPiece({ change, said, session, set, checks }) {
+	const { savedAt, keptAt } = change;
+	const times = questionsIn(said).map(({ time }) => time);
+	const wasNamed = said.asked === set || bySession(said.claimed).get(session) === set;
+	const isOver = keptAt <= Date.now() && !isSettled(keptAt, checks) && times.length > 0 && isSettled(newest(times), checks);
+	return {
+		savedAt,
+		keptAt,
+		wasAsked: wasNamed && !isOver || times.some((time) => savedAt <= time),
+		isSmall: () => isSmallChange(change)
+	};
+}
+function commitPiece({ said, session }, { at, changedAt = at, keptAt = changedAt, lines }) {
+	const savedAt = Math.min(changedAt, at);
+	const wasAsked = questionsIn(said).some((question) => savedAt <= question.time && (question.session === session || question.time < at));
+	return {
+		savedAt,
+		keptAt: Math.min(keptAt, at),
+		wasAsked,
+		isSmall: () => (lines ?? 1e400) <= 10
+	};
+}
+function piecesOf(scene) {
+	return [...scene.change.files.length > 0 ? [openPiece(scene)] : [], ...scene.commits.map((commit) => commitPiece(scene, commit))];
+}
+function needsCheck(pieces, checks) {
+	const waiting = pieces.filter(({ savedAt, wasAsked }) => !wasAsked && !isSettled(savedAt, checks));
+	return waiting.length > 1 || waiting.some(({ isSmall }) => !isSmall());
+}
 const MAX_LOCK_BYTES$1 = 1e6;
 function isKits(lock, name) {
 	return new RegExp(`"\\.claude/skills/${name}/SKILL\\.md":\\s*\\{[^{}]*"(?:base|pending)":\\s*"`).test(lock);
@@ -739,32 +956,39 @@ function activeFeature(projectDir) {
 	return (found.length === 0 ? void 0 : scannedFeature(projectDir, found)) ?? { inProgress: found.map(({ name }) => name) };
 }
 const NAMES_SHOWN = 3;
-function modifiedAt$1(projectDir, file) {
-	try {
-		return lstatSync(path.join(projectDir, ...file.split("/")), { throwIfNoEntry: false })?.mtimeMs;
-	} catch {
-		return;
-	}
-}
 function unsavedWork(projectDir, memory) {
-	const savedAt = modifiedAt$1(projectDir, memory.file);
-	const status = savedAt === void 0 ? void 0 : projectStatus(projectDir, false);
-	if (savedAt === void 0 || status === void 0) return void 0;
-	const work = changedFiles(status, isFeatureWork);
-	const files = work.filter((file) => (modifiedAt$1(projectDir, file) ?? 0) > savedAt);
-	if (files.length === 0) return void 0;
-	return {
-		changeSet: exactHash([
-			status.head ?? "",
-			memory.file,
-			...work
-		].join("\0")),
+	const savedAt = timeOf(projectDir, memory.file);
+	const change = savedAt === void 0 ? void 0 : workChange(projectDir, isFeatureWork);
+	if (savedAt === void 0 || change === void 0) return void 0;
+	const isUnsaved = (file) => (timeOf(projectDir, file) ?? 0) > savedAt;
+	const files = [...change.tracked, ...change.untracked].filter(isUnsaved).sort();
+	return change.files.length === 0 ? void 0 : {
+		change,
+		savedAt,
 		files
 	};
 }
-function askedBefore(projectDir, changeSet) {
-	const state = readJsonState(projectDir, MEMORY_ASKED);
-	return isRecord(state) && state.askedFor === changeSet;
+function nextAsked(projectDir, memory, unsaved) {
+	const { change, savedAt, files } = unsaved;
+	const askedFor = exactHash([change.head ?? "", memory.file].join("\0"));
+	const last = readJsonState(projectDir, MEMORY_ASKED);
+	const isSame = isRecord(last) && last.askedFor === askedFor;
+	if (isSame && last.savedAt === savedAt) return void 0;
+	const { lines } = sizeOf(change);
+	if (files.length === 0) return {
+		askedFor,
+		lines
+	};
+	const isLater = (file) => files.includes(file);
+	return (isSame ? Math.abs(lines - Number(last.lines)) <= 10 : isSmallChange({
+		...change,
+		tracked: change.tracked.filter(isLater),
+		untracked: change.untracked.filter(isLater)
+	})) ? void 0 : {
+		askedFor,
+		savedAt,
+		lines
+	};
 }
 function reason(projectDir, memory, files) {
 	const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : "";
@@ -775,15 +999,15 @@ function reason(projectDir, memory, files) {
 	return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst("editing that file")}`;
 }
 function answer$2(input, context) {
-	if (input.problem !== void 0) return noAnswer(`memory-stop: ${input.problem}, so it let Claude stop`);
 	if (stopHookActive(input.payload)) return noAnswer();
 	const found = activeFeature(context.projectDir);
 	if (!("memory" in found)) return noAnswer();
 	const unsaved = unsavedWork(context.projectDir, found.memory);
-	if (unsaved === void 0 || askedBefore(context.projectDir, unsaved.changeSet)) return noAnswer();
-	const asked = `${JSON.stringify({ askedFor: unsaved.changeSet })}\n`;
-	const saved = writeState(context.projectDir, MEMORY_ASKED, asked);
-	if (!saved.written) return noAnswer(`memory-stop: let Claude stop, since it could not record asking: ${slashed(saved.problem)}`);
+	const asked = unsaved && nextAsked(context.projectDir, found.memory, unsaved);
+	if (unsaved === void 0 || asked === void 0) return noAnswer();
+	const saved = writeState(context.projectDir, MEMORY_ASKED, `${JSON.stringify(asked)}\n`);
+	if (!saved.written) return noAnswer(`did not ask for the notes, since it could not record asking: ${slashed(saved.problem)}`);
+	if (asked.savedAt === void 0) return noAnswer();
 	return block(reason(context.projectDir, found.memory, unsaved.files));
 }
 const MEMORY = "# Feature: self-test\n\nStatus: in progress | Branch: main\n\n## Next step\n\nRun the self-test.\n";
@@ -919,7 +1143,7 @@ function readMemory(projectDir) {
 }
 function remember(projectDir, memory) {
 	const saved = writeState(projectDir, STATE, JSON.stringify(memory));
-	return saved.written ? void 0 : `stop-check: ${slashed(saved.problem)}`;
+	return saved.written ? void 0 : slashed(saved.problem);
 }
 function blocksOf({ blocks }, session) {
 	return Number(blocks[session]) || 0;
@@ -1001,6 +1225,7 @@ const KINDS = [
 	"build",
 	"commit"
 ];
+const shortId = (hash) => hash.slice(0, 12);
 const isTime = (value) => typeof value === "number" && Number.isFinite(value);
 function hasOptionalFields(run) {
 	const { signature, replaces, changedAt, keptAt, lines } = run;
@@ -1019,24 +1244,15 @@ function isRun(value) {
 	const isJudged = typeof alone === "boolean" && (ok === null || typeof ok === "boolean");
 	return isTime(at) && isNamed && isJudged && KINDS.some((one) => one === kind) && hasOptionalFields(value);
 }
-function parsed(text) {
-	try {
-		return JSON.parse(text);
-	} catch {
-		return;
-	}
-}
 function readLedger(projectDir) {
-	const text = readState(projectDir, LEDGER);
-	if (text === null) return "missing";
-	const value = parsed(text);
-	if (!isRecord(value) || value.v !== VERSION || !Array.isArray(value.runs)) return "damaged";
+	const value = readJsonState(projectDir, LEDGER);
+	if (!isRecord(value) || value.v !== VERSION || !Array.isArray(value.runs)) return void 0;
 	const runs = value.runs;
-	return runs.every(isRun) ? { runs } : "damaged";
+	return runs.every(isRun) ? { runs } : void 0;
 }
 const isSame = (left, right) => left.at === right.at && left.session === right.session && left.kind === right.kind && left.id === right.id;
 function missingFrom(ledger, runs) {
-	return typeof ledger === "string" ? runs : runs.filter((run) => !ledger.runs.some((one) => isSame(one, run)));
+	return runs.filter((run) => ledger?.runs.some((one) => isSame(one, run)) !== true);
 }
 function pause() {
 	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSE_MS);
@@ -1046,8 +1262,8 @@ function noteRuns(projectDir, runs) {
 	let ledger = readLedger(projectDir);
 	let missing = newest;
 	for (let tries = 0; tries < MOST_TRIES; tries += 1) {
-		if (typeof ledger !== "string" && missing.length === 0) break;
-		const kept = [...typeof ledger === "string" ? [] : ledger.runs, ...missing].slice(-40);
+		if (ledger !== void 0 && missing.length === 0) break;
+		const kept = [...ledger?.runs ?? [], ...missing].slice(-40);
 		const saved = writeState(projectDir, LEDGER, `${JSON.stringify({
 			v: VERSION,
 			runs: kept
@@ -1060,18 +1276,22 @@ function noteRuns(projectDir, runs) {
 	return { written: true };
 }
 const ASSIGNMENT = /^\w+=/;
+const OPTIONS = String.raw`(?: (?:-[egknpsuvw]|--(?:env|user|workdir|name)) [^\s-]\S*| -\S+)*`;
 const BEFORE_COMMAND = new RegExp(`^(?:(?:${[
 	String.raw`\{|do|if|while|until|time|nohup|command|--|\w+=\S*`,
-	String.raw`env(?: -u [^\s-]\S*| -\S+)*`,
-	String.raw`g?timeout(?: -[ks] [^\s-]\S*| -\S+)* \d[\d.]*[smhd]?`,
+	String.raw`g?timeout${OPTIONS} \d[\d.]*[smhd]?`,
 	String.raw`perl -e alarm_\d+;_?exec\S*`,
-	String.raw`mise (?:exec|x)(?: \S+)*? --`
+	String.raw`mise (?:exec|x)(?: \S+)*? --`,
+	`(?:env|sudo|winpty|xvfb-run|dotenv|conda run)${OPTIONS}`,
+	String.raw`(?:docker|podman|kubectl)\S*(?: \S+){0,4}? (?:exec|run)${OPTIONS} [^\s-]\S*`
 ].join("|")}) )+`);
 const BEFORE_TOOL = /^(?:(?:npx|pnpx|bunx|uvx|exec|dlx|run|uv|poetry|pipenv|pdm|hatch|bundle|npm exec|pnpm|yarn|bun|python[\d.]*|py|go run|go tool|valgrind)(?: (?:--(?:with|from|group|extra|python|package)|-p) [^\s-]\S*| -\S+)* )+/;
-const SCRIPT_RUNNER = /^(?:npm|pnpm|yarn|bun|make|just|task|rake|composer|mise)$/;
-const RUN = /^(?:run|run-script)$/;
+const SCRIPT_RUNNER = /^(?:npm|pnpm|rush-pnpm|yarn|bun|nub|aube|upm|vlt|make|just|task|rake|composer|mise|turbo|nx)$/;
+const BEFORE_RUNNER = /^(?:deno (?=task )|bundle exec |(?:npx|bunx|yarn|pnpm)(?: exec| -\S+)* (?=(?:turbo|nx) ))/;
+const MANY_TARGETS = /^(?:make|turbo|task|rake|nx (?:run-many|affected)) /;
+const RUN = /^(?:run|run-script|run-many|affected|workspace)$/;
 const NO_SCRIPT = /^(?:-.*|\w+=.*|\d+)$/;
-const TAKES_WORD = /^(?:npm (?:--prefix|-C|-w|--workspace)|pnpm (?:-C|--dir|-F|--filter)|yarn --cwd|bun (?:--cwd|-F|--filter)|make (?:-C|-f)|just -[fd])$/;
+const TAKES_WORD = /^(?:npm (?:--prefix|-C|-w|--workspace)|(?:pnpm|turbo) (?:-C|--dir|-F|--filter)|nx (?:-p|--projects|--exclude)|yarn (?:--cwd|workspace)|bun (?:--cwd|-F|--filter)|make (?:-C|-f)|just -[fd])$/;
 const INSTALLS = /^(?:npm|pnpm|bun) ci$/;
 const SCRIPTS = [
 	["types", /^(?:type-?check|types|tsc|vet|check:types)\b/],
@@ -1084,21 +1304,24 @@ const TOOLS = [
 	["test", /^(?:go(?: -C \S+)?|cargo(?: \+\S+)?|dotnet|deno|bun|playwright|manage\.py) test /],
 	["test", /^(?:cargo nextest|cypress run|node (?:-\S+ )*--test) /],
 	["test", /^mvnw? (?:\S+ )*?(?:test|verify|install) /],
-	["test", /^gradlew? (?:\S+ )*?\S*\b(?:test|check) /],
+	["test", /^gradlew? (?:-x \S+ |(?!-x )\S+ )*?(?!-x )\S*\btest /],
+	["test", /^gradlew? (?!(?:\S+ )*?-x \S*\b(?:test|check) )(?:\S+ )*?\S*\b(?:check|build) /],
+	["test", /^zig (?:build (?:--summary [^\s-]\S* |-\S+ )*)?test /],
 	["types", /^(?:tsc|vue-tsc|mypy|pyright|ty check|cargo(?: \+\S+)? check|go(?: -C \S+)? vet) /],
 	["lint", /^(?:eslint|oxlint|flake8|pylint|rubocop|stylelint|staticcheck) /],
 	["lint", /^(?:golangci-lint run|ruff check|biome (?:check|lint|ci)|cargo(?: \+\S+)? clippy) /],
 	["lint", /^(?:prettier (?:\S+ )*?(?:--check|-c)|ruff format (?:\S+ )*?--check) /],
-	["build", /^(?:tsdown|tsup|rollup|webpack|esbuild) /],
+	["build", /^(?:tsdown|tsup|rollup|webpack|esbuild|build) /],
 	["build", /^(?:vite|next|cargo(?: \+\S+)?|go(?: -C \S+)?|dotnet) build /],
-	["build", /^(?:mvnw? (?:\S+ )*?(?:package|compile)|gradlew? (?:\S+ )*?\S*\bbuild) /]
+	["build", /^zig build (?:--summary [^\s-]\S* |(?!--summary )-\S+ |install )*$/],
+	["build", /^(?:mvnw? (?:\S+ )*?(?:package|compile)|gradlew? (?:\S+ )*?\S*\b(?:check|build)) /]
 ];
 const OTHER_WORK = /^check-(?:updates?|platform-reqs)$|^ci[-:](?:deploy|release|publish|install)$|^(?!build|compile|bundle).*(?:[-:](?:clean|prepare|generate|setup|open)|-data)$|\.[cm]?[jt]sx?$/;
 const ONLY_TELLS = new RegExp([
 	" (?:--version|--help|-h|--dry-run|--init|--print-config|--show-?[Cc]onfig|--show-settings|--show-files) ",
 	" (?:--collect-only|--co|--list|--list-?[Tt]ests|--fixtures|--markers|--clear-?[Cc]ache) ",
 	String.raw`^make (?:\S+ )*?-\w*n\w* `,
-	String.raw`(?:^| )(?:(?:jest|tsc|eslint) -v|mypy -V|(?:tox|nox) -l|vitest (?:list|init)) `,
+	String.raw`(?:^| )(?:(?:jest|tsc|eslint) -v|mypy -V|(?:tox|nox) -l|vitest (?:list|init)|zig build (?:-l|--list-steps)) `,
 	String.raw`(?:^| )(?:tsc (?:\S+ )*?--clean |go (?:\S+ )*?-list[ =])`
 ].join("|"));
 const ONLY_BUILDS = / (?:--no-run|-DskipTests|-Dmaven\.test\.skip)[ =]|^go (?:\S+ )*?(?:-c|-run[ =](?:\^\$|[xX]+|NONE)) /;
@@ -1106,30 +1329,46 @@ function isRedirection(word, before = "") {
 	return /^(?:\d*|&)[<>]/.test(word) || /^(?:\d*|&)(?:<|>>?[|&]?)$/.test(before);
 }
 function plainWord(word) {
-	return (!word.startsWith("-") && !ASSIGNMENT.test(word) ? word.replace(/^.*[\\/](?=.)/, "").replace(/(?:\.(?:exe|cmd)|(?!^)@[\w.^~-]+)$/i, "") : word).replace(/\s/g, "_");
+	return (!word.startsWith("-") && !ASSIGNMENT.test(word) ? word.replace(/^.*[\\/](?=.)/, "").replace(/(?:\.(?:exe|cmd|bat)|(?!^)@[\w.^~-]+)$/i, "") : word).replace(/\s/g, "_");
 }
-function scriptKind(text) {
-	const [runner = "", ...rest] = text.trim().split(" ");
-	if (!SCRIPT_RUNNER.test(runner)) return void 0;
+function scriptKinds(text) {
+	const own = text.trim().replace(BEFORE_RUNNER, "").replace(/^nx run \S+?:/, "nx ");
+	const [runner = "", ...rest] = own.split(" ");
+	if (!SCRIPT_RUNNER.test(runner)) return [];
 	const words = rest.filter((word, at) => {
 		return !NO_SCRIPT.test(word) && !TAKES_WORD.test(`${runner} ${rest[at - 1] ?? ""}`);
 	});
-	if (INSTALLS.test(`${runner} ${words[0] ?? ""}`)) return void 0;
+	if (INSTALLS.test(`${runner} ${words[0] ?? ""}`)) return [];
 	const names = words.filter((word) => !RUN.test(word));
-	const targets = (runner === "make" ? names : names.slice(0, 1)).filter((name) => !OTHER_WORK.test(name));
-	return SCRIPTS.find(([, script]) => targets.some((target) => script.test(target)))?.[0];
+	const targets = (MANY_TARGETS.test(own) ? names : names.slice(0, 1)).filter((name) => !OTHER_WORK.test(name));
+	return SCRIPTS.filter(([, script]) => targets.some((target) => script.test(target))).map(([kind]) => kind);
 }
 function toolKind(text) {
 	const tool = text.replace(BEFORE_TOOL, "");
 	const kind = TOOLS.find(([, pattern]) => pattern.test(tool))?.[0];
 	return kind === "test" && ONLY_BUILDS.test(tool) ? "build" : kind;
 }
-function kindOf(words, extra) {
+const textOf$1 = (words) => `${words.map(plainWord).join(" ")} `.replace(BEFORE_COMMAND, "");
+function shellLine(words) {
+	const at = words.findIndex((word) => /^(?:-[a-z]*c|-command|\/\/?c)$/i.test(word));
+	if (at === -1) return "";
+	const shell = textOf$1(words.slice(0, at));
+	if (/^(?:ba|z)?sh $/.test(shell)) return words[at + 1] ?? "";
+	return /^(?:cmd|powershell|pwsh) /i.test(shell) ? `${words.slice(at + 1).join(" ").replaceAll("\\", "/")}; :` : "";
+}
+const DETACHED = new RegExp(String.raw`(?:^| )(?:docker|podman)\S*(?: \S+){0,4}? (?:exec|run)${OPTIONS} -(?:\w*d\w*|-detach(?:=true)?) `);
+function onlyStarts(words) {
+	return DETACHED.test(`${words.map(plainWord).join(" ")} `);
+}
+function kindsOf(words, extra) {
 	const first = words.findIndex((word) => !ASSIGNMENT.test(word));
-	if (first === -1) return void 0;
-	if (extra.includes(words.slice(first).join(" "))) return "test";
-	const text = `${words.filter((word, at) => !isRedirection(word, words[at - 1])).map(plainWord).join(" ")} `.replace(BEFORE_COMMAND, "");
-	return ONLY_TELLS.test(text) ? void 0 : scriptKind(text) ?? toolKind(text);
+	if (first === -1) return [];
+	if (extra.includes(words.slice(first).join(" "))) return ["test"];
+	const text = textOf$1(words.filter((word, at) => !isRedirection(word, words[at - 1])));
+	if (ONLY_TELLS.test(text)) return [];
+	const scripts = scriptKinds(text);
+	const tool = toolKind(text);
+	return scripts.length > 0 || tool === void 0 ? scripts : [tool];
 }
 const TOKEN = new RegExp([
 	String.raw`\\\n`,
@@ -1143,7 +1382,7 @@ const TOKEN = new RegExp([
 	String.raw`(?<bracket>[()])`,
 	String.raw`(?<plain>[\w./:=@,+%~-]+|[^])`
 ].join("|"), "g");
-function textOf$1({ escaped, single, double, kept, plain }) {
+function textOf({ escaped, single, double, kept, plain }) {
 	return escaped ?? single ?? double?.replace(/\\(?:\n|(["$\\`]))/g, "$1") ?? kept ?? plain;
 }
 const HEREDOC = /(?<!<)<<-?[ \t]*(["']?)(\w+)\1/g;
@@ -1208,7 +1447,7 @@ function simpleCommands(line) {
 	const commands = new Commands();
 	for (const { groups = {} } of withoutHeredocs(line).matchAll(TOKEN)) {
 		const { joint, gap, bracket, unclear } = groups;
-		const text = textOf$1(groups);
+		const text = textOf(groups);
 		if (unclear !== void 0) return void 0;
 		if (bracket !== void 0 && !commands.bracket(bracket)) return void 0;
 		if (text !== void 0) commands.add(text);
@@ -1219,29 +1458,52 @@ function simpleCommands(line) {
 }
 const OPENS = /^(?:if|while|until|function)$/;
 const CLOSES = /^(?:fi|done|\})$/;
-function mayNotRun({ grouped }, before) {
-	const firsts = before.map(({ words }) => words[0] ?? "");
-	const open = firsts.filter((word) => OPENS.test(word)).length;
-	const closed = firsts.filter((word) => CLOSES.test(word)).length;
-	const isAfterOr = grouped && before.some(({ after }) => after === "||");
-	return before.at(-1)?.after === "||" || isAfterOr || open > closed;
+function mayNotRun(commands) {
+	let depth = 0;
+	let hadOr = false;
+	return commands.map(({ words: [first = ""], grouped }, at) => {
+		const isOpen = commands[at - 1]?.after === "||" || grouped && hadOr || depth > 0;
+		depth += Number(OPENS.test(first)) - Number(CLOSES.test(first));
+		hadOr ||= commands[at]?.after === "||";
+		return isOpen;
+	});
+}
+function unfolded(line, extra) {
+	return (simpleCommands(line) ?? []).flatMap((command) => {
+		const detached = onlyStarts(command.words);
+		const inner = simpleCommands(shellLine(command.words)) ?? [];
+		return inner.length === 0 || extra.includes(command.words.join(" ")) ? [{
+			...command,
+			detached
+		}] : inner.map((one) => ({
+			...one,
+			detached,
+			grouped: true,
+			after: one.after || command.after
+		}));
+	});
 }
 function checksIn(line, extra = []) {
-	const commands = simpleCommands(line) ?? [];
-	return commands.flatMap((command, at) => {
-		const { words, after } = command;
-		const kind = kindOf(words, extra);
-		if (kind === void 0) return [];
-		const own = commands.slice(at).every((one) => one.after === "" || one.after === "&&");
-		const fallback = mayNotRun(command, commands.slice(0, at));
-		return [{
-			kind,
-			words,
-			alone: commands.length === 1,
-			own,
-			last: after === "",
-			fallback
-		}];
+	const commands = unfolded(line, extra);
+	const clear = /^set -\w*o pipefail\b/.test(line) ? /^(?:&&|\|)?$/ : /^(?:&&)?$/;
+	const lastBreak = commands.findLastIndex(({ after }) => !clear.test(after));
+	const open = mayNotRun(commands);
+	return commands.flatMap(({ words, after, grouped, detached }, at) => {
+		const kinds = kindsOf(words, extra);
+		if (kinds.length === 0) return [];
+		const alone = commands.length === 1 && !grouped;
+		const own = !detached && at > lastBreak;
+		const fallback = open[at] === true;
+		return kinds.map((kind) => {
+			return {
+				kind,
+				words,
+				alone,
+				own,
+				last: after === "" && kind === kinds.at(-1),
+				fallback
+			};
+		});
 	});
 }
 function gitSubcommand([program = "", ...rest]) {
@@ -1250,71 +1512,27 @@ function gitSubcommand([program = "", ...rest]) {
 }
 const isCommit = ({ words }) => gitSubcommand(words) === "commit";
 function commitsIn(line) {
-	const commands = simpleCommands(line) ?? [];
-	return commands.filter((command, at) => {
-		const start = commands.slice(0, at).findLastIndex(({ after }) => after !== "&&" && after !== "||") + 1;
-		const before = commands.slice(start, at);
-		return isCommit(command) && !(before.some(isCommit) && mayNotRun(command, before));
-	}).length;
+	return chainsOf(simpleCommands(line) ?? []).reduce((count, chain) => {
+		const open = mayNotRun(chain);
+		const first = chain.findIndex(isCommit);
+		return count + chain.filter((command, at) => isCommit(command) && !(at > first && open[at])).length;
+	}, 0);
+}
+function chainsOf(commands) {
+	const chains = [[]];
+	for (const command of commands) {
+		chains.at(-1)?.push(command);
+		if (command.after !== "&&" && command.after !== "||") chains.push([]);
+	}
+	return chains;
 }
 function checkId(words) {
-	return exactHash(JSON.stringify(words)).slice(0, 12);
-}
-const GIT_BUDGET_MS = 3e3;
-const MOST_NEW_FILES = 2e3;
-function timeOf(projectDir, file) {
-	try {
-		return lstatSync(path.join(projectDir, file), { throwIfNoEntry: false })?.mtimeMs;
-	} catch (error) {
-		if (error.code === "ENOTDIR") return void 0;
-		throw error;
-	}
-}
-function modifiedAt(projectDir, file) {
-	return timeOf(projectDir, file) ?? (file === "." ? 0 : modifiedAt(projectDir, path.posix.dirname(file)));
-}
-const newest = (times) => times.reduce((last, time) => Math.max(last, time), 0);
-function changeGit(projectDir) {
-	return gitRunner(projectDir, GIT_BUDGET_MS);
-}
-function filesIn(projectDir, entries) {
-	const folders = entries.filter((entry) => entry.endsWith("/"));
-	if (folders.length === 0) return entries;
-	const command = "--literal-pathspecs ls-files --others --exclude-standard -z --".split(" ");
-	const listed = changeGit(projectDir)?.([...command, ...folders]);
-	if (listed?.status !== 0) return entries;
-	const inside = listed.stdout.split("\0").filter((file) => file !== "");
-	return [...entries.filter((entry) => !entry.endsWith("/")), ...inside].slice(0, MOST_NEW_FILES);
-}
-const isNew = ({ record }) => record.startsWith("?");
-function workChange(projectDir, isWork) {
-	const status = projectStatus(projectDir, true);
-	if (status === void 0) return void 0;
-	const work = status.entries.filter(({ path: file }) => isWork(file));
-	const tracked = work.filter((entry) => !isNew(entry)).map((entry) => entry.path);
-	const untracked = filesIn(projectDir, work.filter(isNew).map((entry) => entry.path)).filter(isWork);
-	const left = work.flatMap(({ from }) => from === void 0 ? [] : [from]);
-	const changed = [
-		...tracked,
-		...untracked,
-		...left
-	];
-	return {
-		projectDir,
-		head: status.head,
-		files: changedFiles(status, isWork),
-		tracked,
-		untracked,
-		savedAt: newest(changed.map((file) => modifiedAt(projectDir, file))),
-		keptAt: newest(changed.map((file) => timeOf(projectDir, file) ?? 0))
-	};
+	return shortId(exactHash(JSON.stringify(words)));
 }
 function hasPassed(projectDir, command) {
-	const ledger = readLedger(projectDir);
-	if (typeof ledger === "string") return false;
 	const id = checkId(command);
 	const now = Date.now();
-	const last = ledger.runs.filter(({ at }) => at <= now).findLast((run) => run.id === id);
+	const last = readLedger(projectDir)?.runs.findLast((run) => run.at <= now && run.id === id);
 	if (last?.ok !== true || !last.alone) return false;
 	const savedAt = workChange(projectDir, isWorkFile)?.savedAt ?? 1e400;
 	return last.at > savedAt;
@@ -1329,7 +1547,7 @@ function noteOwnRun(projectDir, { session, command, ok }) {
 		alone: true,
 		ok
 	}]);
-	return saved.written ? void 0 : `stop-check: ${saved.problem}`;
+	return saved.written ? void 0 : saved.problem;
 }
 const REWIND = "/rewind (or Esc twice) takes the files and the conversation back to an earlier point; it does not undo what a shell command changed.";
 const REFUSED = new Set(`bash sh zsh dash ksh fish csh tcsh cmd powershell pwsh env xargs sudo doas nohup timeout nice exec npm npx pnpm pnpx yarn yarnpkg bun bunx deno corepack uv uvx pip pip3 pipx poetry pipenv pdm hatch rye pixi conda mamba micromamba tox nox pre-commit make just`.split(" "));
@@ -1564,7 +1782,7 @@ function howItEnded({ name, seconds }, { status, timedOut }) {
 	if (status !== null) return `${name} exited ${String(status)}`;
 	return `${name} ${timedOut ? `did not finish in ${String(seconds)} s` : "could not start"}`;
 }
-function answerOf$1(check, result) {
+function answerOf$2(check, result) {
 	const { status, retried } = result;
 	if (status === null) return say(`${howItEnded(check, result)}, so Claude may stop untested`);
 	if (status !== 0) {
@@ -1587,12 +1805,17 @@ function runAndRecord(check, found) {
 	const fingerprint = changeFingerprint(projectDir, check.command) ?? check.fingerprint;
 	const kind = status === null ? "unknown" : status === 0 ? "green" : "blocked";
 	const count = kind === "blocked" ? Math.min(blocks + 1, MAX_BLOCKS) : blocks;
-	const problem = remember(projectDir, {
+	const unsaved = remember(projectDir, {
 		...withBlocks(check.memory, session, count),
 		last: kind,
 		[kind]: fingerprint
-	}) ?? unnoted;
-	return problem === void 0 ? answerOf$1(check, result) : noAnswer(`${problem}: ${howItEnded(check, result)}`);
+	});
+	if (unsaved !== void 0) return noAnswer(`${unsaved}: ${howItEnded(check, result)}`);
+	const answer = answerOf$2(check, result);
+	return unnoted === void 0 || answer.kind === "refuse" ? answer : {
+		...answer,
+		note: unnoted
+	};
 }
 function settledAnswer({ projectDir, memory, fingerprint, blocks, name }) {
 	const gone = fingerprint === void 0;
@@ -1646,12 +1869,11 @@ function memoryFor(projectDir, session, active) {
 	return fresh;
 }
 function answer$1(input, { projectDir }) {
-	if (input.problem !== void 0) return noAnswer(`stop-check: ${input.problem}`);
 	const { command, seconds } = settingsOf(readModuleOptions(projectDir, "stop-check"));
 	if (command.length === 0) return noAnswer();
 	const fingerprint = changeFingerprint(projectDir, command);
-	if (fingerprint === null) return noAnswer("stop-check: git could not say what changed, so nothing ran");
-	const session = stringField(input.payload, "session_id") ?? "";
+	if (fingerprint === null) return noAnswer("git could not say what changed, so no test ran");
+	const session = sessionOf(input.payload);
 	const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
 	const blocks = blocksOf(memory, session);
 	return decide({
@@ -1678,6 +1900,30 @@ const stopCheck = {
 		files: { [configFile()]: "{\"options\":{\"stop-check\":{\"checks.stop\":[\"pytest\"]}}}" }
 	}]
 };
+const ANSI = new RegExp(String.raw`\x1b\[[0-9;]*[A-Za-z]`, "g");
+const SUMMARIES = [
+	/ *Test(?: Files| Suites:) +N failed.*(?:\s+.*)?/,
+	/ *Tests:? +N failed/,
+	/ +N failing$/,
+	/[#ℹ] fail N$/,
+	/(?:=+ )?(?:\d+ \w+, )*N (?:failed|errors?)(?:, \d.*)? in [\d.]+s\b/,
+	/FAIL\t\S/,
+	/FAIL$(?<=\nFAIL\t[^]*)/,
+	/test result: FAILED/,
+	/\d+ examples?, N fail/,
+	/Tests: \d+, Assertions: \d+, (?:Errors|Failures): N/,
+	/Failed! +- |Test summary: total: \d+, failed: N/,
+	/\d+ tests? completed, N failed/,
+	/\[ERROR\] +Tests run: .*Skipped: \d+$/
+].map(({ source }) => source.replace("N", "[1-9][0-9]*"));
+const CLEAN = String.raw`(?<!Snapshots:.*)\d pass(?:ed|ing)|\b0 fail|[Ff]ail\w*:? +0\b|\n(?:OK\b|ok +\t)|BUILD SUCCESS`;
+const IS_CLEAN = new RegExp(CLEAN);
+const SAYS_FAILED = new RegExp(`\\n(?:${SUMMARIES.join("|")}).*$(?![^]*(?:${CLEAN}))`, "m");
+function saysFailed(...streams) {
+	const ends = streams.map((stream) => `\n${stream}`.slice(-8e3).replace(ANSI, ""));
+	const others = ends.filter((end) => !SAYS_FAILED.test(end));
+	return others.length < ends.length && !others.some((end) => IS_CLEAN.test(end));
+}
 const MARKS = "noting";
 const LONGEST_MS = 3500;
 const MARK_NAME = /^\d+$/;
@@ -1690,29 +1936,24 @@ function whileNoting(projectDir, note) {
 		removeState(projectDir, mark);
 	}
 }
-function isBeingWritten(projectDir) {
-	const marks = listState(projectDir, MARKS).filter(({ name }) => MARK_NAME.test(name));
-	const old = marks.filter(({ savedAt }) => Math.abs(Date.now() - savedAt) > LONGEST_MS);
-	for (const { name } of old) removeState(projectDir, `${MARKS}/${name}`);
-	return marks.length > old.length;
-}
+const marksIn = (projectDir) => listState(projectDir, MARKS).filter(({ name }) => MARK_NAME.test(name));
+const isLeftBehind = ({ savedAt }) => Math.abs(Date.now() - savedAt) > LONGEST_MS;
 function waitForNotes(projectDir) {
 	const until = Date.now() + LONGEST_MS;
-	while (isBeingWritten(projectDir) && Date.now() < until) pause();
+	while (marksIn(projectDir).some((mark) => !isLeftBehind(mark)) && Date.now() < until) pause();
+	for (const { name } of marksIn(projectDir).filter(isLeftBehind)) removeState(projectDir, `${MARKS}/${name}`);
 }
 const PROOF_MODULE = "proof";
 const FAILED = "PostToolUseFailure";
 const COMMIT_FILES = "diff-tree --root -r --numstat --no-renames -z --relative".split(" ");
-const ID_LENGTH = 12;
 const MOVES = "log -g -n 50 --no-show-signature --format=%H%x09%gs HEAD".split(" ");
-const ANSI = new RegExp(String.raw`\x1b\[[0-9;]*[A-Za-z]`, "g");
 const NUMBER = /0x[0-9a-f]+|\d+(?:\.\d+)?/gi;
 const FAILURE_LINE = /fail|error|assert|expected|not ok|✗|×|✖|panic|traceback/i;
 const FIRST_FAILURES = 20;
 function signatureOf(error) {
 	const lines = error.replace(ANSI, "").split("\n").map((line) => line.replace(NUMBER, "#").trim()).filter((line) => line !== "");
 	const failures = lines.filter((line) => FAILURE_LINE.test(line)).slice(0, FIRST_FAILURES);
-	return exactHash((failures.length > 0 ? failures : lines.slice(-10)).join("\n")).slice(0, 12);
+	return shortId(exactHash((failures.length > 0 ? failures : lines.slice(-10)).join("\n")));
 }
 function isInBackground({ tool_input: input, tool_response: response }) {
 	return isRecord(input) && input.run_in_background === true || stringField(response, "backgroundTaskId") !== void 0;
@@ -1720,7 +1961,6 @@ function isInBackground({ tool_input: input, tool_response: response }) {
 function certainlyRan({ own, fallback }, failed) {
 	return !fallback || failed && own;
 }
-const sessionOf = (payload) => stringField(payload, "session_id") ?? "";
 function ranInProject(payload, projectDir) {
 	const cwd = stringField(payload, "cwd");
 	return cwd === void 0 || realOrUndefined(cwd) === realOrUndefined(projectDir);
@@ -1734,17 +1974,30 @@ function checkRuns(payload, checks, context) {
 		at: endOf(context),
 		session: sessionOf(payload)
 	};
+	const from = {
+		...payload,
+		...isRecord(payload.tool_response) && payload.tool_response
+	};
+	const streams = [
+		"error",
+		"stdout",
+		"stderr"
+	].map((name) => stringField(from, name) ?? "");
 	const failure = {
 		ok: false,
-		signature: signatureOf(stringField(payload, "error") ?? "")
+		signature: signatureOf(streams.join("\n"))
 	};
 	const result = failed ? failure : { ok: true };
+	const isTold = isKnown && checks.filter(({ kind }) => kind === "test").length === 1 && saysFailed(...streams);
 	return checks.filter((check) => certainlyRan(check, failed)).map(({ kind, words, alone, own, last }) => ({
 		...shared,
 		kind,
 		id: checkId(words),
 		alone: alone && isInProject,
-		...own && isKnown && (last || !failed) ? result : { ok: null }
+		...own && isKnown && (last || !failed) ? result : {
+			ok: null,
+			...isTold && kind === "test" && failure
+		}
 	}));
 }
 function committedFile(row) {
@@ -1789,10 +2042,10 @@ function commitRun(projectDir, session, { id, replaces }, shown) {
 		changedAt,
 		keptAt: newest(kept)
 	} : { changedAt };
-	const before = replaces === void 0 ? {} : { replaces: replaces.slice(0, ID_LENGTH) };
+	const before = replaces === void 0 ? {} : { replaces: shortId(replaces) };
 	return [{
 		...shared,
-		id: head.slice(0, ID_LENGTH),
+		id: shortId(head),
 		...before,
 		...times,
 		...size
@@ -1810,13 +2063,10 @@ function ownChecks(projectDir) {
 		problem: `options.${PROOF_MODULE}.checks is not a list of commands`
 	} : { extra };
 }
-function noteAfter({ payload, problem: unread }, context) {
+function noteAfter({ payload }, context) {
 	const { projectDir } = context;
 	const line = stringField(payload.tool_input, "command");
-	if (line === void 0 || payload.tool_name !== "Bash" || payload.is_interrupt === true) return {
-		runs: [],
-		problem: unread
-	};
+	if (line === void 0 || payload.tool_name !== "Bash" || payload.is_interrupt === true) return { runs: [] };
 	const { extra, problem } = ownChecks(projectDir);
 	const count = payload.hook_event_name !== FAILED && !isInBackground(payload) ? commitsIn(line) : 0;
 	const checks = checkRuns(payload, checksIn(line, extra), context);
@@ -1834,18 +2084,17 @@ function noteAfter({ payload, problem: unread }, context) {
 	return checks.length + count > 0 ? whileNoting(projectDir, note) : note();
 }
 const TOO_OFTEN = 3;
-const STOP_CHANGING = "this check has now failed three times with the same error. Stop changing code. Tell the user in three lines what you tried and what you think is wrong, and ask how to go on.";
-function sameInARow(runs, { id, session, signature }) {
-	const own = runs.filter((run) => run.id === id && run.session === session);
+const STOP_CHANGING = "this check has now failed three times with the same error. Stop changing code. Tell the user what you tried and what you think is wrong, and ask how to go on: at most three lines, and nothing more.";
+function sameInARow(runs, { id, kind, session, signature }) {
+	const own = runs.filter((run) => run.id === id && run.kind === kind && run.session === session);
 	const other = own.findLastIndex((run) => run.ok !== false || run.signature !== signature);
 	return own.length - 1 - other;
 }
 function afterCommand(input, context) {
-	const { runs, problem } = noteAfter(input, context);
-	const note = problem === void 0 ? void 0 : `turn: ${problem}`;
+	const { runs, problem: note } = noteAfter(input, context);
 	const failed = runs.filter((run) => run.ok === false);
-	const ledger = failed.length > 0 ? readLedger(context.projectDir) : "missing";
-	if (!(typeof ledger !== "string" && failed.some((run) => sameInARow(ledger.runs, run) === TOO_OFTEN))) return noAnswer(note);
+	const noted = failed.length > 0 ? readLedger(context.projectDir)?.runs ?? [] : [];
+	if (!failed.some((run) => sameInARow(noted, run) === TOO_OFTEN)) return noAnswer(note);
 	return {
 		kind: "done",
 		note,
@@ -1870,7 +2119,7 @@ const UNCHECKED = /\b(?:untested|unverified)\b/i;
 const FAILS = /\b(?:fails?|broken|\d+ failures?|fail(?:ed|ing)(?! (?!(?:tests?|checks?|builds?|specs?|again|with|in|on|at|for|because|due|after|when|to|too|here|now|yet)\b)\w))\b/i;
 const MENDED = /\b(?:fix(?:ed|es)?|repaired|resolved|solved|(?:was|were|been) failing|previously)\b/i;
 const NOT_RUN = /^[^\p{L}\r\n]{0,20}what i ran\b[^\r\n]{0,300}\bnot run\b/imu;
-function partsOf$1(message) {
+function partsOf(message) {
 	return message.replaceAll("’", "'").replace(ALL_IS_WELL, "").replace(/\ball but\b/gi, "most").split(/(?<=[.!?\n])/).filter((sentence) => !sentence.endsWith("?")).join("").split(/[.!?\n;,]|\b(?:and|but|though|although|while)\b/i);
 }
 function isClaim(part) {
@@ -1879,173 +2128,36 @@ function isClaim(part) {
 }
 const saysBad = (part) => BUT_NOT_ALL.test(part) && CLAIM.test(part) || (DENIAL.test(part) ? GOOD_END.test(part) : FAILS.test(part) && !MENDED.test(part));
 function claimsPass(message) {
-	const parts = partsOf$1(message);
+	const parts = partsOf(message);
 	return parts.some(isClaim) && !parts.some(saysBad);
 }
 function claimsTests(message) {
-	return partsOf$1(message).some((part) => isClaim(part) && OF_TESTS.test(part));
+	return partsOf(message).some((part) => isClaim(part) && OF_TESTS.test(part));
 }
 function admitsFailure(message) {
-	return partsOf$1(message).some((part) => saysBad(part) || UNCHECKED.test(part) || DENIAL.test(part) && LOOKED_AT.test(part));
+	return partsOf(message).some((part) => saysBad(part) || UNCHECKED.test(part) || DENIAL.test(part) && LOOKED_AT.test(part));
 }
 function saysNotRun(message) {
 	return NOT_RUN.test(message);
 }
-const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|specs?)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.py$/;
-const LOCK_FILE = /(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|(?:yarn|bun|uv|poetry|Cargo)\.lock|go\.sum|[^/]*\.snap)$/;
-const MAX_FILE_BYTES = 1e6;
-const LARGE = 400;
-const ENOUGH_LINES = 10 * LARGE;
-const MOST_CHARACTERS = 4e6;
-const FEWER_ASSERTIONS = -3;
-const PATTERNS = {
-	tests: /^\s*(?:(?:it|test|specify)(?:\.(?:each|concurrent|only|skip|todo|fails|failing)\b[^(`]*|\s*)[(`]|(?:async\s+)?def\s+test\w*\s*\()/,
-	skipped: /\b(?:it|test|describe|suite|context)\.skip\b|\bx(?:it|test|describe)\s*\(|\btest\.fixme\b|@pytest\.mark\.skip\b(?!if)|@unittest\.skip\b(?!If|Unless)|\bpytest\.skip\s*\(/,
-	expectedToFail: /\b(?:it|test)\.(?:fails|failing)\b|@pytest\.mark\.xfail\b|\bpytest\.xfail\s*\(|@unittest\.expectedFailure\b/,
-	only: /\b(?:it|test|describe)\.only\b|\bf(?:it|describe)\s*\(/,
-	alwaysTrue: /\|\|\s*true\b|^\s*assert\b.*\bor\s+True\b|^\s*assert\s+True\s*(?:$|,|#)|expect\(\s*true\s*\)\.toBe\(\s*true\s*\)/,
-	assertions: /\bexpect(?:TypeOf)?\s*\(|^\s*assert\b|\bassert(?:\.\w+)?\s*\(|\bself\.assert\w+\s*\(|\bpytest\.raises\s*\(/
-};
-const NAMES$2 = Object.keys(PATTERNS);
-function diff({ projectDir }, options, files) {
-	const command = `--literal-pathspecs diff --no-ext-diff --no-textconv --no-color --no-renames ${options} HEAD --`;
-	const run = files.length === 0 ? void 0 : changeGit(projectDir)?.([...command.split(" "), ...files]);
-	return run?.status === 0 ? run.stdout : "";
-}
-function textOf(projectDir, file) {
-	const read = readProjectFile(projectDir, file, MAX_FILE_BYTES);
-	return "text" in read ? read.text : void 0;
-}
-const linesIn = (text) => text === void 0 || text.includes("\0") ? [] : text.replace(/\n$/, "").split("\n");
-function readNewFiles(projectDir, files, { isEnough, take }) {
-	let characters = 0;
-	for (const file of files) {
-		if (characters > MOST_CHARACTERS || isEnough()) return false;
-		const text = textOf(projectDir, file);
-		characters += text?.length ?? 0;
-		take(linesIn(text));
-	}
-	return true;
-}
-function countLine(counts, text, by, names) {
-	for (const name of names) if (PATTERNS[name].test(text)) counts[name] += by;
-}
-function countsOf(change) {
-	const counts = {
-		tests: 0,
-		skipped: 0,
-		expectedToFail: 0,
-		only: 0,
-		alwaysTrue: 0,
-		assertions: 0
-	};
-	const isTest = (file) => TEST_FILE.test(file);
-	for (const line of diff(change, "-U0", change.tracked.filter(isTest)).split("\n")) if (/^(?:\+(?!\+\+)|-(?!--))/.test(line)) countLine(counts, line.slice(1), line.startsWith("+") ? 1 : -1, NAMES$2);
-	return readNewFiles(change.projectDir, change.untracked.filter(isTest), {
-		isEnough: () => counts.tests >= 0 && counts.assertions >= 0,
-		take: (lines) => {
-			for (const line of lines) countLine(counts, line, 1, ["tests", "assertions"]);
-		}
-	}) ? counts : {
-		...counts,
-		tests: Math.max(0, counts.tests),
-		assertions: Math.max(0, counts.assertions)
-	};
-}
-const plural = (count, one, many) => `${String(count)} ${count === 1 ? one : many}`;
-function partsOf({ tests, skipped, expectedToFail, only, alwaysTrue, assertions }) {
-	const isHollow = tests >= 0 && assertions <= FEWER_ASSERTIONS;
-	return [
-		tests < 0 ? plural(-tests, "test fewer", "tests fewer") : "",
-		skipped > 0 ? plural(skipped, "test skipped", "tests skipped") : "",
-		expectedToFail > 0 ? plural(expectedToFail, "test marked as expected to fail", "tests marked as expected to fail") : "",
-		only > 0 ? `${String(only)} "only" left in, so the other tests do not run` : "",
-		alwaysTrue > 0 ? plural(alwaysTrue, "assertion that can never fail", "assertions that can never fail") : "",
-		isHollow ? `${String(-assertions)} assertions fewer` : ""
-	].filter((part) => part !== "");
-}
-function weakerLine(change) {
-	const parts = partsOf(countsOf(change));
-	if (parts.length === 0) return void 0;
-	return `${BRAND.displayName}: in the tests this change has ${parts.join(", ")}. Look at them before you accept it.`;
-}
-function changedLines(change, files) {
-	const rows = diff(change, "--numstat", files).split("\n").filter((row) => row !== "");
-	const counts = rows.flatMap((row) => row.split("	").slice(0, 2)).map((count) => Number(count) || 0);
-	return rows.length === 0 ? void 0 : counts.reduce((total, count) => total + count, 0);
-}
-function largeLine(change) {
-	const isCounted = (file) => !LOCK_FILE.test(file);
-	const tracked = change.tracked.filter(isCounted);
-	const added = change.untracked.filter(isCounted);
-	let lines = changedLines(change, tracked) ?? 0;
-	const isAll = readNewFiles(change.projectDir, added, {
-		isEnough: () => lines > ENOUGH_LINES,
-		take: (more) => {
-			lines += more.length;
-		}
-	});
-	if (lines <= LARGE) return void 0;
-	const files = tracked.length + added.length;
-	return `${BRAND.displayName}: this change is ${isAll ? "" : "at least "}${String(lines)} lines in ${plural(files, "file", "files")}. Few people read more than ${String(LARGE)} lines with care: ask Claude to commit it in parts you can read one by one.`;
-}
-const SMALL = 10;
-const isSettled = (time, checks) => checks.some(({ at, ok }) => at > time && ok !== false);
-function commitsOf(runs, session) {
-	const made = runs.filter(({ kind }) => kind === "commit");
-	const replaced = new Set(made.map((commit) => commit.replaces));
-	return made.filter(({ id }, at) => made.findIndex((other) => other.id === id) === at).filter((commit) => commit.session === session && !replaced.has(commit.id));
-}
-function isSmallChange(change) {
-	const { tracked, untracked } = change;
-	if (tracked.length !== 1 || untracked.length > 0) return false;
-	return (changedLines(change, tracked) ?? 1e400) <= SMALL;
-}
-function openPiece({ change, said, session, set, checks }) {
-	const { savedAt, keptAt } = change;
-	const times = questionsIn(said).map(({ time }) => time);
-	const wasNamed = said.asked === set || bySession(said.claimed).get(session) === set;
-	const isOver = keptAt <= Date.now() && !isSettled(keptAt, checks) && times.length > 0 && isSettled(newest(times), checks);
-	return {
-		savedAt,
-		keptAt,
-		wasAsked: wasNamed && !isOver || times.some((time) => savedAt <= time),
-		isSmall: () => isSmallChange(change)
-	};
-}
-function commitPiece({ said, session }, { at, changedAt = at, keptAt = changedAt, lines }) {
-	const savedAt = Math.min(changedAt, at);
-	const wasAsked = questionsIn(said).some((question) => savedAt <= question.time && (question.session === session || question.time < at));
-	return {
-		savedAt,
-		keptAt: Math.min(keptAt, at),
-		wasAsked,
-		isSmall: () => (lines ?? 1e400) <= SMALL
-	};
-}
-function piecesOf(scene) {
-	return [...scene.change.files.length > 0 ? [openPiece(scene)] : [], ...scene.commits.map((commit) => commitPiece(scene, commit))];
-}
-function needsCheck(pieces, checks) {
-	const waiting = pieces.filter(({ savedAt, wasAsked }) => !wasAsked && !isSettled(savedAt, checks));
-	return waiting.length > 1 || waiting.some(({ isSmall }) => !isSmall());
-}
 const SENTENCES = {
-	failed: "with a clear result failed, and no later run shows that it passes. Fix it if you caused it, else say plainly that it still fails. Do not call the task done.",
+	failed: "with a clear result failed, and no later run shows that it passes. A pipe hides the result, so run it without one. Fix it if you caused it, else say plainly that it still fails. Do not call the task done.",
 	claimed: "you wrote that it passes or works, but no test, type check, lint or build has passed since the last change. Run it now and show the result, or correct the sentence.",
-	asked: "code changed and no test, type check, lint or build has passed since. Run the one that fits now, or end with \"What I ran: not run\" and the reason. If you changed no code, say only that."
+	asked: "code changed and no test, type check, lint or build has passed since. Run the one that fits now, or answer with one line: \"What I ran: not run\", and why. If you changed no code, say only that."
 };
+const COMPANY = "another session worked here in the last hour, so this may be its change. ";
 const UNTESTED = "you wrote that the tests pass, but no test run has passed since the last change. Run them now and show the result, or correct the sentence.";
 const NAMES$1 = {
 	test: "test run",
 	types: "type check",
 	lint: "lint run"
 };
+const nameOf = (kind) => NAMES$1[kind] ?? kind;
 const setOf = ({ files, head }, commit) => files.length > 0 || commit === void 0 ? proofChangeSet(head, files) : commit.id;
 function stopOf(change, payload, message, said) {
 	const ledger = readLedger(change.projectDir);
-	if (typeof ledger === "string") return void 0;
-	const session = stringField(payload, "session_id") ?? "";
+	if (ledger === void 0) return void 0;
+	const session = sessionOf(payload);
 	const runs = ledger.runs.filter(({ at }) => at <= Date.now());
 	const commits = commitsOf(runs, session);
 	const set = setOf(change, commits.at(-1));
@@ -2060,12 +2172,14 @@ function stopOf(change, payload, message, said) {
 	});
 	if (pieces.length === 0) return void 0;
 	const since = (times) => checks.filter(({ at }) => at > newest(times));
+	const after = since(pieces.map(({ savedAt }) => savedAt));
 	return {
 		change,
 		set,
-		after: since(pieces.map(({ savedAt }) => savedAt)),
+		after,
 		afterKept: since(pieces.map(({ keptAt }) => keptAt)),
-		isWaiting: needsCheck(pieces, checks),
+		isWaiting: after.length === 0 && needsCheck(pieces, checks),
+		hasCompany: runs.some((run) => run.session !== session && run.at > Date.now() - 36e5),
 		session,
 		message
 	};
@@ -2074,17 +2188,26 @@ function openFailure({ after, session }) {
 	return after.find((run, at) => run.ok === false && run.session === session && !after.slice(at).some((later) => later.kind === run.kind && later.ok === true));
 }
 const hasGood = (runs, onlyTests = false) => runs.some(({ ok, kind }) => ok !== false && (!onlyTests || kind === "test"));
-function findingOf(stop) {
+const isDisproven = ({ afterKept, message }) => claimsTests(message) && afterKept.findLast(({ kind }) => kind === "test")?.ok === false;
+const isAdmitted = ({ message }) => !claimsPass(message) && admitsFailure(message);
+const openFinding = (stop, isFalse, said) => isFalse && wasSaid(said, "failed", stop) ? "claimed" : "failed";
+function findingOf(stop, said) {
 	const { afterKept, isWaiting, message } = stop;
 	const isClaimed = claimsPass(message);
-	if (openFailure(stop)) return !isClaimed && admitsFailure(message) ? void 0 : "failed";
-	if (isClaimed && !hasGood(afterKept, claimsTests(message))) return "claimed";
+	const isFalse = isClaimed && !hasGood(afterKept, claimsTests(message));
+	if (openFailure(stop)) {
+		if (isAdmitted(stop)) return void 0;
+		return openFinding(stop, isFalse || isClaimed && isDisproven(stop), said);
+	}
+	if (isFalse) return "claimed";
 	return isWaiting && !saysNotRun(message) ? "asked" : void 0;
 }
 function sentenceOf(finding, stop) {
-	const kind = finding === "failed" ? openFailure(stop)?.kind : void 0;
-	if (kind !== void 0) return `the last ${NAMES$1[kind] ?? kind} ${SENTENCES.failed}`;
-	return finding === "claimed" && claimsTests(stop.message) ? UNTESTED : SENTENCES[finding];
+	if (finding === "asked") return (stop.hasCompany ? COMPANY : "") + SENTENCES.asked;
+	const disproved = finding === "claimed" && hasGood(stop.afterKept, true) ? "test" : void 0;
+	const kind = finding === "failed" ? openFailure(stop)?.kind : disproved;
+	if (kind !== void 0) return `the last ${nameOf(kind)} ${SENTENCES.failed}`;
+	return claimsTests(stop.message) ? UNTESTED : SENTENCES.claimed;
 }
 function wasSaid(said, finding, { set, session }) {
 	return finding !== "asked" && bySession(said[finding]).get(exactHash(session)) === set;
@@ -2103,10 +2226,11 @@ function markOf(said, finding, { set, session }) {
 }
 const NOTHING = { mark: {} };
 const isProven = (stop) => openFailure(stop) === void 0 && stop.after.some((run) => run.ok === true);
-function forgotten(said) {
-	return said.claimed === void 0 && said.failed === void 0 ? {} : {
+function forgotten({ claimed, failed, failing }) {
+	return (claimed ?? failed ?? failing) === void 0 ? {} : {
 		claimed: void 0,
-		failed: void 0
+		failed: void 0,
+		failing: void 0
 	};
 }
 function maySay(finding, active, mayRepeat) {
@@ -2122,15 +2246,34 @@ function toldAgain({ again = "" }, stop) {
 		others
 	};
 }
-function toClaude(change, payload, said, mayRepeat) {
+function toClaude(change, payload, said, { haveTold, goOn }) {
 	const message = stringField(payload, "last_assistant_message") ?? "";
 	const stop = message.trim() === "" ? void 0 : stopOf(change, payload, message, said);
-	return stop === void 0 ? NOTHING : sayingOf(stop, payload.stop_hook_active, said, mayRepeat);
+	if (stop === void 0) return NOTHING;
+	const saying = sayingOf(stop, payload.stop_hook_active, said, !haveTold);
+	if (saying.text !== void 0 || haveTold || goOn) return saying;
+	const hidden = hiddenFailure(stop, said);
+	return {
+		...hidden,
+		mark: {
+			...saying.mark,
+			...hidden.mark
+		}
+	};
+}
+function hiddenFailure(stop, said) {
+	const kind = isAdmitted(stop) ? void 0 : openFailure(stop)?.kind;
+	const own = exactHash(stop.session);
+	if (kind === void 0 || kind === bySession(said.failing).get(own)) return NOTHING;
+	return {
+		line: `${BRAND.displayName}: the last ${nameOf(kind)} failed, and none has passed since.`,
+		mark: { failing: withSession(said.failing, own, kind) }
+	};
 }
 function sayingOf(stop, active, said, mayRepeat) {
 	const { wasTold, others, session } = toldAgain(said, stop);
 	const mark = active === false && wasTold ? { again: others.join(" ") } : {};
-	const finding = findingOf(stop);
+	const finding = findingOf(stop, said);
 	if (finding === void 0) return { mark: {
 		...mark,
 		...isProven(stop) ? forgotten(said) : {}
@@ -2145,32 +2288,38 @@ function sayingOf(stop, active, said, mayRepeat) {
 		}
 	};
 }
-function toPerson(change, { weaker: told, large: toldFor }) {
+function toPerson(change, { weaker: told, large: toldFor }, failing) {
 	const weaker = weakerLine(change);
 	const counts = weaker === void 0 ? told : exactHash(`${change.head}\0${weaker}`);
 	const large = toldFor === change.head ? void 0 : largeLine(change);
-	const text = [counts === told ? void 0 : weaker, large].filter((line) => line !== void 0).join("\n");
-	if (text === "") return NOTHING;
+	const line = [
+		failing,
+		counts === told ? void 0 : weaker,
+		large
+	].filter((one) => one !== void 0).join("\n");
+	if (line === "") return NOTHING;
 	return {
-		text,
+		line,
 		mark: {
 			weaker: counts,
 			large: large === void 0 ? toldFor : change.head
 		}
 	};
 }
-function proofAnswer({ payload, problem }, { projectDir }, mayRepeat = true) {
-	if (problem !== void 0) return noAnswer(`turn: ${problem}, so proof said nothing`);
+function proofAnswer({ payload }, { projectDir }, others = {
+	haveTold: false,
+	goOn: false
+}) {
 	const found = workChange(projectDir, isFeatureWork);
-	if (found === void 0) return noAnswer("turn: git could not say what changed, so proof said nothing");
+	if (found === void 0) return noAnswer("git could not say what changed, so proof said nothing");
 	if (found.head === void 0) return noAnswer();
 	const change = {
 		...found,
 		head: found.head
 	};
 	const said = readSaid(projectDir);
-	const claude = toClaude(change, payload, said, mayRepeat);
-	const person = toPerson(change, said);
+	const claude = toClaude(change, payload, said, others);
+	const person = toPerson(change, said, claude.line);
 	const marks = {
 		...claude.mark,
 		...person.mark
@@ -2179,19 +2328,17 @@ function proofAnswer({ payload, problem }, { projectDir }, mayRepeat = true) {
 	if (!writeSaid(projectDir, {
 		...said,
 		...marks
-	}).written) return noAnswer("turn: proof said nothing, since it could not write its state");
-	return answerOf(claude.text, person.text);
+	}).written) return noAnswer("proof said nothing, since it could not write its state");
+	return answerOf$1(claude.text, person.line);
 }
-function answerOf(reason, systemMessage) {
+function answerOf$1(reason, systemMessage) {
 	if (reason === void 0 && systemMessage === void 0) return noAnswer();
 	return {
 		kind: "done",
 		output: {
-			...reason === void 0 ? {} : {
-				decision: "block",
-				reason
-			},
-			...systemMessage === void 0 ? {} : { systemMessage }
+			decision: reason === void 0 ? void 0 : "block",
+			reason,
+			systemMessage
 		}
 	};
 }
@@ -2224,11 +2371,16 @@ function oneStop(input, context, modules) {
 	waitForNotes(context.projectDir);
 	const tests = modules.includes("stop-check") ? stopCheck.answer(input, context) : noAnswer();
 	if (outcomeOf(tests) === "block") return tests;
-	const isTold = tests.kind === "done" && isText(tests.output?.systemMessage);
+	const haveTold = tests.kind === "done" && isText(tests.output?.systemMessage);
+	const notes = modules.includes("feature-memory") ? memoryStop.answer(input, context) : noAnswer();
+	const others = {
+		haveTold,
+		goOn: outcomeOf(notes) === "block"
+	};
 	return together([
 		tests,
-		modules.includes("proof") ? proofAnswer(input, context, !isTold) : noAnswer(),
-		modules.includes("feature-memory") ? memoryStop.answer(input, context) : noAnswer()
+		modules.includes("proof") ? proofAnswer(input, context, others) : noAnswer(),
+		notes
 	]);
 }
 const NAMES = new Map([
@@ -2275,9 +2427,16 @@ function lockedModules(projectDir) {
 }
 const AFTER_COMMAND = ["PostToolUse", "PostToolUseFailure"];
 function answer(input, context) {
-	if (input.problem !== void 0) return noAnswer(`turn: ${input.problem}, so it did nothing`);
+	const given = answerOf(input, context);
+	return given.kind === "done" && given.note !== void 0 ? {
+		...given,
+		note: `turn-checks: ${given.note}`
+	} : given;
+}
+function answerOf(input, context) {
+	if (input.problem !== void 0) return noAnswer(`${input.problem}, so it did nothing`);
 	const modules = lockedModules(context.projectDir);
-	if (modules === void 0) return noAnswer(`turn: could not read ${LOCK}, so it did nothing`);
+	if (modules === void 0) return noAnswer(`could not read ${LOCK}, so it did nothing`);
 	const event = input.payload.hook_event_name;
 	if (event === "Stop") return oneStop(input, context, modules);
 	return modules.includes("proof") && AFTER_COMMAND.includes(event) ? afterCommand(input, context) : noAnswer();

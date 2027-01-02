@@ -82,6 +82,9 @@ export function brokenFiles(original: Map<string, string>, after: Map<string, st
   return files.filter(([file, text]) => after.get(file)?.includes(text) !== true).map(([file]) => file);
 }
 
+/** How many conflicts are marked in a text. */
+export const conflictsIn = (text: string): number => [...text.matchAll(CONFLICT)].length;
+
 /** What waits for the user on disk: sidecars, and files with a conflict marked in them. */
 export function waitingIn(files: Map<string, string>): { sidecars: string[]; conflicts: string[] } {
   return {

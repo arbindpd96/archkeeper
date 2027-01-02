@@ -146,6 +146,17 @@ export function withCommand(theme: Theme, said: Content, command: string): strin
   return [...fold(theme, said), ...fold(theme, toned('command', command))];
 }
 
+/** One point of a list, each of its texts from a line of its own. */
+export function point(theme: Theme, ...texts: readonly Content[]): string[] {
+  const column = 2;
+  const room = within(theme, theme.width - column);
+  return beside(
+    theme.signs.note,
+    column,
+    texts.flatMap((text) => fold(room, text)),
+  );
+}
+
 /** Numbered steps; each command has a line of its own, so that a triple click copies nothing else. */
 export function nextSteps(theme: Theme, steps: readonly Step[]): string[] {
   const column = 3;

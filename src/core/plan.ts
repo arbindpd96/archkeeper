@@ -22,7 +22,7 @@ import { SETTINGS_FILE } from './manifest-schema.js';
 import type { MergeContext } from './merge3/merge-step.js';
 import { type AfterPlan, leftConflicts, waitingConflicts } from './merge3/open-conflicts.js';
 import { rejectPath } from './merge3/reject-text.js';
-import { takenOutByHand } from './own-stop-plan.js';
+import { changedStopHooks, takenOutByHand } from './own-stop-plan.js';
 import { blocksJob, fileJob, jsonJob, type Planning } from './path-jobs.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
@@ -267,6 +267,7 @@ export function planInstall(
     ownership: context.ownership ?? OWNS_NOTHING,
     held: context.held ?? new Map(),
     ignored: context.ignored ?? new Map(),
+    goesOn: changedStopHooks(previous, { snapshot, modules: context.modules, brand }),
     merge: pathMerge(context, snapshot),
     script: () => 'other',
     removed,

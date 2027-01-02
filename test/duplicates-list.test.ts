@@ -179,11 +179,12 @@ describe('a lookup list that is not as it should be', () => {
 
   it('sees a change that keeps the size and the time of a file', () => {
     const dir = gitProject({ 'src/a.py': '\n\ndef a(): pass\n' });
-    start(dir);
     const file = path.join(dir, 'src/a.py');
-    const { atime, mtime } = statSync(file);
+    const saved = new Date();
+    utimesSync(file, saved, saved);
+    start(dir);
     writeFileSync(file, 'def a(): pass\n\n\n');
-    utimesSync(file, atime, mtime);
+    utimesSync(file, saved, saved);
     start(dir);
     expect(linesOf(dir)[1]).toBe('a src/a.py:1 def a()');
   });

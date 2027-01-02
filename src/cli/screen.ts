@@ -1,7 +1,8 @@
+import { npxLine, WORDS } from '../core/command-words.js';
 import { type Asking, confirmApply, type YesOrNo } from './asking.js';
 import type { Session } from './context.js';
 import { badge } from './look/blocks.js';
-import { fold, page, shortened, toned } from './look/lines.js';
+import { columnsOf, type Content, fold, page, shortened, toned } from './look/lines.js';
 import { inCi } from './look/terminal.js';
 import { type Theme, themeFor } from './look/theme.js';
 import type { Choice } from './prompts.js';
@@ -57,7 +58,8 @@ export interface Said {
 /** A text that ends like a sentence. */
 export const sentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
 
-const capital = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+/** Words with the first letter that begins a sentence. */
+export const capital = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
 /** A text in which each command has a line of its own, so that a triple click copies nothing else. */
 export function commandLines(theme: Theme, { text, run = [] }: Said): string[] {
@@ -73,6 +75,20 @@ export function commandLines(theme: Theme, { text, run = [] }: Said): string[] {
   }
   const end = rest.replace(/[\s:]+$/, '');
   return end === '' ? lines : [...lines, ...fold(theme, sentence(capital(end)))];
+}
+
+// A remedy, a row and a step are one sentence for a script too, so their commands are found by what they look like. A
+// value of an option ends before the sign that ends the sentence.
+const COMMAND = new RegExp(
+  `(${npxLine()}(?:@latest)?(?: (?:${Object.values(WORDS).join('|')}|import` +
+    '|(?:on|off|--(?:agents|parts|permissions|preset|restore|skills|stack)) \\S*[^\\s.,;:)"]|--[\\w-]+|<\\w+>))*)',
+);
+
+/** A sentence in which each command stays in one piece, so that it can be copied, unless it has more columns than `room`. */
+export function wholeCommands(text: string, room = Infinity): Content {
+  return text
+    .split(COMMAND)
+    .map((part, i) => (i % 2 === 1 && columnsOf(part) <= room ? toned('command', part) : part));
 }
 
 /** The question under a plan. */

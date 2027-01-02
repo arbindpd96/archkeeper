@@ -11,6 +11,7 @@ import { type DoctorReport, errorsIn, Project } from './project.js';
 import {
   applyUpgradeEdits,
   brokenFiles,
+  conflictsIn,
   EDITED_HOOK,
   filesLeft,
   isSame,
@@ -194,8 +195,12 @@ describe.skipIf(FROM === '').concurrent('update from the previous release', () =
     for (const kit of newer) {
       const { conflicts } = await update(project, kit);
       checkUserWork(dir, own, edited);
-      // A conflict is an error where every session reads it, and a warning in a skill.
-      const marked = conflicts.filter((file) => MEMORY.includes(file)).map((file) => `MEM-18 ${file}`);
+      // The user changed two places in AGENTS.md, and one change never makes two conflicts.
+      expect(conflictsIn(readText(dir, 'AGENTS.md'))).toBeLessThanOrEqual(2);
+      // Each conflict is an error where every session reads it, and a warning in a skill.
+      const marked = conflicts
+        .filter((file) => MEMORY.includes(file))
+        .flatMap((file) => Array<string>(conflictsIn(readText(dir, file))).fill(`MEM-18 ${file}`));
       expect((await doctorErrors(project, kit)).toSorted()).toEqual([`INS-08 ${EDITED_HOOK}`, ...marked]);
       await checkRefusal(project, older);
       await finish(project, kit);

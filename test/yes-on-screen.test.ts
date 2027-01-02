@@ -73,6 +73,12 @@ describe('the last step in a folder without git', () => {
   });
 });
 
+it('has a person look first where work lay open before, which a commit of everything would take along', async () => {
+  const setup = { ...PERSON, git: 'dirty' } as const;
+  const ran = await run(await project('medium'), ['parts', 'off', 'knowledge'], setup);
+  expect(words(ran.stdout)).toContain('Look at the changes and commit them, then start Claude Code again.');
+});
+
 describe('what only --yes changes on a screen', () => {
   it('turns off the guards, and says what that means before it does', async () => {
     const dir = await project('medium');

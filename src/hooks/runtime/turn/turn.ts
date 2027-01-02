@@ -8,10 +8,18 @@ import { LOCK, lockedModules } from './parts.js';
 
 const AFTER_COMMAND: readonly unknown[] = ['PostToolUse', 'PostToolUseFailure'];
 
+// The parts give their notes without a name, since the person's settings know only this hook.
 function answer(input: HookInput, context: HookContext): Answer {
-  if (input.problem !== undefined) return noAnswer(`turn: ${input.problem}, so it did nothing`);
+  const given = answerOf(input, context);
+  return given.kind === 'done' && given.note !== undefined
+    ? { ...given, note: `turn-checks: ${given.note}` }
+    : given;
+}
+
+function answerOf(input: HookInput, context: HookContext): Answer {
+  if (input.problem !== undefined) return noAnswer(`${input.problem}, so it did nothing`);
   const modules = lockedModules(context.projectDir);
-  if (modules === undefined) return noAnswer(`turn: could not read ${LOCK}, so it did nothing`);
+  if (modules === undefined) return noAnswer(`could not read ${LOCK}, so it did nothing`);
   const event = input.payload.hook_event_name;
   if (event === 'Stop') return oneStop(input, context, modules);
   return modules.includes('proof') && AFTER_COMMAND.includes(event)

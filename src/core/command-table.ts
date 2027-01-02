@@ -112,6 +112,34 @@ const rowsOf = (commands: Commands, language?: Language): NamedCommand[] =>
       : [{ purpose, command, ...(language === undefined ? {} : { language }) }];
   });
 
+// The stop check refuses a wrapper in the project and every runner that goes through a shell (ADR-0015).
+const STOP_CHECK_RUNS = /^(?:cargo|dotnet|go|gradle|mvn|zig) /;
+
+const STOP_CHECK_REFUSES = /^(?:just|make) /;
+
+/** A language's own test command, and the `make test` or `just test` beside it, which the stop check refuses. */
+export interface LanguageTest {
+  readonly command: string;
+  readonly refused: string | undefined;
+}
+
+/**
+ * The one test command that a language's own files prove and the stop check can run, beside a runner file too.
+ * Two test commands give none, since neither is clearly the project's.
+ */
+export function languageTest(
+  profile: StackProfile,
+  stack: readonly Stack[],
+  view: ProjectView,
+): LanguageTest | undefined {
+  const open = openView(view);
+  const tests = partsOf(profile, stack, open).flatMap(({ own, later }) => own.test ?? later.test ?? []);
+  const [command = ''] = tests;
+  if (tests.length !== 1 || !STOP_CHECK_RUNS.test(command)) return undefined;
+  const runner = runnerCommands(open, open.list('')).test ?? '';
+  return { command, refused: STOP_CHECK_REFUSES.test(runner) ? runner : undefined };
+}
+
 /** The files among a root's names that only help to name a command. */
 export function helpingFiles(names: readonly string[]): string[] {
   return [...runnerFiles(names), ...FORMATTER_FILES.filter((file) => names.includes(file))];
@@ -119,8 +147,8 @@ export function helpingFiles(names: readonly string[]): string[] {
 
 /**
  * The commands AGENTS.md names, for the stacks in effect.
- * What detection finds comes first, then the project's own runner file for a purpose that is still open.
- * Where neither has one, the files of each other language give it. A file that may not be read gives none.
+ * What detection finds comes first, then the project's own runner file, then the files of each other language.
+ * A file that may not be read gives none. The table in docs/features.md shows what six projects get, and why.
  */
 export function namedCommands(
   profile: StackProfile,

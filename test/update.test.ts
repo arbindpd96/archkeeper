@@ -236,9 +236,9 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runUpdate(dir, ['--yes']);
     expect(result.code).toBe(1);
-    expect(result.stderr).toContain(`${CONFIG}: is missing, so update has no config to render from`);
+    expect(result.stderr).toContain(`${CONFIG}: is missing, so there is no setup here to change`);
     expect(result.stderr).toContain(
-      `Try: restore ${CONFIG} from git, or set the project up: run ${npxLine('setup')}`,
+      `Try: restore ${CONFIG} from git, or set the project up with ${npxLine('setup')}`,
     );
   });
 

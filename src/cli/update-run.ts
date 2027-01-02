@@ -49,6 +49,8 @@ export interface UpdatedFacts {
   readonly choice?: ModuleChoice | undefined;
   /** Whether the folder is in no git repository, so that nothing can be committed; only a page asks git. */
   readonly noGit?: boolean;
+  /** Whether work lay open before the update, which one commit of everything would take along; only a page asks git. */
+  readonly openWork?: boolean;
 }
 
 /** Whether the person asked for the guards to go, as `parts off safety` does. */

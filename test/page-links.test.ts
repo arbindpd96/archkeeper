@@ -107,10 +107,12 @@ const LISTED = execFileSync('git', ['ls-files', '--cached', '--others', '--exclu
 const folders = (file: string): string[] =>
   file.split('/').map((_, at, parts) => parts.slice(0, at + 1).join('/'));
 const FILES = new Set(['.', ...LISTED.flatMap(folders)]);
-const PAGES = LISTED.filter((file) => file === 'README.md' || /^docs\/.*\.md$/.test(file));
+const PAGES = LISTED.filter(
+  (file) => /^(?:README|CONTRIBUTING|SECURITY)\.md$/.test(file) || /^docs\/.*\.md$/.test(file),
+);
 const read = (file: string): string => readFileSync(path.join(REPO_ROOT, file), 'utf8');
 
-describe('the links of README.md and docs/', () => {
+describe('the links of the pages in the root and in docs/', () => {
   it.each(PAGES)('of %s lead to a file and a heading that are there', (page) => {
     expect(deadLinks(page, { files: FILES, read })).toEqual([]);
   });

@@ -24,9 +24,8 @@
    New part  proof, asks Claude for a
              passed check and a
              report
-   Also      .‹name›/config.json,
-             and what ‹name›
-             wrote down
+   Ours      our records in
+             .‹name›/
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›
@@ -55,9 +54,8 @@
    ‹bold green›New part‹/›  proof, asks Claude for a
              passed check and a
              report
-   ‹grey›Also‹/›      .‹name›/config.json,
-             and what ‹name›
-             wrote down
+   ‹grey›Ours‹/›      our records in
+             .‹name›/
 
 == 80 columns, plain
    ‹name› update  0.3.2 -> 0.4.0
@@ -73,7 +71,7 @@
    Rules     No longer refused here: Bash(rm -rf:*). The rule leaves
              .claude/settings.json.
    New part  proof, asks Claude for a passed check and a report
-   Also      .‹name›/config.json, and what ‹name› wrote down
+   Ours      our records in .‹name›/
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
@@ -89,7 +87,7 @@
    ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves
              .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
-   ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down
+   ‹grey›Ours‹/›      our records in .‹name›/
 
 == 120 columns, plain
    ‹name› update  0.3.2 -> 0.4.0
@@ -103,7 +101,7 @@
              in it
    Rules     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
    New part  proof, asks Claude for a passed check and a report
-   Also      .‹name›/config.json, and what ‹name› wrote down
+   Ours      our records in .‹name›/
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
@@ -117,4 +115,4 @@
              in it
    ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
-   ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down
+   ‹grey›Ours‹/›      our records in .‹name›/

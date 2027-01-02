@@ -1,10 +1,11 @@
 import { listState, removeState, writeState } from '../state.js';
 import { pause } from './ledger.js';
+import { GIT_BUDGET_MS } from './work-change.js';
 
 /** Holds one empty file per note that is being written, named after its process. */
 const MARKS = 'noting';
-/** The longest a note takes: git's own limit, and the tries to write the list. */
-const LONGEST_MS = 3500;
+/** The longest a note takes: git's own limit, and half a second for the tries to write the list. */
+const LONGEST_MS = GIT_BUDGET_MS + 500;
 const MARK_NAME = /^\d+$/;
 
 /**
@@ -21,17 +22,20 @@ export function whileNoting<T>(projectDir: string, note: () => T): T {
   }
 }
 
-// A note that was stopped halfway leaves its mark behind. Once it is too old, nobody waits for it again.
-// A mark from the future is as old: an archive can bring one, and a clock that is set back leaves one.
-function isBeingWritten(projectDir: string): boolean {
-  const marks = listState(projectDir, MARKS).filter(({ name }) => MARK_NAME.test(name));
-  const old = marks.filter(({ savedAt }) => Math.abs(Date.now() - savedAt) > LONGEST_MS);
-  for (const { name } of old) removeState(projectDir, `${MARKS}/${name}`);
-  return marks.length > old.length;
-}
+type Mark = ReturnType<typeof listState>[number];
 
-/** Waits until no note is being written, and never longer than one can take. */
+const marksIn = (projectDir: string): Mark[] =>
+  listState(projectDir, MARKS).filter(({ name }) => MARK_NAME.test(name));
+
+// A note that was stopped halfway leaves its mark behind.
+// A mark from the future is as old: an archive can bring one, and a clock that is set back leaves one.
+const isLeftBehind = ({ savedAt }: Mark): boolean => Math.abs(Date.now() - savedAt) > LONGEST_MS;
+
+/** Waits until no note is being written, and never longer than one can take. Then it removes the marks left behind. */
 export function waitForNotes(projectDir: string): void {
   const until = Date.now() + LONGEST_MS;
-  while (isBeingWritten(projectDir) && Date.now() < until) pause();
+  while (marksIn(projectDir).some((mark) => !isLeftBehind(mark)) && Date.now() < until) pause();
+  for (const { name } of marksIn(projectDir).filter(isLeftBehind)) {
+    removeState(projectDir, `${MARKS}/${name}`);
+  }
 }

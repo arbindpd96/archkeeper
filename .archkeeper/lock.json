@@ -49,12 +49,12 @@
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "5bf9791857064a53a3238dc20bc398f274a2448b31155f4e8797b2f39ec98942"
+      "base": "3be8f7fc7330f7724a291fba781787bcf9f887d11c9da3aee4ce299c1909208b"
     },
     ".claude/hooks/archkeeper/turn-checks.mjs": {
       "module": "turn",
       "strategy": "owned",
-      "base": "e5e1d22911d16caf9761db7a327dc667a40de701626424203ea42e5cb3b2bd3c"
+      "base": "cdc73dae4e430aee6fb6b7993fa077e8d2343e96a30c4b55d591cc2ac024f33a"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
@@ -143,7 +143,7 @@
     },
     "CLAUDE.md": {
       "claude-code": {
-        "base": "3b964de4295d45b9d3bc3bc738587d1826f1257e45b772b6fe5fefecfb9d255f"
+        "base": "4465e1793d06789eca699fe9400eb8fcd4bca6ae04777f791a3633055ee7f417"
       },
       "code-list": {
         "base": "b970710242e3d11fe16132bb9bee8ca16c24aa66e7251852f4a869587ffbb075"

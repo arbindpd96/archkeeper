@@ -13,6 +13,8 @@ import { tempDir } from './helpers.js';
 import { project, ran, save, SOURCE, stop } from './hook-turn-helpers.js';
 import { memoryReader, plainManifest, TEST_BRAND } from './kit-fixtures.js';
 
+/** In milliseconds beside a stop that waits for nothing. A stop that waits for a note to the end waits for 3,500. */
+const MOST_WAITED = 2500;
 const MARK = 'noting/4242';
 const localOf = (dir: string): string => path.join(dir, BRAND.stateDir, 'local');
 const marksOf = (dir: string): string[] => {
@@ -77,21 +79,21 @@ describe('a stop while a note is still being written', () => {
     const { asked, ms } = timedStop(dir);
     expect(asked).toBe(true);
     expect(ms).toBeGreaterThan(300);
-    expect(ms).toBeLessThan(3000);
+    expect(ms - timedStop(project()).ms).toBeLessThan(MOST_WAITED);
     expect(marksOf(dir)).toEqual([]);
   });
 
   it('does not wait for one that was stopped halfway long ago, and clears its mark away', () => {
     const dir = project();
     mark(dir, 60_000);
-    timedStop(dir);
+    expect(timedStop(dir).ms - timedStop(project()).ms).toBeLessThan(MOST_WAITED);
     expect(marksOf(dir)).toEqual([]);
   });
 
   it('does not wait for a mark of next year, which an archive or a clock set back can leave', () => {
     const dir = project();
     mark(dir, -365 * 86_400_000);
-    expect(timedStop(dir).ms).toBeLessThan(3000);
+    expect(timedStop(dir).ms - timedStop(project()).ms).toBeLessThan(MOST_WAITED);
     expect(marksOf(dir)).toEqual([]);
   });
 });

@@ -30,7 +30,7 @@ const note = (dir: string, payload: Payload): Noted =>
 
 function listOf(dir: string): readonly Run[] {
   const ledger = readLedger(dir);
-  if (typeof ledger === 'string') throw new Error(`the list is ${ledger}`);
+  if (ledger === undefined) throw new Error('there is no list that can be read');
   return ledger.runs;
 }
 
@@ -127,15 +127,7 @@ describe('what is not noted', () => {
   ])('%s, which writes no list either', (_, payload) => {
     const dir = tempDir();
     expect(note(dir, payload).runs).toEqual([]);
-    expect(readLedger(dir)).toBe('missing');
-  });
-
-  it('a payload that could not be read, and it says so', () => {
-    const noted = noteAfter(
-      { payload: {}, problem: 'stdin was empty' },
-      { projectDir: tempDir(), home: tempDir() },
-    );
-    expect(noted).toEqual({ runs: [], problem: 'stdin was empty' });
+    expect(readLedger(dir)).toBeUndefined();
   });
 });
 

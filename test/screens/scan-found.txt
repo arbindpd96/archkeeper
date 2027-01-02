@@ -1,7 +1,7 @@
 == 40 columns, plain
    ‹name› scan  webshop
 
-   x Look at these 7 places before
+   x Look at these 6 places before
    you open it.
    ! Don't trust it yet: 1 place
    could not be read.
@@ -40,7 +40,13 @@
              run something through
              it.
 
-   and 2 more. See them all with:
+   - ours    ‹name› 0.4.0: 1
+             hook, unchanged
+             They start by themselves
+             and can run this
+             project's own tools.
+
+   and 1 more. See them all with:
    npx ‹name› scan --verbose /Users/ada/Downloads/webshop
 
    Not read  the code, its packages
@@ -53,7 +59,7 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Look at these 7 places before‹/›
+   ‹bold red›✗ Look at these 6 places before‹/›
    ‹bold red›you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place‹/›
    ‹bold amber›could not be read.‹/›
@@ -92,7 +98,13 @@
              ‹grey›run something through‹/›
              ‹grey›it.‹/›
 
-   and 2 more. See them all with:
+   ‹grey›· ours‹/›    ‹name› 0.4.0: 1
+             hook, unchanged
+             ‹grey›They start by themselves‹/›
+             ‹grey›and can run this‹/›
+             ‹grey›project's own tools.‹/›
+
+   and 1 more. See them all with:
    ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
 
    ‹grey›Not read‹/›  the code, its packages
@@ -105,7 +117,7 @@
 == 80 columns, plain
    ‹name› scan  webshop
 
-   x Look at these 7 places before you open it.
+   x Look at these 6 places before you open it.
    ! Don't trust it yet: 1 place could not be read.
 
    x runs    .claude/settings.json:9
@@ -130,7 +142,10 @@
              "newKey"
              A newer Claude Code may run something through it.
 
-   and 2 more. See them all with:
+   - ours    ‹name› 0.4.0: 1 hook, unchanged
+             They start by themselves and can run this project's own tools.
+
+   and 1 more. See them all with:
    npx ‹name› scan --verbose /Users/ada/Downloads/webshop
 
    Not read  the code, its packages and its install scripts
@@ -140,7 +155,7 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Look at these 7 places before you open it.‹/›
+   ‹bold red›✗ Look at these 6 places before you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
@@ -165,7 +180,10 @@
              "newKey"
              ‹grey›A newer Claude Code may run something through it.‹/›
 
-   and 2 more. See them all with:
+   ‹grey›· ours‹/›    ‹name› 0.4.0: 1 hook, unchanged
+             ‹grey›They start by themselves and can run this project's own tools.‹/›
+
+   and 1 more. See them all with:
    ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
 
    ‹grey›Not read‹/›  the code, its packages and its install scripts
@@ -175,7 +193,7 @@
 == 120 columns, plain
    ‹name› scan  webshop
 
-   x Look at these 7 places before you open it.
+   x Look at these 6 places before you open it.
    ! Don't trust it yet: 1 place could not be read.
 
    x runs    .claude/settings.json:9
@@ -200,7 +218,10 @@
              "newKey"
              A newer Claude Code may run something through it.
 
-   and 2 more. See them all with:
+   - ours    ‹name› 0.4.0: 1 hook, unchanged
+             They start by themselves and can run this project's own tools.
+
+   and 1 more. See them all with:
    npx ‹name› scan --verbose /Users/ada/Downloads/webshop
 
    Not read  the code, its packages and its install scripts
@@ -210,7 +231,7 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Look at these 7 places before you open it.‹/›
+   ‹bold red›✗ Look at these 6 places before you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
@@ -235,7 +256,10 @@
              "newKey"
              ‹grey›A newer Claude Code may run something through it.‹/›
 
-   and 2 more. See them all with:
+   ‹grey›· ours‹/›    ‹name› 0.4.0: 1 hook, unchanged
+             ‹grey›They start by themselves and can run this project's own tools.‹/›
+
+   and 1 more. See them all with:
    ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
 
    ‹grey›Not read‹/›  the code, its packages and its install scripts

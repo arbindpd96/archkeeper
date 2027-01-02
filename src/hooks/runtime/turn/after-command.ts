@@ -7,10 +7,10 @@ import { REWIND } from '../stop/rewind.js';
 
 const TOO_OFTEN = 3;
 const STOP_CHANGING =
-  'this check has now failed three times with the same error. Stop changing code. Tell the user in three lines what you tried and what you think is wrong, and ask how to go on.';
+  'this check has now failed three times with the same error. Stop changing code. Tell the user what you tried and what you think is wrong, and ask how to go on: at most three lines, and nothing more.';
 
-function sameInARow(runs: readonly Run[], { id, session, signature }: Run): number {
-  const own = runs.filter((run) => run.id === id && run.session === session);
+function sameInARow(runs: readonly Run[], { id, kind, session, signature }: Run): number {
+  const own = runs.filter((run) => run.id === id && run.kind === kind && run.session === session);
   const other = own.findLastIndex((run) => run.ok !== false || run.signature !== signature);
   return own.length - 1 - other;
 }
@@ -20,13 +20,10 @@ function sameInARow(runs: readonly Run[], { id, session, signature }: Run): numb
  * and the person how to go back.
  */
 export function afterCommand(input: HookInput, context: HookContext): Answer {
-  const { runs, problem } = noteAfter(input, context);
-  const note = problem === undefined ? undefined : `turn: ${problem}`;
+  const { runs, problem: note } = noteAfter(input, context);
   const failed = runs.filter((run) => run.ok === false);
-  const ledger = failed.length > 0 ? readLedger(context.projectDir) : 'missing';
-  const isCircle =
-    typeof ledger !== 'string' && failed.some((run) => sameInARow(ledger.runs, run) === TOO_OFTEN);
-  if (!isCircle) return noAnswer(note);
+  const noted = failed.length > 0 ? (readLedger(context.projectDir)?.runs ?? []) : [];
+  if (!failed.some((run) => sameInARow(noted, run) === TOO_OFTEN)) return noAnswer(note);
   const hookEventName = input.payload.hook_event_name;
   return {
     kind: 'done',

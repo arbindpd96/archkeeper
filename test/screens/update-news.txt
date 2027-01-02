@@ -1,0 +1,94 @@
+== 40 columns, plain
+   ‹name› update  0.4.0 -> 0.5.0
+
+   What is new
+   - After a larger change without a
+     passed test or check, Claude is
+     asked for one.
+
+   New       1 file
+   Changed   1 file
+   Replaced  1 of our hooks, by one
+             that does its work
+   New part  proof, asks Claude for a
+             passed check and a
+             report
+   Yours     your own lines stay as
+             they are
+   Ours      our records in
+             .‹name›/
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›
+        ‹grey›0.4.0 → 0.5.0‹/›
+
+   ‹bold›What is new‹/›
+   · After a larger change without a
+     passed test or check, Claude is
+     asked for one.
+
+   ‹bold green›New‹/›       1 file
+   ‹bold green›Changed‹/›   1 file
+   ‹bold green›Replaced‹/›  1 of our hooks, by one
+             that does its work
+   ‹bold green›New part‹/›  proof, asks Claude for a
+             passed check and a
+             report
+   ‹grey›Yours‹/›     your own lines stay as
+             they are
+   ‹grey›Ours‹/›      our records in
+             .‹name›/
+
+== 80 columns, plain
+   ‹name› update  0.4.0 -> 0.5.0
+
+   What is new
+   - After a larger change without a passed test or check, Claude is asked
+     for one.
+
+   New       1 file
+   Changed   1 file
+   Replaced  1 of our hooks, by one that does its work
+   New part  proof, asks Claude for a passed check and a report
+   Yours     your own lines stay as they are
+   Ours      our records in .‹name›/
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.4.0 → 0.5.0‹/›
+
+   ‹bold›What is new‹/›
+   · After a larger change without a passed test or check, Claude is asked
+     for one.
+
+   ‹bold green›New‹/›       1 file
+   ‹bold green›Changed‹/›   1 file
+   ‹bold green›Replaced‹/›  1 of our hooks, by one that does its work
+   ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
+   ‹grey›Yours‹/›     your own lines stay as they are
+   ‹grey›Ours‹/›      our records in .‹name›/
+
+== 120 columns, plain
+   ‹name› update  0.4.0 -> 0.5.0
+
+   What is new
+   - After a larger change without a passed test or check, Claude is asked for one.
+
+   New       1 file
+   Changed   1 file
+   Replaced  1 of our hooks, by one that does its work
+   New part  proof, asks Claude for a passed check and a report
+   Yours     your own lines stay as they are
+   Ours      our records in .‹name›/
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.4.0 → 0.5.0‹/›
+
+   ‹bold›What is new‹/›
+   · After a larger change without a passed test or check, Claude is asked for one.
+
+   ‹bold green›New‹/›       1 file
+   ‹bold green›Changed‹/›   1 file
+   ‹bold green›Replaced‹/›  1 of our hooks, by one that does its work
+   ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
+   ‹grey›Yours‹/›     your own lines stay as they are
+   ‹grey›Ours‹/›      our records in .‹name›/

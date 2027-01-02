@@ -100,6 +100,38 @@ describe('the tests, the proof and the notes at one stop', () => {
   });
 });
 
+describe('the line about a check that still fails', () => {
+  const LINE = `${BRAND.displayName}: the last test run failed, and none has passed since.`;
+
+  it('waits while the notes send Claude back, and comes when the turn ends', () => {
+    const dir = projectWithNotes();
+    failed(dir, 'npm test');
+    setModified(dir, LOGIN, 0);
+    expect(speaking(stop(dir, 'Done.'))).toEqual(['proof']);
+    // As if that stop had not seen the work in the notes.
+    rmSync(path.join(dir, BRAND.stateDir, 'local/memory-stop.json'));
+    setModified(dir, LOGIN, -3_600_000);
+    const answer = stop(dir, 'Done.');
+    expect(speaking(answer)).toEqual(['feature memory']);
+    expect(messageOf(answer)).toBeUndefined();
+    expect(messageOf(stop(dir, 'Done.', { stop_hook_active: true }))).toBe(LINE);
+    expect(stop(dir, 'Done.')).toEqual({ kind: 'done' });
+  });
+
+  it('comes once in each session whose own check failed', () => {
+    const dir = projectWithNotes(['proof']);
+    const other = { session_id: 's2' };
+    failed(dir, 'npm test');
+    expect(speaking(stop(dir, 'Done.'))).toEqual(['proof']);
+    expect(messageOf(stop(dir, 'Done.'))).toBe(LINE);
+    failed(dir, 'npm test', '1 test failed', other);
+    expect(speaking(stop(dir, 'Done.', other))).toEqual(['proof']);
+    expect(messageOf(stop(dir, 'Done.', other))).toBe(LINE);
+    expect(stop(dir, 'Done.')).toEqual({ kind: 'done' });
+    expect(stop(dir, 'Done.', other)).toEqual({ kind: 'done' });
+  });
+});
+
 describe("the stop's test command", () => {
   it('does not start when Claude ran the same one alone and it passed after the last change', () => {
     const dir = project('works\n', COMMAND);

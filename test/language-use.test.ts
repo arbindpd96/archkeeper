@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { named, packageJson, pyproject } from './command-roots.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { ONE_READING, timesReference } from './time-limit.js';
 
 type Files = Readonly<Record<string, string>>;
 
@@ -67,8 +67,9 @@ describe('a language beside an app with tests', () => {
 
   it.each(['gradle mvn ', 'cargo -a ', 'cargo hack -a b '])('is looked for in linear time: %s', (text) => {
     const files = { ...APP, 'pom.xml': '', 'README.md': text.repeat(40_000) };
-    const started = processorTime();
-    expect(named(files)).toEqual(NPM);
-    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+    const times = timesReference(() => {
+      expect(named(files)).toEqual(NPM);
+    });
+    expect(times).toBeLessThan(ONE_READING);
   });
 });

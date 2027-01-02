@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checksIn } from '../src/hooks/runtime/proof/reader.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { ONE_READING, timesReference } from './time-limit.js';
 
 const kindsOf = (line: string): string =>
   checksIn(line)
@@ -71,7 +71,7 @@ describe('a tool with options or more than one goal', () => {
     ['mvn -q test -Dtest=CartTest', 'test'],
     ['./mvnw -B -ntp spotless:apply verify', 'test'],
     ['./gradlew --quiet :app:test', 'test'],
-    ['gradle clean build', 'build'],
+    ['gradle clean build', 'test'],
     ['python manage.py test cart', 'test'],
     ['go -C app test ./...', 'test'],
     ['go test -race -count=1 -run "TestCart|TestUser" ./cart/ -v', 'test'],
@@ -161,7 +161,6 @@ it.each([
   ['uv', 'run --with run '],
   ['make', '-j '],
 ])('reads %s with thousands of %j in linear time', (program, option) => {
-  const started = processorTime();
-  kindsOf(`${program} ${option.repeat(5000)}x`);
-  expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+  const times = timesReference(() => kindsOf(`${program} ${option.repeat(100_000)}x`));
+  expect(times).toBeLessThan(ONE_READING);
 });

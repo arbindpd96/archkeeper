@@ -11,7 +11,7 @@ import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } f
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { commandLines, type Said, tell } from './screen.js';
+import { commandLines, type Said, screenFor, tell } from './screen.js';
 import { sharedSteps } from './shared-steps.js';
 import { updatedPage } from './updated-screen.js';
 import { printUpdateJson } from './update-report.js';
@@ -115,6 +115,7 @@ function updatedLines(facts: UpdatedFacts, brand: Brand): string[] {
  */
 export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer: StopAnswer): number {
   const { warn } = run.asking.report;
+  const before = screenFor(run.session) && run.session.context.gitState(run.rootReal);
   const options = { kit: run.kit, modules: plannedBefore.modules, brand: run.brand };
   const { applied } = install(run.rootReal, plannedBefore.tree, options, plannedBefore.plan);
   const off = settleAgreement(run, answer.agreement, answer.yes);
@@ -131,8 +132,9 @@ export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer
   tell(run.session, {
     lines: updatedLines(facts, run.brand),
     page: (theme) => {
-      const noGit = run.session.context.gitState(run.rootReal) === 'not-a-repo';
-      return updatedPage(theme, { ...facts, noGit }, run.brand);
+      const git = { noGit: before === 'not-a-repo', openWork: before === 'dirty' };
+      // Nothing was asked where nothing changes, so the title stands right above.
+      return `${changed ? '' : '\n'}${updatedPage(theme, { ...facts, ...git }, run.brand)}`;
     },
   });
   const exitCode = waits(waiting) ? 2 : 0;

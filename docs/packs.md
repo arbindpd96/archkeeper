@@ -62,11 +62,11 @@ Every line costs tokens each time a matching file is opened, so each has to earn
 
 ## 4. Check it
 
-1. Set the repository up as [CONTRIBUTING](../CONTRIBUTING.md) says under "Your first contribution, in 15 minutes".
+1. Set the repository up as [CONTRIBUTING](../CONTRIBUTING.md#your-first-contribution) says under "Your first contribution".
 2. Run `npx vitest run test/packs.test.ts test/framework-packs.test.ts -u`. It writes a snapshot of your rules as a project gets them; read it. The first test in `test/packs.test.ts` lists the shipped packs, so add yours there.
 3. Add the two new files to `scripts/package-files.txt`, which lists everything the package ships.
 4. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs setup --dry-run --cwd <project> | cat`. Through the pipe you get the whole report, and its `Modules` line should list your pack, here `astro-rules`.
-5. Run `npx changeset`, choose a minor change, and open a pull request.
+5. Run `npm run changeset`, choose a minor change, and open a pull request.
 
 The example works as written: `test/framework-packs.test.ts` builds the pack from the two blocks above.
 

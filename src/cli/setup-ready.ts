@@ -12,17 +12,16 @@ import { guidedSteps } from './init-guided.js';
 import { startCommand } from './init-report.js';
 import type { InitRun } from './init-run.js';
 import { stepTexts } from './init-stop-check.js';
-import { nextSteps, type Step } from './look/blocks.js';
-import { beside, type Content, fold, toned } from './look/lines.js';
+import { nextSteps, point, type Step } from './look/blocks.js';
+import { fold, toned } from './look/lines.js';
 import { building } from './look/motion.js';
-import { type Theme, within } from './look/theme.js';
+import type { Theme } from './look/theme.js';
 import { numberedSteps } from './plan-lines.js';
 import type { Planned } from './run.js';
 import { backupLine } from './screen.js';
 import { writingGate } from './setup-screens.js';
 import { besideYours } from './updated-screen.js';
 
-const POINT = 2;
 const BUILD_FIRST = 'Build your first feature: type in Claude Code';
 
 /** What is left to do and to know once setup has written its files. */
@@ -38,16 +37,6 @@ export interface Ready {
   readonly backup: string | undefined;
   /** Whether to say where the extras are, which comes once, with the first setup of a project. */
   readonly namesExtras: boolean;
-}
-
-/** One point of a list, each of its texts from a line of its own. */
-function point(theme: Theme, ...texts: readonly Content[]): string[] {
-  const room = within(theme, theme.width - POINT);
-  return beside(
-    theme.signs.note,
-    POINT,
-    texts.flatMap((text) => fold(room, text)),
-  );
 }
 
 function toolLines(theme: Theme, { name, commands, warning }: ComposeTool): string[] {

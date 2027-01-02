@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h3 align="center">Claude Code starts with the notes from your last session,<br>and many dangerous commands are blocked. One command sets it up.</h3>
+<h3 align="center">Claude Code starts with the notes you saved last time,<br>and many dangerous commands are blocked. One command sets it up.</h3>
 
 <p align="center">It adds notes, rules and safety checks to your project, as files you can read and change.<br>The notes are in your project, so your team gets them too. Claude Code's own notes stay in your home folder by default.</p>
 
@@ -30,7 +30,7 @@
 
 It adds three kinds of files:
 
-- **Rules:** `AGENTS.md` and `CLAUDE.md`, which Claude reads at every start. They name the build and test commands that archkeeper finds in your project, for [ten programming languages](docs/features.md#files).
+- **Rules:** `AGENTS.md` and `CLAUDE.md`, which Claude reads at every start. They name the build and test commands found in your project, for [ten programming languages](docs/features.md#files).
 - **Notes:** your goal, decisions and next step, in `docs/`.
 - **Commands and small scripts,** in `.claude/`. You type the commands. Claude Code starts the scripts, which load your notes and check what Claude is about to do.
 
@@ -62,7 +62,7 @@ A real run with `--yes`:
 
 ## Pick a size
 
-`medium` is picked already. You can [turn single parts on or off](docs/update-and-remove.md#turn-parts-on-or-off) later.
+`medium` is picked already. You can [turn parts on or off](docs/update-and-remove.md#turn-parts-on-or-off) later.
 
 |                                                                          | `small` | `medium` | `full` |
 | ------------------------------------------------------------------------ | :-----: | :------: | :----: |
@@ -70,7 +70,7 @@ A real run with `--yes`:
 | Decisions, map, standards, format on edit                                |         |    ✓     |   ✓    |
 | List of your code, duplicate check, and tests before done if you say yes |         |          |   ✓    |
 
-Decisions keep your reasons, and the map lists what exists and where. Standards are short rules, with [a config for a linter](docs/standards.md#linter-config) (a tool that finds mistakes in code) if you have none. The list says [where each function is](docs/format-and-tests.md#duplicate-check). Both know TypeScript, JavaScript and Python. Format on edit needs Prettier, Biome, Ruff or Go in your project.
+`/decide` keeps your reasons, and `/map` lists what exists and where. Standards are short rules, with [a config for a linter](docs/standards.md#linter-config) (a tool that finds mistakes in code) if you have none. The list says [where each function is](docs/format-and-tests.md#duplicate-check). Both know TypeScript, JavaScript and Python. Format on edit needs Prettier, Biome, Ruff or Go in your project.
 
 ## What the safety checks stop
 
@@ -83,9 +83,9 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 ## Good to know
 
 - **It has no telemetry.** Its scripts can start your own tools and tests, which may use the network.
-- **On Windows, install Git Bash.** Without it, Claude Code runs commands through PowerShell, and archkeeper checks none of them. Our automatic tests run on Windows, but nobody has tried it in Claude Code there yet.
+- **On Windows, install Git Bash.** Without it, Claude Code runs commands through PowerShell, and archkeeper checks none of them. Our tests run on Windows, but nobody has tried it in Claude Code there yet.
 - **Formatting and tests run your project's tools with full access to your computer,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
-- **It is made for Claude Code.** Sharing the rules with Codex, Cursor, GitHub Copilot and Gemini CLI is untested, and in Copilot the scripts may block commands and edits. [What works where](docs/other-agents.md).
+- **It is made for Claude Code.** Codex, Cursor, GitHub Copilot and Gemini CLI can share the rules, not the safety checks. That is untested, and in Copilot the scripts may block commands and edits. [What works where](docs/other-agents.md).
 - **Too long to type?** Put `alias ak='npx archkeeper'` into `~/.zshrc` or `~/.bashrc`, open a new terminal, and type `ak`.
 
 ## Check

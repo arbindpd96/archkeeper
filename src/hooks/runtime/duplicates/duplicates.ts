@@ -10,7 +10,7 @@ import { languageOf, projectIndex, readSource, sourceFilesOf } from './index-sto
 import { keepsList, LIST_PATH, updateList } from './list.js';
 import { findMatches, type Match } from './matches.js';
 
-// With Node.js's start, git's listing and the answer itself, this keeps the hook inside its 200 ms (ADR-0017).
+// With Node.js's start, git's listing and the answer itself, this keeps the hook inside its time limit (ADR-0017).
 const INDEX_BUDGET_MS = 40;
 const START_BUDGET_MS = 120;
 const MAX_MATCHES = 3;

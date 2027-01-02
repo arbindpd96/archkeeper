@@ -16,6 +16,13 @@ const FACTS: PartsFacts = {
   parts: partsOf(KIT).map(({ manifest: { id } }) => ({ id, on: ON.includes(id), description: '' })),
   verbose: false,
 };
+const noTests = (helps: boolean): PartsFacts => ({
+  ...FACTS,
+  parts: FACTS.parts
+    .filter(({ id }) => id === 'base' || id === 'stop-check')
+    .map((part) => ({ ...part, on: true })),
+  stopWaits: { helps },
+});
 const LEFT_OUT = { id: 'format-on-edit', on: false, description: '', reason: 'needs a formatter' };
 
 const draw =
@@ -25,6 +32,8 @@ const draw =
 
 checkScreens({
   'parts-list': draw(FACTS),
+  'parts-no-tests': draw(noTests(true)),
+  'parts-no-tests-page': draw(noTests(false)),
   'parts-not-set-up': draw({
     ...FACTS,
     isSetUp: false,

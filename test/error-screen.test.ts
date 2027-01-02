@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CliContext } from '../src/cli/context.js';
-import { errorPage } from '../src/cli/error-screen.js';
+import { errorPage, mistypedPage } from '../src/cli/error-screen.js';
 import type { Theme } from '../src/cli/look/theme.js';
 import { main } from '../src/cli/main.js';
 import { BRAND } from '../src/core/brand.js';
@@ -57,6 +57,8 @@ checkScreens({
   'error-command': draw(COMMAND),
   'error-place': draw(PLACED, 'update'),
   'error-unexpected': draw(new TypeError('x is undefined'), ''),
+  'error-mistyped': (theme) =>
+    mistypedPage(theme, "error: unknown command 'chek'\n(Did you mean check?)", '', BRAND),
 });
 checkHostile({
   error: draw(new ApplyError({ file: NASTY, location: NASTY, problem: NASTY, hint: NASTY })),
@@ -64,25 +66,50 @@ checkHostile({
   'unexpected error': draw(new Error(NASTY)),
 });
 
+async function ran(args: readonly string[], changed: Partial<CliContext> = {}) {
+  const written = { stdout: '', stderr: '' };
+  const code = await main(args, {
+    output: {
+      stdout: (text) => void (written.stdout += text),
+      stderr: (text) => void (written.stderr += text),
+    },
+    readInfo: () => INFO,
+    loadKit: () => KIT,
+    cwd: tempDir(),
+    home: tempDir(),
+    interactive: false,
+    terminal: terminal(),
+    errors: terminal(),
+    ...changed,
+  });
+  return { code, ...written };
+}
+
+describe('a mistyped command line', () => {
+  it.each([
+    ['a command', ['chek'], "Unknown command 'chek'. Did you mean check?", []],
+    ['a word like none', ['zzzzzz'], "Unknown command 'zzzzzz'.", []],
+    ['an old name', ['doctor', '--jsn'], "Unknown option '--jsn'. Did you mean --json?", ['check']],
+    ['an option before any command', ['-C'], "Option '-C, --cwd <dir>' argument missing.", []],
+  ])('gets a page of six lines that names the nearest word and the help: %s', async (_, args, why, of) => {
+    const { code, stdout, stderr } = await ran(args);
+    expect([code, stdout]).toEqual([1, '']);
+    const [title, ...lines] = shownLines(stderr);
+    expect(title).toMatch(new RegExp(`${[BRAND.displayName, ...of].join(' ')}$`, 'u'));
+    const help = [npxLine(), ...of, '--help'].join(' ');
+    expect(lines).toEqual(['', `   ✗ Stopped. ${why}`, '', '   To see them all, run:', `   ${help}`]);
+  });
+
+  it('keeps its two lines for a script', async () => {
+    const { code, stderr } = await ran(['chek'], { errors: terminal({ isScreen: false }) });
+    expect(code).toBe(1);
+    expect(stderr).toBe(`error: unknown command 'chek'\n(Did you mean check?)\nTry: ${npxLine()} --help\n`);
+  });
+});
+
 describe('where an error goes', () => {
-  async function failing(args: readonly string[], changed: Partial<CliContext> = {}) {
-    const written = { stdout: '', stderr: '' };
-    const code = await main([...args, 'modules', 'on', 'nothing'], {
-      output: {
-        stdout: (text) => void (written.stdout += text),
-        stderr: (text) => void (written.stderr += text),
-      },
-      readInfo: () => INFO,
-      loadKit: () => KIT,
-      cwd: tempDir(),
-      home: tempDir(),
-      interactive: false,
-      terminal: terminal(),
-      errors: terminal(),
-      ...changed,
-    });
-    return { code, ...written };
-  }
+  const failing = (args: readonly string[], changed: Partial<CliContext> = {}) =>
+    ran([...args, 'modules', 'on', 'nothing'], changed);
 
   it('is a screen on stderr for a person, named by the word of today', async () => {
     const { code, stdout, stderr } = await failing([]);

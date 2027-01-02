@@ -57,10 +57,7 @@ export function wholeMeaning({
 }
 
 /** What a finding means in a short sentence; one without such a sentence says what it is and why in full. */
-export function meaningOf(
-  finding: Pick<ListedFinding, 'id' | 'kind' | 'kit' | 'text' | 'problem' | 'why'>,
-): string {
-  if (finding.kit) return `${OURS} It runs this project's own tools.`;
+export function meaningOf(finding: Pick<ListedFinding, 'id' | 'kind' | 'text' | 'problem' | 'why'>): string {
   const short = finding.id === 'env-variable' ? VARIABLES[finding.kind] : MEANINGS[finding.id];
   return short ?? wholeMeaning(finding);
 }

@@ -36,7 +36,7 @@ describe('the list of checks', () => {
 
   it('is missing until something is noted, and an empty note starts it', () => {
     const dir = tempDir();
-    expect(readLedger(dir)).toBe('missing');
+    expect(readLedger(dir)).toBeUndefined();
     expect(noteRuns(dir, [])).toEqual(WRITTEN);
     expect(readLedger(dir)).toEqual({ runs: [] });
   });
@@ -97,10 +97,10 @@ describe('a damaged list', () => {
     ['a run with a wrong signature', list({ ...FAILED, signature: 7 })],
     ['a run with a wrong save time', list({ ...COMMIT, changedAt: 'now' })],
     ['a run with a wrong commit before it', list({ ...COMMIT, replaces: 7 })],
-  ])('is told from a missing one and replaced by the next note: %s', (_, text) => {
+  ])('reads as none and is replaced by the next note: %s', (_, text) => {
     const dir = tempDir();
     writeState(dir, LEDGER, text);
-    expect(readLedger(dir)).toBe('damaged');
+    expect(readLedger(dir)).toBeUndefined();
     expect(noteRuns(dir, [PASSED])).toEqual(WRITTEN);
     expect(readLedger(dir)).toEqual({ runs: [PASSED] });
   });

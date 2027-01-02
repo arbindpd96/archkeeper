@@ -1,5 +1,5 @@
 import { isRecord } from '../../../core/text.js';
-import { readState, type StateWrite, writeState } from '../state.js';
+import { readJsonState, type StateWrite, writeState } from '../state.js';
 
 /** Where the newest checks are kept: `{ "v": 1, "runs": Run[] }`, per computer and out of git. */
 export const LEDGER = 'checks.json';
@@ -20,7 +20,7 @@ export interface Run {
   readonly at: number;
   readonly session: string;
   readonly kind: Kind;
-  /** 12 characters of a hash of the check's words; for a commit, of HEAD's own hash. */
+  /** The {@link shortId} of a check's words, or of a commit's own hash. */
   readonly id: string;
   /** Whether a check was the only command in its line and ran in the project folder; true for every commit. */
   readonly alone: boolean;
@@ -37,6 +37,9 @@ export interface Run {
   /** Of a commit that holds one work file: how many lines of it changed. */
   readonly lines?: number;
 }
+
+/** The first 12 characters of a hash, which tell the runs of the list apart. */
+export const shortId = (hash: string): string => hash.slice(0, 12);
 
 /** The runs, the oldest first. */
 export interface Ledger {
@@ -60,31 +63,19 @@ function isRun(value: unknown): value is Run {
   return isTime(at) && isNamed && isJudged && KINDS.some((one) => one === kind) && hasOptionalFields(value);
 }
 
-function parsed(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
-/** The list, or why there is none: `damaged` is no JSON, another version or a run of another shape. */
-export function readLedger(projectDir: string): Ledger | 'missing' | 'damaged' {
-  const text = readState(projectDir, LEDGER);
-  if (text === null) return 'missing';
-  const value = parsed(text);
-  if (!isRecord(value) || value.v !== VERSION || !Array.isArray(value.runs)) return 'damaged';
+/** The list, or undefined when it is missing or damaged: no JSON, another version or a run of another shape. */
+export function readLedger(projectDir: string): Ledger | undefined {
+  const value = readJsonState(projectDir, LEDGER);
+  if (!isRecord(value) || value.v !== VERSION || !Array.isArray(value.runs)) return undefined;
   const runs: readonly unknown[] = value.runs;
-  return runs.every(isRun) ? { runs } : 'damaged';
+  return runs.every(isRun) ? { runs } : undefined;
 }
 
 const isSame = (left: Run, right: Run): boolean =>
   left.at === right.at && left.session === right.session && left.kind === right.kind && left.id === right.id;
 
-function missingFrom(ledger: ReturnType<typeof readLedger>, runs: readonly Run[]): readonly Run[] {
-  return typeof ledger === 'string'
-    ? runs
-    : runs.filter((run) => !ledger.runs.some((one) => isSame(one, run)));
+function missingFrom(ledger: Ledger | undefined, runs: readonly Run[]): readonly Run[] {
+  return runs.filter((run) => ledger?.runs.some((one) => isSame(one, run)) !== true);
 }
 
 /** Waits a moment for another program's write. */
@@ -102,8 +93,8 @@ export function noteRuns(projectDir: string, runs: readonly Run[]): StateWrite {
   let missing: readonly Run[] = newest;
   // Checks that ran side by side are noted at the same moment, and the later write would drop the other's runs.
   for (let tries = 0; tries < MOST_TRIES; tries += 1) {
-    if (typeof ledger !== 'string' && missing.length === 0) break;
-    const kept = [...(typeof ledger === 'string' ? [] : ledger.runs), ...missing].slice(-NEWEST);
+    if (ledger !== undefined && missing.length === 0) break;
+    const kept = [...(ledger?.runs ?? []), ...missing].slice(-NEWEST);
     const saved = writeState(projectDir, LEDGER, `${JSON.stringify({ v: VERSION, runs: kept })}\n`);
     if (!saved.written || newest.length === 0) return saved;
     pause();

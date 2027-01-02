@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
@@ -48,10 +48,14 @@ describe('the text each Stop hook hashes for its change set', () => {
     expect(JSON.parse(stateOf(dir, 'proof-stop'))).toMatchObject({ asked });
   });
 
-  it('is HEAD, the memory file and every tracked work file, for memory-stop', () => {
+  it('is HEAD and the memory file, for memory-stop, beside its save time and how many lines changed', () => {
     const { dir, head } = changedRepo();
     memoryStop.answer({ payload: { stop_hook_active: false } }, { projectDir: dir, home: tempDir() });
-    const askedFor = hashed(head, LOGIN, 'src/Z.ts', 'src/a.ts');
-    expect(JSON.parse(stateOf(dir, 'memory-stop.json'))).toEqual({ askedFor });
+    const savedAt = lstatSync(path.join(dir, LOGIN)).mtimeMs;
+    expect(JSON.parse(stateOf(dir, 'memory-stop.json'))).toEqual({
+      askedFor: hashed(head, LOGIN),
+      savedAt,
+      lines: 5,
+    });
   });
 });

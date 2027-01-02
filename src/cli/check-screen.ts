@@ -7,8 +7,9 @@ import { counted, placeOf } from '../core/text.js';
 import { NOT_COUNTED, whyNoScore } from './doctor-report.js';
 import { mark } from './look/banner.js';
 import { badge, finding, type Kind, meter, withCommand } from './look/blocks.js';
-import { beside, columnsOf, type Content, fold, page, shortened, toned } from './look/lines.js';
+import { beside, fold, page, shortened } from './look/lines.js';
 import { type Theme, within } from './look/theme.js';
+import { wholeCommands } from './screen.js';
 
 const MOST_SHOWN = 3;
 const LONGEST_FOLDER = 40;
@@ -27,13 +28,6 @@ const LABELS: Readonly<Record<Severity, readonly [kind: Kind, word: string]>> = 
   info: ['note', 'note'],
 };
 
-// A remedy is one sentence, in the JSON too, so its commands are found by what they look like. A value of an option ends
-// before the sign that ends the sentence.
-const COMMAND = new RegExp(
-  `(${npxLine()}(?:@latest)?(?: (?:${Object.values(WORDS).join('|')}|import` +
-    '|(?:on|off|--(?:agents|parts|permissions|preset|restore|skills|stack)) \\S*[^\\s.,;:)"]|--[\\w-]+|<\\w+>))*)',
-);
-
 /** What the screen of `check` says about a project. */
 export interface CheckFacts {
   readonly folder: string;
@@ -50,14 +44,6 @@ export interface CheckFacts {
   readonly isVerbose: boolean;
 }
 
-// The sentence is the report's own; a command in it stays in one piece wherever the line has room for it.
-function remedyOf(theme: Theme, fix: string): Content {
-  const room = theme.width - BESIDE_REMEDY;
-  return fix
-    .split(COMMAND)
-    .map((part, i) => (i % 2 === 1 && columnsOf(part) <= room ? toned('command', part) : part));
-}
-
 function findingBlock(theme: Theme, found: DoctorFinding, isVerbose: boolean): string[] {
   const { id, severity, problem, why, fix, local } = found;
   const [kind, word] = LABELS[severity];
@@ -67,7 +53,7 @@ function findingBlock(theme: Theme, found: DoctorFinding, isVerbose: boolean): s
     place: placeOf(found),
     what: isVerbose ? `${problem} (${id})${local ? ' (local)' : ''}` : problem,
     ...(isVerbose || id === NOT_COMPARED ? { meaning: why } : {}),
-    remedy: remedyOf(theme, fix),
+    remedy: wholeCommands(fix, theme.width - BESIDE_REMEDY),
   });
 }
 

@@ -2,4 +2,4 @@
 'archkeeper': patch
 ---
 
-On Windows, a file that another program holds for a moment no longer costs a hook its note. A virus scanner or a second hook can do that. Before, Claude could be asked for tests that had just passed.
+On Windows, a hook now tries again when another program, such as a virus scanner, holds one of its files for a moment. Before, what it wanted to note was lost, and the test check could then let Claude stop although the tests failed.
