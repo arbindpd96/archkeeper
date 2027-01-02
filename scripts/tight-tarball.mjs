@@ -12,8 +12,8 @@ const GZIP_HEADER = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 2, 0xff]);
 const BLOCK = 512;
 const HOOK = /^package\/dist\/hooks\/[^/]+\.mjs$/;
 /**
- * The hooks in the order that packs best: all carry the same runtime, which gzip finds again only within 32 kB.
- * npm's alphabet puts the large guard-bash between them.
+ * The hooks in the order that packs best.
+ * All carry the same runtime, which gzip finds again only within 32 kB. The alphabet puts the large guard-bash between.
  */
 export const HOOK_ORDER = [
   'design-values',
