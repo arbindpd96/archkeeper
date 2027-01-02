@@ -68,7 +68,7 @@ const WAITING: Ready = {
     { file: 'CLAUDE.md', isChanged: true },
   ],
   waitingJson: [`.claude/settings.json${BRAND.sidecarSuffix}`],
-  more: ['A backup of what changed is in .archkeeper/local/backup/20270102T052534710Z-0d834caa.'],
+  more: [`A backup of what changed is in ${BRAND.stateDir}/local/backup/20270102T052534710Z-0d834caa.`],
   tools: [KIT.compose.superpowers, KIT.compose.specKit],
   languages: [],
   offersSandbox: false,
