@@ -26,7 +26,10 @@ function exitingTestScript(profile: StackProfile): boolean {
   );
 }
 
-/** The test command init proposes for the stop check: the npm test script, else pytest. */
+/**
+ * The test command init proposes for the stop check: the npm test script, else pytest.
+ * It is npm under every package manager, since npm ships with Node.js.
+ */
 export function proposedStopCommand(
   profile: StackProfile,
   settled: Pick<Settled, 'stack' | 'tools'>,
