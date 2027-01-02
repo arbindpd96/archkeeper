@@ -269,6 +269,9 @@ describe('guard-bash judges a long line about services quickly', () => {
     ['psql -c "', 'drop truncate '],
     ['npx ', '/'],
     ['npx aws -', 'delete-'],
+    ['cmd ', 'a /s '],
+    ['cmd ', '- '],
+    ['git filter-repo ', '--analyz '],
   ])('%s%s…', (start, part) => {
     const command = `${start}${part.repeat(7900 / part.length)}${start.includes('"') ? '"' : ''}`;
     const started = processorTime();
