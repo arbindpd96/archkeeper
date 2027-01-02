@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { Brand } from '../core/brand.js';
 import { contentHash } from '../core/hash.js';
 import type { Lock } from '../core/lock.js';
 import { isOwnText } from '../core/merge3/own-text.js';
@@ -162,12 +163,12 @@ export function settleSlashNames(
 }
 
 /** What init and update say of each short slash command that is the user's own. */
-export function clashWarnings(clashes: readonly SlashClash[]): string[] {
+export function clashWarnings(clashes: readonly SlashClash[], { displayName: kit }: Brand): string[] {
   return clashes
     .filter(({ hasBoth }) => !hasBoth)
     .map(({ name, file, instead }) =>
       instead === undefined
-        ? `${file} is your own /${name}, so the kit leaves out its /${name}, though its texts still name it; rename yours and run update to get the kit's`
-        : `${file} is your own /${name}, so the kit's is called /${instead} here; rename yours and run update to get the short name`,
+        ? `${file} is your own /${name}, so ${kit} leaves out its /${name}, though its texts still name it; rename yours and run update to get ${kit}'s`
+        : `${file} is your own /${name}, so ${kit}'s is called /${instead} here; rename yours and run update to get the short name`,
     );
 }
