@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { Lexer } from 'marked';
 import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
-import { noSchemaDescriptions, onlyMarkedLexer } from '../scripts/trim-bundle.mjs';
+import { eachLicenseCommentOnce, noSchemaDescriptions, onlyMarkedLexer } from '../scripts/trim-bundle.mjs';
 import { REPO_ROOT, tempDir } from './helpers.js';
 
 /** Bundles one source file with a plugin, and returns the path of the bundle. */
@@ -27,6 +27,24 @@ describe('the schemas that the CLI bundles', () => {
     const count = (text: string): number => text.match(/\b(?:described|listOf)\(/g)?.length ?? 0;
     const whole = readFileSync(await bundled(entry, { name: 'nothing' }), 'utf8');
     expect(count(program)).toBe(count(whole));
+  });
+});
+
+describe('the license comments that the CLI bundles', () => {
+  it('stand once each, and the code below each stays', async () => {
+    const folder = tempDir();
+    const comment = '/*!\n* Copyright (c) Somebody\n*/';
+    writeFileSync(path.join(folder, 'a.mjs'), `${comment}\nexport const a = 1;\n`);
+    writeFileSync(path.join(folder, 'b.mjs'), `${comment}\nexport const b = 2;\n`);
+    const entry = path.join(folder, 'entry.mjs');
+    writeFileSync(entry, "export { a } from './a.mjs';\nexport { b } from './b.mjs';\n");
+    const whole = readFileSync(await bundled(entry, { name: 'nothing' }), 'utf8');
+    const program = readFileSync(await bundled(entry, eachLicenseCommentOnce()), 'utf8');
+    expect(whole.split(comment)).toHaveLength(3);
+    expect(program.split(comment)).toHaveLength(2);
+    const second = whole.lastIndexOf(comment);
+    const withoutSecond = whole.slice(0, second) + whole.slice(second + comment.length);
+    expect(program.replaceAll(/\s+/g, ' ')).toBe(withoutSecond.replaceAll(/\s+/g, ' '));
   });
 });
 
