@@ -169,6 +169,14 @@ describe('the offer to the team that 0.3.2 wrote', () => {
     expect(text).toContain(MARKETPLACE);
   });
 
+  it('is named by the first setup that leaves it, and by no later one', async () => {
+    const dir = oldProject('offered');
+    change(dir, { extraKnownMarketplaces: { [NAME]: { ...OWN, autoUpdate: true } } });
+    const kept = `${MARKETPLACE}: the kit no longer writes it, but the user changed it; kept`;
+    expect((await runInit(dir, ['--yes'])).stderr).toContain(kept);
+    expect((await runInit(dir, ['--yes'])).stderr).not.toContain(kept);
+  });
+
   it('stays off where somebody switched it off, and nobody hears that it goes', async () => {
     const dir = oldProject('offered');
     change(dir, { enabledPlugins: { [PLUGIN]: false } });
@@ -222,6 +230,29 @@ describe('a command file that is not the kit’s', () => {
     expect(read(dir, RESOLVE)).toBe(mine);
     expect(existsSync(path.join(dir, `${RESOLVE}${TEST_BRAND.sidecarSuffix}`))).toBe(true);
   });
+
+  it('stays where the kit wrote it and somebody changed it before the plugin had the commands', async () => {
+    const dir = oldProject('offered');
+    const mine = `${read(await newProject(), HANDOFF)}\nOur own last line.\n`;
+    writeFiles(dir, { [HANDOFF]: mine });
+    await runUpdate(dir, ['--yes']);
+    expect(read(dir, HANDOFF)).toBe(mine);
+    await runUpdate(dir, ['--yes']);
+    await runUninstall(dir, ['--yes']);
+    expect(read(dir, HANDOFF)).toBe(mine);
+    expect(filesUnder(dir).filter(isSkill)).toContain(HANDOFF);
+  });
+});
+
+describe('a removal after the update', () => {
+  it('leaves what a removal without the plugin leaves', async () => {
+    const dir = oldProject('offered');
+    await runUpdate(dir, ['--yes']);
+    expect((await runUninstall(dir, ['--yes'])).code).toBe(0);
+    const plain = await newProject();
+    await runUninstall(plain, ['--yes']);
+    expect(allOf(dir)).toEqual(allOf(plain));
+  });
 });
 
 describe('a config that still names the plugin', () => {
@@ -238,9 +269,50 @@ describe('a config that still names the plugin', () => {
     expect(parseConfig(text)).toMatchObject({ current, warnings: [] });
   });
 
-  it('is refused where it names the key twice, since no edit can tell which one counts', () => {
-    const twice = '{"version":2,"preset":"small","skills":"plugin","skills":"local"}';
-    expect(() => parseConfig(twice)).toThrow('the key "skills" twice');
+  it.each([
+    '{"version":2,"preset":"small","skills":"plugin","skills":"local"}',
+    '{"version":2,"offerPlugin":true,"preset":"small","offerPlugin":false,"skills":"plugin"}',
+  ])('is read where a merge left a key that means nothing any more twice: %s', (twice) => {
+    const current = '{"version":1,"preset":"small"}';
+    expect(parseConfig(twice)).toMatchObject({ current, warnings: [] });
+  });
+
+  it('is refused where it names another key twice, since no edit can tell which one counts', () => {
+    const twice = '{"version":2,\n"skills":"plugin",\n"preset":"small",\n"preset":"full"}';
+    expect(() => parseConfig(twice)).toThrow(/line 4.*the key "preset" twice/u);
+  });
+});
+
+describe('a file that still names a command with the plugin in front', () => {
+  const MAP = 'docs/architecture.md';
+  const FIRST_TASK = 'docs/features/first-task/MEMORY.md';
+  const SAYS_OLD_NAMES = `take "${TEST_BRAND.pluginName}:" out of the command names in`;
+
+  function projectWithOldNames(): string {
+    const dir = oldProject('offered');
+    edit(dir, CONFIG, (text) => text.replace('"small"', '"medium",\n  "modules": { "add": ["first-task"] }'));
+    writeFiles(dir, {
+      [MAP]: `# Map\n\nRun \`${LONG_NAME}update-map\` after a change.\n`,
+      [FIRST_TASK]: `# First task\n\nRun \`${LONG_NAME}handoff\`.\n`,
+    });
+    return dir;
+  }
+
+  it('stays as it is, and is named once', async () => {
+    const dir = projectWithOldNames();
+    const before = [read(dir, MAP), read(dir, FIRST_TASK)];
+    const text = said(await runUpdate(dir, ['--yes']));
+    expect(text).toContain(SAYS_OLD_NAMES);
+    const [, files = ''] = text.split(SAYS_OLD_NAMES);
+    expect(files.split(';')[0]?.trim().split(', ').sort()).toEqual([MAP, FIRST_TASK].sort());
+    expect([read(dir, MAP), read(dir, FIRST_TASK)]).toEqual(before);
+    expect(said(await runUpdate(dir, ['--yes']))).not.toContain(SAYS_OLD_NAMES);
+  });
+
+  it('is not looked for where no file has such a name', async () => {
+    const text = said(await runUpdate(oldProject('offered'), ['--yes']));
+    expect(text).toContain(SAYS_MOVED);
+    expect(text).not.toContain(SAYS_OLD_NAMES);
   });
 });
 
