@@ -36,6 +36,12 @@ export function quoted(text: string): string {
   return escapeUnprintable(JSON.stringify(text));
 }
 
+/** Where something was found, as `file:line`, which a terminal makes clickable; empty where it is in no file. */
+export function placeOf(found: { readonly file: string | null; readonly line: number | null }): string {
+  const { file, line } = found;
+  return file === null || line === null ? (file ?? '') : `${file}:${String(line)}`;
+}
+
 /**
  * Shows each run of more than `most` blanks as a count, so that it cannot push what follows out of sight.
  * Letters that draw nothing, such as the Hangul fillers and the empty Braille pattern, are blanks too.

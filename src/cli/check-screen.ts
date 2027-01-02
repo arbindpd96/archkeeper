@@ -3,8 +3,8 @@ import { SIZE_NOTE } from '../core/doctor/check-traits.js';
 import type { DoctorFinding, Severity } from '../core/doctor/finding.js';
 import { type MemoryScore, weightiest, weightiestFirst } from '../core/doctor/score.js';
 import type { Brand } from '../core/brand.js';
-import { counted } from '../core/text.js';
-import { whyNoScore } from './doctor-report.js';
+import { counted, placeOf } from '../core/text.js';
+import { NOT_COUNTED, whyNoScore } from './doctor-report.js';
 import { mark } from './look/banner.js';
 import { badge, finding, type Kind, meter, withCommand } from './look/blocks.js';
 import { beside, columnsOf, type Content, fold, page, shortened, toned } from './look/lines.js';
@@ -43,6 +43,8 @@ export interface CheckFacts {
   readonly findings: readonly DoctorFinding[];
   /** How many errors and warnings there are, those a long report leaves out included. */
   readonly problems: number;
+  /** Whether one of them is in a memory file that the score is not made of. */
+  readonly hasUncounted: boolean;
   /** What to type in Claude Code for drafts, where the project has that skill and it can draft one of the fixes. */
   readonly drafts?: string | undefined;
   readonly isVerbose: boolean;
@@ -57,12 +59,12 @@ function remedyOf(theme: Theme, fix: string): Content {
 }
 
 function findingBlock(theme: Theme, found: DoctorFinding, isVerbose: boolean): string[] {
-  const { id, severity, file, line, problem, why, fix, local } = found;
+  const { id, severity, problem, why, fix, local } = found;
   const [kind, word] = LABELS[severity];
   return finding(theme, {
     kind,
     word,
-    place: file === null ? '' : `${file}${line === null ? '' : `:${String(line)}`}`,
+    place: placeOf(found),
     what: isVerbose ? `${problem} (${id})${local ? ' (local)' : ''}` : problem,
     ...(isVerbose || id === NOT_COMPARED ? { meaning: why } : {}),
     remedy: remedyOf(theme, fix),
@@ -88,14 +90,9 @@ function scoreLines(theme: Theme, { score, findings }: CheckFacts): string[] {
   );
 }
 
-// A problem in a memory file beside a full score can only be in a file that git does not share.
-function problemLines(theme: Theme, { score, findings, problems }: CheckFacts): string[] {
+function problemLines(theme: Theme, { problems, hasUncounted }: CheckFacts): string[] {
   if (problems === 0) return [];
-  const isUncounted = findings.some(
-    ({ id, severity, local }) =>
-      severity !== 'info' && id.startsWith('MEM-') && (local || score.value === 100),
-  );
-  const local = isUncounted ? '. Problems that come from files only you have do not count.' : '';
+  const local = hasUncounted ? `. ${NOT_COUNTED}` : '';
   return fold(theme, `${counted(problems, 'finding')}${local}`);
 }
 

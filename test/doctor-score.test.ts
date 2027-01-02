@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { scoreText } from '../src/cli/doctor-report.js';
+import { hasUncounted, scoreText } from '../src/cli/doctor-report.js';
 import { BRAND } from '../src/core/brand.js';
 import { type DoctorFinding, SEVERITIES } from '../src/core/doctor/finding.js';
 import { memoryScore, nextFix, scoreBadge, type ScoredMemory } from '../src/core/doctor/score.js';
@@ -174,6 +174,13 @@ describe('what to fix first', () => {
     expect(none(['MEM-19', 'info'])).toBe(
       'No score, since check could read no shared memory file that loads at launch.',
     );
+  });
+
+  it('says that a problem does not count only for one in a memory file that the score leaves out', () => {
+    const [memory, install] = [found(ERROR), found(['INS-07', 'error'])];
+    expect(hasUncounted(read([memory]), [memory, install])).toBe(false);
+    expect(hasUncounted(read([]), [memory])).toBe(true);
+    expect(hasUncounted(read([]), [found(['MEM-13', 'info'])])).toBe(false);
   });
 
   it('escapes the name of its file', () => {

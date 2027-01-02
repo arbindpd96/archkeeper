@@ -1,9 +1,11 @@
+import type { Brand } from '../core/brand.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { SIZE_NOTE, TOO_LONG } from '../core/doctor/check-traits.js';
 import { type DoctorFinding, SEVERITIES, type Severity } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, nextFix, type ScoredMemory } from '../core/doctor/score.js';
-import { counted, escapeUnprintable } from '../core/text.js';
+import { counted, escapeUnprintable, placeOf } from '../core/text.js';
+import type { CommandReport } from '../core/report-schema.js';
 import type { Reporter } from './reporter.js';
 import type { StyleFormat } from './output.js';
 
@@ -47,14 +49,12 @@ export function reportedFindings(findings: readonly DoctorFinding[]): DoctorFind
   );
 }
 
-// `file:line:`, which a terminal makes clickable.
-const placeOf = ({ file, line }: DoctorFinding): string =>
-  file === null ? '' : `${file}:${line === null ? '' : `${String(line)}:`}`;
+const leadOf = (finding: DoctorFinding): string => (finding.file === null ? '' : `${placeOf(finding)}:`);
 
 /** A finding of {@link reportedFindings} on three lines: its place and problem, `Why:` and `Try:`. */
 export function findingLines(finding: DoctorFinding): [problem: string, why: string, fix: string] {
   const { id, local, problem, why, fix } = finding;
-  const place = placeOf(finding);
+  const place = leadOf(finding);
   return [
     escapeUnprintable(`${place}${place === '' ? '' : ' '}${problem} (${id})${local ? ' (local)' : ''}`),
     escapeUnprintable(`Why: ${why}`),
@@ -65,7 +65,7 @@ export function findingLines(finding: DoctorFinding): [problem: string, why: str
 // The fix stays in one piece, since people copy its command; so does the place, which may hold spaces.
 function foldedLines(finding: DoctorFinding, fold: Reporter['fold']): string[] {
   const [problem, why, fix] = findingLines(finding);
-  return [fold(problem, escapeUnprintable(placeOf(finding)).length), fold(why), fix];
+  return [fold(problem, escapeUnprintable(leadOf(finding)).length), fold(why), fix];
 }
 
 /** Why there is no score, as the end of a sentence. */
@@ -75,8 +75,11 @@ export function whyNoScore({ partial }: MemoryScore): string {
     : 'this folder has no shared memory file that loads at launch';
 }
 
-/** Whether the report lists a problem in a memory file that the score is not made of. */
-function hasUncounted({ findings }: ScoredMemory, found: readonly DoctorFinding[]): boolean {
+/** What stands beside a score where {@link hasUncounted} is true. */
+export const NOT_COUNTED = 'Problems that come from files only you have do not count.';
+
+/** Whether doctor `found` a problem in a memory file that the score is not made of. */
+export function hasUncounted({ findings }: ScoredMemory, found: readonly DoctorFinding[]): boolean {
   const keyOf = ({ id, file, line }: DoctorFinding): string => JSON.stringify([id, file, line]);
   const counted = new Set(findings.filter(({ local }) => !local).map(keyOf));
   return found.some(
@@ -91,20 +94,42 @@ function hasUncounted({ findings }: ScoredMemory, found: readonly DoctorFinding[
 export function scoreText(scored: ScoredMemory, found: readonly DoctorFinding[]): string {
   const score = memoryScore(scored);
   const { value, partial } = score;
-  const local = hasUncounted(scored, found)
-    ? ' Problems that come from files only you have do not count.'
-    : '';
+  const local = hasUncounted(scored, found) ? ` ${NOT_COUNTED}` : '';
   if (value === null) return `No score, since ${whyNoScore(score)}.${local}`;
   const next = nextFix(scored.findings);
   const caveat = `${partial ? ' It may be too high, since a part was not checked.' : ''}${local}`;
   if (next === undefined) return `Memory files score ${String(value)} of 100.${caveat}`;
   const { id, file, line } = next.finding;
-  const place = file === null ? id : `${shown(file)}${line === null ? '' : `:${String(line)}`}`;
+  const place = file === null ? id : placeOf({ file: shown(file), line });
   const gain = next.value > value ? ` for ${String(next.value)}` : '';
   return escapeUnprintable(`Memory files score ${String(value)} of 100; fix ${place} first${gain}.${caveat}`);
 }
 
-/** The report doctor prints: each finding under its severity, then the counts and the score. */
+/** What doctor found, as `--json` prints it. */
+export type DoctorReport = Extract<CommandReport, { command: 'doctor' }> & {
+  readonly findings: readonly DoctorFinding[];
+};
+
+/** The report a script gets: the project, how it was looked at, and {@link findingReport}. */
+export function doctorLines(
+  report: DoctorReport,
+  { displayName }: Brand,
+  reporter: Reporter,
+  score: string,
+): string[] {
+  const title = `${displayName} ${WORDS.check} in ${escapeUnprintable(report.root)}`;
+  return [
+    reporter.paint('bold', title),
+    ...(report.mode === 'audit'
+      ? ['No install here, so this checks only the memory files. Nothing is changed.']
+      : []),
+    `Imports are read as Claude Code ${report.grammar} reads them.`,
+    '',
+    ...findingReport(report.findings, reporter, score),
+  ];
+}
+
+/** The findings as doctor lists them: each under its severity, then the counts and the score. */
 export function findingReport(
   findings: readonly DoctorFinding[],
   { paint, fold }: Pick<Reporter, 'paint' | 'fold'>,
