@@ -81,6 +81,16 @@ describe('runs taken out of a file or repeated in it', () => {
   });
 });
 
+describe('the schema of a line', () => {
+  it('may be the first or the second, and no other', () => {
+    const whole = jsonl(startOf('a', 10));
+    expect(readResults(whole.replaceAll('"schema":2', '"schema":1')).problems).toEqual([]);
+    expect(readResults(whole.replace('"schema":2', '"schema":3')).problems).toEqual([
+      'line 1 is not a whole results line',
+    ]);
+  });
+});
+
 describe('what a start says about itself', () => {
   it('refuses the trial, which planned one run per arm', () => {
     expect(problemsOf([...startOf('trial', 1), ...startOf('a', 10)])).toEqual([
@@ -139,6 +149,61 @@ describe('a start that stopped inside a pair', () => {
     expect(problemsOf(swapped)).toEqual([
       'start a: reuse without the kit lacks run 10, though the start went on after that',
     ]);
+  });
+});
+
+describe("a start that the account's limit ended", () => {
+  const AT_LIMIT = { counted: false, ended: 'account_limit', reason: "the account's limit was reached" };
+  const isLast = isSession({ scenario: 'decision-recall', arm: 'with', run: 2 });
+  const isFirst = isSession({ scenario: 'decision-recall', arm: 'without', run: 2 });
+  // The second pair of decision-recall holds the arm without the kit first, and is the fifth of the start.
+  const limited = (start: string, also: Partial<ResultLine> = {}): ResultLine[] =>
+    startOf(start, 10)
+      .filter((line) => line.run === 1 || isFirst(line) || isLast(line))
+      .map((line) => (isLast(line) ? { ...line, ...AT_LIMIT } : isFirst(line) ? { ...line, ...also } : line));
+  const three = (also?: Partial<ResultLine>): ResultLine[] =>
+    ['a', 'b', 'c'].flatMap((start) => limited(start, also));
+  const whole = startOf('whole', 10, { 'decision-recall': [10, 0] });
+
+  it('loses that pair in both arms, and no number of them takes the verdict away', () => {
+    const lines = [...three(), ...whole];
+    expect(problemsOf(lines)).toEqual([]);
+    const recall = recallOf(lines);
+    expect(recall?.outcome).toBe('better');
+    expect(recall?.arms.with).toMatchObject({ runs: 13, successes: 10 });
+    expect(recall?.arms.without).toMatchObject({ runs: 13, successes: 0 });
+  });
+
+  it('is named in the report, apart from the runs that do not count', () => {
+    const text = reportText(verdictOn([...three(), ...whole]));
+    expect(text).toContain('with the kit: 13 runs count, 0 do not; 10 succeeded');
+    const left = 'run 2 of start a is left out and held against neither arm: ';
+    expect(text).toContain(`${left}the account's limit was reached`);
+    expect(text).toContain(`${left}the account's limit ended the same run in the other arm`);
+  });
+
+  it('may end in the first run of a pair', () => {
+    const lines = three().flatMap((line) => {
+      if (isLast(line)) return [];
+      return [isFirst(line) ? { ...line, ...AT_LIMIT } : line];
+    });
+    expect(problemsOf([...lines, ...whole])).toEqual([]);
+    expect(recallOf([...lines, ...whole])).toMatchObject({
+      outcome: 'better',
+      arms: { with: { runs: 13, leftOut: [] }, without: { runs: 13 } },
+    });
+  });
+
+  it('still holds a fault of the other run in the pair against its arm', () => {
+    const lines = [...three({ counted: false, reason: 'the session was killed' }), ...whole];
+    expect(recallOf(lines)?.outcome).toBe('no verdict');
+  });
+
+  it('is refused when it went on after that, so that no bad run can be called one', () => {
+    const lines = whole.map((line) => (isLast(line) ? { ...line, ...AT_LIMIT } : line));
+    expect(problemsOf(lines)).toContain(
+      "start whole: the account's limit ended run 2 of decision-recall with the kit, though the start went on after that",
+    );
   });
 });
 

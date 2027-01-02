@@ -42,6 +42,7 @@ export const lineOf = (overrides: Partial<ResultLine> = {}): ResultLine => ({
   counted: true,
   reason: null,
   checks: [{ name: 'did the task', pass: true }],
+  ended: 'success',
   costUsd: 0.25,
   tokens: { input: 100, output: 200, cacheRead: 3000, cacheCreation: 700 },
   model: 'test-model',

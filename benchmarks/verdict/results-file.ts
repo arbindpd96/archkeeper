@@ -1,7 +1,8 @@
 import * as z from 'zod/mini';
+import { ACCOUNT_LIMIT } from '../harness/account-limit.js';
 import type { Arm } from '../harness/types.js';
 import { MEASURES } from './measures.js';
-import { halfPairs, runKey, startProblems } from './starts.js';
+import { halfPairs, limitedPairs, runKey, startProblems } from './starts.js';
 
 /** The fewest runs per scenario and arm that allow a verdict, as docs/ROADMAP.md sets it. */
 export const FEWEST_RUNS = 10;
@@ -27,6 +28,7 @@ const LINE = z.object({
   counted: z.boolean(),
   reason: z.nullable(z.string()),
   checks: z.array(z.object({ name: z.string(), pass: z.boolean() })),
+  ended: z.nullable(z.string()),
   costUsd: z.nullable(amount),
   tokens: z.nullable(z.object({ input: amount, output: amount, cacheRead: amount, cacheCreation: amount })),
   model: z.nullable(z.string()),
@@ -121,12 +123,18 @@ function repeatedRuns(lines: readonly ResultLine[]): string[] {
   });
 }
 
-function withoutHalfPairs(lines: readonly ResultLine[]): ResultLine[] {
+// A run with a fault of its own keeps it, whatever ended the run beside it.
+function withoutUnevenPairs(lines: readonly ResultLine[]): ResultLine[] {
+  const limited = limitedPairs(lines);
   const halves = halfPairs(lines);
   return lines.map((line) => {
+    if (leftOutBecause(line) !== undefined) return line;
+    if (limited.has(line)) {
+      const reason = "the account's limit ended the same run in the other arm";
+      return { ...line, counted: false, ended: ACCOUNT_LIMIT, reason };
+    }
     if (!halves.has(line)) return line;
-    const reason = leftOutBecause(line) ?? 'the start stopped before the same run in the other arm';
-    return { ...line, counted: false, reason };
+    return { ...line, counted: false, reason: 'the start stopped before the same run in the other arm' };
   });
 }
 
@@ -136,7 +144,7 @@ const isMadeUp = ({ mode, madeUp }: ResultLine): boolean => mode !== 'live' || m
 export function readResults(jsonl: string): Results {
   const texts = jsonl.split(/\r?\n/).filter((text) => text.trim() !== '');
   const read = texts.map(parsed);
-  const lines = withoutHalfPairs(read.filter((line) => line !== undefined));
+  const lines = withoutUnevenPairs(read.filter((line) => line !== undefined));
   const madeUp = lines.some(isMadeUp);
   if (texts.length === 0) return { lines, madeUp, problems: ['it holds no results'] };
   const broken = read.flatMap((line, index) =>

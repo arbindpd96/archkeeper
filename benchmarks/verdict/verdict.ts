@@ -1,3 +1,4 @@
+import { ACCOUNT_LIMIT } from '../harness/account-limit.js';
 import type { Arm } from '../harness/types.js';
 import { type Measure, MEASURES, succeeded } from './measures.js';
 import { leftOutBecause, type ResultLine, type Results } from './results-file.js';
@@ -21,6 +22,8 @@ export interface LeftOut {
   readonly start: string;
   readonly run: number;
   readonly reason: string;
+  /** Whether the account's limit is why, which counts against neither arm. */
+  readonly atLimit: boolean;
 }
 
 /** What one arm of a scenario did. `values` holds the named measure of every run that counts. */
@@ -79,7 +82,8 @@ function summaryOf(lines: readonly ResultLine[], measure: Measure): ArmSummary {
     runs: counting.length,
     leftOut: lines.flatMap((line) => {
       const reason = leftOutBecause(line);
-      return reason === undefined ? [] : [{ start: line.start, run: line.run, reason }];
+      const atLimit = line.ended === ACCOUNT_LIMIT;
+      return reason === undefined ? [] : [{ start: line.start, run: line.run, reason, atLimit }];
     }),
     successes: counting.filter(succeeded).length,
     values,
@@ -88,6 +92,9 @@ function summaryOf(lines: readonly ResultLine[], measure: Measure): ArmSummary {
     costUsd: spreadOf(counting.map(({ costUsd }) => costUsd ?? 0)),
   };
 }
+
+/** How many runs of an arm do not count for a reason that is held against it. */
+export const faultsOf = ({ leftOut }: ArmSummary): number => leftOut.filter(({ atLimit }) => !atLimit).length;
 
 type Arms = ScenarioVerdict['arms'];
 
@@ -105,7 +112,7 @@ function outcomeByCost({ with: withKit, without }: Arms): Outcome {
 }
 
 function outcomeOf({ kind }: Measure, arms: Arms, p: number): Outcome {
-  if (Math.max(arms.with.leftOut.length, arms.without.leftOut.length) > MOST_LEFT_OUT) return 'no verdict';
+  if (Math.max(faultsOf(arms.with), faultsOf(arms.without)) > MOST_LEFT_OUT) return 'no verdict';
   return kind === 'success' ? outcomeBySuccess(arms, p) : outcomeByCost(arms);
 }
 

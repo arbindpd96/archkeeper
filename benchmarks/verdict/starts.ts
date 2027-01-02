@@ -1,3 +1,4 @@
+import { ACCOUNT_LIMIT } from '../harness/account-limit.js';
 import { pairsOf, type Slot } from '../harness/order.js';
 import type { Arm } from '../harness/types.js';
 import { MEASURES } from './measures.js';
@@ -51,6 +52,20 @@ function takenOut({ id, lines, order, last }: StartLines): string[] {
   );
 }
 
+const samePair = (one: Slot<string>, other: Slot<string>): boolean =>
+  one.scenario === other.scenario && one.run === other.run;
+
+// The harness stops at the account's limit. Else a bad run could be called one and would not be held against its arm.
+function wentOnAfterLimit({ id, lines, order, last }: StartLines): string[] {
+  const end = order[last];
+  return lines
+    .filter((line) => line.ended === ACCOUNT_LIMIT && end !== undefined && !samePair(line, end))
+    .map(
+      (line) =>
+        `start ${id}: the account's limit ended run ${String(line.run)} of ${line.scenario} ${line.arm} the kit, though the start went on after that`,
+    );
+}
+
 function problemsOf(start: StartLines): string[] {
   const { id, plans, lines } = start;
   if (plans.length > 1) return [`start ${id} names several numbers of planned runs: ${plans.join(', ')}`];
@@ -64,6 +79,7 @@ function problemsOf(start: StartLines): string[] {
       (run) => `start ${id} planned ${String(planned)} runs per arm, but holds run ${String(run)}`,
     ),
     ...takenOut(start),
+    ...wentOnAfterLimit(start),
   ];
 }
 
@@ -79,6 +95,15 @@ export function halfPairs(lines: readonly ResultLine[]): ReadonlySet<ResultLine>
     return start.lines.filter((line) => keyOf(line) === keyOf(slot));
   });
   return new Set(halves);
+}
+
+/** The runs of every pair in which the account's limit ended one. */
+export function limitedPairs(lines: readonly ResultLine[]): ReadonlySet<ResultLine> {
+  const pairs = byStart(lines).flatMap(({ lines: own }) => {
+    const limited = own.filter(({ ended }) => ended === ACCOUNT_LIMIT);
+    return own.filter((line) => limited.some((each) => samePair(each, line)));
+  });
+  return new Set(pairs);
 }
 
 /** The starts in a file without problems, in the order they appear. */
