@@ -29,7 +29,6 @@ const RUNS_ARGUMENT = ask('This git command runs a program its arguments name.')
 const GLOBAL_VALUE_OPTIONS: ReadonlySet<string> = wordSet(
   '-C -c --git-dir --work-tree --namespace --config-env',
 );
-const PUSH_VALUES: ValueOptions = takes('o', 'push-option repo receive-pack exec');
 const COMMIT_VALUES: ValueOptions = takes(
   'mFCct',
   `
@@ -37,8 +36,6 @@ const COMMIT_VALUES: ValueOptions = takes(
   pathspec-from-file
 `,
 );
-const GREP_VALUES: ValueOptions = takes('efABCm', 'max-count threads context max-depth');
-const CONFIG_VALUES: ValueOptions = takes('f', 'file blob type default comment value');
 
 type GitJudge = (options: ParsedOptions, command: Command, context: JudgeContext) => Verdict | null;
 
@@ -135,9 +132,9 @@ function judgeCommit({ short }: ParsedOptions, command: Command, { options }: Ju
 
 // `git config <key> <value>`, `git config set <key> <value>` and `--add` set a key; a read names only a key.
 function configSetting(operands: readonly string[]): ConfigEntry | null {
-  const [first = '', second, third] = operands;
-  if (first === 'set' && second !== undefined && third !== undefined) return { key: second, value: third };
-  return second === undefined ? null : { key: first, value: second };
+  const named = operands[0] === 'set' && operands.length > 2 ? operands.slice(1) : operands;
+  const [key = '', value] = named;
+  return value === undefined ? null : { key, value };
 }
 
 function judgeConfig({ operands }: ParsedOptions, _command: Command, context: JudgeContext): Verdict | null {
@@ -162,7 +159,7 @@ function judgeClone(options: ParsedOptions, _command: Command, context: JudgeCon
 }
 
 const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: ValueOptions]> = new Map([
-  ['push', [judgePush, PUSH_VALUES]],
+  ['push', [judgePush, takes('o', 'push-option repo receive-pack exec')]],
   ['send-pack', [judgeSendPack, takes('', 'receive-pack exec')]],
   ['commit', [judgeCommit, COMMIT_VALUES]],
   ['reset', [discardsIf((options) => hasLong(options, '--hard', 4))]],
@@ -175,8 +172,8 @@ const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: Value
   ['diff', [judgeOutput]],
   ['log', [judgeOutput]],
   ['show', [judgeOutput]],
-  ['grep', [judgeGrep, GREP_VALUES]],
-  ['config', [judgeConfig, CONFIG_VALUES]],
+  ['grep', [judgeGrep, takes('efABCm', 'max-count threads context max-depth')]],
+  ['config', [judgeConfig, takes('f', 'file blob type default comment value')]],
   ['rm', [discardsIf(forces)]],
   ['worktree', [discardsIf((options) => options.operands[0] === 'remove' && forces(options))]],
   ['clone', [judgeClone, takes('obcju', 'origin branch config jobs')]],

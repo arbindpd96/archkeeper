@@ -231,8 +231,8 @@ class Parser extends WordReader {
     const { text, quoted } = this.readWord(seq);
     const stripTabs = operator === '<<-';
     if (operator === '<<' || stripTabs) {
-      const heredoc = { delimiter: text, stripTabs, expands: !quoted };
-      this.pendingHeredocs.push({ ...heredoc, cmd: seq.cmd, pipe: { ...seq.pipe } });
+      const { cmd, pipe } = seq;
+      this.pendingHeredocs.push({ delimiter: text, stripTabs, expands: !quoted, cmd, pipe: { ...pipe } });
     } else {
       (operator === '<<<' ? seq.cmd.heredocs : seq.cmd.redirects).push(text);
       if (OUTPUT_REDIRECTS.has(operator)) seq.cmd.outputs.push(text);

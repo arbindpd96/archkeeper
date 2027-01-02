@@ -28,7 +28,8 @@ interface Expansion {
 /** Told how many characters each expansion step scans, so the caller can cap the total work. */
 export type Charge = (amount: number) => void;
 
-function tooLarge(): never {
+/** Refuses a word whose braces make more text than the guard inspects. */
+export function tooLarge(): never {
   throw new ShellSyntaxError('a brace expansion too large to inspect');
 }
 

@@ -137,15 +137,17 @@ export function unwrap(argv: readonly string[]): Unwrapped {
   while (spec !== undefined) {
     const optionsEnd = readRunner(argv, index, spec, found);
     if (found.script !== null) {
-      return { ...found, programIndex: argv.length, argsIndex: argv.length, program: '', args: [] };
+      // The script takes every word that is left, so no program follows.
+      index = argv.length;
+      break;
     }
     index = takeAssignments(argv, optionsEnd + (spec.operands ?? 0), found.assignments);
     stdinProgram = spec.stdinProgram ?? null;
     spec = runnerAt(argv, index);
   }
   // `uv run -` runs a Python script read from stdin, so it is judged as `python -` with `-` as the first arg.
-  const impliedProgram = stdinProgram !== null && argv[index] === '-';
-  const program = impliedProgram ? (stdinProgram ?? '') : commandName(argv[index] ?? '');
-  const argsIndex = impliedProgram ? index : index + 1;
+  const implied = argv[index] === '-' ? stdinProgram : null;
+  const program = implied ?? commandName(argv[index] ?? '');
+  const argsIndex = implied === null ? index + 1 : index;
   return { ...found, programIndex: index, argsIndex, program, args: argv.slice(argsIndex) };
 }

@@ -166,8 +166,8 @@ function readArguments(args: readonly string[], spec: InterpreterSpec): Found {
     wantsCode: false,
     stopped: false,
   };
-  if (spec.allCode === true) return { ...found, code: args.map((text, at) => ({ text, at })) };
-  takeOperand(args, readOptions(args, spec, found), spec, found);
+  if (spec.allCode === true) found.code.push(...args.map((text, at) => ({ text, at })));
+  else takeOperand(args, readOptions(args, spec, found), spec, found);
   return found;
 }
 

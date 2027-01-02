@@ -34,31 +34,31 @@ const producersOf = (commands: readonly Command[], { pipeline, stage }: PipePosi
   );
 
 // Escapes can spell a command the raw text hides (printf '\162m'), so the decoded text is judged as well.
+function printed(text: string, escapes: string, escaped: boolean): Printed {
+  return { texts: escaped ? [text, decodeEscapes(escapes)] : [text], escaped };
+}
+
 function printfScript(args: readonly string[]): Printed {
   const text = args.join(' ');
-  const escaped = /[\\%]/.test(text);
-  return { texts: escaped ? [text, decodeEscapes(text)] : [text], escaped };
+  return printed(text, text, /[\\%]/.test(text));
 }
 
 function echoScript(args: readonly string[]): Printed {
   const firstText = args.findIndex((arg) => !ECHO_OPTION.test(arg));
   const optionCount = firstText === -1 ? args.length : firstText;
   const text = args.slice(optionCount).join(' ');
-  const escaped = optionCount > 0 || text.includes('\\');
   // echo -e and dash spell the octal escape \NNN as \0NNN.
-  const decoded = decodeEscapes(text.replace(/\\0([0-7]{1,3})/g, '\\$1'));
-  return { texts: escaped ? [text, decoded] : [text], escaped };
+  const escapes = text.replace(/\\0([0-7]{1,3})/g, '\\$1');
+  return printed(text, escapes, optionCount > 0 || text.includes('\\'));
 }
 
 // echo and printf print their arguments and never read stdin; only a plain `cat` copies a here-document as it is.
 // Any other program, such as base64 -d, xxd -r, tr, rev or openssl, transforms what it reads, so its text is hidden.
-function printedScript(producer: Command): Printed {
-  if (producer.program === 'printf') return printfScript(producer.args);
-  if (producer.program === 'echo') return echoScript(producer.args);
-  const copiesHeredoc = producer.program === 'cat' && producer.args.every((arg) => arg === '-');
-  return copiesHeredoc && producer.heredocs.length > 0
-    ? { texts: producer.heredocs, escaped: false }
-    : HIDDEN;
+function printedScript({ program, args, heredocs }: Command): Printed {
+  if (program === 'printf') return printfScript(args);
+  if (program === 'echo') return echoScript(args);
+  const copiesHeredoc = program === 'cat' && args.every((arg) => arg === '-');
+  return copiesHeredoc && heredocs.length > 0 ? { texts: heredocs, escaped: false } : HIDDEN;
 }
 
 // Only one plain echo, printf or here-document can be read in full; several producers or expansions hide text.

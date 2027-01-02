@@ -18,10 +18,9 @@ function readLongOption(
 ): number {
   const [name, value] = splitAtEquals(arg);
   parsed.long.add(name);
-  if (value !== undefined) parsed.values.push([name, value]);
-  if (value !== undefined || spec.long?.includes(name) !== true) return 0;
-  parsed.values.push([name, next ?? '']);
-  return 1;
+  if (value === undefined && spec.long?.includes(name) !== true) return 0;
+  parsed.values.push([name, value ?? next ?? '']);
+  return value === undefined ? 1 : 0;
 }
 
 function readOption(
@@ -87,6 +86,6 @@ export function hasLong(options: ParsedOptions, name: string, shortest = name.le
 }
 
 /** Tells whether an option was given as one of its letters or, as `hasLong` reads it, by its long name. */
-export function isSet(options: ParsedOptions, letters: string, name: string, shortest: number): boolean {
+export function isSet(options: ParsedOptions, letters: string, name: string, shortest?: number): boolean {
   return [...options.short].some((given) => letters.includes(given)) || hasLong(options, name, shortest);
 }
