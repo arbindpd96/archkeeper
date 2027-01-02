@@ -272,6 +272,7 @@ describe('guard-bash judges a long line about services quickly', () => {
     ['cmd ', 'a /s '],
     ['cmd ', '- '],
     ['git filter-repo ', '--analyz '],
+    ['drizzle-kit ', 'push '],
   ])('%s%s…', (start, part) => {
     const command = `${start}${part.repeat(7900 / part.length)}${start.includes('"') ? '"' : ''}`;
     const started = processorTime();
