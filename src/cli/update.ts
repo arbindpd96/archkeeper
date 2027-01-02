@@ -128,8 +128,8 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
 /** Ends a run the user cancelled, with its exit code. */
 export function cancelled(run: UpdateRun): number {
   const theme = screenFor(run.session);
-  if (theme === undefined) run.asking.report.say('Cancelled. Nothing was written.');
-  else {
+  // Only an answer cancels a run, and only a screen asks.
+  if (theme !== undefined) {
     const stopped = badge(theme, 'note', 'Stopped. Nothing was written.');
     run.session.context.output.stdout(page(fold(theme, stopped)));
   }
