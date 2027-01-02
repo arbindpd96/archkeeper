@@ -68,9 +68,9 @@ function onlyMakesNewFiles({ plan }: InitPlanned): boolean {
 /** What the plan says of git after `--yes`, in place of the question; only a warning can name the entries of `filters`. */
 const GIT_ROWS: Readonly<Partial<Record<GitState, string>>> = {
   dirty: 'has changes that are not committed, and cannot tell them from ours',
-  'not-a-repo': 'not used here yet, so it could not undo the setup',
-  ignored: 'ignores this folder, so it could not undo the setup',
-  unknown: 'could not be checked, so we cannot say whether it could undo the setup',
+  'not-a-repo': 'not used here yet, so only our own remove can undo this',
+  ignored: 'ignores this folder, so only our own remove can undo this',
+  unknown: 'could not be checked; our own remove can undo this either way',
 };
 
 // Nothing of the person's can be lost where setup only makes new files, so the plan says it in a row and no question

@@ -3,6 +3,7 @@ import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { detectedTools } from '../core/format-tools.js';
+import { isRecord, parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { HELD_REASONS } from '../core/held-scripts.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
@@ -14,7 +15,7 @@ import { commandMeaning } from '../hooks/runtime/stop/agreement.js';
 import { chosen } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import { GIT_WORDS } from './git-words.js';
-import type { ConfigAnswers } from './project-config.js';
+import type { ConfigAnswers, NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import { fold, toned } from './look/lines.js';
@@ -198,18 +199,26 @@ export function detectedStopCommand({ profile, stack }: Planned): string[] | und
   return proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
 }
 
-// The flag helps only where init finds a command for it to set. Elsewhere the step shows what to paste, whole where the
-// config has no options yet.
+// What to paste, and where. A key the config has already is not named again, since of two the same the last one counts.
+function lineToPaste({ text }: NextConfig): readonly [place: string, line: string] {
+  const read = parseJson(text);
+  const options = read.ok && isRecord(read.value) ? read.value.options : undefined;
+  const command = `"${STOP_OPTION}": ["make", "test"]`;
+  const whole = `"${STOP_CHECK}": { ${command} }`;
+  if (!isRecord(options)) return ['', `"options": { ${whole} }`];
+  return isRecord(options[STOP_CHECK]) ? [` under "${STOP_CHECK}"`, command] : [' under "options"', whole];
+}
+
+// The flag helps only where init finds a command for it to set. Elsewhere the step shows what to paste.
 function offStep(planned: Planned, brand: Brand): string {
   if (detectedStopCommand(planned) !== undefined) {
     return `The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.`;
   }
-  const own = `"${STOP_CHECK}": { "${STOP_OPTION}": ["make", "test"] }`;
-  const hasOptions = Object.keys(planned.next.config.options).length > 0;
-  const [place, line] = hasOptions ? [' under "options"', own] : ['', `"options": { ${own} }`];
+  const [place, line] = lineToPaste(planned.next);
   return (
     'The stop check is off, since no test command that ends by itself was found. ' +
-    `Add this${place} in ${configPath(brand)}, with your command: ${line}`
+    `Add this${place} in ${configPath(brand)}, with your command: ${line} ` +
+    `Then run ${npxLine('update')}, which asks for your yes.`
   );
 }
 
