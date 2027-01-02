@@ -14,18 +14,18 @@ const LONGEST_FOLDER = 24;
 const MOST_ROWS = 8;
 /** The kit's own new files come first, and may not push what touches the user's off the screen. */
 const MOST_NEW = 3;
-const OWN_RECORDS = 'only our own records change';
+const OWN_RECORDS = 'Only our own records change';
 /** Where an answer with its number of tokens no longer fits on one line. */
 const ROOMY = 72;
+
+/** The name of the project's folder, short enough for a title. */
+export function shortFolder(theme: Theme, folder: string): string {
+  return shortened(theme, folder, LONGEST_FOLDER);
+}
 
 /** Whether the answers about the size have room for their tokens. */
 export function showsTokens(theme: Theme): boolean {
   return theme.width >= ROOMY;
-}
-
-/** The first line of a setup that asks for no size: which command runs, and in which folder. */
-export function setupMark(theme: Theme, folder: string, brand: Brand): string[] {
-  return mark(theme, WORDS.setup, shortened(theme, folder, LONGEST_FOLDER), brand);
 }
 
 /** The gate above the question about the size, with the folder that setup is about to write to. */
@@ -34,7 +34,7 @@ export function sizeGate(theme: Theme, folder: string, brand: Brand): string[] {
     ...fold(room, 'Medium suits most projects. You can change it later.'),
     ...(showsTokens(theme) ? fold(room, 'Tokens count what Claude reads when a session starts.') : []),
   ];
-  const where = folder === '' ? '' : ` in ${shortened(theme, folder, LONGEST_FOLDER)}`;
+  const where = folder === '' ? '' : ` in ${shortFolder(theme, folder)}`;
   return gate(theme, { title: `${WORDS.setup}${where}`, inside }, UNBUILT, brand);
 }
 
@@ -66,7 +66,7 @@ function filesOf(summaries: readonly PathSummary[]): PlanFiles {
 function planTitle({ created, extended, beside, removed }: PlanFiles): string {
   const fresh = created.length + beside.length;
   const lines = `${String(extended.length)} of yours ${extended.length === 1 ? 'gets' : 'get'} lines`;
-  const news = `${String(fresh)} new ${fresh === 1 ? 'file' : 'files'}`;
+  const news = countOf(fresh, 'new ');
   if (extended.length > 0) return fresh === 0 ? lines : `${news}, ${lines}`;
   if (fresh > 0) return news;
   return removed.length > 0 ? `${countOf(removed.length)} to remove` : OWN_RECORDS;
@@ -91,55 +91,59 @@ function purposeOf(row: PlanRow, created: readonly PathSummary[]): string {
   return row.folder === '.claude' && parts.length > 0 ? `: ${parts.join(' and ')}` : '';
 }
 
+const NEW = { label: 'New', role: 'done' } as const;
+
 function newRow(theme: Theme, row: PlanRow, created: readonly PathSummary[]): Counted {
-  const label = { label: 'New', role: 'done' } as const;
   const name = (file: string, others = 0): string => shortened(theme, file, LONGEST_FILE - others);
   const purpose = purposeOf(row, created);
   if (row.kind === 'folder') {
     const start = `${countOf(row.count)} in `;
     const text = `${start}${name(`${row.folder}/`, columnsOf(start))}${purpose}`;
-    return { ...label, files: row.count, text };
+    return { ...NEW, files: row.count, text };
   }
-  if (row.kind === 'path') return { ...label, files: 1, text: name(row.summary.path) };
+  if (row.kind === 'path') return { ...NEW, files: 1, text: name(row.summary.path) };
   const isNote = (file: string): boolean => NOTES.includes(file);
   const ordered = [...row.names.filter(isNote), ...row.names.filter((file) => !isNote(file))];
   const first = ordered.slice(0, Math.max(1, ordered.filter(isNote).length));
   const others = ordered.length - first.length;
   const more = others === 0 ? '' : ` and ${String(others)} more`;
   const text = `${name(first.join(', '), columnsOf(more))}${more}${purpose}`;
-  return { ...label, files: ordered.length, text };
+  return { ...NEW, files: ordered.length, text };
 }
 
 function fileRows(
-  theme: Theme,
   files: readonly PathSummary[],
-  { label, role }: Pick<Row, 'label' | 'role'>,
+  row: Omit<Row, 'text'>,
+  name = whole,
   after = '',
 ): Counted[] {
-  return files.map(({ path }) => {
-    const text = `${shortened(theme, path, LONGEST_FILE)}${after}`;
-    return { label, files: 1, text, ...(role === undefined ? {} : { role }) };
-  });
+  return files.map(({ path }) => ({ ...row, files: 1, text: name(path) + after }));
 }
 
-function rowsOfYours(theme: Theme, { removed, extended, beside }: PlanFiles): Counted[] {
+function whole(path: string): string {
+  return path;
+}
+
+function rowsOfYours({ removed, extended, beside }: PlanFiles, name = whole): Counted[] {
   return [
-    ...fileRows(theme, removed, { label: 'Gone', role: 'danger' }),
-    ...fileRows(theme, extended, { label: 'Changed', role: 'look' }, ': our lines come in, yours stay'),
-    ...fileRows(theme, beside, { label: 'Kept', role: 'look' }, ': yours stays, ours is next to it'),
+    ...fileRows(removed, { label: 'Gone', role: 'danger' }, name),
+    ...fileRows(extended, { label: 'Changed', role: 'look' }, name, ': our lines come in, yours stay'),
+    ...fileRows(beside, { label: 'Kept', role: 'look' }, name, ': yours stays, ours is next to it'),
   ];
 }
 
-function planRows(theme: Theme, files: PlanFiles, git: string | undefined): Row[] {
+function planRows(theme: Theme, files: PlanFiles, { found, records, git }: PlanWords): Row[] {
   const fresh = rowsByFolder('create', files.created).map((row) => newRow(theme, row, files.created));
-  const yours = rowsOfYours(theme, files);
+  const yours = rowsOfYours(files, (path) => shortened(theme, path, LONGEST_FILE));
   const roomForNew = Math.max(MOST_NEW, MOST_ROWS - yours.length);
   const all = [...fresh.slice(0, roomForNew), ...yours, ...fresh.slice(roomForNew)];
   const shown = all.length > MOST_ROWS ? all.slice(0, MOST_ROWS - 1) : all;
   const left = all.slice(shown.length).reduce((sum, row) => sum + row.files, 0);
   return [
+    { label: 'For', text: found },
     ...shown,
-    ...(left === 0 ? [] : [{ label: '', text: `and ${String(left)} more ${left === 1 ? 'file' : 'files'}` }]),
+    ...(left === 0 ? [] : [{ label: '', text: `and ${countOf(left, 'more ')}` }]),
+    ...(records === undefined ? [] : [{ label: 'Ours', text: `our records in ${records}/` }]),
     { label: 'Yours', text: 'your own lines stay as they are' },
     { label: 'Undo', text: 'one command takes it out again' },
     ...(git === undefined ? [] : [{ label: 'Git', text: git }]),
@@ -150,6 +154,10 @@ function planRows(theme: Theme, files: PlanFiles, git: string | undefined): Row[
 export interface PlanWords {
   /** Whether a screen with the command and the folder came just before, so that the plan needs no mark of its own. */
   readonly isNamed: boolean;
+  /** What setup found and what it sets up for it, with the parts it leaves out. */
+  readonly found: string;
+  /** The folder of the kit's own records, where the plan writes any. */
+  readonly records: string | undefined;
   /** What a person should know of git, where there is no question about it. */
   readonly git?: string | undefined;
 }
@@ -158,31 +166,25 @@ export interface PlanWords {
 export function planPage(
   theme: Theme,
   summaries: readonly PathSummary[],
-  { isNamed, git }: PlanWords,
+  words: PlanWords,
   brand: Brand,
 ): string[][] {
   const files = filesOf(summaries);
   const title = planTitle(files);
   return [
-    isNamed
-      ? fold(theme, toned('strong', `${title.charAt(0).toUpperCase()}${title.slice(1)}`))
-      : mark(theme, WORDS.setup, title, brand),
-    rows(theme, planRows(theme, files, git)),
+    words.isNamed ? fold(theme, toned('strong', title)) : mark(theme, WORDS.setup, title, brand),
+    rows(theme, planRows(theme, files, words)),
   ];
 }
 
 /** Every file of a plan, one to a row, with the same labels as the short plan. */
 export function everyFile(theme: Theme, summaries: readonly PathSummary[], more: readonly Row[]): string[] {
   const files = filesOf(summaries);
-  const whole = (paths: readonly PathSummary[], row: Omit<Row, 'text'>): Row[] =>
-    paths.map(({ path }) => ({ ...row, text: path }));
   const skipped = summaries.filter(({ group }) => group === 'skip');
   return rows(theme, [
-    ...whole(files.created, { label: 'New', role: 'done' }),
-    ...whole(files.removed, { label: 'Gone', role: 'danger' }),
-    ...whole(files.extended, { label: 'Changed', role: 'look' }),
-    ...whole(files.beside, { label: 'Kept', role: 'look' }),
-    ...whole(skipped, { label: 'As it is' }),
+    ...fileRows(files.created, NEW),
+    ...rowsOfYours(files),
+    ...fileRows(skipped, { label: 'As it is' }),
     ...more,
   ]);
 }
@@ -214,11 +216,12 @@ function writingLines(theme: Theme, { done, label }: Scene, { files, replaced }:
 }
 
 function readyLines(theme: Theme, { folder, files, waiting }: Written): string[] {
-  const project = folder === '' ? 'Your project' : shortened(theme, folder, LONGEST_FOLDER);
+  const project = folder === '' ? 'Your project' : shortFolder(theme, folder);
   const { role, text } = badge(theme, 'done', `${project} is ready.`);
   const wait = waiting === 1 ? '1 file waits' : `${String(waiting)} files wait`;
+  const wrote = files === 0 ? 'Only our own records changed.' : `${countOf(files)} in place.`;
   return [
-    ...fold(theme, [toned(role, text), ` ${countOf(files)} in place.`]),
+    ...fold(theme, [toned(role, text), ` ${wrote}`]),
     ...(waiting === 0 ? [] : fold(theme, toned('look', `${wait} for your decision, see below`))),
   ];
 }

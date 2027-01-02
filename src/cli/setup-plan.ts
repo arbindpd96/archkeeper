@@ -2,6 +2,7 @@ import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { RELAXED } from '../core/relaxed-rules.js';
+import { STACK_NAMES } from '../core/schema-parts.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { guardsLeftOut } from './asking.js';
 import { commandsMovedWarnings, offerKeptWarnings } from './commands-moved.js';
@@ -133,7 +134,7 @@ export function everyFileLines(run: InitRun, planned: InitPlanned): string[] {
   const state = stateLines(planned.written, run.brand).map((line) => line.trim().replace(/^and /, ''));
   return everyFile(run.asking.report.theme, summarizePlan(planned.plan), [
     ...planned.lintLeft.map(({ file }) => ({ label: 'Kept', text: `${file} stays as it is` })),
-    ...state.map((text) => ({ label: 'Also', text })),
+    ...state.map((text) => ({ label: 'Ours', text })),
     ...planned.dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })),
   ]);
 }
@@ -151,7 +152,16 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     ...formatLines(planned, run.brand),
     ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
   ];
-  const words = { isNamed: !asksForSize(run, planned.existing), git };
+  const { stack, dropped, written, next } = planned;
+  const found = stack.map((name) => STACK_NAMES[name].replace('/', ' and ')).join(', ') || 'no language yet';
+  const without = dropped.length === 0 ? '' : `, without ${dropped.map(({ id }) => id).join(', ')}`;
+  const { stateDir } = run.brand;
+  const words = {
+    isNamed: !asksForSize(run, planned.existing),
+    found: `${found}, ${next.config.preset}${without}`,
+    records: written.some((file) => file.startsWith(`${stateDir}/`)) ? stateDir : undefined,
+    git,
+  };
   show(
     ...planPage(theme, summarizePlan(planned.plan), words, run.brand),
     notes.flatMap((note) => fold(theme, note.trim())),

@@ -6,9 +6,9 @@ import type { Role, Theme } from './look/theme.js';
 import type { StyleFormat } from './output.js';
 import { DENY_OR_ASK_RULE, type Notice } from './update-report.js';
 
-/** A number of files in words. */
-export function countOf(files: number): string {
-  return `${String(files)} ${files === 1 ? 'file' : 'files'}`;
+/** A number of files in words, with a word such as `new ` before "files" where one is given. */
+export function countOf(files: number, kind = ''): string {
+  return `${String(files)} ${kind}${files === 1 ? 'file' : 'files'}`;
 }
 
 const NAMED = 3;

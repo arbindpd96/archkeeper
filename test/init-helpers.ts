@@ -127,6 +127,8 @@ export interface InitSetup {
   readonly columns?: number;
   /** Gets each text as it is printed on stdout, so a test can look at the project at that moment. */
   readonly onOutput?: (text: string) => void;
+  /** False where a terminal shows the output and a pipe or a file is the input. */
+  readonly keyboard?: false;
   /** The height of the terminal's window; unknown by default. */
   readonly rows?: number;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
@@ -253,7 +255,7 @@ export async function runCommand(
     brand: setup.brand ?? TEST_BRAND,
     cwd: dir,
     home: setup.home ?? tempDir(),
-    interactive: canAsk(terminal, screen),
+    interactive: canAsk(terminal, { isTTY: setup.keyboard ?? screen.isTTY }),
     terminal,
     prompter: scriptedPrompter(setup, (question, initial) => {
       asked.push(question);

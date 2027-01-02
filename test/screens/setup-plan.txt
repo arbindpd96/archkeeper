@@ -2,6 +2,8 @@
    /^\  ‹name› setup
         26 new files
 
+   For    TypeScript and JavaScript,
+          medium
    New    CLAUDE.md, AGENTS.md and 1
           more: what Claude should
           know
@@ -9,6 +11,7 @@
           guards and skills
    New    6 files in docs/: notes for
           you and Claude
+   Ours   our records in .‹name›/
    Yours  your own lines stay as they
           are
    Undo   one command takes it out
@@ -18,6 +21,8 @@
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›
         ‹grey›26 new files‹/›
 
+   ‹grey›For‹/›    TypeScript and JavaScript,
+          medium
    ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1
           more: what Claude should
           know
@@ -25,6 +30,7 @@
           guards and skills
    ‹bold green›New‹/›    6 files in docs/: notes for
           you and Claude
+   ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they
           are
    ‹grey›Undo‹/›   one command takes it out
@@ -33,35 +39,43 @@
 == 80 columns, plain
    /^\  ‹name› setup  26 new files
 
+   For    TypeScript and JavaScript, medium
    New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    New    17 files in .claude/: guards and skills
    New    6 files in docs/: notes for you and Claude
+   Ours   our records in .‹name›/
    Yours  your own lines stay as they are
    Undo   one command takes it out again
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›26 new files‹/›
 
+   ‹grey›For‹/›    TypeScript and JavaScript, medium
    ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    ‹bold green›New‹/›    17 files in .claude/: guards and skills
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
+   ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
    ‹grey›Undo‹/›   one command takes it out again
 
 == 120 columns, plain
    /^\  ‹name› setup  26 new files
 
+   For    TypeScript and JavaScript, medium
    New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    New    17 files in .claude/: guards and skills
    New    6 files in docs/: notes for you and Claude
+   Ours   our records in .‹name›/
    Yours  your own lines stay as they are
    Undo   one command takes it out again
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›26 new files‹/›
 
+   ‹grey›For‹/›    TypeScript and JavaScript, medium
    ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    ‹bold green›New‹/›    17 files in .claude/: guards and skills
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
+   ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
    ‹grey›Undo‹/›   one command takes it out again

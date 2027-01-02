@@ -43,10 +43,15 @@ const MIXED = [
   removed('.claude/rules/old.md'),
 ];
 
+const WORDS: PlanWords = {
+  isNamed: false,
+  found: 'TypeScript and JavaScript, medium',
+  records: BRAND.stateDir,
+};
 const plan =
-  (files: readonly PathSummary[], words: PlanWords = { isNamed: false }) =>
+  (files: readonly PathSummary[], words: Partial<PlanWords> = {}) =>
   (theme: Theme): string =>
-    page(...planPage(theme, files, words, BRAND));
+    page(...planPage(theme, files, { ...WORDS, ...words }, BRAND));
 const NO_GIT = 'not used here yet; the first step afterwards shows how';
 const ended =
   (written: Written, ready: Ready) =>
@@ -99,6 +104,7 @@ checkScreens({
       ),
     ),
   'setup-ready': ended({ folder: 'webshop', files: 28, replaced: 0, waiting: 0 }, READY),
+  'setup-ready-records': ended({ folder: 'webshop', files: 0, replaced: 0, waiting: 0 }, READY),
   'setup-ready-waiting': ended({ folder: 'webshop', files: 28, replaced: 2, waiting: 3 }, WAITING),
 });
 
@@ -109,7 +115,7 @@ describe('the height of the screens', () => {
   it('lets the longest plan and its question fit a window of 24 rows and 80 columns', () => {
     const many = [...MIXED, ...inGroup('modify', numbered('src', 30))];
     const height = heightOf(plan(many, { isNamed: false, git: NO_GIT })(plainTheme(80)));
-    expect(height + QUESTION).toBeLessThanOrEqual(24);
+    expect(height + QUESTION).toBeLessThan(24);
   });
 
   it('keeps the word that it is ready and every step in such a window', () => {
@@ -126,10 +132,10 @@ describe('the plan', () => {
       .slice(2)
       .filter((line) => line !== '');
 
-  it('never takes more than ten rows, and counts every file it leaves out', () => {
+  it('never takes more than twelve rows, and counts every file it leaves out', () => {
     const yours = inGroup('modify', numbered('src', 30));
     const shown = rowsOf([...FRESH, ...yours]);
-    expect(shown.length).toBe(10);
+    expect(shown.length).toBe(12);
     expect(shown.join('\n')).toMatch(/and 26 more files/);
   });
 

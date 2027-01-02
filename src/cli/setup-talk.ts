@@ -34,12 +34,13 @@ const SIZE_COLUMN = 8;
 const STOP: Halt = [];
 const STOP_HERE = 'No, stop here';
 
+const UNCHECKED = "Git could not be checked, so we can't say whether it could undo the setup.";
 const GIT_LINES: Readonly<Record<Exclude<GitState, 'clean'>, string>> = {
   dirty: 'You have changes that are not committed. Git could not tell them from ours.',
   'not-a-repo': 'This folder does not use git, so git could not undo the setup.',
   ignored: 'Git ignores this folder, so it could not undo the setup.',
-  unknown: "Git could not be checked, so we can't say whether it could undo the setup.",
-  filters: "Git could not be checked, so we can't say whether it could undo the setup.",
+  unknown: UNCHECKED,
+  filters: UNCHECKED,
 };
 
 function sizeLabel(theme: Theme, { name, description }: Catalog['presets'][number]): string {

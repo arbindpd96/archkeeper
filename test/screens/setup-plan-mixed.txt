@@ -3,6 +3,8 @@
         27 new files, 2 of yours get
         lines
 
+   For      TypeScript and
+            JavaScript, medium
    New      CLAUDE.md, AGENTS.md and
             1 more: what Claude
             should know
@@ -18,6 +20,8 @@
    Kept     docs/architecture.md:
             yours stays, ours is next
             to it
+   Ours     our records in
+            .‹name›/
    Yours    your own lines stay as
             they are
    Undo     one command takes it out
@@ -28,6 +32,8 @@
         ‹grey›27 new files, 2 of yours get‹/›
         ‹grey›lines‹/›
 
+   ‹grey›For‹/›      TypeScript and
+            JavaScript, medium
    ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and
             1 more: what Claude
             should know
@@ -43,6 +49,8 @@
    ‹bold amber›Kept‹/›     docs/architecture.md:
             yours stays, ours is next
             to it
+   ‹grey›Ours‹/›     our records in
+            .‹name›/
    ‹grey›Yours‹/›    your own lines stay as
             they are
    ‹grey›Undo‹/›     one command takes it out
@@ -51,6 +59,7 @@
 == 80 columns, plain
    /^\  ‹name› setup  27 new files, 2 of yours get lines
 
+   For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    New      17 files in .claude/: guards and skills
    New      6 files in docs/: notes for you and Claude
@@ -58,12 +67,14 @@
    Changed  README.md: our lines come in, yours stay
    Changed  .gitattributes: our lines come in, yours stay
    Kept     docs/architecture.md: yours stays, ours is next to it
+   Ours     our records in .‹name›/
    Yours    your own lines stay as they are
    Undo     one command takes it out again
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›27 new files, 2 of yours get lines‹/›
 
+   ‹grey›For‹/›      TypeScript and JavaScript, medium
    ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    ‹bold green›New‹/›      17 files in .claude/: guards and skills
    ‹bold green›New‹/›      6 files in docs/: notes for you and Claude
@@ -71,12 +82,14 @@
    ‹bold amber›Changed‹/›  README.md: our lines come in, yours stay
    ‹bold amber›Changed‹/›  .gitattributes: our lines come in, yours stay
    ‹bold amber›Kept‹/›     docs/architecture.md: yours stays, ours is next to it
+   ‹grey›Ours‹/›     our records in .‹name›/
    ‹grey›Yours‹/›    your own lines stay as they are
    ‹grey›Undo‹/›     one command takes it out again
 
 == 120 columns, plain
    /^\  ‹name› setup  27 new files, 2 of yours get lines
 
+   For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    New      17 files in .claude/: guards and skills
    New      6 files in docs/: notes for you and Claude
@@ -84,12 +97,14 @@
    Changed  README.md: our lines come in, yours stay
    Changed  .gitattributes: our lines come in, yours stay
    Kept     docs/architecture.md: yours stays, ours is next to it
+   Ours     our records in .‹name›/
    Yours    your own lines stay as they are
    Undo     one command takes it out again
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›27 new files, 2 of yours get lines‹/›
 
+   ‹grey›For‹/›      TypeScript and JavaScript, medium
    ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
    ‹bold green›New‹/›      17 files in .claude/: guards and skills
    ‹bold green›New‹/›      6 files in docs/: notes for you and Claude
@@ -97,5 +112,6 @@
    ‹bold amber›Changed‹/›  README.md: our lines come in, yours stay
    ‹bold amber›Changed‹/›  .gitattributes: our lines come in, yours stay
    ‹bold amber›Kept‹/›     docs/architecture.md: yours stays, ours is next to it
+   ‹grey›Ours‹/›     our records in .‹name›/
    ‹grey›Yours‹/›    your own lines stay as they are
    ‹grey›Undo‹/›     one command takes it out again
