@@ -142,7 +142,7 @@ function personalFinding({ view }: Install): Told | undefined {
 
 /**
  * INS-08: each kit hook that the settings run is there, unchanged and passes its self-test.
- * A changed one is reported and never started, whatever the lock says of it (ADR-0014).
+ * A changed one is never started, whatever the lock says (ADR-0014); all those of another version share one finding.
  * It also reports personal settings that cannot be read or that turn all hooks off.
  */
 export function hookFindings(install: Install, hooks: readonly string[]): Found[] {
