@@ -52,12 +52,25 @@ export function withRenamedRemovals<T extends Lock | undefined>(
   return { ...lock, removed: [...lock.removed, ...[...new Set(added)].map((path) => ({ path }))] };
 }
 
+const commandAt = (file: string): string => `/${SKILL_PATH.exec(file)?.[2] ?? ''}`;
+
+function newNames(ops: readonly PlanOp[], tree: RenderTree): Map<string, string> {
+  return new Map(
+    ops.flatMap(({ kind, path }) => {
+      const now = kind === 'delete' ? renamedSkill(path) : undefined;
+      return now === undefined || !tree.has(now) ? [] : [[commandAt(path), commandAt(now)] as const];
+    }),
+  );
+}
+
 /** Each old slash command whose skill a plan deletes for the one with the new name, as `/<old> to /<new>`. */
 export function renamedCommands(ops: readonly PlanOp[], tree: RenderTree): string[] {
-  const renamed = ops.flatMap(({ kind, path }) => {
-    const now = kind === 'delete' ? renamedSkill(path) : undefined;
-    if (now === undefined || !tree.has(now)) return [];
-    return [`/${SKILL_PATH.exec(path)?.[2] ?? ''} to /${slashNameAt(now) ?? ''}`];
-  });
-  return [...new Set(renamed)];
+  return [...newNames(ops, tree)].map(([old, now]) => `${old} to ${now}`);
+}
+
+/** The new name of each old slash command that no longer works after a plan; one the user changed stays and works. */
+export function goneCommands(ops: readonly PlanOp[], tree: RenderTree): Map<string, string> {
+  const gone = newNames(ops, tree);
+  for (const { kind, path } of ops) if (kind !== 'delete') gone.delete(commandAt(path));
+  return gone;
 }

@@ -29,8 +29,11 @@ interface InstalledPlugin {
 export interface ClaudePlugins {
   /** Whether Claude Code's own record has Superpowers for this project or for the user; starts nothing. */
   readonly hasSuperpowers: () => boolean;
-  /** The install of `<plugin>@<marketplace>` in that record, on or off; one that cannot be read has none. */
-  readonly installed: (id: string) => InstalledPlugin | undefined;
+  /**
+   * The newest install of `<plugin>@<marketplace>` in that record, on or off; one that cannot be read has none.
+   * With `counts`, only among the installs of the scopes it accepts.
+   */
+  readonly installed: (id: string, counts?: (scope: string) => boolean) => InstalledPlugin | undefined;
   /** Runs the one install command: undefined when it worked, else why it did not, as one line. */
   readonly installSuperpowers: () => string | undefined;
 }
@@ -72,8 +75,8 @@ function installOf(install: unknown): InstalledPlugin {
 }
 
 // Of several scopes, the newest version stands for all, so that only a machine with nothing newer is told to update.
-function newestInstall(installs: readonly unknown[]): InstalledPlugin | undefined {
-  const [first, ...others] = installs.map(installOf);
+function newestInstall(installs: readonly InstalledPlugin[]): InstalledPlugin | undefined {
+  const [first, ...others] = installs;
   if (first === undefined) return undefined;
   return others.reduce((newest, one) => {
     if (newest.version === undefined || one.version === undefined) return { ...newest, version: undefined };
@@ -95,7 +98,10 @@ function installPlugin(rootReal: string, timeoutMs: number): string | undefined 
 export function claudePlugins(rootReal: string, home: string, timeoutMs = TIMEOUT_MS): ClaudePlugins {
   return {
     hasSuperpowers: () => recordedInstalls(PLUGIN, rootReal, home).length > 0,
-    installed: (id) => newestInstall(recordedInstalls(id, rootReal, home)),
+    installed: (id, counts = () => true) => {
+      const installs = recordedInstalls(id, rootReal, home).map(installOf);
+      return newestInstall(installs.filter(({ scope }) => counts(scope)));
+    },
     installSuperpowers: () => installPlugin(rootReal, timeoutMs),
   };
 }
