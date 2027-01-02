@@ -2,4 +2,4 @@
 'archkeeper': patch
 ---
 
-guard-bash reads through more runners: `npx`, `cross-env`, `dotenv`, `env-cmd` and `wsl`.
+The question before a delete also comes when the command stands behind `npx`, `cross-env`, `dotenv`, `env-cmd` or `wsl`.

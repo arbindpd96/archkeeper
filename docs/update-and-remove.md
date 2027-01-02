@@ -53,9 +53,11 @@ The first `update` to 0.4.0 renames five commands: `/new-feature` is `/start`, `
 
 - One you changed stays and keeps working under its old name, and the new one comes beside it.
 - One you deleted does not come back.
-- If your project has a command of its own with one of the new names, yours stays, and archkeeper's keeps its old name there: beside your `/start` it is `/new-feature`. This holds for a new setup too. `setup` and `update` say so, every text archkeeper writes names the command that is there, and `check` reports it. If the old name is taken as well, archkeeper leaves its command out.
+- If your project has a command of its own with one of the new names, yours stays, and archkeeper's keeps its old name there: beside your `/start` it is `/new-feature`. This holds for a new setup too. `setup` and `update` say so, every text archkeeper writes names the command that is there, and `check` reports it. If the old name is taken as well, archkeeper leaves its command out. Its texts then name the short one, which is your own command. Rename yours and run `update` to get archkeeper's.
 
 In the terminal, `init`, `doctor`, `uninstall`, `inspect`, `modules` and `tokens` keep working.
+
+If you installed the plugin, update it after the project: `check` prints the two commands.
 
 ### When settings.json is a symlink
 
@@ -75,6 +77,8 @@ If a teammate types `setup` or `check` and reads "unknown command", their own ar
 
 `npx archkeeper parts` lists the parts of your setup, and `parts on <part>` or `parts off <part>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written. `off` keeps what you changed and the documents you write in, such as decisions and memories.
 
+Where a plan takes out a guard or a rule that protects your project, the question starts at No. This holds for `update` too. Before `parts off safety`, the plan also says that nothing stops dangerous commands or leaked passwords then.
+
 <p align="center"><img src="media/parts.gif" alt="archkeeper parts lists the parts and which are on; parts off takes one out, and parts on brings it back" width="100%"></p>
 
 ## Remove
@@ -84,6 +88,8 @@ If a teammate types `setup` or `check` and reads "unknown command", their own ar
 - A file that ended without a newline keeps the one archkeeper added.
 - An empty file, list or object archkeeper added to goes with its entries.
 - A list you wrote on one line in `settings.json` may come back over several lines.
+
+The question under the plan starts at No.
 
 What you changed stays, and `remove` lists it. `--force` removes that too, after a yes from you, but never [a file of your own](#when-the-file-is-your-own). Use it on the first run: `remove` also deletes archkeeper's own record, so a later run can't tell what archkeeper wrote.
 
@@ -109,6 +115,8 @@ With `--yes`, `setup`, `update` and `remove` ask no questions. Without a termina
 | `remove`         | Everything archkeeper added is gone | An error, or you cancelled                | It kept something, which it lists                                       |
 
 With `--dry-run`, each command writes nothing and exits 0 unless there is an error; `update --check --dry-run` keeps the codes of `--check`. `--verbose` lists every file; with both, `setup` and `update` also print the new files and archkeeper's own.
+
+The options `--skills`, `--offer-plugin` and `--no-offer-plugin` went with 0.4.0: a run that passes one exits 1 and writes nothing.
 
 `update --check` writes nothing, so a CI job can run it to keep a project current:
 

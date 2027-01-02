@@ -30,7 +30,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 - You have no [plugin from before version 0.4](plugin.md#if-your-project-had-its-commands-from-the-plugin), which brings each command a second time. The fix is to update the plugin.
 - No settings file of the project has another marketplace under the name `archkeeper`.
-- Summaries of compacted conversations kept the next step of the active feature. If some lost it on this computer, a note says how many (`MEM-41`).
+- Summaries of long conversations kept the next step of the feature in progress. If some lost it on this computer, a note says how many (`MEM-41`).
 - The config names no part that archkeeper no longer has. Such a name does nothing, and a note says so.
 - Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). `check` never opens them. It takes only the line `!.claude/agent-memory/` below archkeeper's block as your yes to sharing, not another pattern that does the same.
 - The notes Claude is sent to are short enough to read: the architecture map, `docs/decisions.md`, `docs/glossary.md`, `docs/mistakes.md` and the memory of each feature in progress. Over 16,000 characters, about 4,000 tokens, `check` leaves a note. Over 100,000 it warns, since one read no longer shows all of the file.
@@ -122,6 +122,20 @@ npx archkeeper check --strict
 ```
 
 `--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. Its `mode` is `install` when `check` looked at an install, and `audit` when it looked only at the memory files of a project without one. `check` also exits 1 when it cannot run, such as in a project that lost `.archkeeper/config.json` and `.archkeeper/lock.json` but still has a folder of archkeeper; the message then goes to stderr.
+
+## For a team
+
+One person sets the project up and commits the files. The others pull them, and need only Node.js and Claude Code. On a build server, run these two lines after the checkout:
+
+```bash
+npx archkeeper check --strict
+npx archkeeper update --check
+```
+
+- **What they find:** the first fails on errors and warnings in the setup and the memory files, the second when `update` has something to change or a file waits for a decision. Neither changes a file.
+- **After a new release of archkeeper both fail** until someone runs `npx archkeeper update` and commits the result. To choose the day yourself, write `npx archkeeper@<version>` in both lines, with the version that set the project up, and change it with each update.
+- **What a build server cannot see:** that someone switched hooks off in their own settings. `check` warns that person on their own computer, and tells nobody else.
+- **When git leaves a conflict in `.archkeeper/lock.json`,** resolve the other files first, then run `npx archkeeper update`. It rebuilds that file from both sides.
 
 ## What it reads and runs
 
