@@ -56,7 +56,9 @@ function firstLine(commands: number): string {
   return `These ${String(commands)} would run here without asking you:`;
 }
 
-const questionFor = (commands: number): string => `Let ${commands === 1 ? 'it' : 'them'} run without asking?`;
+const itOrThem = (commands: number): string => (commands === 1 ? 'it' : 'them');
+
+const questionFor = (commands: number): string => `Let ${itOrThem(commands)} run without asking?`;
 
 function stopEntry({ command, runs, settings }: StopAgreement, from: string): UnaskedCommand {
   return { command, when: WHEN_STOPPING, from, runs, settings, parts: [STOP_CHECK] };
@@ -167,8 +169,8 @@ export function showBeforeAsking(
   blocks: readonly (readonly string[])[],
 ): void {
   const lines = page(...blocks).split('\n').length - 1;
-  const [what, them] = commands === 1 ? ['1 command', 'it'] : [`${String(commands)} commands`, 'them'];
-  const words = `That was ${what} on ${String(lines)} lines. Scroll up and read ${them} all first.`;
+  const what = `${String(commands)} ${commands === 1 ? 'command' : 'commands'}`;
+  const words = `That was ${what} on ${String(lines)} lines. Scroll up and read ${itOrThem(commands)} all first.`;
   const isTall = height > 0 && lines + QUESTION_LINES > height;
   show(...blocks, isTall ? fold(theme, toned('look', words)) : []);
 }
@@ -221,11 +223,12 @@ export async function goOnWithCommands(
     sandboxLines(theme, unasked.sandboxOnIn),
     unasked.needsTrust ? fold(theme, TRUST) : [],
   ]);
-  const words = { no: 'No, stop here', yes: 'Yes, let it run' };
+  const them = itOrThem(count);
+  const words = { no: 'No, stop here', yes: `Yes, let ${them} run` };
   if ((await chosen(asking, questionFor(count), words)) === true) return undefined;
   if (unasked.parts.length === 0) return [];
   const without = npxLine('setup', '--parts', unasked.parts.map((id) => `-${id}`).join(','));
-  return [...fold(theme, 'To set up without it, run:'), ...fold(theme, toned('command', without))];
+  return [...fold(theme, `To set up without ${them}, run:`), ...fold(theme, toned('command', without))];
 }
 
 /** Asks about a stop check nobody has agreed to where nothing else is to be done; a no leaves it off. */
