@@ -138,6 +138,28 @@ describe('guard-secrets edit replay', () => {
     expect(hookAnswer(guardSecrets, payload, { projectDir: dir }).outcome).toBe('allow');
   });
 
+  it.each([
+    ['curly quotes in the file', '“a” = ghp_ + rest\n', '"a" = ghp_ + rest'],
+    ['curly quotes in the edit', '\'a\' = "b" + ghp_ + rest\n', '‘a’ = “b” + ghp_ + rest'],
+    ['an escape in the edit', 'é = ghp_ + rest\n', String.raw`\u00e9 = ghp_ + rest`],
+    ['an escape in the file', String.raw`\u00E9 = ghp_ + rest`, 'é = ghp_ + rest'],
+  ])('replays an edit that Claude Code places despite %s', (_, text, old_string) => {
+    const dir = tempDir();
+    writeFiles(dir, { 'a.ts': `ghp_${text}` });
+    const start = { old_string, new_string: 'd'.repeat(36) };
+    expect(verdictFor(path.join(dir, 'a.ts'), start, dir).reason).toContain(tokenReason);
+  });
+
+  it('skips an edit without a place and still judges the others of a multi-edit', () => {
+    const dir = tempDir();
+    writeFiles(dir, { 'a.ts': tokenStart });
+    const missing = { old_string: 'not there', new_string: 'x' };
+    const file = path.join(dir, 'a.ts');
+    expect(verdictFor(file, { edits: [missing, completesToken] }, dir).reason).toContain(tokenReason);
+    expect(verdictFor(file, { edits: [missing, { new_string: 'x' }] }, dir).decision).toBe('ask');
+    expect(verdictFor(file, { edits: [missing, harmlessEdit] }, dir).decision).toBe('allow');
+  });
+
   it('asks when a multi-edit has too many edits to replay on a file its size', () => {
     const dir = tempDir();
     writeFiles(dir, { 'big.txt': 'x'.repeat(999_000) });

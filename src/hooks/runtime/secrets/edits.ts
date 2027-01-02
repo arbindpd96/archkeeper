@@ -5,6 +5,7 @@ import { MAX_CHECKED_SIZE, type TargetText } from './target.js';
 // hook well inside its 10-second timeout (ADR-0015).
 const MAX_REPLAY_WORK = 50_000_000;
 const MAX_REPLAY_MS = 3_000;
+const NOT_THERE = 'an old_string is not in the file';
 
 /** One edit as the Edit and MultiEdit tools give it; every field is checked before it is used. */
 export type Edit = unknown;
@@ -62,8 +63,24 @@ function partsAround(text: string, search: string, isAll: boolean): string[] {
   return [...parts, text.slice(from)];
 }
 
+// By its changelog, Claude Code takes curly and straight quotes as equal when it looks for an old_string. The same goes
+// for a character and its `\u2019`-style escape.
+function folded(text: string): string {
+  return text
+    .replace(/\\u([\da-f]{4})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"');
+}
+
+function foldedEdit(edit: Edit): Edit {
+  if (!isRecord(edit) || typeof edit.old_string !== 'string' || typeof edit.new_string !== 'string') {
+    return edit;
+  }
+  return { ...edit, old_string: folded(edit.old_string), new_string: folded(edit.new_string) };
+}
+
 /** Applies one edit as the Edit tool does: the result, or why it cannot. */
-function applyEdit(text: string, edit: Edit): TargetText {
+function applyEdit(text: string, edit: Edit, skipsMissing: boolean): TargetText {
   if (!isRecord(edit) || typeof edit.old_string !== 'string' || typeof edit.new_string !== 'string') {
     return { cause: 'an edit has no old_string or new_string' };
   }
@@ -74,21 +91,39 @@ function applyEdit(text: string, edit: Edit): TargetText {
   const replacement = edit.new_string.replaceAll('\r\n', '\n');
   if (search === '') return text === '' ? { text: replacement } : { cause: 'an old_string is empty' };
   const parts = partsAround(text, search, edit.replace_all === true);
-  return parts.length === 1
-    ? { cause: 'an old_string is not in the file' }
-    : { text: parts.join(replacement) };
+  if (parts.length > 1) return { text: parts.join(replacement) };
+  return skipsMissing ? { text } : { cause: NOT_THERE };
 }
 
 function oldLength(edit: Edit): number {
   return isRecord(edit) && typeof edit.old_string === 'string' ? edit.old_string.length : 0;
 }
 
+/** The text before the edits and what they leave behind, or why that cannot be known. */
+export interface Replay {
+  readonly before: string;
+  readonly after: TargetText;
+}
+
 /**
- * The text the edits leave behind, or why it cannot be known.
+ * Replays the edits on a text, and once more with quotes and escapes folded in both where an old_string is not in it.
+ * An edit that still has no place changes nothing, since Claude Code refuses it.
  * It gives up once the text is too large, or the edits take too long to replay.
  */
-export function editedText(text: string, edits: readonly Edit[]): TargetText {
+export function replayed(text: string, edits: readonly Edit[]): Replay {
   const deadline = performance.now() + MAX_REPLAY_MS;
+  const after = editedText(text, edits, deadline);
+  if (!('cause' in after) || after.cause !== NOT_THERE) return { before: text, after };
+  const before = folded(text);
+  return { before, after: editedText(before, edits.map(foldedEdit), deadline, true) };
+}
+
+function editedText(
+  text: string,
+  edits: readonly Edit[],
+  deadline: number,
+  skipsMissing = false,
+): TargetText {
   let result: TargetText = { text };
   let work = 0;
   for (const edit of edits) {
@@ -97,7 +132,7 @@ export function editedText(text: string, edits: readonly Edit[]): TargetText {
     if (work > MAX_REPLAY_WORK || performance.now() > deadline) {
       return { cause: 'its edits are too many to replay in time' };
     }
-    result = applyEdit(result.text, edit);
+    result = applyEdit(result.text, edit, skipsMissing);
     if ('text' in result && result.text.length > MAX_CHECKED_SIZE) {
       return { cause: 'the edited file would be over 1 MB' };
     }
