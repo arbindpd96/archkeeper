@@ -1,4 +1,4 @@
-import { isAssignment, wordList, wordSet } from './syntax.js';
+import { COMPOUND_ENDS, endsHead, isAssignment, wordSet } from './syntax.js';
 import type { RawCommand, Word } from './types.js';
 import {
   arithmeticEnd,
@@ -17,12 +17,6 @@ const OUTPUT_REDIRECTS: ReadonlySet<string> = wordSet('&>> &> <> >> >| >& >');
 const RESERVED_WORDS: ReadonlySet<string> = wordSet(
   '! { } if then elif else fi do done while until case esac for select function coproc',
 );
-const COMPOUND_ENDS: ReadonlyMap<string, string> = new Map([
-  ['{', '}'],
-  ['if', 'fi'],
-  ['case', 'esac'],
-  ...wordList('for select while until').map((word): [string, string] => [word, 'done']),
-]);
 const EMPTY_PARENS_END = /[ \t]*\)/y;
 // What `((…))` holds when it is only plain arithmetic.
 const MATH = /^[\w\s+*/%<>=!&|^?:,()-]*$/;
@@ -44,7 +38,7 @@ export function newCommand(): RawCommand {
 }
 
 function newSequence(cmd: RawCommand, pipe: Pipe, terminator: string | null): Sequence {
-  return { cmd, pipe, skipName: false, functionName: '', closed: false, terminator };
+  return { cmd, pipe, skipName: false, functionName: '', closed: false, inTest: false, terminator };
 }
 
 interface PendingHeredoc {
@@ -72,6 +66,8 @@ class Parser extends WordReader {
   private readonly pendingHeredocs: PendingHeredoc[] = [];
   private lastWordEnd = -1;
   private mathEnd = 0;
+  // The reserved word or `]]` that the words of the current command follow, or ''.
+  private head = '';
 
   protected child(source: string): Parser {
     return new Parser(source, this.context);
@@ -137,6 +133,7 @@ class Parser extends WordReader {
     } else if (operator === ')' && seq.terminator === 'esac') {
       // The words before `)` in a case statement are patterns, not a command.
       seq.cmd = newCommand();
+      seq.inTest = false;
     } else {
       const [name] = seq.cmd.words;
       const defines = operator === '(' && this.namesFunction(seq);
@@ -207,6 +204,7 @@ class Parser extends WordReader {
     const { cmd } = seq;
     seq.cmd = newCommand();
     seq.skipName = false;
+    this.head = '';
     if (cmd.words.length === 0 && cmd.redirects.length === 0) return;
     cmd.owner = seq.functionName;
     seq.functionName = '';
@@ -282,6 +280,10 @@ class Parser extends WordReader {
     const next = this.char;
     if (isDescriptorPrefix(word, next)) return;
     if (opensArray(word, next)) this.readArray(seq, word);
+    if (endsHead(this.head, word, seq.cmd.words)) {
+      this.finishCommand(seq);
+      this.afterCommand(seq, ';', false);
+    }
     if (seq.skipName) {
       seq.skipName = false;
       this.recordFunctionName(seq, word);
@@ -290,7 +292,15 @@ class Parser extends WordReader {
     } else {
       seq.cmd.words.push(word);
       this.lastWordEnd = this.pos;
+      if (!word.quoted) this.noteTest(seq, word.text);
     }
+  }
+
+  private noteTest(seq: Sequence, text: string): void {
+    if (text === '[[' && seq.cmd.words.length === 1) seq.inTest = true;
+    if (text !== ']]' || !seq.inTest) return;
+    seq.inTest = false;
+    this.head = text;
   }
 
   // `arr=(rm -rf ~)` only assigns words, but a substitution among them still runs. The word keeps the items' source on
@@ -321,6 +331,7 @@ class Parser extends WordReader {
 
   private addReservedWord(seq: Sequence, word: string): void {
     const end = COMPOUND_ENDS.get(word);
+    this.head = word;
     if (end !== undefined) {
       this.compound(seq, end);
     } else if (word === seq.terminator) {

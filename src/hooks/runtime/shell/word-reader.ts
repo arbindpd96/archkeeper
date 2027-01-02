@@ -28,6 +28,8 @@ export interface Sequence {
   /** The function defined last, while its body is still to come, or ''. */
   functionName: string;
   closed: boolean;
+  /** Between `[[` and `]]`. */
+  inTest: boolean;
   readonly terminator: string | null;
 }
 
