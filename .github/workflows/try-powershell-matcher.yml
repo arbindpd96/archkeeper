@@ -1,0 +1,83 @@
+name: Try a hook's matcher on Windows
+
+# A trial, never merged: which shell tools does Claude Code list on Windows, by the matcher of a project's hook?
+# Nobody is signed in and no token is used, so Claude Code prints its first line, with the tools, and then stops.
+# It uses no action and no checkout: each job writes its own small project.
+on:
+  push:
+    branches: [try/powershell-matcher]
+
+permissions:
+  contents: read
+
+jobs:
+  tools:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'Git Bash, matcher Bash', git: 'there', matcher: 'Bash' }
+          - { name: 'Git Bash, matcher Bash|PowerShell', git: 'there', matcher: 'Bash|PowerShell' }
+          - { name: 'No Git Bash, matcher Bash', git: 'hidden', matcher: 'Bash' }
+          - { name: 'No Git Bash, matcher Bash|PowerShell', git: 'hidden', matcher: 'Bash|PowerShell' }
+          # The control, without rules and hook: is the PowerShell tool on at all when nobody is signed in?
+          - { name: 'Control: Git Bash, no rules, no hook', git: 'there', matcher: '' }
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CLAUDE_CODE: '@anthropic-ai/claude-code-win32-x64@2.1.352'
+      DISABLE_AUTOUPDATER: '1'
+      GIT: ${{ matrix.git }}
+      MATCHER: ${{ matrix.matcher }}
+    steps:
+      - name: Install the pinned Claude Code
+        run: npm install --prefix "$env:RUNNER_TEMP\claude-code" --ignore-scripts --no-audit --no-fund $env:CLAUDE_CODE
+
+      - name: Write the project
+        run: |
+          $project = "$env:RUNNER_TEMP\project"
+          New-Item -ItemType Directory -Path "$project\.claude", "$env:RUNNER_TEMP\config" | Out-Null
+          @'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const input = readFileSync(0, 'utf8');
+          writeFileSync(new URL('input.json', import.meta.url), input);
+          '@ | Set-Content "$project\hook.mjs"
+          $settings = @{}
+          if ($env:MATCHER -ne '') {
+            $hook = @{ type = 'command'; command = 'node'; args = @("$project\hook.mjs") }
+            $settings = @{
+              permissions = @{ deny = @('Bash(rm -rf:*)', 'Bash(git push --force:*)', 'Bash(git push -f:*)') }
+              hooks = @{ PreToolUse = @(@{ matcher = $env:MATCHER; hooks = @($hook) }) }
+            }
+          }
+          ConvertTo-Json $settings -Depth 10 | Set-Content "$project\.claude\settings.json"
+
+      # A changed PATH would not do: Claude Code may look in Git's usual folder too. So the folder gets another name.
+      - name: Hide Git Bash, or make sure that it is there
+        run: |
+          $folder = "$env:ProgramFiles\Git"
+          if (-not (Test-Path "$folder\bin\bash.exe")) { throw 'Git Bash is not in its usual folder' }
+          if ($env:GIT -eq 'hidden') {
+            Rename-Item $folder 'Hidden'
+            if (Get-Command git -ErrorAction SilentlyContinue) { throw 'There is another Git on the PATH' }
+          }
+
+      - name: List the tools
+        run: |
+          $claude = @(Get-ChildItem "$env:RUNNER_TEMP\claude-code" -Recurse -File -Filter claude.exe)
+          if ($claude.Count -ne 1) { throw "Found $($claude.Count) programs called claude.exe, not one" }
+          $env:CLAUDE_CONFIG_DIR = "$env:RUNNER_TEMP\config"
+          Set-Location "$env:RUNNER_TEMP\project"
+          "Version: $(& $claude[0].FullName --version)"
+          $lines = 'Say hello.' | & $claude[0].FullName -p --output-format stream-json --verbose 2>$null
+          $init = $lines | Where-Object { $_ -like '{*' } | ForEach-Object { ConvertFrom-Json $_ } |
+            Where-Object { $_.type -eq 'system' -and $_.subtype -eq 'init' } | Select-Object -First 1
+          if ($null -eq $init) { 'Init line: no'; exit 1 }
+          'Init line: yes'
+          "Tools: $($init.tools -join ', ')"
+          # Claude Code itself ends with an error, since nobody is signed in.
+          exit 0
