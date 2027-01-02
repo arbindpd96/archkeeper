@@ -1,0 +1,77 @@
+== 40 columns, plain
+   /^\  ‹name› parts  webshop
+
+   Off (3)
+   off  agents
+        five helpers for Claude, only
+        with the plugin
+   off  architecture-map
+        a map of your project, and
+        /map
+   off  base
+        CLAUDE.md, AGENTS.md and the
+        basic rules
+
+   Not set up here yet. Run:
+   npx ‹name›
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›Off (3)‹/›
+   ‹grey›off‹/›  agents
+        ‹grey›five helpers for Claude, only‹/›
+        ‹grey›with the plugin‹/›
+   ‹grey›off‹/›  architecture-map
+        ‹grey›a map of your project, and‹/›
+        ‹grey›/map‹/›
+   ‹grey›off‹/›  base
+        ‹grey›CLAUDE.md, AGENTS.md and the‹/›
+        ‹grey›basic rules‹/›
+
+   Not set up here yet. Run:
+   ‹bold teal›npx ‹name›‹/›
+
+== 80 columns, plain
+   /^\  ‹name› parts  webshop
+
+   Off (3)
+   off  agents            five helpers for Claude, only with the plugin
+   off  architecture-map  a map of your project, and /map
+   off  base              CLAUDE.md, AGENTS.md and the basic rules
+
+   Not set up here yet. Run:
+   npx ‹name›
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›Off (3)‹/›
+   ‹grey›off‹/›  agents            five helpers for Claude, only with the plugin
+   ‹grey›off‹/›  architecture-map  a map of your project, and /map
+   ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
+
+   Not set up here yet. Run:
+   ‹bold teal›npx ‹name›‹/›
+
+== 120 columns, plain
+   /^\  ‹name› parts  webshop
+
+   Off (3)
+   off  agents            five helpers for Claude, only with the plugin
+   off  architecture-map  a map of your project, and /map
+   off  base              CLAUDE.md, AGENTS.md and the basic rules
+
+   Not set up here yet. Run:
+   npx ‹name›
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›Off (3)‹/›
+   ‹grey›off‹/›  agents            five helpers for Claude, only with the plugin
+   ‹grey›off‹/›  architecture-map  a map of your project, and /map
+   ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
+
+   Not set up here yet. Run:
+   ‹bold teal›npx ‹name›‹/›
