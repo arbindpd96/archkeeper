@@ -3,6 +3,7 @@ import { SIZE_NOTE } from '../core/doctor/check-traits.js';
 import type { DoctorFinding, Severity } from '../core/doctor/finding.js';
 import { type MemoryScore, weightiest, weightiestFirst } from '../core/doctor/score.js';
 import type { Brand } from '../core/brand.js';
+import { OURS } from './command-lines.js';
 import { whyNoScore } from './doctor-report.js';
 import { mark } from './look/banner.js';
 import { badge, finding, type Kind, meter } from './look/blocks.js';
@@ -26,9 +27,7 @@ const LABELS: Readonly<Record<Severity, readonly [kind: Kind, word: string]>> = 
   info: ['note', 'note'],
 };
 
-const COMMAND = new RegExp(
-  `(${npxLine()}(?: (?:${Object.values(WORDS).join('|')}|--(?:restore|skills) [^\\s,]*[^\\s,.]|--[\\w-]+))+)`,
-);
+const COMMAND = new RegExp(`(${OURS})`);
 
 /** What the screen of `check` says about a project. */
 export interface CheckFacts {
