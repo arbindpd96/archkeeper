@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { detectStack } from '../core/detect.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { UsageError } from '../core/errors.js';
@@ -13,8 +14,10 @@ import { stopCheckOptions } from './init-stop-check.js';
 import { settle } from './init-tools.js';
 import { previousLock } from './install.js';
 import { jsonLine } from './output.js';
+import { partsPage } from './parts-screen.js';
 import { type ExistingConfig, moduleChanges, readExistingConfig } from './project-config.js';
 import { projectView } from './project-view.js';
+import { screenFor } from './screen.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
 import { moduleWords } from './update-config.js';
 import { stateFolder } from './update-legacy.js';
@@ -149,6 +152,14 @@ function list(run: UpdateRun): number {
   const { say, paint } = run.asking.report;
   const existing = configOf(run);
   const modules = moduleRows(run, existing);
+  const theme = screenFor(run.session);
+  if (theme !== undefined) {
+    const isSetUp = existing !== undefined;
+    const verbose = run.flags.verbose === true;
+    const facts = { folder: path.basename(run.root), isSetUp, parts: modules, verbose };
+    run.session.context.output.stdout(partsPage(theme, facts, run.brand));
+    return 0;
+  }
   const width = Math.max(...modules.map(({ id }) => id.length));
   for (const { id, on, description, reason } of modules) {
     const state = on ? paint('green', 'on ') : paint('yellow', 'off');
