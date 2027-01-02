@@ -86,8 +86,8 @@ function verdictIn(printed, line) {
 }
 
 /**
- * What the kit does with each command line, in the order given: `passes`, `asks`, `refused` by the guard, or
- * `fixedRule` when only a fixed rule of the settings refuses it. No line is run: the guard reads it as text.
+ * What the kit does with each command line, in the order given: `passes`, `asks`, `refused` or `fixedRule`.
+ * The last one means that only a fixed rule of the settings refuses it. No line is run: the guard reads it as text.
  */
 export async function verdictsOf(lines, { hooksDir, project }) {
   const rules = fixedRulesOf(project);
