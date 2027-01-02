@@ -19,15 +19,15 @@ redis-cli~flush(all|db)
 prisma~(migrate reset|db push .*--force-reset)
 drizzle-kit~push .*--force
 typeorm\S*~schema:drop
-mix~ecto\.(drop|reset),?
+mix (do (.* )?)?ecto\.(drop|reset),?
 flyway~clean
 (rails|rake|sequelize(-cli)?)~db:(migrate:)?(drop|reset)(:\S*)?
 artisan~(migrate:fresh|db:wipe)
 (manage\.py|django-admin) flush
 supabase~db reset
 wsl(\.exe)? --unregister .*
-git( -C \S+)? filter-(repo(?!.* --(analyze|dry-run) )|branch) .*
-(cmd|powershell|pwsh)~(?=.* [/-]+[rs]).*\b(rd|rmdir|del|remove-item|rm)\b.*
+git( -((c|-git-dir|-work-tree|-namespace|-config-env) (?!-))?\S+)* filter-(repo(?!.* --(analyze|dry-run) )|branch) .*
+(cmd|powershell|pwsh)~(?=.*( \/+s| --?r(ec\w*|f)?)\b).*(?<![-\w])(rd|rmdir|del|remove-item|rm)(?![-.\w]).*
 heroku~(apps:destroy|pg:reset)
 gsutil~(rb|rm (.* )?-[af]*r\w*)
 (aws|gcloud|az)~(s3 rb|s3 rm .*--recursive|storage rm (.* )?(-r|--recursive)|(?<! -(?!-quiet |q )[\w-]+ )(delete|destroy|purge|terminate)[\w-]*)

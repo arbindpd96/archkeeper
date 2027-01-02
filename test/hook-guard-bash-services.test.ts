@@ -271,6 +271,11 @@ describe('guard-bash judges a long line about services quickly', () => {
     ['npx aws -', 'delete-'],
     ['cmd ', 'a /s '],
     ['cmd ', '- '],
+    ['cmd ', 'rm -r '],
+    ['cmd ', 'rmdir'],
+    ['git ', '-c '],
+    ['git ', '--git-dir a '],
+    ['mix do ', 'do '],
     ['git filter-repo ', '--analyz '],
     ['drizzle-kit ', 'push '],
   ])('%s%s…', (start, part) => {
