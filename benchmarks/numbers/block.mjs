@@ -169,8 +169,9 @@ export function readmeBlock(result) {
         `| ${what} | ${measured === NOT_YET ? NOT_YET : `**${measured}**`} | ${means} |`,
     ),
     '',
-    '**Does Claude work better with it?** Not measured yet. The tasks and ' +
-      '[the rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) are public. ' +
+    '**Does Claude work better with it?** Not measured yet. ' +
+      '[The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all ' +
+      'tasks but one. That one is kept from those who write the code here, so that nobody can build for it. ' +
       'We will publish the result, whatever it shows.',
     '',
     '<!-- prettier-ignore-end -->',
