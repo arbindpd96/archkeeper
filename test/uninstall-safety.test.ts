@@ -5,7 +5,7 @@ import { planInstall } from '../src/core/plan.js';
 import { hookArgument } from '../src/core/render-json.js';
 import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
-import { kitFolders, planUninstall } from '../src/core/uninstall-plan.js';
+import { foldersOfKitFiles, planUninstall } from '../src/core/uninstall-plan.js';
 import { commitFiles, fixtureCopy, foldsCase, git, writeFiles } from './helpers.js';
 import { filesUnder } from './install-helpers.js';
 import { initialisedProject, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
@@ -40,8 +40,8 @@ describe('uninstall takes which files are docs from the catalog, not the untrust
   });
 
   it("never takes a doc's folder for a kit folder, whose other files it would list as added", () => {
-    expect(kitFolders(lock, OWNS_ALL)).toEqual(['docs', 'tools']);
-    expect(kitFolders(lock, ownership)).toEqual(['tools']);
+    expect(foldersOfKitFiles(lock, OWNS_ALL)).toEqual(['docs', 'tools']);
+    expect(foldersOfKitFiles(lock, ownership)).toEqual(['tools']);
   });
 
   it('removes a doc still as the kit wrote it, as before', () => {
