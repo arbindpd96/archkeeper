@@ -2,7 +2,14 @@ import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { oneLazyModule } from './scripts/one-lazy-module.mjs';
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown';
-import { eachLicenseCommentOnce, noSchemaDescriptions, onlyMarkedLexer } from './scripts/trim-bundle.mjs';
+import {
+  eachLicenseCommentOnce,
+  noBudgetComments,
+  noDemoFields,
+  noSchemaDescriptions,
+  onlyMarkedLexer,
+  onlyReachedCommander,
+} from './scripts/trim-bundle.mjs';
 
 const ROOT = import.meta.dirname;
 const HOOK_SOURCES = path.join(ROOT, 'src/hooks');
@@ -96,7 +103,15 @@ const cliBuild = {
   ...shared,
   sourcemap: 'hidden',
   minify: { compress: { keepNames: KEEP_CLASS_NAMES }, mangle: { keepNames: KEEP_CLASS_NAMES } },
-  plugins: [...shared.plugins, onlyMarkedLexer(), noSchemaDescriptions(), eachLicenseCommentOnce()],
+  plugins: [
+    ...shared.plugins,
+    onlyMarkedLexer(),
+    onlyReachedCommander(),
+    noSchemaDescriptions(),
+    noDemoFields(),
+    noBudgetComments(),
+    eachLicenseCommentOnce(),
+  ],
   entry: { cli: 'src/cli/bin.ts' },
   deps: { onlyBundle: CLI_PACKAGES, onlyImport: [] },
   outputOptions: {

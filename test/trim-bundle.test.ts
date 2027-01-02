@@ -1,10 +1,19 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { type Command, Command as WholeCommand } from 'commander';
 import { Lexer } from 'marked';
 import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
-import { eachLicenseCommentOnce, noSchemaDescriptions, onlyMarkedLexer } from '../scripts/trim-bundle.mjs';
+import {
+  eachLicenseCommentOnce,
+  noBudgetComments,
+  noDemoFields,
+  noSchemaDescriptions,
+  onlyMarkedLexer,
+  onlyReachedCommander,
+} from '../scripts/trim-bundle.mjs';
+import { COMMANDS } from '../src/cli/commands.js';
 import { REPO_ROOT, tempDir } from './helpers.js';
 
 /** Bundles one source file with a plugin, and returns the path of the bundle. */
@@ -30,6 +39,33 @@ describe('the schemas that the CLI bundles', () => {
   });
 });
 
+describe('what only a maintainer reads, which the CLI does not bundle', () => {
+  it('leaves the demo fields out of the table of commands, and keeps each name and summary', async () => {
+    const file = await bundled(path.join(REPO_ROOT, 'src/cli/commands.ts'), noDemoFields());
+    const small = (await import(pathToFileURL(file).href)) as { COMMANDS: readonly object[] };
+    expect(COMMANDS.some(({ demo }) => demo !== undefined)).toBe(true);
+    expect(COMMANDS.some(({ internal }) => internal === true)).toBe(true);
+    expect(small.COMMANDS).toEqual(COMMANDS.map(({ name, was, summary }) => ({ name, was, summary })));
+    expect(small.COMMANDS.filter((command) => 'demo' in command || 'internal' in command)).toEqual([]);
+  });
+
+  it('leaves the comments out of budgets.json, and keeps each number', async () => {
+    const budgets = path.join(REPO_ROOT, 'budgets.json');
+    const entry = path.join(tempDir(), 'entry.mjs');
+    const from = `${JSON.stringify(budgets)} with { type: 'json' }`;
+    writeFileSync(entry, `import budgets from ${from};\nexport default budgets;\n`);
+    const file = await bundled(entry, noBudgetComments());
+    const small = (await import(pathToFileURL(file).href)) as { default: unknown };
+    const whole = readFileSync(budgets, 'utf8');
+    const numbers: unknown = JSON.parse(whole, (key, value: unknown) =>
+      key === '$comment' ? undefined : value,
+    );
+    expect(whole).toContain('$comment');
+    expect(readFileSync(file, 'utf8')).not.toContain('$comment');
+    expect(small.default).toEqual(numbers);
+  });
+});
+
 describe('the license comments that the CLI bundles', () => {
   it('stand once each, and the code below each stays', async () => {
     const folder = tempDir();
@@ -45,6 +81,145 @@ describe('the license comments that the CLI bundles', () => {
     const second = whole.lastIndexOf(comment);
     const withoutSecond = whole.slice(0, second) + whole.slice(second + comment.length);
     expect(program.replaceAll(/\s+/g, ' ')).toBe(withoutSecond.replaceAll(/\s+/g, ' '));
+  });
+});
+
+/** Bundles commander with what the kit never reaches left out, and returns the bundle's path and its Command. */
+async function smallCommander(): Promise<{ file: string; Command: typeof Command }> {
+  const entry = path.join(tempDir(), 'entry.mjs');
+  const commander = path.join(REPO_ROOT, 'node_modules/commander/index.js');
+  writeFileSync(entry, `export { Command } from ${JSON.stringify(commander)};\n`);
+  const file = await bundled(entry, onlyReachedCommander());
+  const small = (await import(pathToFileURL(file).href)) as { Command: typeof Command };
+  return { file, Command: small.Command };
+}
+
+/** A program shaped like the kit's, which tells `say` what ran: flags for all, old names, arguments, subcommands. */
+function shaped(Kind: typeof Command, say: (text: string) => void): Command {
+  const program = new Kind('tool')
+    .version('1.2.3', '-v, --version', 'Print the version')
+    .helpOption('-h, --help', 'Print this help')
+    .helpCommand(false)
+    .option('-C, --cwd <dir>', 'Run in <dir>')
+    .option('-y, --yes', 'Answer yes')
+    .showHelpAfterError('Try: tool --help')
+    .exitOverride()
+    .configureOutput({ writeOut: say, writeErr: say });
+  const setup = program.command('setup').aliases(['init']).description('Set it up');
+  setup
+    .option('--preset <name>', 'The preset')
+    .option('--agents <list>', 'Other agents', (list: string) => list.split(','))
+    .addOption(setup.createOption('--modules <list>').hideHelp())
+    .addHelpText('after', 'Exit codes: 0 or 1')
+    .action((flags: object) => {
+      say(`setup ${JSON.stringify(flags)} ${JSON.stringify(program.opts())}`);
+    });
+  const parts = program.command('parts').argument('[action]', 'on or off').argument('[id]', 'The part');
+  parts.action((action?: string, id?: string) => {
+    say(`parts ${String(action)} ${String(id)}`);
+  });
+  const design = program.command('design').description('Design tokens');
+  design
+    .command('check')
+    .alias('validate')
+    .action(() => {
+      say('design check');
+    });
+  design
+    .command('import')
+    .argument('<file>', 'An export')
+    .action((file: string) => {
+      say(`design import ${file}`);
+    });
+  return program;
+}
+
+/** Everything one command line makes a program say, and the code it ends with. */
+async function ran(Kind: typeof Command, line: string): Promise<string[]> {
+  const said: string[] = [];
+  const program = shaped(Kind, (text) => said.push(text));
+  try {
+    await program.parseAsync(line === '' ? [] : line.split(' '), { from: 'user' });
+    return [...said, 'ended'];
+  } catch (error) {
+    // Each build of commander has an error class of its own, so the fields tell what it is.
+    const { code, exitCode } = error as { code?: unknown; exitCode?: unknown };
+    return [...said, typeof code === 'string' ? `${code} ${String(exitCode)}` : String(error)];
+  }
+}
+
+const LINES = [
+  'setup --preset small --yes',
+  'init --agents a,b --modules x -y',
+  '-C there parts on knowledge',
+  'parts',
+  'parts a b c',
+  'design validate',
+  'design import tokens.json',
+  'design import',
+  'design help',
+  'design help import',
+  'design',
+  '',
+  '--help',
+  'setup --help',
+  'design import -h',
+  '--version',
+  'setpu',
+  'design chekc',
+  'setup --prest x',
+  'setup --preset',
+  'setup --preset=full --cwd=here',
+  'setup -- --preset',
+];
+
+const GONE = [
+  ...['addCommand', 'addHelpCommand', 'hook', 'requiredOption', 'combineFlagAndOptionalValue'],
+  ...['allowUnknownOption', 'allowExcessArguments', 'enablePositionalOptions', 'passThroughOptions'],
+  ...['storeOptionsAsProperties', 'getOptionValueSourceWithGlobals', 'optsWithGlobals', 'commandsGroup'],
+  ...['optionsGroup', 'nameFromFilename', 'executableDir'],
+];
+
+describe('the commander that the CLI bundles', () => {
+  it.each(LINES)('answers "%s" as the whole library does', async (line) => {
+    const small = await smallCommander();
+    const whole = await ran(WholeCommand, line);
+    expect(whole.length).toBeGreaterThan(0);
+    expect(await ran(small.Command, line)).toEqual(whole);
+  });
+
+  it('has none of the methods that the kit never calls, and parses only the arguments of a user', async () => {
+    const small = await smallCommander();
+    const program = new small.Command();
+    expect(GONE.filter((name) => name in program)).toEqual([]);
+    expect(GONE.filter((name) => !(name in new WholeCommand()))).toEqual([]);
+    const option = program.createOption('--one');
+    expect(['preset', 'conflicts', 'implies', 'env', 'choices'].filter((name) => name in option)).toEqual([]);
+    expect(() => program.parse(['node', 'tool'])).toThrow(
+      "only an array of arguments, with { from: 'user' }",
+    );
+  });
+
+  it('runs a command as an action, and cannot start one as a program of its own', async () => {
+    const small = await smallCommander();
+    const greeted: string[] = [];
+    const program = new small.Command().exitOverride();
+    program.command('greet <name>').action((name: string) => {
+      greeted.push(name);
+    });
+    program.command('own', 'a program of its own');
+    program.parse(['greet', 'Ada'], { from: 'user' });
+    expect(greeted).toEqual(['Ada']);
+    expect(() => program.parse(['own'], { from: 'user' })).toThrow('own would run as a program of its own');
+    expect(readFileSync(small.file, 'utf8')).not.toContain('incrementNodeInspectorPort');
+  });
+
+  it('fails the build when commander is laid out differently', async () => {
+    const folder = path.join(tempDir(), 'node_modules/commander/lib');
+    const entry = path.join(folder, 'command.js');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(entry, 'export class Command {}\n');
+    await expect(bundled(entry, onlyReachedCommander())).rejects.toThrow('laid out differently');
   });
 });
 
