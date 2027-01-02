@@ -10,19 +10,17 @@ If your project already has hooks of its own, they stay and run beside archkeepe
 
 ## Update
 
-`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. Above the plan it lists each part the new version turns on, and how to turn one off. It never overwrites an edit. Where you and the new version both changed a skill (the file behind a slash command) or a block, such as one in `AGENTS.md`, it merges the two after a backup.
+`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. It names each part the new version turns on, which you can [turn off](#turn-parts-on-or-off) again. It never overwrites an edit. Where you and the new version both changed a skill (the file behind a slash command) or a block, such as one in `AGENTS.md`, it merges the two after a backup.
 
 ### When both changed the same lines
 
 `update` then marks a conflict in the file, with your lines, the old ones and the new ones, and exits 2.
 
-The easy way: type `/resolve` in Claude Code. It explains both sides, proposes one result and writes only after your yes.
+The easy way: type `/resolve` in Claude Code. It explains both sides, proposes one result, lists each line of yours it would leave out, and writes only after your yes. It settles the `.rej` files below too, but not files that end in `.archkeeper-new`.
 
 By hand: keep what you want of each conflict, delete its `<<<<<<<`, `|||||||`, `=======` and `>>>>>>>` lines, and commit the file together with `.archkeeper/lock.json`. You don't need to run `update` again.
 
 With `--conflict rej`, your lines stay as they are and archkeeper's go to a `.rej` file beside yours. Take what you want from it, then delete it.
-
-`/resolve` in Claude Code settles both kinds with you, a marked conflict and a `.rej` file, and lists each line of yours it would leave out. It does not handle files that end in `.archkeeper-new`.
 
 <p align="center"><img src="media/update-merge.gif" alt="archkeeper update marks a conflict in AGENTS.md; with the marker lines deleted, update --check finds nothing to change" width="100%"></p>
 
@@ -78,7 +76,7 @@ If a teammate types `setup` or `check` and reads "unknown command", their own ar
 
 `npx archkeeper parts` lists the parts of your setup, and `parts on <part>` or `parts off <part>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written. `off` keeps what you changed and the documents you write in, such as decisions and memories.
 
-Where a plan takes out a guard or a rule that protects your project, the question starts at No. This holds for `update` too. Before `parts off safety`, the plan also says that nothing stops dangerous commands or leaked passwords then.
+Where a plan takes out a guard or a rule that protects your project, the question starts at No. This holds for `update` too. Before the question of `parts off safety`, you also read that nothing stops dangerous commands or leaked passwords then.
 
 <p align="center"><img src="media/parts.gif" alt="archkeeper parts lists the parts and which are on; parts off takes one out, and parts on brings it back" width="100%"></p>
 
@@ -92,7 +90,7 @@ Where a plan takes out a guard or a rule that protects your project, the questio
 
 The question under the plan starts at No.
 
-What you changed stays, and `remove` lists it. `--force` removes that too, after a yes from you, but never [a file of your own](#when-the-file-is-your-own). Use it on the first run: `remove` also deletes archkeeper's own record, so a later run can't tell what archkeeper wrote.
+What you changed stays, and `remove` names it; where that is a lot, `--verbose` lists it all. `--force` removes that too, after a yes from you, but never [a file of your own](#when-the-file-is-your-own). Use it on the first run: `remove` also deletes archkeeper's own record, so a later run can't tell what archkeeper wrote.
 
 A hook of your own in the same group as one of archkeeper's in `.claude/settings.json` stays, with `--force` too. It is better off in a group of its own, since `update` leaves a group that holds both as it is.
 
