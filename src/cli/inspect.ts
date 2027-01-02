@@ -18,7 +18,7 @@ import { jsonLine } from './output.js';
 import { isAtOrBelow } from './project-files.js';
 import { projectRoot } from './project-root.js';
 import { scanPage } from './scan-screen.js';
-import { screenFor } from './screen.js';
+import { tell } from './screen.js';
 
 const HELP = `
 Start it from outside the folder, since npx can run code of the folder it starts in:
@@ -75,14 +75,11 @@ function runInspect(session: Session, folder: string, verbose: boolean): number 
     dataNotice: DATA_NOTICE,
     exitCode: isClean ? 0 : 1,
   };
-  const theme = screenFor(session);
-  if (theme !== undefined) {
-    const screen = { folder: path.basename(rootReal), verbose, brand: context.brand };
-    context.output.stdout(scanPage(theme, report, screen));
-    return report.exitCode;
-  }
-  const reporter = reporterFor(context, session.flags());
-  for (const line of inspectLines(report, context.brand, reporter)) reporter.say(line);
+  const screen = { folder: path.basename(rootReal), verbose, brand: context.brand };
+  tell(session, {
+    lines: inspectLines(report, context.brand, reporterFor(context, session.flags())),
+    page: (theme) => scanPage(theme, report, screen),
+  });
   if (session.flags().json === true) context.output.stdout(jsonLine(report));
   return report.exitCode;
 }

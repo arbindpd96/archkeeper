@@ -1,5 +1,6 @@
 import { UsageError } from '../core/errors.js';
 import { REPORT_VERSION } from '../core/report-version.js';
+import { placeOf } from '../core/text.js';
 import { readTokens } from '../core/tokens/read.js';
 import type { TokensReport } from '../core/tokens/report.js';
 import type { Session } from './context.js';
@@ -51,7 +52,7 @@ export function sayFirst(say: Reporter['say'], lines: readonly string[]): void {
 export function problemLines({ paint }: Reporter, { problems }: Checked): string[] {
   return problems.map(({ line, path, severity, problem }) => {
     const label = paint(severity === 'error' ? 'red' : 'yellow', severity);
-    return `${TOKENS_FILE}${line === null ? '' : `:${String(line)}`}: ${label}: ${path} ${problem}`;
+    return `${placeOf({ file: TOKENS_FILE, line })}: ${label}: ${path} ${problem}`;
   });
 }
 

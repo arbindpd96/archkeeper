@@ -159,7 +159,7 @@ function remedyPieces(fix: string): string[] {
   };
   const facts: CheckFacts = {
     ...{ folder: 'a', isSetUp: true, findings: [finding], problems: 1, isVerbose: false },
-    score: { value: 90, partial: false },
+    ...{ score: { value: 90, partial: false }, hasUncounted: false },
   };
   return checkPage(colourTheme(400), facts, BRAND).split(COLOUR_SEQUENCE);
 }

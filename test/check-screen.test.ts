@@ -52,6 +52,7 @@ const GOOD: CheckFacts = {
   score: { value: 100, partial: false },
   findings: [SIZE],
   problems: 0,
+  hasUncounted: false,
   isVerbose: false,
 };
 const SOME: CheckFacts = {
@@ -132,10 +133,8 @@ describe('the screen of check', () => {
     const uncounted = 'do not count.';
     expect(textOf(SOME)).toContain('Your notes: 76 of 100');
     expect(textOf(SOME)).not.toContain(uncounted);
-    const full = { ...GOOD, problems: 1 };
-    expect(textOf({ ...full, findings: [NODE] })).not.toContain(uncounted);
-    expect(textOf({ ...full, findings: [SCRIPT] })).toContain(uncounted);
-    expect(textOf({ ...SOME, findings: [{ ...SCRIPT, local: true }] })).toContain(uncounted);
+    expect(textOf({ ...SOME, hasUncounted: true })).toContain(uncounted);
+    expect(textOf({ ...GOOD, hasUncounted: true })).not.toContain(uncounted);
   });
 
   it('names the check and a local finding with --verbose, as a script gets them', () => {

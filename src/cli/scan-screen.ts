@@ -3,7 +3,7 @@ import { npxLine } from '../core/command-words.js';
 import { INSPECT_KINDS, type InspectKind } from '../core/inspect/finding.js';
 import type { ListedFinding } from '../core/inspect/listing.js';
 import { inQuotes } from '../core/shown.js';
-import { counted } from '../core/text.js';
+import { counted, placeOf } from '../core/text.js';
 import { type InspectReport, SANDBOX } from './inspect-report.js';
 import { mark } from './look/banner.js';
 import { badge, finding, type Kind, rows, withCommand } from './look/blocks.js';
@@ -102,10 +102,6 @@ function findingBlock(theme: Theme, found: ListedFinding, verbose: boolean): str
     meaning: found.kit && verbose ? `${OURS} ${meaning}` : meaning,
     ...(verbose ? { remedy: fix } : {}),
   });
-}
-
-function placeOf({ file, line }: { readonly file: string; readonly line: number | null }): string {
-  return line === null ? file : `${file}:${String(line)}`;
 }
 
 // The kit's own hooks come last, so that they never push a stranger's out of the few that are shown.

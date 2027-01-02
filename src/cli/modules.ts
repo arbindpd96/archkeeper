@@ -14,12 +14,13 @@ import { withoutKitLint } from './init-lint.js';
 import { chooseStopCheck } from './init-stop-check.js';
 import { settle } from './init-tools.js';
 import { previousLock } from './install.js';
-import { fold } from './look/lines.js';
+import { fold, page } from './look/lines.js';
 import { jsonLine } from './output.js';
-import { partsPage } from './parts-screen.js';
+import { type PartsFacts, partsPage } from './parts-screen.js';
 import { type ExistingConfig, moduleChanges, readExistingConfig } from './project-config.js';
 import { projectView } from './project-view.js';
-import { screenFor } from './screen.js';
+import type { Reporter } from './reporter.js';
+import { screenFor, tell } from './screen.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
 import { moduleWords } from './update-config.js';
 import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
@@ -96,9 +97,7 @@ async function agreesToNeeded(run: UpdateRun, id: string, needed: readonly strin
   }
   if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn on ${names} too`);
   const said = `${problem}, so this turns on ${names} too.`;
-  const theme = screenFor(run.session);
-  if (theme === undefined) asking.report.say(said);
-  else asking.report.show(fold(theme, said));
+  tell(run.session, { lines: [said], page: (theme) => page(fold(theme, said)) });
   return true;
 }
 
@@ -158,25 +157,29 @@ function moduleRows(run: UpdateRun, existing: ExistingConfig | undefined): Modul
   });
 }
 
-function list(run: UpdateRun): number {
-  const { say, paint } = run.asking.report;
-  const existing = configOf(run);
-  const modules = moduleRows(run, existing);
-  const theme = screenFor(run.session);
-  if (theme !== undefined) {
-    const isSetUp = existing !== undefined;
-    const verbose = run.flags.verbose === true;
-    const facts = { folder: path.basename(run.root), isSetUp, parts: modules, verbose };
-    run.session.context.output.stdout(partsPage(theme, facts, run.brand));
-    return 0;
-  }
-  const width = Math.max(...modules.map(({ id }) => id.length));
-  for (const { id, on, description, reason } of modules) {
+function partsLines({ parts, isSetUp }: PartsFacts, { paint }: Reporter): string[] {
+  const width = Math.max(...parts.map(({ id }) => id.length));
+  const lines = parts.map(({ id, on, description, reason }) => {
     const state = on ? paint('green', 'on ') : paint('yellow', 'off');
     const leftOut = reason === undefined ? '' : ` Left out: ${reason}.`;
-    say(`  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`);
-  }
-  if (existing === undefined) say(`Not set up here yet: run ${npxLine('setup')}.`);
+    return `  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`;
+  });
+  return isSetUp ? lines : [...lines, `Not set up here yet: run ${npxLine('setup')}.`];
+}
+
+function list(run: UpdateRun): number {
+  const existing = configOf(run);
+  const modules = moduleRows(run, existing);
+  const facts: PartsFacts = {
+    folder: path.basename(run.root),
+    isSetUp: existing !== undefined,
+    parts: modules,
+    verbose: run.flags.verbose === true,
+  };
+  tell(run.session, {
+    lines: partsLines(facts, run.asking.report),
+    page: (theme) => partsPage(theme, facts, run.brand),
+  });
   const report: ModulesReport = {
     reportVersion: REPORT_VERSION,
     command: 'modules',

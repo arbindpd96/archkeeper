@@ -5,7 +5,7 @@ import { INSPECT_LIMITS } from '../core/inspect/limits.js';
 import type { ListedFinding } from '../core/inspect/listing.js';
 import { inQuotes, shownPath } from '../core/shown.js';
 import type { CommandReport } from '../core/report-schema.js';
-import { counted } from '../core/text.js';
+import { counted, placeOf } from '../core/text.js';
 import type { Reporter } from './reporter.js';
 import type { StyleFormat } from './output.js';
 
@@ -52,15 +52,11 @@ const FOLDER_SANDBOX: Readonly<Record<InspectReport['sandbox']['folder'], string
 const NOTHING_FOUND =
   'Found nothing in its Claude Code setup that would run, be allowed or be sent. Look again after every change.';
 
-function placeOf({ file, line }: { readonly file: string; readonly line: number | null }): string {
-  return `- at ${file}${line === null ? '' : `:${String(line)}`}:`;
-}
-
 function findingLines(finding: ListedFinding, { displayName }: Brand): string[] {
   const { text, cut, hidesCommand, problem, kit } = finding;
   const shown = { text: text ?? '', cut, ...(hidesCommand ? { hidesCommand } : {}) };
   return [
-    `${placeOf(finding)} ${problem}${kit ? ` (${displayName}'s own, byte for byte)` : ''}`,
+    `- at ${placeOf(finding)}: ${problem}${kit ? ` (${displayName}'s own, byte for byte)` : ''}`,
     ...(text === null ? [] : [`  text: ${inQuotes(shown)}`]),
   ];
 }
@@ -127,7 +123,7 @@ export function inspectLines(
     ),
     ...group(
       paint('yellow', `Not checked (${String(counts.notChecked)}):`),
-      notChecked.map((place) => `${placeOf(place)} ${place.problem}`),
+      notChecked.map((place) => `- at ${placeOf(place)}: ${place.problem}`),
     ),
     ...group('More than the lists above hold:', [
       ...leftOut.map(({ file, count }) => `- at ${file}: ${String(count)} more`),
