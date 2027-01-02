@@ -30,7 +30,17 @@ npm run numbers
 `npm run build`, then `npm run bench` runs every scenario twice, once in a project with the kit and once in the same project without it, and prints one JSON line per run. [How the scenarios measure](scenarios/README.md) says what each asks for and how it is graded.
 
 - **Dry, the default.** The projects, the kit's install, the grading, the budget and the secret scan are real. The Claude Code sessions are not: they are played from `scenarios/<id>/recorded/`. No key, no network, no cost. The `smoke` sessions are written by hand after the documented stream format, their costs and times are made up, and a dry result says nothing about the kit.
-- **Live.** Only the Benchmark workflow, started by hand, can do this. It costs money. It runs the four scenarios a verdict judges, and `smoke` only when it is named. Its last lines say what a session cost and took, and what 10 runs per arm would.
+- **Live.** Only the Benchmark workflow, started by hand, can do this. It costs money. It runs the four scenarios a verdict judges, and any other only when it is named. It needs `--kit-version`. Its last lines say what a run cost and took, and what 10 runs per arm would.
+- **Development, `--dev`.** For learning while we change the kit, and it costs money too. It runs only scenarios no verdict judges, at most 3 times per arm, with the kit of the branch or a published one. A verdict refuses its lines.
+- **Probe, `--probe`.** Six short sessions that ask Claude Code itself whether a hook can replace a command's output before Claude reads it. It says nothing about the kit, and a verdict refuses its lines.
+
+**Who pays.** `CLAUDE_CODE_OAUTH_TOKEN`, the token of a Claude plan, or `ANTHROPIC_API_KEY`. With both set nothing starts, since Claude Code would take the key without a word. Each line says which one paid, as `paidBy`.
+
+**Which kit.** `--kit-version 0.3.2` fetches that version from npm and checks its bytes. Without it, a dry or development run takes the kit built from this repository. Each line says which, as `kit`.
+
+**Several sessions.** A scenario with `steps` gets one new session for each request, in the same project and home folder, and the sessions share the run's cost limit. Cost, tokens, turns and time are sums. The first session that does not count ends the run.
+
+Claude Code's own notes are switched on in both arms, since people without the kit have them too. Whether a session of the benchmark really writes them has not been tried.
 
 ## When a run counts
 
@@ -50,6 +60,8 @@ The cap may be at most US$50 for one start of the workflow. That maximum is a pr
 - After a session that ended well but named no cost, nothing more starts.
 - After two pairs or more in which one arm has no run that counts, nothing more starts.
 
+- After a session that the account's own limit ended, nothing more starts, not even the other run of the pair. The line says `ended: "account_limit"`, and the pair counts against neither arm.
+
 A benchmark that stopped early ends with exit code 1 and keeps its results.
 
 ## Results
@@ -66,4 +78,4 @@ Each line also names its start, by an id made once per start, and how many runs 
 
 1. Write `scenarios/<id>/scenario.ts` and list it in `scenarios/index.ts`. The grader answers yes-or-no questions by fixed rules, and is run twice to catch one that depends on time or chance. `fixture` names a folder of `examples/`, or, through `fixtureOf`, the scenario's own project in `scenarios/<id>/fixtures/project`.
 2. Name its measure, with the reason in one sentence, in `verdict/measures.ts` and in the table of the method page. A verdict then needs runs of it too.
-3. Add `recorded/with/stream.jsonl` and `recorded/without/stream.jsonl`. Files Claude would have written go in `recorded/<arm>/project/`. Write the kit's name as `{{brand.displayName}}`.
+3. Add `recorded/with/stream.jsonl` and `recorded/without/stream.jsonl`, or for a scenario with `steps` one in `step-1/`, `step-2/` and so on inside them. Files Claude would have written go in `recorded/<arm>/project/`. Write the kit's name as `{{brand.displayName}}`.
