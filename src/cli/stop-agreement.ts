@@ -6,6 +6,7 @@ import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop
 import { detectedStopCommand } from './init-stop-check.js';
 import { hookRuns, type Planned, type Run } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
+import { agreesToStop } from './unasked-commands.js';
 
 type AgreementRun = Pick<Run, 'rootReal' | 'brand' | 'asking'>;
 
@@ -57,49 +58,58 @@ function withScript(agreement: StopAgreement): string {
   return script === undefined ? command : `${command} (package.json: ${quoted(script)})`;
 }
 
-/**
- * What a plan says of a stop check the user has not agreed to: what it would run, or that it waits for a yes.
- * It shows npm's script too, since the question named only the command.
- */
-export function agreementWarnings(
-  agreement: StopAgreement | undefined,
-  { asks, brand }: { readonly asks: boolean; readonly brand: Brand },
-): string[] {
-  if (agreement === undefined || agreement.agreed) return [];
-  if (asks && !agreement.chosenNow && agreement.problem === undefined) {
-    return [
-      `with your yes, the stop check runs ${withScript(agreement)} before Claude stops, without asking; remove ${STOP_OPTION} from ${configPath(brand)} unless you trust whoever wrote it`,
-    ];
-  }
-  if (agreement.chosenNow && agreement.problem === undefined) {
-    return agreement.script === undefined
-      ? []
-      : [`the stop check will run ${withScript(agreement)} before Claude stops, without asking`];
-  }
-  const why =
-    agreement.problem === undefined
-      ? 'nobody has agreed to it in this folder as it stands now'
-      : escapeUnprintable(agreement.problem);
-  return [
-    `the stop check does not run ${withScript(agreement)} yet: ${why}; run ${howToAgree(agreement)} to agree`,
-  ];
+/** How a run can still get a yes to the stop check's command. */
+interface Chance {
+  /** Whether a yes can come at all: from a person, or from `--stop-check`. */
+  readonly asks: boolean;
+  /** Whether a question of its own shows the command to a person. */
+  readonly interactive: boolean;
+  /** The id of what a person has already seen and said yes to in this run. */
+  readonly seen?: string | undefined;
+  readonly brand: Brand;
 }
 
 /**
- * Whether the user agrees to the command; a run without a terminal agrees only by `--stop-check`.
- * A yes to the plan counts, since the plan named the command. The flag covers only the command init detects.
+ * What a plan says of a stop check the user has not agreed to: what it would run, or that it waits for a yes.
+ * A question that shows the command in full needs no second line about it.
+ */
+export function agreementWarnings(
+  agreement: StopAgreement | undefined,
+  { asks, interactive, seen, brand }: Chance,
+): string[] {
+  if (agreement === undefined || agreement.agreed) return [];
+  const { chosenNow, problem, script, id } = agreement;
+  if (problem !== undefined) return [waitsWarning(agreement, escapeUnprintable(problem))];
+  if (chosenNow) {
+    return script === undefined || id === seen
+      ? []
+      : [`the stop check will run ${withScript(agreement)} before Claude stops, without asking`];
+  }
+  if (!asks) return [waitsWarning(agreement, 'nobody has agreed to it in this folder as it stands now')];
+  if (interactive) return [];
+  return [
+    `with your yes, the stop check runs ${withScript(agreement)} before Claude stops, without asking; remove ${STOP_OPTION} from ${configPath(brand)} unless you trust whoever wrote it`,
+  ];
+}
+
+function waitsWarning(agreement: StopAgreement, why: string): string {
+  return `the stop check does not run ${withScript(agreement)} yet: ${why}; run ${howToAgree(agreement)} to agree`;
+}
+
+/**
+ * Whether the user agrees to the command; a run without a terminal agrees only by `--stop-check`, which covers only the
+ * command init detects. A yes to the plan is none, since the plan names no command: only a yes to what a question
+ * showed counts (`seen`), and where that is no longer what would run, this asks again.
  */
 export async function agrees(
-  { asking }: AgreementRun,
+  run: AgreementRun,
   agreement: StopAgreement | undefined,
-  given: { readonly byFlag: boolean; readonly byPlan: boolean },
+  given: { readonly byFlag: boolean; readonly seen: string | undefined },
 ): Promise<boolean> {
   if (agreement?.id === undefined) return false;
   if (agreement.agreed || (given.byFlag && agreement.detected)) return true;
-  if (!asking.interactive) return false;
-  if (given.byPlan) return true;
-  const question = `Let the stop check run ${withScript(agreement)} before Claude stops, without asking?`;
-  return (await asking.prompter.confirm(question, false)) === true;
+  if (!run.asking.interactive) return false;
+  return agreement.id === given.seen || agreesToStop(run, agreement);
 }
 
 /** Records a yes once the plan is applied; returns the Next step for a check that stays off. */

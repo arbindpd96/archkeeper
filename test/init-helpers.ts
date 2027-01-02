@@ -7,7 +7,7 @@ import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
 import { kitReader, readPacks } from '../src/cli/kit.js';
 import { canAsk, terminalOf } from '../src/cli/look/terminal.js';
 import { main } from '../src/cli/main.js';
-import type { Prompter } from '../src/cli/prompts.js';
+import type { Choice, Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
 import { type Catalog, type KitModule, loadCatalog, type ReadKitFile } from '../src/core/loader.js';
 import { render, type RenderTree } from '../src/core/render.js';
@@ -169,6 +169,14 @@ function noPrograms(): never {
 /** How init's question about other coding agents starts. */
 export const AGENTS_QUESTION = 'Do you use another coding agent here?';
 
+/** What setup and update ask before hooks run a command that the person has not agreed to. */
+export const UNASKED_QUESTION = 'Let it run without asking?';
+
+// A question with a yes and a no in words of its own takes the answer of a plain one.
+function isYesOrNo(choices: readonly Choice<string>[]): boolean {
+  return choices.length === 2 && choices.every(({ value }) => value === 'yes' || value === 'no');
+}
+
 function scriptedPrompter(
   setup: InitSetup,
   guided: boolean,
@@ -185,6 +193,11 @@ function scriptedPrompter(
   const refuse = (question: string, given: unknown): never => {
     throw new Error(`init asked "${question}", which cannot take the answer ${JSON.stringify(given)}`);
   };
+  const yesOrNo = (question: string, initial: boolean): boolean | undefined => {
+    const given = answer(question, initial);
+    if (given !== undefined && typeof given !== 'boolean') refuse(question, given);
+    return given as boolean | undefined;
+  };
   const agentsAnswer = (question: string, initial: unknown): unknown => {
     if (setup.agents === undefined) return 'none';
     log(question, initial);
@@ -193,17 +206,20 @@ function scriptedPrompter(
   return {
     select: (message, choices, initial) => {
       const question = `${message}: ${choices.map((choice) => `${choice.label} (${choice.hint ?? ''})`).join(' | ')}`;
+      if (isYesOrNo(choices)) {
+        const given = yesOrNo(message, initial === 'yes');
+        const value = given === true ? 'yes' : 'no';
+        return Promise.resolve(
+          given === undefined ? undefined : choices.find((one) => one.value === value)?.value,
+        );
+      }
       const asksAgents = !guided && message.startsWith(AGENTS_QUESTION);
       const given = asksAgents ? agentsAnswer(question, initial) : answer(question, initial);
       const choice = choices.find(({ value }) => value === given);
       if (given !== undefined && choice === undefined) refuse(question, given);
       return Promise.resolve(choice?.value);
     },
-    confirm: (message, initial) => {
-      const given = answer(message, initial);
-      if (given !== undefined && typeof given !== 'boolean') refuse(message, given);
-      return Promise.resolve(given as boolean | undefined);
-    },
+    confirm: (message, initial) => Promise.resolve(yesOrNo(message, initial)),
     text: (message) => {
       const given = answer(message, '');
       if (given !== undefined && typeof given !== 'string') refuse(message, given);

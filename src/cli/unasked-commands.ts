@@ -1,0 +1,196 @@
+import type { Brand } from '../core/brand.js';
+import { npxLine, WORDS } from '../core/command-words.js';
+import { configPath } from '../core/config.js';
+import { PACKAGE_JSON } from '../core/detect-node.js';
+import { countedBlanks, isCommandList, quoted } from '../core/text.js';
+import { chosen } from './asking.js';
+import { onDisk, toolHooks } from './init-config-commands.js';
+import { rows } from './look/blocks.js';
+import { fold, indented, toned } from './look/lines.js';
+import { type Theme, within } from './look/theme.js';
+import type { Planned, Run } from './run.js';
+import type { StopAgreement } from './stop-agreement.js';
+import { STOP_CHECK, stopCommand } from './stop-option.js';
+
+const FORMAT_ON_EDIT = 'format-on-edit';
+const WHEN_EDITED = 'each time Claude edits a file';
+const WHEN_STOPPING = 'each time Claude wants to stop';
+const FIRST = 'This would run here without asking you:';
+const TRUST = 'Say yes only if you trust whoever put it there.';
+const QUESTION = 'Let it run without asking?';
+const INDENT = 2;
+
+/** One thing that hooks would run without asking, with all that a person must see before they say yes to it. */
+interface UnaskedCommand {
+  readonly command: string;
+  readonly when: string;
+  readonly from: string;
+  /** The script of package.json that npm runs for it. */
+  readonly script?: string | undefined;
+}
+
+/** What hooks would run here without asking and nobody has agreed to for good. */
+export interface Unasked {
+  readonly commands: readonly UnaskedCommand[];
+  /** The settings file that turns on Claude Code's sandbox, which hooks run outside of. */
+  readonly sandboxOnIn: string | undefined;
+  /** Whether somebody else may have put one of the commands there. */
+  readonly needsTrust: boolean;
+  /** The parts that bring the hooks and that this run can leave out. */
+  readonly parts: readonly string[];
+  /** What a yes agrees to for the stop check, when its command is among these. */
+  readonly stopId: string | undefined;
+}
+
+type UnaskedRun = Pick<Run, 'rootReal' | 'brand' | 'asking'>;
+
+function stopEntry({ command, script }: StopAgreement, from: string): UnaskedCommand {
+  return { command, when: WHEN_STOPPING, from, script };
+}
+
+// The hook never runs these through npm, so none of them stands for a script.
+function editEntries(brand: Brand, planned: Planned): UnaskedCommand[] {
+  const given = onDisk(planned, FORMAT_ON_EDIT, brand)?.options[FORMAT_ON_EDIT]?.commands;
+  const commands = isCommandList(given) ? given : [];
+  return commands.map((command) => ({
+    command: quoted(command.join(' ')),
+    when: WHEN_EDITED,
+    from: configPath(brand),
+  }));
+}
+
+function whenRun(hooks: readonly string[]): string {
+  if (!hooks.includes(FORMAT_ON_EDIT)) return WHEN_STOPPING;
+  return hooks.includes(STOP_CHECK) ? `${WHEN_EDITED} or wants to stop` : WHEN_EDITED;
+}
+
+function shippedEntries({ shipped }: Planned, hooks: readonly string[]): UnaskedCommand[] {
+  if (shipped.folders.length === 0) return [];
+  const from = shipped.tracked
+    ? 'this project, which brought them along'
+    : "unknown: git can't say who put them there";
+  const folders = shipped.folders.map((folder) => `${folder}/`).join(' and ');
+  return [{ command: `the tools in ${folders}`, when: whenRun(hooks), from }];
+}
+
+// What the person installed or agreed to themselves, which is worth a question only because it leaves the sandbox.
+function ownEntries(
+  hooks: readonly string[],
+  agreement: StopAgreement | undefined,
+  config: string,
+): UnaskedCommand[] {
+  const tools = {
+    command: 'the formatter and linter of this project',
+    when: WHEN_EDITED,
+    from: 'what is installed in this project',
+  };
+  const stops = hooks.includes(STOP_CHECK) && agreement !== undefined;
+  return [
+    ...(hooks.includes(FORMAT_ON_EDIT) ? [tools] : []),
+    ...(stops ? [stopEntry(agreement, config)] : []),
+  ];
+}
+
+// The stop check's command while the config on disk names it and a yes is open; where its meaning cannot be read,
+// nobody can agree to it, and it does not run.
+function openStop(
+  planned: Planned,
+  brand: Brand,
+  agreement: StopAgreement | undefined,
+): StopAgreement | undefined {
+  const named = stopCommand(onDisk(planned, STOP_CHECK, brand)) ?? [];
+  const isOpen = agreement?.id !== undefined && !agreement.agreed && named.length > 0;
+  return isOpen ? agreement : undefined;
+}
+
+/**
+ * What a plan's hooks would run without asking and the person never agreed to (ADR-0015): commands that the config on
+ * disk names, tools that came with the project, and any tool while the sandbox is on. Undefined when there is none.
+ */
+export function unaskedCommands(
+  run: UnaskedRun,
+  planned: Planned,
+  agreement: StopAgreement | undefined,
+): Unasked | undefined {
+  const config = configPath(run.brand);
+  const hooks = toolHooks(planned, run.brand);
+  const open = openStop(planned, run.brand, agreement);
+  const foreign = [
+    ...(open === undefined ? [] : [stopEntry(open, config)]),
+    ...editEntries(run.brand, planned),
+    ...shippedEntries(planned, hooks),
+  ];
+  const needsTrust = foreign.length > 0;
+  const sandboxOnIn = hooks.length === 0 ? undefined : planned.sandboxOnIn;
+  const commands = needsTrust || sandboxOnIn === undefined ? foreign : ownEntries(hooks, agreement, config);
+  if (commands.length === 0) return undefined;
+  const parts = hooks.filter((id) => planned.modules.includes(id));
+  return { commands, sandboxOnIn, needsTrust, parts, stopId: open?.id };
+}
+
+/** The script a command stands for, in full; a long run of blanks is a number, so that it hides nothing. */
+export function scriptLines(theme: Theme, script: string | undefined): string[] {
+  if (script === undefined) return [];
+  return rows(theme, [{ label: 'Runs', text: `${quoted(countedBlanks(script))}, says ${PACKAGE_JSON}` }]);
+}
+
+function commandLines(theme: Theme, { command, when, from, script }: UnaskedCommand): string[] {
+  const room = within(theme, theme.width - INDENT);
+  const facts = [
+    { label: 'When', text: when },
+    { label: 'From', text: from },
+  ];
+  return [
+    ...fold(theme, toned('look', countedBlanks(command))),
+    ...indented([...rows(room, facts), ...scriptLines(room, script)], INDENT),
+  ];
+}
+
+function sandboxLines(theme: Theme, settings: string | undefined): string[] {
+  if (settings === undefined) return [];
+  return [
+    ...fold(theme, `The sandbox is on in ${settings}, but this runs outside it.`),
+    ...fold(theme, 'So what Claude writes in the sandbox could then run with all your rights.'),
+  ];
+}
+
+/** Why a run stops: the lines that say what to do instead, none when there is nothing to say. */
+export type Halt = readonly string[];
+
+/** Asks on a terminal whether to let the hooks run these commands; any other run goes on, and agrees to nothing. */
+export async function goOnWithCommands(
+  { asking }: Pick<UnaskedRun, 'asking'>,
+  unasked: Unasked | undefined,
+): Promise<Halt | undefined> {
+  if (unasked === undefined || !asking.interactive) return undefined;
+  const { theme, show } = asking.report;
+  show(
+    fold(theme, FIRST),
+    ...unasked.commands.map((one) => commandLines(theme, one)),
+    sandboxLines(theme, unasked.sandboxOnIn),
+    unasked.needsTrust ? fold(theme, TRUST) : [],
+  );
+  const words = { no: 'No, stop here', yes: 'Yes, let it run' };
+  if ((await chosen(asking, QUESTION, words)) === true) return undefined;
+  if (unasked.parts.length === 0) return [];
+  const without = npxLine('setup', '--parts', unasked.parts.map((id) => `-${id}`).join(','));
+  return [...fold(theme, 'To set up without it, run:'), ...fold(theme, toned('command', without))];
+}
+
+/** Asks about a stop check nobody has agreed to where nothing else is to be done; a no leaves it off. */
+export async function agreesToStop(
+  { asking, brand }: Pick<UnaskedRun, 'asking' | 'brand'>,
+  agreement: StopAgreement,
+): Promise<boolean> {
+  const { theme, show } = asking.report;
+  show(fold(theme, FIRST), commandLines(theme, stopEntry(agreement, configPath(brand))), [
+    ...fold(theme, 'Nobody has agreed to it here yet, or it has changed since.'),
+    ...fold(theme, TRUST),
+  ]);
+  if ((await chosen(asking, QUESTION, { no: 'No', yes: 'Yes' })) === true) return true;
+  show([
+    ...fold(theme, 'It does not run. To agree later, run:'),
+    ...fold(theme, toned('command', npxLine(WORDS.update))),
+  ]);
+  return false;
+}

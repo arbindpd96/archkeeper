@@ -9,7 +9,7 @@ import { CANCELLED, type Cancelled } from './cancelled.js';
 import { chooseCompose } from './init-compose.js';
 import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
-import { stopCheckOptions } from './init-stop-check.js';
+import { chooseStopCheck } from './init-stop-check.js';
 import { projectView } from './project-view.js';
 import { checkCommandOptions } from './relaxed-checks.js';
 import { isSelected, type Run } from './run.js';
@@ -26,6 +26,8 @@ export interface Settled {
   readonly resolution: Resolution;
   /** The config's warnings, then those of its options. */
   readonly warnings: readonly ProblemReport[];
+  /** The stop check's command as a yes to its question has seen it. */
+  readonly stopSeen?: string | undefined;
 }
 
 /** Settles the config and the modules from `answers`, without asking. */
@@ -70,10 +72,11 @@ export async function settleModules(
   if (compose === CANCELLED) return CANCELLED;
   const answered = compose === undefined ? answers : { ...answers, compose };
   const settled = settle(run, profile, existing, answered);
-  const stopCheck = await stopCheckOptions(run, settled, profile);
+  const stopCheck = await chooseStopCheck(run, settled, profile);
   if (stopCheck === CANCELLED) return CANCELLED;
   const checks = checkCommandOptions(run, settled, profile);
-  const options = { ...recordedTools(settled, profile), ...stopCheck, ...checks };
+  const options = { ...recordedTools(settled, profile), ...stopCheck.options, ...checks };
   if (Object.keys(options).length === 0) return settled;
-  return settle(run, profile, existing, { ...answered, options: { ...answered.options, ...options } });
+  const all = { ...answered, options: { ...answered.options, ...options } };
+  return { ...settle(run, profile, existing, all), stopSeen: stopCheck.seen };
 }

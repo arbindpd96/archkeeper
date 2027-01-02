@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { initialisedProject, runUpdate } from './init-helpers.js';
+import { initialisedProject, runUpdate, UNASKED_QUESTION } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, configure, edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
 
@@ -112,14 +112,15 @@ describe("update checks init's warnings about what the hooks would run (#37, #38
     const dry = await runUpdate(dir, ['--dry-run'], { ...NEXT, interactive: true });
     expect([dry.code, dry.asked, dry.stderr.includes(commands)]).toEqual([0, [], true]);
     const asked = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [false] });
-    expect(asked.asked).toEqual(['Continue, letting the hooks run these commands?']);
+    expect(asked.asked).toEqual([UNASKED_QUESTION]);
     expect(asked.defaults).toEqual([false]);
     expect(asked.code).toBe(1);
+    expect(asked.stdout).toContain(
+      `"echo edited"\n     When  each time Claude edits a file\n     From  ${CONFIG}\n`,
+    );
+    expect(asked.stderr).not.toContain(commands);
     const yes = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [true, 'yes'] });
-    expect(yes.asked).toEqual([
-      'Continue, letting the hooks run these commands?',
-      expect.stringContaining('Update these files?'),
-    ]);
+    expect(yes.asked).toEqual([UNASKED_QUESTION, expect.stringContaining('Update these files?')]);
     expect(yes.code).toBe(0);
   });
 

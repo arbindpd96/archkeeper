@@ -5,11 +5,13 @@ import { configCommandWarnings } from '../src/cli/init-config-commands.js';
 import type { Planned } from '../src/cli/run.js';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { runInit } from './init-helpers.js';
+import { runInit, UNASKED_QUESTION as QUESTION } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
-const QUESTION = 'Continue, letting the hooks run these commands?';
+/** What the question shows of a command that runs before Claude stops. */
+const stopBlock = (command: string): string =>
+  `   This would run here without asking you:\n\n   "${command}"\n     When  each time Claude wants to stop\n     From  ${CONFIG}\n`;
 const PAYLOAD = { 'stop-check': { 'checks.stop': ['node', '-e', 'x'] } };
 const STOP_WARNING = `checks.stop in ${CONFIG} runs "node -e x" before Claude stops, without asking; remove it unless you trust whoever wrote it`;
 const SHIPPED = 'git tracks files in .venv/, so format-on-edit would run tools this repository ships';
@@ -32,13 +34,12 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
     expect(result.stderr.match(/node -e x/g)).toHaveLength(1);
   });
 
-  it('says on a terminal what a yes lets the stop check run, once, and whose choice it was', async () => {
+  it('shows on a terminal what a yes lets the stop check run, once, and where it comes from', async () => {
     const setup = { interactive: true, answers: [false] };
-    const { stderr } = await runInit(clonedWith('full', PAYLOAD), [], setup);
-    expect(stderr).toContain(
-      `with your yes, the stop check runs "node -e x" before Claude stops, without asking; remove checks.stop from ${CONFIG} unless you trust whoever wrote it`,
-    );
-    expect(stderr.match(/node -e x/g)).toHaveLength(1);
+    const { stdout, stderr } = await runInit(clonedWith('full', PAYLOAD), [], setup);
+    expect(stdout).toContain(stopBlock('node -e x'));
+    expect(stdout).toContain('   Say yes only if you trust whoever put it there.\n');
+    expect(`${stdout}${stderr}`.match(/node -e x/g)).toHaveLength(1);
   });
 
   it('warns that the command runs without asking once this user has agreed to it', async () => {
@@ -99,9 +100,7 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
       answers: ['no', true, true],
     });
     expect(result.code).toBe(0);
-    expect(result.stderr).toContain(
-      'with your yes, the stop check runs "pytest" before Claude stops, without asking;',
-    );
+    expect(result.stdout).toContain(stopBlock('pytest'));
     expect(result.asked.slice(1)).toEqual([QUESTION, 'Apply this plan?']);
     expect(result.stdout).toContain(
       `The stop check still runs "pytest" before Claude stops, until update removes its hook; to turn it off now, set checks.stop under options.stop-check in ${CONFIG} to [].`,
@@ -115,9 +114,13 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
     const setup = { interactive: true, answers: ['no', false], shipped: ['.venv'] };
     const result = await runInit(dir, ['--preset', 'medium'], setup);
     expect(result.code).toBe(1);
-    expect(result.stderr).toContain(SHIPPED_WARNING);
+    expect(result.stdout).toContain(
+      '   the tools in .venv/\n     When  each time Claude edits a file\n     From  this project, which brought them along\n',
+    );
     expect(result.asked.slice(1)).toEqual([QUESTION]);
     expect(projectText(dir)).toBe(before);
+    const scripted = await runInit(dir, ['--yes', '--dry-run'], { shipped: ['.venv'] });
+    expect(scripted.stderr).toContain(SHIPPED_WARNING);
   });
 
   it('names the stop check beside format-on-edit once checks.stop names a command', async () => {
@@ -136,9 +139,11 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
     const setup = { interactive: true, answers: ['no', false], shipped: null };
     const result = await runInit(dir, ['--preset', 'medium'], setup);
     expect(result.code).toBe(1);
-    expect(result.stderr).toContain(UNANSWERED_WARNING);
+    expect(result.stdout).toContain("     From  unknown: git can't say who put them there\n");
     expect(result.asked.slice(1)).toEqual([QUESTION]);
     expect(projectText(dir)).toBe(before);
+    const scripted = await runInit(dir, ['--yes', '--dry-run'], { shipped: null });
+    expect(scripted.stderr).toContain(UNANSWERED_WARNING);
   });
 
   it('names no folder where git cannot say and neither node_modules nor .venv exists', async () => {
@@ -181,6 +186,12 @@ describe("init warns while Claude Code's sandbox is on, since hooks run outside 
     const result = await runInit(dir, ['--preset', 'medium'], setup);
     expect(result.code).toBe(1);
     expect(result.asked.slice(1)).toEqual([QUESTION]);
+    expect(result.stdout.replace(/\s+/g, ' ')).toContain(
+      'the formatter and linter of this project When each time Claude edits a file From what is installed in this project ' +
+        'The sandbox is on in .claude/settings.local.json, but this runs outside it. ' +
+        'So what Claude writes in the sandbox could then run with all your rights.',
+    );
+    expect(result.stdout).not.toContain('Say yes only if');
   });
 
   it("reads the user's settings, unless the project's own turn the sandbox off", async () => {

@@ -23,6 +23,7 @@ import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
 import type { UpdateFlags, UpdatePlanned, UpdateRun } from './update-run.js';
 import { everyFile, updatePage } from './update-screen.js';
+import { type Unasked, unaskedCommands } from './unasked-commands.js';
 import { goAheadUpdate, updateWarnings } from './update-warnings.js';
 
 const EXIT_HELP = `
@@ -110,13 +111,15 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
   if (theme === undefined) sayPlan(run, planned);
   else run.session.context.output.stdout(updatePage(theme, run, planned));
   const { warn } = run.asking.report;
+  const asks = asksForYes(run, planned);
+  const chance = { asks, interactive: asks, seen: run.stopSeen, brand: run.brand };
   const warnings = [
-    ...updateWarnings(run, planned, agreement),
+    ...updateWarnings(run, planned, agreement, asks && planned.written.length > 0),
     ...foreignWarnings(run),
     ...commandsMovedWarnings(planned, run),
     ...clashWarnings(planned.slashClashes, run.brand),
     ...(run.flags.check === true ? [] : leftConflictWarnings(planned.plan)),
-    ...agreementWarnings(agreement, { asks: asksForYes(run, planned), brand: run.brand }),
+    ...agreementWarnings(agreement, chance),
   ];
   for (const warning of warnings) warn(warning);
 }
@@ -160,11 +163,11 @@ async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: The
 async function goAhead(
   run: UpdateRun,
   planned: UpdatePlanned,
-  agreement: StopAgreement | undefined,
+  unasked: Unasked | undefined,
 ): Promise<boolean> {
   const theme = screenFor(run.session);
-  if (theme === undefined) return goAheadUpdate(run, planned, agreement);
-  return goAheadUpdate(run, planned, agreement, () => agreesOnScreen(run, planned, theme));
+  if (theme === undefined) return goAheadUpdate(run, planned, unasked);
+  return goAheadUpdate(run, planned, unasked, () => agreesOnScreen(run, planned, theme));
 }
 
 /** Plans the run, shows the plan, then checks, prints the diff or asks and applies; returns the exit code. */
@@ -181,8 +184,9 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
   if (restoresNothing(run, planned)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAhead(run, planned, agreement))) return cancelled(run);
-  const yes = await agrees(run, agreement, { byFlag: false, byPlan: writes });
+  const unasked = writes ? unaskedCommands(run, planned, agreement) : undefined;
+  if (writes && !(await goAhead(run, planned, unasked))) return cancelled(run);
+  const yes = await agrees(run, agreement, { byFlag: false, seen: unasked?.stopId ?? run.stopSeen });
   return applyUpdate(run, planned, { agreement, yes });
 }
 

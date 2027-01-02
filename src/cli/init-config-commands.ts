@@ -3,7 +3,6 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import { isCommandList, quoted } from '../core/text.js';
-import type { Asking } from './asking.js';
 import { sandboxSettingsFile } from './init-sandbox.js';
 import { lstatOrUndefined } from './project-files.js';
 import { hookRuns, type Planned, type Run, type ShippedFolders } from './run.js';
@@ -20,9 +19,11 @@ const shown = (command: readonly string[]): string => quoted(command.join(' '));
 const hookNames = (hooks: readonly string[]): string =>
   hooks.map((id) => (id === STOP_CHECK ? 'the stop check' : id)).join(' and ');
 
-// The modules whose hooks run project tools once init is done: format-on-edit, and the stop check while checks.stop
-// names a command, this run's answer included.
-function toolHooks(planned: ToolPlan, brand: Brand): string[] {
+/**
+ * The modules whose hooks run project tools once init is done: format-on-edit, and the stop check while `checks.stop`
+ * names a command, this run's answer included.
+ */
+export function toolHooks(planned: ToolPlan, brand: Brand): string[] {
   const command = stopCommand(planned.next.config) ?? [];
   const stops = hookRuns(planned, STOP_CHECK, brand) && command.length > 0;
   return [
@@ -91,9 +92,11 @@ function toolWarnings(planned: Planned, brand: Brand): string[] {
   ];
 }
 
-// The config on disk, for a module whose hook runs once init is done. This run's answers, such as a yes to the stop
-// check, are not on disk yet.
-function onDisk(planned: Planned, module: string, brand: Brand): ProjectConfig | undefined {
+/**
+ * The config on disk, for a module whose hook runs once init is done. This run's answers, such as a yes to the stop
+ * check, are not on disk yet.
+ */
+export function onDisk(planned: Planned, module: string, brand: Brand): ProjectConfig | undefined {
   return hookRuns(planned, module, brand) ? planned.existing?.config : undefined;
 }
 
@@ -123,35 +126,18 @@ export function configCommandWarnings(planned: Planned, brand: Brand): string[] 
 }
 
 /**
- * The {@link configCommandWarnings} a plan prints.
- * While the user has not agreed to the stop check's command, `agreementWarnings` says what happens instead.
+ * The {@link configCommandWarnings} a plan prints. While the user has not agreed to the stop check's command,
+ * `agreementWarnings` says what happens instead. A run that `asks` shows the rest in its question, so there only a stop
+ * check with a yes from before is left to name.
  */
 export function shownCommandWarnings(
   planned: Planned,
   brand: Brand,
   agreement: StopAgreement | undefined,
+  asks: boolean,
 ): string[] {
+  const stop = stopWarnings(planned, brand);
   const waits = agreement !== undefined && !agreement.agreed;
-  const stop = waits ? stopWarnings(planned, brand) : [];
-  return configCommandWarnings(planned, brand).filter((warning) => !stop.includes(warning));
-}
-
-/**
- * The {@link configCommandWarnings} a terminal asks about: all but a stop check the user has agreed to.
- * Nothing else has a recorded yes, so the rest is asked each time.
- */
-export function askedCommandWarnings(
-  planned: Planned,
-  brand: Brand,
-  agreement: StopAgreement | undefined,
-): string[] {
-  const isKnown = agreement?.agreed === true && !agreement.chosenNow;
-  const known = isKnown ? stopWarnings(planned, brand) : [];
-  return configCommandWarnings(planned, brand).filter((warning) => !known.includes(warning));
-}
-
-/** Asks on a terminal whether to go on despite the {@link askedCommandWarnings}; any other run goes on. */
-export async function goOnWithCommands(asking: Asking, warnings: readonly string[]): Promise<boolean> {
-  if (warnings.length === 0 || !asking.interactive) return true;
-  return (await asking.prompter.confirm('Continue, letting the hooks run these commands?', false)) === true;
+  if (asks) return waits ? [] : stop;
+  return configCommandWarnings(planned, brand).filter((warning) => !waits || !stop.includes(warning));
 }

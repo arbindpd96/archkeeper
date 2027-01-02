@@ -9,13 +9,16 @@ import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
-import { gitFix } from './asking.js';
+import { commandMeaning } from '../hooks/runtime/stop/agreement.js';
+import { chosen, gitFix } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { ConfigAnswers } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
+import { fold, toned } from './look/lines.js';
 import { hookRuns, isSelected, type Planned } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
+import { scriptLines } from './unasked-commands.js';
 
 const optionPlace = (brand: Brand): string =>
   `${STOP_OPTION} under options.${STOP_CHECK} in ${configPath(brand)}`;
@@ -115,19 +118,45 @@ function warnWithoutGit(run: InitRun): void {
   );
 }
 
+/** What the stop check's question, or its flag, leaves: the options to record, and what a yes has seen. */
+export interface StopChoice {
+  readonly options?: ConfigAnswers['options'];
+  /** The id of the command as it stood when its question was asked, for `agrees` to compare. */
+  readonly seen?: string;
+}
+
+// Shows what the command stands for, then asks. What is shown and what a yes covers come from one reading.
+async function askStopCheck(run: InitRun, command: string[]): Promise<StopChoice | Cancelled> {
+  const meaning = commandMeaning(run.rootReal, command);
+  const { theme, show } = run.asking.report;
+  const text = command.join(' ');
+  show([
+    ...fold(theme, toned('look', text)),
+    ...scriptLines(theme, 'script' in meaning ? meaning.script : undefined),
+    ...fold(theme, 'It runs without asking, and so does any code Claude wrote for it.'),
+  ]);
+  const question = `Run ${text} each time Claude wants to stop?`;
+  const yes = await chosen(run.asking, question, { no: 'No', yes: 'Yes' });
+  if (yes === undefined) return CANCELLED;
+  if (!yes) return { options: { [STOP_CHECK]: { [STOP_OPTION]: [] } } };
+  warnWithoutGit(run);
+  const options = { [STOP_CHECK]: { [STOP_OPTION]: command } };
+  return 'id' in meaning ? { options, seen: meaning.id } : { options };
+}
+
 /**
- * The stop check's command that init records, from `--stop-check` or a question; undefined records nothing.
+ * The stop check's command that init records, from `--stop-check` or a question; without options it records nothing.
  * A no is recorded as `[]`, so nobody is asked twice (ADR-0015).
  */
-export async function stopCheckOptions(
+export async function chooseStopCheck(
   run: InitRun,
   settled: Settled,
   profile: StackProfile,
-): Promise<ConfigAnswers['options'] | Cancelled> {
+): Promise<StopChoice | Cancelled> {
   if (run.flags.stopCheck === true) {
     const options = flagged(run, settled, profile);
     warnWithoutGit(run);
-    return options;
+    return options === undefined ? {} : { options };
   }
   const proposed = proposedStopCommand(profile, settled);
   if (
@@ -137,14 +166,9 @@ export async function stopCheckOptions(
     stopCommand(settled.next.config) !== undefined ||
     proposed === undefined
   ) {
-    return undefined;
+    return {};
   }
-  const question = `Turn on the stop check? Before Claude stops, it runs ${quoted(proposed.join(' '))} without asking, and so whatever it collects in this folder, code Claude writes, clones or downloads included. The command must exit on its own, with no watch mode.`;
-  const yes = await run.asking.prompter.confirm(question, false);
-  if (yes === undefined) return CANCELLED;
-  if (!yes) return { [STOP_CHECK]: { [STOP_OPTION]: [] } };
-  warnWithoutGit(run);
-  return { [STOP_CHECK]: { [STOP_OPTION]: proposed } };
+  return askStopCheck(run, proposed);
 }
 
 /** The test command detection finds for a plan's stack, which is the one `--stop-check` stands for. */
