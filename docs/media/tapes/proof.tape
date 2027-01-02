@@ -7,10 +7,12 @@
 # Claude does not first ask which feature the session is for and memory-stop has nothing to ask. acceptEdits lets
 # Claude edit without a prompt. The GIF may run 30 s, so the tape waits on Claude Code's screen instead of sleeping;
 # check each pattern when recording, since the first one is the hook's own sentence as Claude Code shows it.
+# The frame is taller than the shared one, so that setup's plan and its end fit it.
 # fixture: ts-app
+Set Height 860
 Type@10ms "{{brand.binName}} setup --yes --preset small --parts -feature-memory"
 Enter
-Wait+Screen /Next steps/
+Wait+Screen /Extras for later/
 Sleep 1s
 Type@10ms "clear && claude --permission-mode acceptEdits"
 Enter

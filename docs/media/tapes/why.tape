@@ -4,13 +4,13 @@
 # /why answers from the project's own records and cites the fixture's ADR by path and line. The fixture copy is a
 # git repository with one commit, as a real project is, so setup does not warn that git cannot help, and /why can search the
 # commit history when the records do not answer. The GIF may run 30 s, so the tape waits on Claude Code's prompt
-# instead of sleeping; check the prompt's text when recording. The frame is taller than the shared one, since setup
-# adds a 4-row warning where ~/.claude/settings.json turns the sandbox on.
+# instead of sleeping; check the prompt's text when recording. The frame is taller than the shared one, so that
+# setup's plan and its end fit it, with the 4-row warning where ~/.claude/settings.json turns the sandbox on.
 # fixture: ts-app
-Set Height 700
+Set Height 960
 Type "{{brand.binName}} setup --yes"
 Enter
-Wait+Screen /Next steps/
+Wait+Screen /Extras for later/
 Sleep 1s
 Type "clear && claude"
 Enter

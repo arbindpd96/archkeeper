@@ -4,7 +4,9 @@
 # the tape shows no question: on the CI renderer, output after a keypress answering a prompt stalled twice
 # (docs/mistakes.md, 2026-10-10). The fixture copy is a git repository, so setup warns about nothing. fold wraps the
 # memory at word breaks within the 100 columns, and the last wait names the start of a line, which no wrap splits.
+# The frame is taller than the shared one, so that setup's plan and its end fit it.
 # fixture: ts-app
+Set Height 860
 Type "{{brand.binName}} setup --guided --yes"
 Sleep 600ms
 Enter

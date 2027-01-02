@@ -52,9 +52,9 @@ Choose **Set up this project**, pick a [size](#pick-a-size), read the plan and s
 - **In a script or CI?** Run `npx archkeeper setup --yes`, which asks nothing.
 - **Rather inside Claude Code?** Type `/plugin install archkeeper --marketplace arbindpd96/archkeeper`, then [`/archkeeper:setup`](docs/features.md#set-up-inside-claude-code).
 
-A real run of the setup; `--yes` skips the questions:
+A real run, with Enter for both questions (`--yes` skips them):
 
-<p align="center"><img src="docs/media/setup.gif" alt="archkeeper setup --yes shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
+<p align="center"><img src="docs/media/setup.gif" alt="archkeeper setup asks for the size, shows its plan, writes the files and ends with what to do next" width="100%"></p>
 
 **2. Commit [the files it wrote](docs/features.md#files).** Your team gets the same setup when they pull. Then start Claude Code, or start it again if it is open, and ask for what you want.
 
@@ -91,7 +91,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 `npx archkeeper check` finds problems in your setup and in the files Claude reads at every start, such as `CLAUDE.md`. It names the line and suggests a fix. It works in any project and changes nothing. [What it checks](docs/check.md).
 
-<p align="center"><img src="docs/media/check.gif" alt="archkeeper check names the line in CLAUDE.md that imports a missing file, and a fix" width="100%"></p>
+<p align="center"><img src="docs/media/check.gif" alt="archkeeper check gives the notes 80 of 100, names the line in CLAUDE.md that imports a missing file, and says how to fix it" width="100%"></p>
 
 ## Update and remove
 

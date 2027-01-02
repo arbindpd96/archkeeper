@@ -4,13 +4,13 @@
 # around first. The hook names slugify with its file and line, and Claude says so and reuses it. acceptEdits lets
 # Claude edit without a prompt. The function is spelled out in the request, so that what Claude writes is near enough
 # to the helper to be named; check that when recording, and that Claude does not first ask which feature the session
-# is for. The frame is taller than the shared one, since setup adds a 4-row warning where ~/.claude/settings.json turns
-# the sandbox on.
+# is for. The frame is taller than the shared one, so that setup's plan and its end fit it, with the 4-row
+# warning where ~/.claude/settings.json turns the sandbox on.
 # fixture: ts-app
-Set Height 740
+Set Height 1020
 Type@10ms "{{brand.binName}} setup --yes --preset full"
 Enter
-Wait+Screen /Next steps/
+Wait+Screen /Extras for later/
 Sleep 1s
 Type@10ms `clear && echo "export const slugify = (text: string) => text.trim().toLowerCase().split(' ').join('-');" > src/text.ts`
 Enter
