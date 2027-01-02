@@ -11,21 +11,7 @@ import { RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
 import { backupLine, commandLines } from './screen.js';
 import { isReject, type Waiting } from './update-conflicts.js';
-import type { ModuleChoice } from './update-run.js';
-
-/** How an update ended. */
-export interface UpdatedFacts {
-  readonly changed: boolean;
-  readonly backup?: string | undefined;
-  readonly waiting: Waiting;
-  /** The steps for the person, without those about files that wait. */
-  readonly steps: readonly string[];
-  /** Lines about a part that stays off although it was turned on. */
-  readonly staysOff: readonly string[];
-  readonly choice?: ModuleChoice | undefined;
-  /** Whether the folder is in no git repository, so that nothing can be committed. */
-  readonly noGit?: boolean;
-}
+import type { UpdatedFacts } from './update-run.js';
 
 /** The last screen of an update: that everything fits, or each file to settle and how. */
 export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): string {

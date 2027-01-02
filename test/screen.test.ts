@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Asking } from '../src/cli/asking.js';
 import type { GlobalFlags, Session } from '../src/cli/context.js';
 import type { Prompter } from '../src/cli/prompts.js';
-import { agreesToPlan, screenFor } from '../src/cli/screen.js';
+import { agreesToPlan, screenFor, tell } from '../src/cli/screen.js';
 import { terminal } from './look-helpers.js';
 
 const sessionWith = (flags: GlobalFlags, changed: Parameters<typeof terminal>[0] = {}) =>
@@ -24,6 +24,19 @@ describe('who gets a screen', () => {
     ['CI', { yes: true }, { env: { CI: 'true' } }],
   ])('is not a script with %s', (_, flags, changed) => {
     expect(screenFor(sessionWith(flags, changed))).toBeUndefined();
+  });
+
+  it.each([
+    ['a page to a person', {}, {}, 'the page'],
+    ['its lines to a pipe', {}, { isScreen: false }, 'one\ntwo\n'],
+    ['nothing beside --json', { json: true }, {}, ''],
+  ])('gets %s', (_, flags, changed, expected) => {
+    const printed: string[] = [];
+    const session = sessionWith(flags, changed);
+    Object.assign(session.context, { output: { stdout: (text: string) => printed.push(text) } });
+    tell(session, { lines: ['one', 'two'], page: () => 'the page' });
+    tell(sessionWith({}, { isScreen: false }), { page: () => 'for a person only' });
+    expect(printed.join('')).toBe(expected);
   });
 });
 

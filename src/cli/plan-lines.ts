@@ -11,7 +11,6 @@ import type { DroppedModule } from '../core/resolve.js';
 import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
-import type { ApplyResult } from './apply.js';
 import { baseFolder } from './blob-store.js';
 import type { Planned } from './run.js';
 import type { StyleFormat } from './output.js';
@@ -154,7 +153,7 @@ export function withAdvice(files: readonly string[], advice: readonly string[]):
 }
 
 /** The line that ends an apply, with the folder of its backup. */
-export function doneLine({ backup }: Pick<ApplyResult, 'backup'>): string {
+export function doneLine({ backup }: { readonly backup?: string | undefined }): string {
   const kept = backup === undefined ? '' : ` A backup of what changed is in ${backup}.`;
   return escapeUnprintable(`Done.${kept}`);
 }

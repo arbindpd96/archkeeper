@@ -2,6 +2,7 @@ import type { ConflictStyle } from '../core/merge3/merge-step.js';
 import type { ResolvedOptions } from '../core/options.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { Planned, Run } from './run.js';
+import type { Waiting } from './update-conflicts.js';
 
 /** The flags of `update` itself; the global ones come from the session. */
 export interface UpdateFlags {
@@ -32,6 +33,20 @@ export interface UpdateRun extends Run {
   /** The stop check's command as a yes to its question has seen it, when turning its module on asked. */
   readonly stopSeen?: string | undefined;
   readonly warnings: string[];
+}
+
+/** How an update ended, which a script reads in lines and a person on a page. */
+export interface UpdatedFacts {
+  readonly changed: boolean;
+  readonly backup?: string | undefined;
+  readonly waiting: Waiting;
+  /** The steps for the person, without those about files that wait; none where nothing changed. */
+  readonly steps: readonly string[];
+  /** Lines about a part that stays off although it was turned on. */
+  readonly staysOff: readonly string[];
+  readonly choice?: ModuleChoice | undefined;
+  /** Whether the folder is in no git repository, so that nothing can be committed; only a page asks git. */
+  readonly noGit?: boolean;
 }
 
 /** What update planned, in init's shape, with what only update's report and warnings read. */

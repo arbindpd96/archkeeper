@@ -15,7 +15,7 @@ import { droppedLines, presetLine, stackLine } from './plan-lines.js';
 import { takesProtection } from './plan-rows.js';
 import type { Reporter } from './reporter.js';
 import { startRun } from './run.js';
-import { agreesToPlan, screenFor, stoppedPage } from './screen.js';
+import { agreesToPlan, screenFor, stoppedPage, tell } from './screen.js';
 import { clashWarnings } from './slash-clashes.js';
 import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -95,22 +95,23 @@ function asksForYes(run: UpdateRun, planned: UpdatePlanned): boolean {
   return run.asking.interactive && check !== true && dryRun !== true && !restoresNothing(run, planned);
 }
 
-function sayPlan(run: UpdateRun, planned: UpdatePlanned): void {
-  const { say, paint, fold } = run.asking.report;
-  for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
-  say(presetLine(planned.next.config.preset));
-  say(stackLine(planned.stack));
-  say(fold(`Modules: ${planned.modules.join(', ')}`));
-  for (const line of [...droppedLines(planned.dropped), ...newModuleLines(run, planned)]) say(line);
-  say();
-  say(paint('bold', 'Plan:'));
-  for (const line of updatePlanLines(run, planned)) say(line);
+function planLines(run: UpdateRun, planned: UpdatePlanned): string[] {
+  const { paint, fold: folded } = run.asking.report;
+  return [
+    ...kitLines(run, planned.from).map(escapeUnprintable),
+    presetLine(planned.next.config.preset),
+    stackLine(planned.stack),
+    folded(`Modules: ${planned.modules.join(', ')}`),
+    ...droppedLines(planned.dropped),
+    ...newModuleLines(run, planned),
+    '',
+    paint('bold', 'Plan:'),
+    ...updatePlanLines(run, planned),
+  ];
 }
 
 function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
-  const theme = screenFor(run.session);
-  if (theme === undefined) sayPlan(run, planned);
-  else run.session.context.output.stdout(updatePage(theme, run, planned));
+  tell(run.session, { lines: planLines(run, planned), page: (theme) => updatePage(theme, run, planned) });
   const { warn } = run.asking.report;
   const asks = asksForYes(run, planned);
   const chance = { asks, interactive: asks, seen: run.stopSeen, brand: run.brand };
@@ -127,9 +128,8 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
 
 /** Ends a run the user cancelled, with its exit code. */
 export function cancelled(run: UpdateRun): number {
-  const theme = screenFor(run.session);
   // Only an answer cancels a run, and only a screen asks.
-  if (theme !== undefined) run.session.context.output.stdout(stoppedPage(theme));
+  tell(run.session, { page: stoppedPage });
   return 1;
 }
 
