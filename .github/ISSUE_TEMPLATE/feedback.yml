@@ -43,5 +43,5 @@ body:
     id: check
     attributes:
       label: What does the check say?
-      description: 'Only if you like: run `npx archkeeper check` in the project and paste what it prints. It changes nothing. It can name your files and folders, so take out what you do not want to share.'
+      description: 'Only if you like: run `npx archkeeper check` in the project and paste what it prints. It changes nothing. It can name your files and folders, so take out what you do not want to share. If the first line shows the whole path to your project, often with your name in it, take that out too.'
       render: text

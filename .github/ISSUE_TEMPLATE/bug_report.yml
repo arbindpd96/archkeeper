@@ -2,6 +2,12 @@ name: Bug report
 description: Something in archkeeper does not work as documented
 labels: ['type:bug', 'status:triage']
 body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public, so leave out anything private.
+
+        If a guard let something dangerous through, [report it privately](https://github.com/arbindpd96/archkeeper/security/advisories/new) and not here.
   - type: textarea
     id: what-happened
     attributes:
