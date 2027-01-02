@@ -123,9 +123,14 @@ async function copyOne(folder, copy, file) {
 
 async function contentOf(root, file) {
   const full = path.join(root, file);
-  return (await lstat(full)).isSymbolicLink()
-    ? Buffer.from(`link to ${await readlink(full)}`)
-    : readFile(full);
+  let link;
+  try {
+    link = await readlink(full);
+  } catch {
+    // Systems name the error for "not a link" differently. Any other fault shows again here.
+    return readFile(full);
+  }
+  return Buffer.from(`link to ${link}`);
 }
 
 async function fingerprint(copy, file, known) {
