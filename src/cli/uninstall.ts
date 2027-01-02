@@ -99,11 +99,9 @@ function tell(run: UninstallRun, lines: readonly string[], screen: (theme: Theme
 
 // The plan without --force may differ beyond the forced rows, so it is shown before the yes.
 // A block that the larger set had to keep, so as not to change a file's imports, may go in the smaller one.
+// Only a no to the question leads here, and only a screen asks, so a script has no lines for it.
 function showPlain(run: UninstallRun, planned: Planned): void {
-  const lines = uninstallPlanLines(run, planned.plain, planned.state.input.lock, 0);
-  tell(run, ['Keeping what you changed; the plan without --force is:', ...lines], (theme) =>
-    planPage(run, theme, planned, planned.plain),
-  );
+  tell(run, [], (theme) => planPage(run, theme, planned, planned.plain));
 }
 
 function staysLines(run: UninstallRun, { ops }: UninstallPlan): string[] {
@@ -201,9 +199,8 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
   if (plan === CANCELLED || !(await agreesToRemoval(run, plan, planned))) {
-    tell(run, ['Cancelled. Nothing was written.'], (shownIn) =>
-      page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))),
-    );
+    // Only an answer stops the run here, and only a screen asks.
+    tell(run, [], (shownIn) => page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))));
     return 1;
   }
   return applyUninstall(run, plan, planned);
