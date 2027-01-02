@@ -1,18 +1,24 @@
 import { npxLine, WORDS } from '../core/command-words.js';
 import { SIZE_NOTE } from '../core/doctor/check-traits.js';
 import type { DoctorFinding, Severity } from '../core/doctor/finding.js';
-import { type MemoryScore, weightiestFirst } from '../core/doctor/score.js';
+import { type MemoryScore, weightiest, weightiestFirst } from '../core/doctor/score.js';
 import type { Brand } from '../core/brand.js';
 import { whyNoScore } from './doctor-report.js';
 import { mark } from './look/banner.js';
 import { badge, finding, type Kind, meter } from './look/blocks.js';
-import { columnsOf, type Content, fold, page, shortened, toned } from './look/lines.js';
-import type { Theme } from './look/theme.js';
+import { beside, columnsOf, type Content, fold, page, shortened, toned } from './look/lines.js';
+import { type Theme, within } from './look/theme.js';
 
 const MOST_SHOWN = 3;
 const LONGEST_FOLDER = 40;
 /** What stands before a remedy: the finding's label and the arrow. */
 const BESIDE_REMEDY = 13;
+/** The notes that ask for nothing: the size of the memory files, and that claude is not on the PATH. */
+const NOTHING_TO_DO: ReadonlySet<string> = new Set([SIZE_NOTE, 'INS-02']);
+/** The lock or the config cannot be read, so the kit's files and hooks were not checked, as its `why` says. */
+const NOT_COMPARED = 'INS-03';
+const SCORE_LABEL = 'Your notes: ';
+const ALL_OF_THEM = toned('command', npxLine('check', '--verbose'));
 
 const LABELS: Readonly<Record<Severity, readonly [kind: Kind, word: string]>> = {
   error: ['danger', 'wrong'],
@@ -47,23 +53,28 @@ function remedyOf(theme: Theme, fix: string): Content {
 }
 
 function findingBlock(theme: Theme, found: DoctorFinding, isVerbose: boolean): string[] {
-  const { severity, file, line, problem, why, fix } = found;
+  const { id, severity, file, line, problem, why, fix, local } = found;
   const [kind, word] = LABELS[severity];
   return finding(theme, {
     kind,
     word,
     place: file === null ? '' : `${file}${line === null ? '' : `:${String(line)}`}`,
-    what: problem,
-    ...(isVerbose ? { meaning: why } : {}),
+    what: isVerbose ? `${problem} (${id})${local ? ' (local)' : ''}` : problem,
+    ...(isVerbose || id === NOT_COMPARED ? { meaning: why } : {}),
     remedy: remedyOf(theme, fix),
   });
 }
 
-function scoreLines(theme: Theme, { score, findings, problems }: CheckFacts): string[] {
+function scoreLines(theme: Theme, { score, findings }: CheckFacts): string[] {
   const { value, partial } = score;
   if (value !== null) {
+    const bar = meter(within(theme, theme.width - SCORE_LABEL.length), value, '');
     return [
-      ...meter(theme, value, `${String(problems)} ${problems === 1 ? 'finding' : 'findings'}`),
+      ...beside(
+        SCORE_LABEL,
+        SCORE_LABEL.length,
+        bar.map((line) => line.trimEnd()),
+      ),
       ...(partial ? fold(theme, 'The score may be too high: a part could not be read.') : []),
     ];
   }
@@ -77,18 +88,40 @@ function scoreLines(theme: Theme, { score, findings, problems }: CheckFacts): st
   );
 }
 
+const counted = (count: number, one: string): string => `${String(count)} ${one}${count === 1 ? '' : 's'}`;
+
+// A problem in a memory file beside a full score can only be in a file that git does not share.
+function problemLines(theme: Theme, { score, findings, problems }: CheckFacts): string[] {
+  if (problems === 0) return [];
+  const isUncounted = findings.some(
+    ({ id, severity, local }) =>
+      severity !== 'info' && id.startsWith('MEM-') && (local || score.value === 100),
+  );
+  const local = isUncounted ? '. Problems that come from files only you have do not count.' : '';
+  return fold(theme, `${counted(problems, 'finding')}${local}`);
+}
+
+function resultLines(theme: Theme, { score, findings, problems, isVerbose }: CheckFacts): string[] {
+  if (problems > 0) return [];
+  const notes = findings.filter(({ id }) => !NOTHING_TO_DO.has(id)).length;
+  if (notes > 0) {
+    return [
+      ...fold(theme, `No errors or warnings. ${counted(notes, 'note')} to read${isVerbose ? '.' : ':'}`),
+      ...(isVerbose ? [] : fold(theme, ALL_OF_THEM)),
+    ];
+  }
+  const isGood = score.value !== null && !score.partial;
+  return isGood ? fold(theme, badge(theme, 'done', 'All good. Nothing to do.')) : [];
+}
+
 function linesBelow(theme: Theme, facts: CheckFacts, shown: number): string[][] {
-  const { score, problems, drafts, isVerbose } = facts;
-  const isGood = problems === 0 && score.value !== null && !score.partial;
+  const { problems, drafts, isVerbose } = facts;
   const more = problems - shown;
   return [
-    isGood ? fold(theme, badge(theme, 'done', 'All good. Nothing to do.')) : [],
+    resultLines(theme, facts),
     isVerbose || more <= 0
       ? []
-      : [
-          ...fold(theme, `and ${String(more)} more. See them all with:`),
-          ...fold(theme, toned('command', npxLine('check', '--verbose'))),
-        ],
+      : [...fold(theme, `and ${String(more)} more. See them all with:`), ...fold(theme, ALL_OF_THEM)],
     drafts === undefined
       ? []
       : [
@@ -102,13 +135,13 @@ function linesBelow(theme: Theme, facts: CheckFacts, shown: number): string[][] 
 export function checkPage(theme: Theme, facts: CheckFacts, brand: Brand): string {
   const { folder, isSetUp, findings, isVerbose } = facts;
   const sorted = weightiestFirst(findings);
-  const shown = isVerbose
-    ? sorted
-    : sorted.filter(({ severity }) => severity !== 'info').slice(0, MOST_SHOWN);
+  const isProblem = ({ severity }: DoctorFinding): boolean => severity !== 'info';
+  const shown = isVerbose ? sorted : weightiest(sorted.filter(isProblem), MOST_SHOWN);
+  const notSetUp = `${brand.displayName} is not set up here, so only your notes were checked. Set it up:`;
   return page(
     mark(theme, WORDS.check, shortened(theme, folder, LONGEST_FOLDER), brand),
-    isSetUp ? [] : fold(theme, `${brand.displayName} is not set up here, so only your notes were checked.`),
-    scoreLines(theme, facts),
+    isSetUp ? [] : [...fold(theme, notSetUp), ...fold(theme, toned('command', npxLine('setup')))],
+    [...scoreLines(theme, facts), ...problemLines(theme, facts)],
     ...shown.map((found) => findingBlock(theme, found, isVerbose)),
     ...linesBelow(theme, facts, shown.length),
   );

@@ -1,7 +1,13 @@
 == 40 columns, plain
    /^\  ‹name› check  webshop
 
-   76 of 100  ######..  4 findings
+   Your notes: 76 of 100  ####.
+   4 findings
+
+   ! look    Node.js 20 is too old
+             for the hooks.
+             -> install Node.js 22 or
+                newer.
 
    x wrong   CLAUDE.md:16
              @docs/style-guide.md
@@ -17,11 +23,6 @@
                 then ‹name› is
                 complete again.
 
-   ! look    Node.js 20 is too old
-             for the hooks.
-             -> install Node.js 22 or
-                newer.
-
    and 1 more. See them all with:
    npx ‹name› check --verbose
 
@@ -32,7 +33,13 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   ‹bold›76‹/› of 100  ‹teal›██████‹/›‹grey›░░‹/›  4 findings
+   Your notes: ‹bold›76‹/› of 100  ‹teal›████‹/›‹grey›░‹/›
+   4 findings
+
+   ‹bold amber›! look‹/›    Node.js 20 is too old
+             for the hooks.
+             ‹teal›→‹/› install Node.js 22 or
+               newer.
 
    ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
              @docs/style-guide.md
@@ -48,11 +55,6 @@
                then ‹name› is
                complete again.
 
-   ‹bold amber›! look‹/›    Node.js 20 is too old
-             for the hooks.
-             ‹teal›→‹/› install Node.js 22 or
-               newer.
-
    and 1 more. See them all with:
    ‹bold teal›npx ‹name› check --verbose‹/›
 
@@ -63,7 +65,11 @@
 == 80 columns, plain
    /^\  ‹name› check  webshop
 
-   76 of 100  ###################......  4 findings
+   Your notes: 76 of 100  ###################......
+   4 findings
+
+   ! look    Node.js 20 is too old for the hooks.
+             -> install Node.js 22 or newer.
 
    x wrong   CLAUDE.md:16
              @docs/style-guide.md does not exist.
@@ -72,9 +78,6 @@
    x wrong   .claude/settings.json
              the guard for commands is not registered.
              -> run npx ‹name› update, then ‹name› is complete again.
-
-   ! look    Node.js 20 is too old for the hooks.
-             -> install Node.js 22 or newer.
 
    and 1 more. See them all with:
    npx ‹name› check --verbose
@@ -85,7 +88,11 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  4 findings
+   Your notes: ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
+   4 findings
+
+   ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.
+             ‹teal›→‹/› install Node.js 22 or newer.
 
    ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
              @docs/style-guide.md does not exist.
@@ -94,9 +101,6 @@
    ‹bold red›✗ wrong‹/›   ‹bold›.claude/settings.json‹/›
              the guard for commands is not registered.
              ‹teal›→‹/› run ‹bold teal›npx ‹name› update‹/›, then ‹name› is complete again.
-
-   ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.
-             ‹teal›→‹/› install Node.js 22 or newer.
 
    and 1 more. See them all with:
    ‹bold teal›npx ‹name› check --verbose‹/›
@@ -107,7 +111,11 @@
 == 120 columns, plain
    /^\  ‹name› check  webshop
 
-   76 of 100  ###################......  4 findings
+   Your notes: 76 of 100  ###################......
+   4 findings
+
+   ! look    Node.js 20 is too old for the hooks.
+             -> install Node.js 22 or newer.
 
    x wrong   CLAUDE.md:16
              @docs/style-guide.md does not exist.
@@ -116,9 +124,6 @@
    x wrong   .claude/settings.json
              the guard for commands is not registered.
              -> run npx ‹name› update, then ‹name› is complete again.
-
-   ! look    Node.js 20 is too old for the hooks.
-             -> install Node.js 22 or newer.
 
    and 1 more. See them all with:
    npx ‹name› check --verbose
@@ -129,7 +134,11 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  4 findings
+   Your notes: ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
+   4 findings
+
+   ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.
+             ‹teal›→‹/› install Node.js 22 or newer.
 
    ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
              @docs/style-guide.md does not exist.
@@ -138,9 +147,6 @@
    ‹bold red›✗ wrong‹/›   ‹bold›.claude/settings.json‹/›
              the guard for commands is not registered.
              ‹teal›→‹/› run ‹bold teal›npx ‹name› update‹/›, then ‹name› is complete again.
-
-   ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.
-             ‹teal›→‹/› install Node.js 22 or newer.
 
    and 1 more. See them all with:
    ‹bold teal›npx ‹name› check --verbose‹/›

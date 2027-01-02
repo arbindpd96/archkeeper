@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { exactHash } from '../src/core/hash.js';
 import { fixtureCopy } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { initialisedProject, KIT, moduleContent, renderedKit, runInit, runUpdate } from './init-helpers.js';
+import {
+  initialisedProject,
+  KIT,
+  moduleContent,
+  renderedKit,
+  runInit,
+  runUpdate,
+  UNASKED_QUESTION,
+} from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import {
   changesIn,
@@ -127,8 +135,11 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
     expect(nothing.stderr).toContain('the stop check does not run "npm run test"');
     expect(nothing.stderr).not.toContain('with your yes');
     unlinkSync(path.join(dir, WHY));
-    const something = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: ['no'] });
-    expect(something.stderr).toContain('with your yes, the stop check runs "npm run test"');
+    const something = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: [false] });
+    expect(something.asked).toEqual([UNASKED_QUESTION]);
+    expect(something.stdout).toContain('"npm run test"\n');
+    expect(something.stdout).toContain('Runs  "vitest run --bail", says package.json\n');
+    expect(existsSync(path.join(dir, WHY))).toBe(false);
   });
 
   it('asks only for the yes, since a restore removes nothing, and reports the path in --json', async () => {

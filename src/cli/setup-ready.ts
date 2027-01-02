@@ -5,7 +5,6 @@ import { npxLine } from '../core/command-words.js';
 import type { ComposeTool } from '../core/compose-schema.js';
 import { lockFilePath } from '../core/lock.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
-import type { Stack } from '../core/schema-parts.js';
 import type { ApplyResult } from './apply.js';
 import type { GitState } from './git-state.js';
 import { toolsLeft } from './init-compose.js';
@@ -13,7 +12,7 @@ import { guidedSteps } from './init-guided.js';
 import { startCommand } from './init-report.js';
 import type { InitRun } from './init-run.js';
 import { nextSteps, type Step } from './look/blocks.js';
-import { beside, fold, toned } from './look/lines.js';
+import { beside, type Content, fold, toned } from './look/lines.js';
 import { building } from './look/motion.js';
 import { type Theme, within } from './look/theme.js';
 import { numberedSteps } from './plan-lines.js';
@@ -22,7 +21,7 @@ import { writingGate } from './setup-screens.js';
 
 const POINT = 2;
 const BUILD_FIRST = 'Build your first feature: type in Claude Code';
-const LANGUAGES: Readonly<Record<Stack, string>> = { ts: 'TypeScript and JavaScript', python: 'Python' };
+const LANGUAGES = ['Python', 'TypeScript and JavaScript'];
 
 /** A file of the user's with the kit's version beside it. */
 interface WaitingFile {
@@ -47,43 +46,43 @@ export interface Ready {
   readonly namesExtras: boolean;
 }
 
-function pointed(theme: Theme, lines: readonly string[]): string[] {
+/** One point of a list, each of its texts from a line of its own. */
+function point(theme: Theme, ...texts: readonly Content[]): string[] {
   const room = within(theme, theme.width - POINT);
-  return lines.flatMap((line) => beside(theme.signs.note, POINT, fold(room, line)));
+  return beside(
+    theme.signs.note,
+    POINT,
+    texts.flatMap((text) => fold(room, text)),
+  );
 }
 
 function waitingLines(theme: Theme, { waiting, waitingJson }: Ready, { sidecarSuffix }: Brand): string[][] {
+  const block = (...texts: readonly Content[]): string[] => texts.flatMap((text) => fold(theme, text));
   const ours = `Ours is next to it and ends in ${sidecarSuffix}.`;
-  const then = (words: string): string[] => [
-    ...fold(theme, words),
-    ...fold(theme, toned('command', npxLine('update'))),
-  ];
-  const files = waiting.map(({ file, isChanged }) => [
-    ...fold(theme, toned('look', file)),
-    ...fold(theme, `${isChanged ? '' : 'Yours is unchanged. '}${ours}`),
-  ]);
-  const json = waitingJson.map((file) => [
-    ...fold(theme, toned('look', file)),
-    ...fold(theme, `We could not add our lines: it is a link, a folder or not plain text. ${ours}`),
-  ]);
+  const update = toned('command', npxLine('update'));
   return [
-    ...files,
-    ...(files.length === 0 ? [] : [then('Take what you want from ours, delete it, then run:')]),
-    ...json,
-    ...(json.length === 0
+    ...waiting.map(({ file, isChanged }) =>
+      block(toned('look', file), `${isChanged ? '' : 'Yours is unchanged. '}${ours}`),
+    ),
+    waiting.length === 0 ? [] : block('Take what you want from ours, delete it, then run:', update),
+    ...waitingJson.map((file) =>
+      block(
+        toned('look', file),
+        `We could not add our lines: it is a link, a folder or not plain text. ${ours}`,
+      ),
+    ),
+    waitingJson.length === 0
       ? []
-      : [then('You can keep both. To let us add them, make yours a plain file, delete ours, then run:')]),
+      : block(
+          'You can keep both. To let us add them, make yours a plain file, delete ours, then run:',
+          update,
+        ),
   ];
 }
 
 function toolLines(theme: Theme, { name, commands, warning }: ComposeTool): string[] {
-  const room = within(theme, theme.width - POINT);
-  const lines = [
-    ...fold(room, `Add ${name}:`),
-    ...commands.flatMap((command) => fold(room, toned('command', command))),
-    ...(warning === undefined ? [] : fold(room, warning)),
-  ];
-  return beside(theme.signs.note, POINT, lines);
+  const typed = commands.map((command) => toned('command', command));
+  return point(theme, `Add ${name}:`, ...typed, ...(warning === undefined ? [] : [warning]));
 }
 
 /** Everything below the finished gate; the extras come last, in a quiet sentence, so that the steps stay in sight. */
@@ -92,7 +91,7 @@ export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][
   return [
     nextSteps(theme, steps),
     ...waitingLines(theme, ready, brand),
-    pointed(theme, more),
+    more.flatMap((text) => point(theme, text)),
     ...tools.map((tool) => toolLines(theme, tool)),
     backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)]),
     namesExtras ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`)) : [],
@@ -101,8 +100,7 @@ export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][
 
 /** What `setup --help` says about the extras, which setup's last screen only points to. */
 export function extrasHelp(): string {
-  const languages = Object.values(LANGUAGES);
-  const plugins = CODE_INTELLIGENCE.filter(({ language }) => languages.includes(language));
+  const plugins = CODE_INTELLIGENCE.filter(({ language }) => LANGUAGES.includes(language));
   return [
     '',
     'Extras for later, to type in Claude Code:',
@@ -133,12 +131,13 @@ export interface Ended {
   readonly backup: string | undefined;
 }
 
-function readyOf(run: InitRun, planned: Planned, { before, sidecars, more, backup }: Ended): Ready {
+function readyOf(run: InitRun, planned: Planned, { before, sidecars, ...rest }: Ended): Ready {
   const { brand, rootReal, session } = run;
   const files = sidecars.map((sidecar) => sidecar.slice(0, -brand.sidecarSuffix.length));
   const isJson = (file: string): boolean => file === SETTINGS_FILE || file === MCP_FILE;
   const command = startCommand([...planned.tree.keys()]);
   return {
+    ...rest,
     steps: [
       ...gitSteps(before, session.context.gitState(rootReal), brand),
       { label: 'Start Claude Code, or start it again if it is open', command: 'claude' },
@@ -148,9 +147,7 @@ function readyOf(run: InitRun, planned: Planned, { before, sidecars, more, backu
       .filter((file) => !isJson(file))
       .map((file) => ({ file, isChanged: planned.plan.writes.has(file) })),
     waitingJson: files.filter(isJson),
-    more,
     tools: toolsLeft(planned, session.catalog.compose),
-    backup,
     namesExtras: planned.existing === undefined,
   };
 }
@@ -160,13 +157,10 @@ export function showReady(run: InitRun, planned: Planned, ended: Ended): void {
   const { theme, show } = run.asking.report;
   const ready = readyOf(run, planned, ended);
   const guided = guidedSteps(run, planned);
-  if (guided === undefined) {
-    show(...readyBlocks(theme, ready, run.brand));
-    return;
-  }
+  const own = guided === undefined ? {} : { steps: [], namesExtras: false };
   show(
-    ...readyBlocks(theme, { ...ready, steps: [], namesExtras: false }, run.brand),
-    numberedSteps(guided).map((line) => line.trim()),
+    ...readyBlocks(theme, { ...ready, ...own }, run.brand),
+    numberedSteps(guided ?? []).map((line) => line.trim()),
   );
 }
 
