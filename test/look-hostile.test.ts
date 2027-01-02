@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finding, meter, nextSteps, rows, table } from '../src/cli/look/blocks.js';
+import { finding, nextSteps, rows, table } from '../src/cli/look/blocks.js';
 import { BUILT, gate, mark } from '../src/cli/look/banner.js';
 import { columnsOf, fold, page } from '../src/cli/look/lines.js';
 import { MARGIN, type Theme } from '../src/cli/look/theme.js';
@@ -34,7 +34,6 @@ const SCREENS: Readonly<Record<string, (theme: Theme, text: string) => string[]>
   finding: (theme, text) =>
     finding(theme, { kind: 'look', word: 'sends', place: text, what: text, meaning: text, remedy: text }),
   steps: (theme, text) => nextSteps(theme, [{ label: text, command: text }]),
-  meter: (theme, text) => meter(theme, 50, text),
   fold: (theme, text) => fold(theme, ['The file ', { role: 'strong', text }, ' is gone.']),
 };
 

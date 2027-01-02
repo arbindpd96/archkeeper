@@ -1,7 +1,7 @@
 == 40 columns, plain
    /^\  ‹name› check  webshop
 
-   76 of 100 points  3 findings
+   76 of 100 points
 
    x wrong   CLAUDE.md:16
              docs/style-guide.md does
@@ -29,7 +29,7 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   ‹bold›76‹/› of 100 points  ‹teal›███‹/›‹grey›░‹/›  3 findings
+   ‹bold›76‹/› of 100 points  ‹teal›████████████‹/›‹grey›░░░░‹/›
 
    ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
              docs/style-guide.md does
@@ -57,7 +57,7 @@
 == 60 columns, plain
    /^\  ‹name› check  webshop
 
-   76 of 100 points  3 findings
+   76 of 100 points
 
    x wrong   CLAUDE.md:16
              docs/style-guide.md does not exist.
@@ -77,7 +77,7 @@
 == 60 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   ‹bold›76‹/› of 100 points  ‹teal›██████████████████‹/›‹grey›░░░░░░‹/›  3 findings
+   ‹bold›76‹/› of 100 points  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
 
    ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
              docs/style-guide.md does not exist.
@@ -97,7 +97,7 @@
 == 80 columns, plain
    /^\  ‹name› check  webshop
 
-   76 of 100 points  3 findings
+   76 of 100 points
 
    x wrong   CLAUDE.md:16
              docs/style-guide.md does not exist.
@@ -117,7 +117,7 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   ‹bold›76‹/› of 100 points  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  3 findings
+   ‹bold›76‹/› of 100 points  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
 
    ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
              docs/style-guide.md does not exist.
@@ -137,7 +137,7 @@
 == 120 columns, plain
    /^\  ‹name› check  webshop
 
-   76 of 100 points  3 findings
+   76 of 100 points
 
    x wrong   CLAUDE.md:16
              docs/style-guide.md does not exist.
@@ -157,7 +157,7 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   ‹bold›76‹/› of 100 points  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  3 findings
+   ‹bold›76‹/› of 100 points  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
 
    ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
              docs/style-guide.md does not exist.
