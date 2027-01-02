@@ -7,10 +7,13 @@ import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
 import {
   eachLicenseCommentOnce,
+  noBudgetComments,
+  noDemoFields,
   noSchemaDescriptions,
   onlyMarkedLexer,
   onlyReachedCommander,
 } from '../scripts/trim-bundle.mjs';
+import { COMMANDS } from '../src/cli/commands.js';
 import { REPO_ROOT, tempDir } from './helpers.js';
 
 /** Bundles one source file with a plugin, and returns the path of the bundle. */
@@ -33,6 +36,33 @@ describe('the schemas that the CLI bundles', () => {
     const count = (text: string): number => text.match(/\b(?:described|listOf)\(/g)?.length ?? 0;
     const whole = readFileSync(await bundled(entry, { name: 'nothing' }), 'utf8');
     expect(count(program)).toBe(count(whole));
+  });
+});
+
+describe('what only a maintainer reads, which the CLI does not bundle', () => {
+  it('leaves the demo fields out of the table of commands, and keeps each name and summary', async () => {
+    const file = await bundled(path.join(REPO_ROOT, 'src/cli/commands.ts'), noDemoFields());
+    const small = (await import(pathToFileURL(file).href)) as { COMMANDS: readonly object[] };
+    expect(COMMANDS.some(({ demo }) => demo !== undefined)).toBe(true);
+    expect(COMMANDS.some(({ internal }) => internal === true)).toBe(true);
+    expect(small.COMMANDS).toEqual(COMMANDS.map(({ name, was, summary }) => ({ name, was, summary })));
+    expect(small.COMMANDS.filter((command) => 'demo' in command || 'internal' in command)).toEqual([]);
+  });
+
+  it('leaves the comments out of budgets.json, and keeps each number', async () => {
+    const budgets = path.join(REPO_ROOT, 'budgets.json');
+    const entry = path.join(tempDir(), 'entry.mjs');
+    const from = `${JSON.stringify(budgets)} with { type: 'json' }`;
+    writeFileSync(entry, `import budgets from ${from};\nexport default budgets;\n`);
+    const file = await bundled(entry, noBudgetComments());
+    const small = (await import(pathToFileURL(file).href)) as { default: unknown };
+    const whole = readFileSync(budgets, 'utf8');
+    const numbers: unknown = JSON.parse(whole, (key, value: unknown) =>
+      key === '$comment' ? undefined : value,
+    );
+    expect(whole).toContain('$comment');
+    expect(readFileSync(file, 'utf8')).not.toContain('$comment');
+    expect(small.default).toEqual(numbers);
   });
 });
 

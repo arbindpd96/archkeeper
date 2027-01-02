@@ -87,6 +87,58 @@ export function eachLicenseCommentOnce() {
   };
 }
 
+const COMMAND_TABLE = /[\\/]src[\\/]cli[\\/]commands\.ts$/;
+const FOR_THE_README = new Set(['demo', 'internal']);
+
+/** Lists the `demo` and `internal` fields below a syntax node. */
+function readmeFieldsIn(node) {
+  if (typeof node !== 'object' || node === null) return [];
+  const inside = Object.values(node).flatMap(readmeFieldsIn);
+  return node.type === 'Property' && FOR_THE_README.has(node.key.name) ? [...inside, node] : inside;
+}
+
+/**
+ * Leaves out of the table of commands what says where the README shows each one, which the CLI never reads.
+ * `scripts/check-demos.mjs` reads it from the source. Blanks take its place, so a source map of the bundle stays right.
+ */
+export function noDemoFields() {
+  return {
+    name: 'no-demo-fields',
+    transform: {
+      filter: { id: COMMAND_TABLE },
+      handler(code) {
+        const trimmed = readmeFieldsIn(this.parse(code, { lang: 'ts' })).reduce((text, { start, end }) => {
+          const upTo = end + (/^\s*,/.exec(text.slice(end))?.[0].length ?? 0);
+          return text.slice(0, start) + text.slice(start, upTo).replace(/[^\n]/g, ' ') + text.slice(upTo);
+        }, code);
+        return { code: trimmed, map: null };
+      },
+    },
+  };
+}
+
+const BUDGETS = /[\\/]budgets\.json$/;
+
+/** A JSON value without its `$comment` fields, at any depth. */
+function withoutComments(value) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+  const kept = Object.entries(value).filter(([key]) => key !== '$comment');
+  return Object.fromEntries(kept.map(([key, inside]) => [key, withoutComments(inside)]));
+}
+
+/** Leaves out of `budgets.json` the comments that tell a maintainer what each budget is; the CLI reads the numbers. */
+export function noBudgetComments() {
+  return {
+    name: 'no-budget-comments',
+    transform: {
+      filter: { id: BUDGETS },
+      handler(code) {
+        return { code: JSON.stringify(withoutComments(JSON.parse(code))), map: null };
+      },
+    },
+  };
+}
+
 const CORE_SOURCE = /[\\/]src[\\/]core[\\/].*\.ts$/;
 const DESCRIBING = new Set(['described', 'listOf']);
 

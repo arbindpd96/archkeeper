@@ -4,6 +4,8 @@ import { oneLazyModule } from './scripts/one-lazy-module.mjs';
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown';
 import {
   eachLicenseCommentOnce,
+  noBudgetComments,
+  noDemoFields,
   noSchemaDescriptions,
   onlyMarkedLexer,
   onlyReachedCommander,
@@ -106,6 +108,8 @@ const cliBuild = {
     onlyMarkedLexer(),
     onlyReachedCommander(),
     noSchemaDescriptions(),
+    noDemoFields(),
+    noBudgetComments(),
     eachLicenseCommentOnce(),
   ],
   entry: { cli: 'src/cli/bin.ts' },
