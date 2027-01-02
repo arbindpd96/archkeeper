@@ -97,6 +97,31 @@ describe('the look after a compaction', () => {
     });
   });
 
+  it.each([
+    ['a list that the summary numbers anew', '- Add the form.\n- Test it.', '1. Add the form. 2. Test it.'],
+    ['a short step that the summary goes on from', 'Run the self-test.', 'Run the self-test, then push.'],
+    ['a first line that ends with a colon', 'Two things:\n- the form', 'Two things are left.'],
+  ])('compares only the first line, without its last mark: %s', (_, step, summary) => {
+    const dir = projectWith(step);
+    after(dir, summary);
+    expect(readCompactions(dir)).toEqual({ kept: 1, lost: 0 });
+    after(dir, 'Test it.');
+    expect(readCompactions(dir)).toEqual({ kept: 1, lost: 1 });
+  });
+
+  it('counts nothing for a first line that holds no words', () => {
+    const dir = projectWith('...\nAdd the form.');
+    after(dir, 'Something else.');
+    expect(existsSync(path.join(dir, STATE))).toBe(false);
+  });
+
+  it("counts nothing for a subagent's conversation", () => {
+    const dir = projectWith('Add the form.');
+    const payload = { hook_event_name: 'PostCompact', compact_summary: 'Something else.', agent_id: 'a1' };
+    expect(answerTo(dir, payload)).toEqual({ kind: 'done', note: undefined });
+    expect(existsSync(path.join(dir, STATE))).toBe(false);
+  });
+
   it('writes nothing without a summary or without a next step', () => {
     const [noSummary, noStep] = [projectWith('Add the form.'), projectWith('')];
     after(noSummary);
