@@ -7,9 +7,9 @@ import { columnsOf, fold, shortened, toned } from './look/lines.js';
 import type { Scene } from './look/motion.js';
 import type { Theme } from './look/theme.js';
 import { countOf } from './plan-rows.js';
+import { shortFolder } from './screen.js';
 
 const LONGEST_FILE = 48;
-const LONGEST_FOLDER = 24;
 /** All rows of the plan but the last ones, which say what stays and how to undo it. */
 const MOST_ROWS = 8;
 /** The kit's own new files come first, and may not push what touches the user's off the screen. */
@@ -17,11 +17,6 @@ const MOST_NEW = 3;
 const OWN_RECORDS = 'Only our own records change';
 /** Where an answer with its number of tokens no longer fits on one line. */
 const ROOMY = 72;
-
-/** The name of the project's folder, short enough for a title. */
-export function shortFolder(theme: Theme, folder: string): string {
-  return shortened(theme, folder, LONGEST_FOLDER);
-}
 
 /** Whether the answers about the size have room for their tokens. */
 export function showsTokens(theme: Theme): boolean {

@@ -4,18 +4,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readAccidents } from '../benchmarks/numbers/accidents.mjs';
 import { extractList, type PinnedRepository, storedList } from '../benchmarks/numbers/everyday.mjs';
-import { countsOf, type GuardSetup, verdictsOf } from '../benchmarks/numbers/guard-verdicts.mjs';
+import { countsOf, verdictsOf } from '../benchmarks/numbers/guard-verdicts.mjs';
+import { guardSetup } from './bench-guard-helpers.js';
 import { REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 
 const COMMIT = 'a'.repeat(40);
-
-/** A project with two fixed rules, and this checkout's built hooks. */
-function guardSetup(): GuardSetup {
-  const project = tempDir();
-  const settings = { permissions: { deny: ['Read(**/.env)', 'Bash(rm -rf:*)', 'Bash(tree:*)'] } };
-  writeFiles(project, { '.claude/settings.json': JSON.stringify(settings) });
-  return { hooksDir: path.join(REPO_ROOT, 'dist/hooks'), project };
-}
 
 function pinned(name: string): PinnedRepository {
   return { name, address: `https://github.com/example/${name}`, commit: COMMIT, licence: 'MIT' };

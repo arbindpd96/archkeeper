@@ -1,4 +1,4 @@
-import type { LineVerdict, VerdictCounts } from './guard-verdicts.mjs';
+import type { GuardSetup, LineVerdict, VerdictCounts } from './guard-verdicts.mjs';
 
 /** A command behind a public accident, as its report gives it. */
 export interface Accident {
@@ -13,10 +13,10 @@ export declare function readAccidents(file: string): {
   readonly sha256: string;
 };
 
-/** Judges the command of every accident with a kit, by default this checkout's build. */
+/** Judges the command of every accident with a kit, by default this checkout's build, or in a project that is ready. */
 export declare function accidents(
   entries: readonly Accident[],
-  options?: { readonly kit?: string },
+  options?: { readonly kit?: string; readonly setup?: GuardSetup },
 ): Promise<{
   readonly counts: VerdictCounts;
   readonly lines: readonly (Accident & { readonly verdict: LineVerdict })[];

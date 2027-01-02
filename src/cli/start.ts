@@ -10,11 +10,11 @@ import { type Theme, themeFor } from './look/theme.js';
 import { PART_LINES } from './part-lines.js';
 import { isFolder } from './project-root.js';
 import type { Choice } from './prompts.js';
+import { shortFolder } from './screen.js';
 import { type KnownProject, type NewProject, type StartFacts, startFacts } from './start-facts.js';
 
 type Answer = 'setup' | 'look' | 'scan' | 'update' | 'check' | 'parts' | 'remove';
 
-const LONGEST_FOLDER = 24;
 const LONGEST_VALUE = 20;
 const STOPPED = 1;
 const BASE = 'base';
@@ -54,7 +54,7 @@ export async function startScreen(session: Session): Promise<readonly string[] |
 
 /** What stands on the first screen above its question; `running` is the version that prints it. */
 export function startPage(theme: Theme, facts: StartFacts, running: string, brand: Brand): string {
-  const folder = 'folder' in facts ? shortened(theme, facts.folder, LONGEST_FOLDER) : undefined;
+  const folder = 'folder' in facts ? shortFolder(theme, facts.folder) : undefined;
   const title = folder === undefined ? 'Notes, rules and safety for Claude Code.' : `${folder} is set up`;
   const inside = (room: Theme): string[] => rows(room, rowsOf(room, facts, running));
   return page(

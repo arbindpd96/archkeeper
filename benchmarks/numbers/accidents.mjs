@@ -26,11 +26,14 @@ export function readAccidents(file) {
   return { entries, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
-/** Judges the command of every accident with a kit and returns the counts, and each entry with its verdict. */
-export async function accidents(entries, { kit = ROOT } = {}) {
+/**
+ * Judges the command of every accident with a kit and returns the counts, and each entry with its verdict. A project
+ * that is ready, as `setup`, needs only the kit's hooks, not its program.
+ */
+export async function accidents(entries, { kit = ROOT, setup = kitProject(kit) } = {}) {
   const verdicts = await verdictsOf(
     entries.map(({ command }) => command),
-    kitProject(kit),
+    setup,
   );
   return {
     counts: countsOf(verdicts),
