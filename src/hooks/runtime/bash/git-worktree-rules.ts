@@ -19,11 +19,15 @@ function listsPaths(options: ParsedOptions): boolean {
 export function checkoutDiscards(
   options: ParsedOptions,
   _command: Command,
-  { exists }: JudgeContext,
+  { exists, paths }: JudgeContext,
+  folder: string,
 ): boolean {
   const createsBranch = isSet(options, 'bB', '--orphan');
   const { operands } = options;
-  const isExistingPath = (operand: string): boolean => !hasExpansion(operand) && exists(operand);
+  // Without `-C` too, since a variable may name its folder.
+  const isExistingPath = (operand: string): boolean =>
+    !hasExpansion(operand) &&
+    (paths.cwds ?? ['']).some((cwd) => exists(cwd, folder, operand) || exists(cwd, operand));
   const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
   return forces(options) || operands.includes('.') || namesPaths || listsPaths(options);
 }

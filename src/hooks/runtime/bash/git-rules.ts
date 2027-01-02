@@ -36,7 +36,13 @@ const COMMIT_VALUES: ValueOptions = takes(
 `,
 );
 
-type GitJudge = (options: ParsedOptions, command: Command, context: JudgeContext) => Verdict | null;
+// `folder` is the one `-C` names, or empty.
+type GitJudge = (
+  options: ParsedOptions,
+  command: Command,
+  context: JudgeContext,
+  folder: string,
+) => Verdict | null;
 
 /** git's options before its subcommand: config entries, `--exec-path=<dir>`, the `-C` folder, then the rest. */
 export interface GlobalOptions {
@@ -189,12 +195,12 @@ function runsArgument(options: ParsedOptions): boolean {
 
 /** Judges a git command: config and hook bypasses, destructive pushes, and commands that discard work. */
 export function gitRule(command: Command, context: JudgeContext): Verdict | null {
-  const { configs, execPath, subcommand, rest } = globalOptions(command.args);
+  const { configs, execPath, folder, subcommand, rest } = globalOptions(command.args);
   const fromConfig = configVerdict(configs, subcommand, context);
   if (fromConfig !== null) return fromConfig;
   const [judge, values] = SUBCOMMANDS.get(subcommand) ?? [];
   const options = parseOptions(rest, values);
   if (context.options.blockNoVerify && hasLong(options, '--no-verify', 6)) return NO_VERIFY;
   if (execPath || runsArgument(options)) return RUNS_ARGUMENT;
-  return judge?.(options, command, context) ?? null;
+  return judge?.(options, command, context, folder) ?? null;
 }

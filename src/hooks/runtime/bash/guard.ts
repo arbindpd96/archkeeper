@@ -84,10 +84,13 @@ function judgeContext(input: HookInput, hook: HookContext, options: BashOptions)
   const cwd = stringField(input.payload, 'cwd');
   const base = cwd !== undefined && path.isAbsolute(cwd) ? cwd : hook.projectDir;
   const realDirs = [hook.home, hook.projectDir].map(realOrUndefined).filter((dir) => dir !== undefined);
+  // The rules write a Windows drive as `/c/`, which Node.js does not know.
+  const drive = process.platform === 'win32' ? '$1:' : '$&';
   return {
     options,
     paths: pathContext(hook.home, hook.projectDir, base, realDirs),
-    exists: (file) => existsSync(path.resolve(base, file)),
+    exists: (...parts) =>
+      existsSync(path.resolve(base, ...parts.map((part) => part.replace(/^\/([a-z])(?=\/)/i, drive)))),
     searches: process.platform !== 'win32',
   };
 }
