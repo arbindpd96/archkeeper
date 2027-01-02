@@ -9,15 +9,15 @@ Find your trouble, and what helps. Most of it works once [your project is set up
 - **I am afraid it deletes something.** Many dangerous commands are blocked, such as deleting your home folder. Before others, such as deleting a database, you are asked. It is a safety net, not full protection. [Guards](guards.md)
 - **A new colleague, or ten setups in one team.** One person sets the project up and commits the files. Everybody else pulls and has the same rules, commands and checks. [For a team](check.md#for-a-team)
 - **It asks me all the time.** `npx archkeeper setup --permissions relaxed` lets your own build, tests and lint run without a question. You see each command first. [Relaxed](guards.md#relaxed)
-- **It writes a function we already have.** `/map` keeps a list of what exists and where, from the size `medium` on. `npx archkeeper parts on duplicate-check` adds a hint when a new function looks like an old one. It misses some. [Duplicate check](format-and-tests.md#duplicate-check)
+- **It writes a function we already have.** `/map` keeps a list of what exists and where, from the size `medium` on. `npx archkeeper parts on duplicate-check` adds a hint when a new function looks like an old one. It misses many. [Duplicate check](format-and-tests.md#duplicate-check)
 - **A key nearly went into the code.** An edit that seems to hold a secret key is blocked before it is written. A key that a shell command writes is not seen. [Secrets](guards.md#guard-secrets)
 - **An update of the setup overwrote my changes.** `npx archkeeper update` merges instead. Where you and the new version changed the same lines, it marks them, and `/resolve` helps you choose. [Updates](update-and-remove.md#update)
 - **I downloaded a project. Is its setup safe?** Before you open it, run `npx archkeeper scan <folder>` from outside that folder. It lists what would run, be allowed or be sent. It cannot promise that the project is harmless. [Scan](scan.md)
 
 ## What it does not solve today
 
-- **Several sessions at once.** They can overwrite each other's work. Start each with `claude --worktree <name>`, which gives it a folder of its own.
-- **Security holes in the code.** Nothing here looks for them by itself. Type `/security-review` in Claude Code before you merge, and let a person read what matters.
+- **Several sessions at once.** They can overwrite each other's work. Start each with `claude --worktree <name>`, which gives it a folder of its own. That folder starts from the main branch on your git server, so push your setup there first.
+- **Security holes in the code.** Nothing here looks for them by itself. Type `/security-review` in Claude Code before you merge. It reads only what your branch changed, compared with `origin`, so let a person read what matters.
 - **Outdated knowledge of a library.** Ask Claude to look up the version you have installed and read its documentation first.
 - **Huge changes to review.** Ask for one small step at a time, and commit after each.
 - **Code that is almost right.** A report or a passed test is no proof. Try the thing yourself before you rely on it.
