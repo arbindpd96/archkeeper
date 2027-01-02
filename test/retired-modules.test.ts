@@ -71,7 +71,7 @@ describe('INS-20: a name that does nothing', () => {
     expect(found[0]).toMatchObject({
       severity: 'info',
       file: BRAND_CONFIG,
-      problem: `modules.${list} names agents, a part that is gone, so it does nothing.`,
+      problem: `modules.${list} names agents, a part that no longer exists; the entry does nothing.`,
     });
     expect(found[0]?.fix).toContain('parts off agents');
     expect(installAt(dir).findings.filter(({ severity }) => severity === 'error')).toEqual([]);

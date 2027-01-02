@@ -61,7 +61,7 @@ export function mergeFindings({ plan }: UpdatePlanned, { tree }: Install): Found
         file,
         line: null,
         problem,
-        why: 'you and we changed the same lines.',
+        why: 'you and the update changed the same lines.',
         fix,
       };
     });
@@ -94,7 +94,7 @@ export function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: U
   if (!planned.modules.includes(GUARDS)) {
     const file = configPath(run.brand);
     const problem = 'the guards are off in this project, as its config says.';
-    const fix = `run ${npxLine('parts', 'on', GUARDS)} to turn them on.`;
+    const fix = `to turn them on again, run ${npxLine('parts', 'on', GUARDS)}.`;
     return [{ id: 'INS-10', severity: 'info', file, line: null, problem, why, fix }];
   }
   const found = gaps.map((gap): Found => {
@@ -146,7 +146,7 @@ export function outdatedConfigFindings(planned: UpdatePlanned, brand: Brand): Fo
         severity: 'info' as const,
         file,
         line: null,
-        problem: `modules.${list} names ${id}, a part that is gone, so it does nothing.`,
+        problem: `modules.${list} names ${id}, a part that no longer exists; the entry does nothing.`,
         why: `${RETIRED_HINT}.`,
         fix: `run ${npxLine('parts', 'off', id)}, which takes the name out.`,
       })),

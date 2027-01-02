@@ -96,7 +96,7 @@ describe('INS-10 and INS-14: protections', () => {
       severity: 'info',
       file: CONFIG,
       problem: 'the guards are off in this project, as its config says.',
-      fix: `run npx ${BRAND.npmName} parts on safety to turn them on.`,
+      fix: `to turn them on again, run npx ${BRAND.npmName} parts on safety.`,
     });
     expect((await runModules(dir, ['on', 'safety', '--yes'], { brand: BRAND })).code).toBe(0);
     expect(installRows(dir).filter((row) => row.startsWith('INS-10'))).toEqual([]);
