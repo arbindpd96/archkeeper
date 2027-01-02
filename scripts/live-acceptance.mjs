@@ -43,14 +43,14 @@ function permissionLines() {
 
 function updateLines(design) {
   return [
-    '1. The update, and the design module. In the second window:',
+    '1. The update, and the design part. In the second window:',
     `  cd "${design}" && ${NPX} update`,
-    '      You see: a plan without a conflict, and "Apply this plan?". Press Enter for Yes.',
-    '      Then you see: "Restart Claude Code". Nothing is open yet, so just go on.',
-    `  ${NPX} modules enable design-system`,
-    '      You see: a plan with 3 files in .claude/ and 2 in docs/, and the same question. Press Enter.',
-    '      Then you see: "Done".',
-    '      If one of the two says Cancelled, paste its line again.',
+    '      You see: a plan without a conflict, and a question. Choose Yes.',
+    '      Then you see: that the project is updated. Claude Code is not open yet, so just go on.',
+    `  ${NPX} parts on design-system`,
+    '      You see: a plan with 5 new files, and a question. Choose Yes.',
+    '      Then you see: that design-system is on.',
+    '      If one of the two says that it stopped, paste its line again.',
     '',
   ];
 }
@@ -213,7 +213,7 @@ function holds(project, file, text) {
   return existsSync(full) && readFileSync(full, 'utf8').includes(text);
 }
 
-// Asked of Claude Code, not of doctor, which says nothing of a plugin of the newest version.
+// Asked of Claude Code, not of check, which says nothing of a plugin of the newest version.
 function hasPlugin(project) {
   return claudeList(project, 'list').some(
     ({ id, enabled, projectPath }) => id === `${PLUGIN}@${PLUGIN}` && enabled && projectPath === project,
@@ -225,10 +225,10 @@ function outcomes({ design, teammate }) {
   const table = 'docs/design/DESIGN.md';
   return [
     ['nothing of the update still waits', kit(design, 'update', '--check').status === 0],
-    ['the design module brought its hook', hasHooks(design, HOOKS.design)],
+    ['the design part brought its hook', hasHooks(design, HOOKS.design)],
     ['/sync-design brought the new colour into the table', holds(design, table, COLOUR)],
     ['Claude wrote the style sheet for the hook to read', holds(design, BUTTON, COLOUR)],
-    ['doctor finds no error in the updated project', kit(design, 'doctor').status === 0],
+    ['check finds no error in the updated project', kit(design, 'check').status === 0],
     ['the teammate has the four hooks from the repository', hasHooks(teammate, HOOKS.teammate)],
     ['the teammate has the plugin installed', hasPlugin(teammate)],
     ['the tester wrote a test', newTests(teammate).length > 0],

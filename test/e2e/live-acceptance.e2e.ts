@@ -59,7 +59,7 @@ describe('live-acceptance (#44)', () => {
       expect(blankAfter(design, claudeThatLists({ id: PLUGIN, enabled: true, projectPath: design }))).toEqual(
         [
           'nothing of the update still waits',
-          'the design module brought its hook',
+          'the design part brought its hook',
           '/sync-design brought the new colour into the table',
           'Claude wrote the style sheet for the hook to read',
           'the teammate has the plugin installed',

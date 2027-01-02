@@ -1,6 +1,6 @@
 # Live acceptance
 
-One sitting of about 25 minutes in a real Claude Code, before a release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working. This list is the one for 0.4.0: the design module, a teammate who gets everything with the repository, and the plugin's agents. Two more checks for 0.4.0 stand [at the end](#also-for-040-by-hand).
+One sitting of about 25 minutes in a real Claude Code, before a release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working. This list is the one for 0.4.0: the design part, a teammate who gets everything with the repository, and the plugin's agents. Two more checks for 0.4.0 stand [at the end](#also-for-040-by-hand).
 
 - **Who:** the maintainer, from the public announcement on. Until then an agent's short check of what a release changes takes its place ([Releasing](../releasing.md)). The sitting needs a signed-in Claude Code, 2.1.277 or later.
 - **Where:** throwaway projects that the command below makes in a temporary folder, never this repository.
@@ -35,12 +35,12 @@ In the design project, `npx archkeeper` runs the version you are testing, not th
 
 **If you have to stop early,** type `/exit` and paste the lines of step 5. They take the plugin off your machine; an error is fine when it was not installed yet.
 
-## 1. The update and the design module (3 minutes)
+## 1. The update and the design part (3 minutes)
 
-Paste the two printed lines, one after the other. Each shows a plan and asks one question, "Apply this plan?". Yes is chosen already, so press Enter. If one says "Cancelled", paste it again. What you must see:
+Paste the two printed lines, one after the other. Each shows a plan and asks one question. Choose Yes. If one says that it stopped, paste it again. What you must see:
 
-- `update` moves the project from 0.2.0 to this version, without a conflict. It ends with "Restart Claude Code": nothing is open yet, so go on.
-- `parts on design-system` creates 3 files in `.claude/` and 2 in `docs/`, and adds the hook `design-values.mjs`. It ends with "Done".
+- `update` moves the project from 0.2.0 to this version, without a conflict. At the end it asks you to start Claude Code again: it is not open yet, so go on.
+- `parts on design-system` shows a plan with 5 new files, 3 in `.claude/` and 2 in `docs/`. One of them is the hook `design-values.mjs`. It ends by saying that the part is on.
 
 Was anything unclear, or did anything surprise you? Write that down: it is what this step is for.
 
