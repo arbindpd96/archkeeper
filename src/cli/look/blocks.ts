@@ -17,12 +17,12 @@ export interface Finding {
   readonly kind: Kind;
   /** The kind in a word, such as `wrong` or `sends`. */
   readonly word: string;
-  /** Where it is, such as `CLAUDE.md:16`. */
+  /** Where it is, such as `CLAUDE.md:16`; empty for what is in no file. */
   readonly place: string;
   readonly what: string;
   /** Why it matters, for a screen that says more than the place, the fact and the remedy. */
   readonly meaning?: string;
-  readonly remedy?: string;
+  readonly remedy?: Content;
 }
 
 /** One step for the person to take: what it is called, and what to type. */
@@ -119,14 +119,14 @@ export function finding(theme: Theme, { kind, word, place, what, meaning, remedy
   const room = within(theme, theme.width - FINDING_COLUMN);
   const { role, text } = badge(theme, kind, word);
   return beside(inRole(theme, role, text), FINDING_COLUMN, [
-    ...fold(room, toned('strong', place)),
+    ...(place === '' ? [] : fold(room, toned('strong', place))),
     ...fold(room, what),
     ...(meaning === undefined ? [] : fold(room, toned('quiet', meaning))),
     ...(remedy === undefined ? [] : arrowed(room, remedy)),
   ]);
 }
 
-function arrowed(theme: Theme, text: string): string[] {
+function arrowed(theme: Theme, text: Content): string[] {
   const column = columnsOf(theme.signs.next) + 1;
   return beside(
     inRole(theme, 'accent', theme.signs.next),
