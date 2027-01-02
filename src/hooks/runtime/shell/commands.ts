@@ -1,4 +1,4 @@
-import { expandBraces } from './braces.js';
+import { expandBraces, tooLarge } from './braces.js';
 import { arrayNamesProgram, expandCommands } from './expansions.js';
 import { readFindExpression } from './find-expression.js';
 import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError, splitAtEquals } from './syntax.js';
@@ -101,7 +101,7 @@ function expandWords(words: readonly Word[], charge: Charge): Word[] {
   const expanded = words.flatMap((word) =>
     expandBraces(word.text, word.braces, cost).map((text) => ({ ...word, text, braces: [] })),
   );
-  if (expanded.length > MAX_ARGV) throw new ShellSyntaxError('a brace expansion too large to inspect');
+  if (expanded.length > MAX_ARGV) tooLarge();
   return expanded;
 }
 

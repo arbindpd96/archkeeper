@@ -21,7 +21,7 @@ export function checkoutDiscards(
   _command: Command,
   { exists }: JudgeContext,
 ): boolean {
-  const createsBranch = options.short.has('b') || options.short.has('B') || options.long.has('--orphan');
+  const createsBranch = isSet(options, 'bB', '--orphan');
   const { operands } = options;
   const isExistingPath = (operand: string): boolean => !hasExpansion(operand) && exists(operand);
   const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
@@ -41,5 +41,5 @@ export function switchDiscards(options: ParsedOptions): boolean {
 
 /** Tells whether `git branch` loses a branch's commits: by force-deleting it, or moving or copying over it. */
 export function branchDiscards(options: ParsedOptions): boolean {
-  return [...options.short].some((flag) => 'DfMC'.includes(flag)) || options.long.has('--force');
+  return isSet(options, 'DfMC', '--force');
 }
