@@ -24,14 +24,15 @@ export function showsTokens(theme: Theme): boolean {
   return theme.width >= ROOMY;
 }
 
-/** The gate above the question about the size, with the folder that setup is about to write to. */
+/** What stands above the question about the size: the gate with the folder setup writes to, and that parts can go. */
 export function sizeGate(theme: Theme, folder: string, brand: Brand): string[] {
   const inside = (room: Theme): string[] => [
     ...fold(room, 'Medium suits most projects. You can change it later.'),
     ...(showsTokens(theme) ? fold(room, 'Tokens count what Claude reads when a session starts.') : []),
   ];
   const where = folder === '' ? '' : ` in ${shortFolder(theme, folder)}`;
-  return gate(theme, { title: `${WORDS.setup}${where}`, inside }, UNBUILT, brand);
+  const above = gate(theme, { title: `${WORDS.setup}${where}`, inside }, UNBUILT, brand);
+  return [...above, '', ...fold(theme, 'You can turn parts off later.')];
 }
 
 /** What a plan does to the project's files, each path in one list. */

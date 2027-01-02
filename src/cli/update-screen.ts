@@ -15,7 +15,7 @@ import { formatLines } from './plan-lines.js';
 import { countOf, noticeRows, ruleRows, someOf } from './plan-rows.js';
 import type { Planned } from './run.js';
 import { type Notice, plannedPaths, updateNotices } from './update-report.js';
-import type { UpdatePlanned, UpdateRun } from './update-run.js';
+import { turnsGuardsOff, type UpdatePlanned, type UpdateRun } from './update-run.js';
 
 const LONGEST_VERSION = 20;
 
@@ -69,6 +69,7 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
       planned,
       notices.filter(([label]) => label !== 'kept'),
     ),
+    ...teamRows(run),
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ];
@@ -77,6 +78,13 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
 // A script gets each rule that goes as a row that `removes`; a screen says what that means.
 function screenRows({ plan }: UpdatePlanned, notices: readonly Notice[]): Row[] {
   return [...noticeRows(notices.filter(([label]) => label !== 'removes')), ...ruleRows(plan.ops)];
+}
+
+// Without git nothing reaches anybody else.
+function teamRows(run: UpdateRun): Row[] {
+  const isShared = (): boolean => run.session.context.gitState(run.rootReal) !== 'not-a-repo';
+  if (!turnsGuardsOff(run) || !isShared()) return [];
+  return [{ label: 'Team', role: 'look', text: 'off for everybody once you commit' }];
 }
 
 // Each conflict by name, since the person has to settle it.
@@ -132,6 +140,7 @@ export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned):
     { label: 'Parts', text: modules.join(', ') },
     ...fileRows(planned, run.brand),
     ...screenRows(planned, updateNotices(run, planned)),
+    ...teamRows(run),
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ]);

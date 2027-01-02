@@ -60,6 +60,26 @@ describe('a config that came with a pull and costs the guards', () => {
   });
 });
 
+const TEAM = 'off for everybody once you commit';
+const FOR_ALL =
+  'this turns off the guards and deny rules for everybody who uses this project, once you commit it';
+
+it('parts off safety says on a screen that it is for everybody, where there is git', async () => {
+  const dir = await project('medium');
+  const ran = await runModules(dir, ['off', 'safety'], person('no'));
+  expect(ran.stdout).toContain(TEAM);
+  expect(ran.asked).toEqual(['Turn safety off?']);
+  expect(ran.stderr).toBe('');
+  const alone = await runModules(dir, ['off', 'safety'], { ...person('no'), git: 'not-a-repo' });
+  expect(alone.stdout).not.toContain(TEAM);
+});
+
+it('parts off safety warns a script in words that name no file it never saw', async () => {
+  const { stderr } = await runModules(await project('medium'), ['off', 'safety', '--yes']);
+  expect(stderr).toContain(FOR_ALL);
+  expect(stderr).not.toContain('modules.remove');
+});
+
 it('parts off safety keeps every file after its one No, also when every file was shown first', async () => {
   const dir = await project('medium');
   const before = projectText(dir);

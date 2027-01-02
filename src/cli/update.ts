@@ -133,6 +133,7 @@ export function cancelled(run: UpdateRun): number {
 }
 
 const SAFETY_OFF = 'Then nothing stops dangerous commands or leaked passwords here.';
+const GUARD_ANSWERS = { no: 'No, keep the guards', yes: 'Yes, turn them off' };
 
 function questionOf({ choice, flags }: UpdateRun): string {
   const [part = ''] = choice?.ids ?? [];
@@ -153,6 +154,7 @@ async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: The
     command: run.command,
     question: questionOf(run),
     careful: isSafetyOff || takesProtection(planned.plan.ops),
+    ...(isSafetyOff ? { words: GUARD_ANSWERS } : {}),
     everyFile: () => everyFile(theme, run, planned),
   });
 }

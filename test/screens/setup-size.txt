@@ -5,12 +5,16 @@
    Medium suits most projects. You
    can change it later.
 
+   You can turn parts off later.
+
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
    ‹grey›setup in webshop‹/›
 
    Medium suits most projects. You
    can change it later.
+
+   You can turn parts off later.
 
 == 80 columns, plain
                                   VVVVVVVVVV
@@ -27,6 +31,8 @@
    #####   Tokens count what Claude reads when a session starts.      #####
    ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
+   You can turn parts off later.
+
 == 80 columns, colour
                                   ‹amber›██████████‹/›
                                    ‹amber›████████‹/›
@@ -41,6 +47,8 @@
    ‹teal›█████‹/›   Medium suits most projects. You can change it later.       ‹teal›█████‹/›
    ‹teal›█████‹/›   Tokens count what Claude reads when a session starts.      ‹teal›█████‹/›
    ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   You can turn parts off later.
 
 == 120 columns, plain
                                   VVVVVVVVVV
@@ -57,6 +65,8 @@
    #####   Tokens count what Claude reads when a session starts.      #####
    ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
+   You can turn parts off later.
+
 == 120 columns, colour
                                   ‹amber›██████████‹/›
                                    ‹amber›████████‹/›
@@ -71,3 +81,5 @@
    ‹teal›█████‹/›   Medium suits most projects. You can change it later.       ‹teal›█████‹/›
    ‹teal›█████‹/›   Tokens count what Claude reads when a session starts.      ‹teal›█████‹/›
    ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   You can turn parts off later.
