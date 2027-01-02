@@ -7,12 +7,13 @@
 # machine's PATH; acceptEdits lets Claude write without a prompt. The lines after setup type at 10 ms a key. The GIF may
 # run 30 s, so the tape waits on Claude Code's screen instead of sleeping; check each pattern when recording, and that
 # Claude does not first ask which feature the session is for, which session-start asks while none is active. The
-# frame is taller than the shared one, since setup adds a 4-row warning where ~/.claude/settings.json turns the sandbox on.
+# frame is taller than the shared one, so that setup's plan and its end fit it, with the 4-row warning where
+# ~/.claude/settings.json turns the sandbox on.
 # fixture: py-app
-Set Height 700
+Set Height 960
 Type "{{brand.binName}} setup --yes"
 Enter
-Wait+Screen /Next steps/
+Wait+Screen /Extras for later/
 Sleep 1s
 Type@10ms "clear && claude --permission-mode acceptEdits"
 Enter

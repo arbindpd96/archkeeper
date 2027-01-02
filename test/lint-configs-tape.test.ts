@@ -9,6 +9,7 @@ import {
   type Player,
   PROMPT,
   ranOf,
+  rowLimit,
   rowsOf,
   SCREEN,
   typedAndSlept,
@@ -41,7 +42,8 @@ describe('lint-configs.tape', () => {
     expect(runs.map(({ code }) => code)).toEqual(runs.map(() => 0));
     expect(screens).toHaveLength(3);
     for (const screen of screens) {
-      expect(rowsOf(screen), screen.map(({ text }) => text).join('\n')).toBeLessThanOrEqual(SCREEN.rows);
+      const shown = screen.map(({ text }) => text).join('\n');
+      expect(rowsOf(screen), shown).toBeLessThanOrEqual(rowLimit('lint-configs'));
     }
     for (const { pattern, after } of waits) {
       const shown = after.flatMap(({ lines }) => lines).filter((line) => new RegExp(pattern, 'u').test(line));

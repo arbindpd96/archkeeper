@@ -6,14 +6,14 @@
 # colour as typed, since the module's rule would otherwise make Claude look for a token first, and it does not name the
 # token, so the last wait can only match an answer. acceptEdits lets Claude write the file without a prompt.
 # Feature memory is left out, since Claude would first ask which feature the session is for. Nobody has recorded this
-# yet: check each wait against what Claude Code prints. The frame is taller than the shared one, since setup adds a
-# 4-row warning where ~/.claude/settings.json turns the sandbox on.
+# yet: check each wait against what Claude Code prints. The frame is taller than the shared one, so that setup's
+# plan and its end fit it, with the 4-row warning where ~/.claude/settings.json turns the sandbox on.
 # fixture: design-app
-Set Height 700
+Set Height 860
 Set TypingSpeed 15ms
 Type "{{brand.binName}} setup --yes --preset small --parts=+design-system,-feature-memory"
 Enter
-Wait+Screen /Next steps/
+Wait+Screen /Extras for later/
 Sleep 1s
 Type "clear && claude --permission-mode acceptEdits"
 Enter

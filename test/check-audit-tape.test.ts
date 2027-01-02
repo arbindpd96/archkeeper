@@ -29,7 +29,7 @@ describe('check-audit.tape shows an import found and fixed in a project without 
     expect(typed.filter((line) => `${PROMPT}${line}`.length > SCREEN.columns)).toEqual([]);
   });
 
-  it('waits each time for one line, the last its command prints, and for no typed text', async () => {
+  it('waits each time for one line its command prints, and for no typed text', async () => {
     const { waits, typed } = await played();
     expect(waits).toHaveLength(3);
     for (const wait of waits) {
@@ -38,7 +38,7 @@ describe('check-audit.tape shows an import found and fixed in a project without 
       expect(
         printed.filter((line) => pattern.test(line)),
         wait.pattern,
-      ).toEqual([printed.at(-1)]);
+      ).toHaveLength(1);
       expect(typed.filter((line) => pattern.test(line))).toEqual([]);
     }
   });
@@ -48,10 +48,8 @@ describe('check-audit.tape shows an import found and fixed in a project without 
     const [found, fixed, ...more] = runs.filter(({ command }) => command === `${BRAND.binName} check`);
     expect(more).toEqual([]);
     expect([found?.code, fixed?.code]).toEqual([0, 0]);
-    expect(
-      found?.lines.filter((line) => line.startsWith('CLAUDE.md:1: @docs/adr names a folder')),
-    ).toHaveLength(1);
-    expect(fixed?.lines.at(-1)).toContain('Found 0 errors, 0 warnings');
+    expect(found?.lines.join('\n')).toMatch(/CLAUDE\.md:1\n +@docs\/adr names a folder/u);
+    expect(fixed?.lines.join('\n')).toMatch(/100 of 100 [^]*No errors or warnings/u);
     expect(runs.at(-1)?.lines).toEqual(['?? CLAUDE.md']);
   });
 

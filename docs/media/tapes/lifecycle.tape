@@ -4,18 +4,17 @@
 # merges its change into the edited block; remove takes out everything else the kit added and keeps the edited block,
 # so git status lists only AGENTS.md and README.md. The fixture copy is a git repository, so setup warns about nothing,
 # and the tape answers no prompt (docs/mistakes.md, 2026-10-10). The frame is taller than the shared one, so that
-# remove's plan, its end and git status fit it, and clear gives update and remove a screen each. perl edits in place
+# setup's plan and its end fit it, and remove's with git status; clear gives update and remove a screen each. perl edits in place
 # alike on macOS and the ubuntu renderer, unlike sed -i.
 # test/lifecycle-tape.test.ts plays these lines in-process and holds each screen to its frame, each line to 100 columns
 # and each Wait+Screen to one line its command prints; typing at 20 ms keeps the GIF within its 20 s.
-# The small preset keeps setup's Modules line, which has every module of the preset, within one row.
 # fixture: ts-app
-Set Height 720
+Set Height 860
 Set TypingSpeed 20ms
 Type "{{brand.binName}} setup --yes --preset small"
 Sleep 400ms
 Enter
-Wait+Screen /start your first feature/
+Wait+Screen /Extras for later/
 Sleep 500ms
 Type "perl -pi -e 's/Never duplicate it/Never copy-paste it/' AGENTS.md && echo '# ts-app' > README.md"
 Sleep 400ms

@@ -6,14 +6,14 @@
 # the user says yes, allows the edit, and update --check finds nothing left to do.
 # The GIF may run 30 s, so the tape waits on the screen instead of sleeping. When recording, check three texts: Claude
 # Code's prompt, its question before an edit (none shows if the session accepts edits), and the skill's own question.
-# The frame is taller than the shared one, since setup adds a 4-row warning where ~/.claude/settings.json turns the
-# sandbox on.
+# The frame is taller than the shared one, so that setup's plan and its end fit it, with the 4-row warning where
+# ~/.claude/settings.json turns the sandbox on.
 # fixture: ts-app
-Set Height 700
+Set Height 960
 Set TypingSpeed 20ms
 Type "{{brand.binName}} setup --yes"
 Enter
-Wait+Screen /start your first feature/
+Wait+Screen /Extras for later/
 Type "perl -pi -e 's/(Format .*)/$1\n\nAsk Ada first./' AGENTS.md && echo '# ts-app' > README.md"
 Enter
 Type "clear && {{brand.binName}} update --yes"

@@ -13,13 +13,13 @@ Try: correct the path, or delete the line.
 
 It works in any project, set up with archkeeper or not. The memory files get the same checks and the same score in both. The checks of the install run only where there is one.
 
-<p align="center"><img src="media/check.gif" alt="archkeeper check reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
+<p align="center"><img src="media/check.gif" alt="archkeeper check gives the notes 80 of 100, names the line in CLAUDE.md that imports a missing style guide, and says how to fix it; once the file is there, the score is 100" width="100%"></p>
 
 <p align="center"><img src="media/check-audit.gif" alt="In a project without archkeeper, check finds that CLAUDE.md imports a folder; with one file imported instead, no warning is left" width="100%"></p>
 
 ## What it checks
 
-In the whole report, the code in brackets, such as `MEM-01`, names the check. `INS` checks are about the install, `MEM` checks about your memory files.
+With `--verbose` and in the whole report, the code in brackets, such as `MEM-01`, names the check. `INS` checks are about the install, `MEM` checks about your memory files.
 
 **The install**
 
@@ -57,7 +57,7 @@ In the whole report, the code in brackets, such as `MEM-01`, names the check. `I
 | Notes    | Good to know, or something `check` could not fully look at | 0                       |
 
 - In a terminal they are marked `wrong`, `look` and `note`.
-- In the whole report, `(local)` after a finding means that it is about your machine, or about a file only you have.
+- `(local)` after a finding, shown like the codes, means that it is about your machine, or about a file only you have.
 - After you upgrade archkeeper, you may see warnings until you run `npx archkeeper update`.
 - You can't silence a single finding yet.
 

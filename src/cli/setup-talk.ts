@@ -5,10 +5,12 @@ import { RELAXED } from '../core/relaxed-rules.js';
 import {
   type Asking,
   chosen,
+  confirmApply,
   GIT_FOR_BEGINNERS,
   gitProblem,
   goOnWithoutGuards,
   guardsLeftOut,
+  warnWithoutGit,
 } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { GitState } from './git-state.js';
@@ -93,6 +95,10 @@ async function goOnWithGit(
   git: GitState,
 ): Promise<Halt | undefined> {
   if (git === 'clean') return undefined;
+  if (!asking.interactive) {
+    warnWithoutGit(asking, git, root);
+    return undefined;
+  }
   const { theme, show, warn } = asking.report;
   // The project's own git config is what stands in the way here, and only this sentence says so.
   if (git === 'filters') warn(`${root} ${gitProblem(git)}.`);
@@ -107,6 +113,8 @@ async function goOnWithGit(
 
 async function agreesToWrite(run: InitRun, planned: InitPlanned, git?: string): Promise<Halt | undefined> {
   showPlan(run, planned, git);
+  // The gate that comes next brings its own empty lines, which `agreesToPlan` would add to.
+  if (!run.asking.interactive) return (await confirmApply(run.asking)) ? undefined : STOP;
   const show = (text: string): void => {
     run.session.context.output.stdout(text);
   };
@@ -118,7 +126,10 @@ async function agreesToWrite(run: InitRun, planned: InitPlanned, git?: string): 
   return yes ? undefined : STOP;
 }
 
-/** Asks a person what is open before the plan, shows the plan and asks for the yes to it; undefined means go on. */
+/**
+ * Asks a person what is open before the plan, shows the plan and asks for the yes to it; undefined means go on.
+ * With `--yes` the same plan stands there and nothing is asked.
+ */
 export async function goAheadInPerson(
   run: InitRun,
   planned: InitPlanned,
