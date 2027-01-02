@@ -56,7 +56,9 @@ function endOf(theme: Theme, { changed, choice }: UpdatedFacts, waiting: number)
 }
 
 const SAME = 'You and the update changed the same line.';
-const KEEP = ' Keep what you want of each side, and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.';
+const KEEP =
+  ' Keep what you want of each side, and delete the lines that mark them: ' +
+  'they begin with <<<<<<<, |||||||, ======= and >>>>>>>.';
 const TAKE_REJECT = ' Take what you want of it into the file beside it, then delete the .rej file.';
 const TAKE = 'Our new version, beside yours. Take what you want of it into your file, then delete ours.';
 
@@ -96,11 +98,18 @@ function howToSettle(theme: Theme, waiting: Waiting, brand: Brand): string[][] {
   ];
 }
 
-/** The kit's versions that stand beside the person's files, how to settle each, and what to run then. */
+/**
+ * The kit's versions that stand beside the person's files, how to settle each, and what to run then. Setup's own steps
+ * come below and say when to commit.
+ */
 export function besideYours(theme: Theme, sidecars: readonly string[], brand: Brand): string[][] {
   if (sidecars.length === 0) return [];
   const waiting = { sidecars, conflicts: [], gitConflicts: [], resolveCommand: undefined };
-  return [...howToSettle(theme, waiting, brand), stepRows(theme, [], waiting)];
+  return [...howToSettle(theme, waiting, brand), runUpdate(theme, '')];
+}
+
+function runUpdate(theme: Theme, then: string): string[] {
+  return [...fold(theme, `Then run this once${then}:`), ...fold(theme, toned('command', npxLine('update')))];
 }
 
 function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting): string[] {
@@ -108,11 +117,7 @@ function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting): str
   if (sidecars.length + gitConflicts.length > 0) {
     const others = steps.filter((step) => step !== RESTART_STEP);
     const then = others.length < steps.length ? ', commit, and start Claude Code again' : ' and commit';
-    return [
-      ...numbered(theme, others),
-      ...fold(theme, `Then run this once${then}:`),
-      ...fold(theme, toned('command', npxLine('update'))),
-    ];
+    return [...numbered(theme, others), ...runUpdate(theme, then)];
   }
   const restart =
     conflicts.length === 0

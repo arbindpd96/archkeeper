@@ -7,8 +7,9 @@
    CLAUDE.md
    Git left a conflict here. Keep
    what you want of each side, and
-   delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines.
+   delete the lines that mark them:
+   they begin with <<<<<<<, |||||||,
+   ======= and >>>>>>>.
 
    .claude/skills/why/SKILL.md
    You and the update changed the
@@ -49,8 +50,9 @@
    ‹bold›CLAUDE.md‹/›
    Git left a conflict here. Keep
    what you want of each side, and
-   delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines.
+   delete the lines that mark them:
+   they begin with <<<<<<<, |||||||,
+   ======= and >>>>>>>.
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the
@@ -88,7 +90,8 @@
 
    CLAUDE.md
    Git left a conflict here. Keep what you want of each side, and delete the
-   <<<<<<<, |||||||, ======= and >>>>>>> lines.
+   lines that mark them: they begin with <<<<<<<, |||||||, ======= and
+   >>>>>>>.
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept.
@@ -118,7 +121,8 @@
 
    ‹bold›CLAUDE.md‹/›
    Git left a conflict here. Keep what you want of each side, and delete the
-   <<<<<<<, |||||||, ======= and >>>>>>> lines.
+   lines that mark them: they begin with <<<<<<<, |||||||, ======= and
+   >>>>>>>.
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept.
@@ -147,8 +151,8 @@
    The files as they were: .‹name›/local/backup/2027-01-02
 
    CLAUDE.md
-   Git left a conflict here. Keep what you want of each side, and delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines.
+   Git left a conflict here. Keep what you want of each side, and delete the lines that mark
+   them: they begin with <<<<<<<, |||||||, ======= and >>>>>>>.
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept.
@@ -174,8 +178,8 @@
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›CLAUDE.md‹/›
-   Git left a conflict here. Keep what you want of each side, and delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines.
+   Git left a conflict here. Keep what you want of each side, and delete the lines that mark
+   them: they begin with <<<<<<<, |||||||, ======= and >>>>>>>.
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept.
