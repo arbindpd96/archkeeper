@@ -22,16 +22,27 @@ interface NextStep {
   readonly file: string;
   /** The whole section on one line, with no character that a terminal hides. */
   readonly step: string;
+  /** What a summary that kept the step holds, in lower case. Empty when the step starts with a line without words. */
+  readonly start: string;
 }
 
 const onOneLine = (text: string): string => escapeUnprintable(text.replace(/\s+/g, ' ').trim());
+
+// A summary may number a list anew and go on where the step ends, so only the first line counts, without either end.
+function startOf(section: string): string {
+  const [first = ''] = section.split('\n');
+  const words = onOneLine(first.replace(LIST_ITEM, '')).toLowerCase();
+  return words.slice(0, COMPARED).replace(/\p{P}+$/u, '');
+}
 
 function nextStep(projectDir: string): NextStep | undefined {
   const found = activeFeature(projectDir);
   if (!('memory' in found)) return undefined;
   const { name, file, text } = found.memory;
-  const step = onOneLine(sectionText(readableMarkdown(text), 'Next step') ?? '');
-  return step === '' ? undefined : { name: escapeUnprintable(name), file: escapeUnprintable(file), step };
+  const section = sectionText(readableMarkdown(text), 'Next step') ?? '';
+  const step = onOneLine(section);
+  if (step === '') return undefined;
+  return { name: escapeUnprintable(name), file: escapeUnprintable(file), step, start: startOf(section) };
 }
 
 function stepLine(projectDir: string): string | undefined {
@@ -52,16 +63,11 @@ function instructions(payload: unknown, projectDir: string): string | undefined 
   return lines.length === 0 ? undefined : lines.join('\n');
 }
 
-// A summary may drop the marker of a list item, so the comparison starts behind it.
-function survives(step: string, summary: string): boolean {
-  const start = step.replace(LIST_ITEM, '').toLowerCase().slice(0, COMPARED);
-  return onOneLine(summary).toLowerCase().includes(start);
-}
-
-function look(summary: string | undefined, projectDir: string): Answer {
-  const next = nextStep(projectDir);
-  if (summary === undefined || next === undefined) return noAnswer();
-  const counted = countCompaction(projectDir, survives(next.step, summary));
+function look(payload: unknown, projectDir: string): Answer {
+  const summary = stringField(payload, 'compact_summary');
+  const start = nextStep(projectDir)?.start ?? '';
+  if (summary === undefined || start === '' || isSubagent(payload)) return noAnswer();
+  const counted = countCompaction(projectDir, onOneLine(summary).toLowerCase().includes(start));
   return noAnswer(
     counted.written ? undefined : `pre-compact: did not count the compaction: ${slashed(counted.problem)}`,
   );
@@ -69,7 +75,7 @@ function look(summary: string | undefined, projectDir: string): Answer {
 
 function answer({ payload }: HookInput, { projectDir }: HookContext): Answer {
   if (stringField(payload, 'hook_event_name') === 'PostCompact') {
-    return look(stringField(payload, 'compact_summary'), projectDir);
+    return look(payload, projectDir);
   }
   const saved = saveSnapshot(projectDir, takeSnapshot(projectDir, new Date()));
   const note = saved.written ? undefined : `pre-compact: skipped the snapshot: ${slashed(saved.problem)}`;
