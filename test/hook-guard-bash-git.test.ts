@@ -85,16 +85,13 @@ describe('guard-bash on git running programs through config or the environment (
     'git push --receive-pack=evil origin',
     'git push --exec=evil origin',
     'git clone -u evil /repo',
+    'git grep -Oevil x',
   ])('asks before %s, which names the program git runs', (command) => {
     expect(bashVerdict(command).reason).toContain('runs a program its arguments name');
   });
 
   it('prints the exec path without asking', () => {
     expect(bashDecision('git --exec-path')).toBe('allow');
-  });
-
-  it('asks before git grep -O, which runs the program it names', () => {
-    expect(bashVerdict('git grep -Oevil x').reason).toContain('runs a program its arguments name');
   });
 });
 
