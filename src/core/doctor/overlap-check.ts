@@ -99,8 +99,9 @@ function formerFindings({ lock, state }: Pick<Install, 'lock' | 'state'>): Found
 }
 
 /**
- * INS-15: two commands or skills for one name or one job. A kit skill may share its name with a tool the config
- * composes with (ADR-0008) or with the user's own, and an old kit skill the user changed may stand beside its successor.
+ * INS-15: two commands or skills for one name or one job.
+ * A kit skill may share its name with the user's own, or with a tool the config composes with (ADR-0008).
+ * An old kit skill the user changed may stand beside its successor.
  */
 export function overlapFindings(
   install: Pick<Install, 'lock' | 'state' | 'tree'>,

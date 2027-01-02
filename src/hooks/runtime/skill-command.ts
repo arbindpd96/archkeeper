@@ -12,8 +12,8 @@ function isKits(lock: string, name: string): boolean {
 }
 
 /**
- * The command that runs a kit skill in this project: the plugin puts its own name first (ADR-0016), and a skill that
- * kept its old name, since the short one is the user's own command, goes by that. Only the lock knows whose it is.
+ * The command that runs a kit skill in this project; the plugin puts its own name first (ADR-0016).
+ * A skill keeps its old name where the short one is the user's own command. Only the lock knows whose it is.
  */
 export function skillCommand(projectDir: string, skill: string, brand: Brand = BRAND): string {
   const config = readConfig(projectDir, brand);
