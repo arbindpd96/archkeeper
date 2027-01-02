@@ -120,8 +120,10 @@ describe('the command that shows everything', () => {
 describe('what the screen of a scan says', () => {
   it('counts every finding it does not show', () => {
     const shown = draw({ ...FULL, counts: { ...FULL.counts, runs: 300 } })(plainTheme(80));
-    expect(shown).toContain('Read 304 places before you open it.');
+    expect(shown).toContain('Look at these 304 places before you open it.');
     expect(shown).toContain('and 299 more. See them all with:');
+    const one = { runs: 1, allows: 0, sends: 0, unknown: 0, note: 0, notChecked: 0 };
+    expect(draw({ ...FULL, counts: one })(plainTheme(80))).toContain('Look at this 1 place before');
   });
 
   it("shows a stranger's finding before the kit's own hooks", () => {

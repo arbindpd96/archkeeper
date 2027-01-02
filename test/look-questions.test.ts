@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { columnsOf } from '../src/cli/look/lines.js';
-import { shownLines, tagged } from './look-helpers.js';
+import { plainTheme, shownLines, tagged } from './look-helpers.js';
 import { asked, CTRL_C, DOWN, ENTER, pause } from './question-helpers.js';
 
 const SIZES = [
@@ -25,9 +25,47 @@ describe('a select question', () => {
         '‹teal›│‹/›  ‹grey›○‹/› ‹grey›small (notes and guards)‹/›',
         '‹teal›│‹/›  ‹bold teal›●‹/› medium (small and decisions)',
         '‹teal›│‹/›  ‹grey›○‹/› ‹grey›full‹/›',
-        '‹teal›└‹/›',
+        '‹teal›└‹/›  ‹grey›Enter takes: medium‹/›',
       ].join('\n'),
     );
+  });
+
+  it('has few signs to read out without colour', async () => {
+    const { ask, press, written, drawn } = asked({ theme: plainTheme(80) });
+    const answer = ask.select('How much would you like?', SIZES, 'medium');
+    await drawn();
+    const first = shownLines(written()).join('\n');
+    press(ENTER);
+    await answer;
+
+    expect(first).toContain(
+      [
+        '*  How much would you like?',
+        '     small (notes and guards)',
+        '   > medium (small and decisions)',
+        '     full',
+        '-  Enter takes: medium',
+      ].join('\n'),
+    );
+  });
+
+  it('says in its last row which answer Enter takes, by its name alone, also after a key', async () => {
+    const choices = [
+      { value: 'no', label: 'No' },
+      { value: 'small', label: 'small   the basics: notes, guards, memory' },
+    ] as const;
+    const { ask, press, written, drawn } = asked();
+    const answer = ask.select('Go on?', choices, 'no');
+    await drawn();
+    const first = written();
+    press(DOWN);
+    await pause();
+    const second = written().slice(first.length);
+    press(ENTER);
+
+    await expect(answer).resolves.toBe('small');
+    expect(shownLines(first).join('\n')).toMatch(/Enter takes: No$/m);
+    expect(shownLines(second).join('\n')).toMatch(/Enter takes: small$/m);
   });
 
   it('gives the answer that is picked', async () => {

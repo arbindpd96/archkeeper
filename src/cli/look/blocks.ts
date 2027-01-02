@@ -35,7 +35,7 @@ const GAP = 2;
 const NARROWEST_COLUMN = 6;
 const FINDING_COLUMN = 10;
 const METER_COLUMNS = 25;
-const ROOMY = 60;
+const SHORTEST_METER = 3;
 
 /** A sign and a word, so that nobody needs the colour to tell a result. */
 export function badge(theme: Theme, kind: Kind, word: string): Toned {
@@ -101,17 +101,24 @@ function tableCell(theme: Theme, cell: string | Toned, width: number): string {
   return typeof cell === 'string' ? text : inRole(theme, cell.role, text);
 }
 
-/** A score out of 100 as a number and a bar, with a few words after it. */
-export function meter(theme: Theme, score: number, words: string): string[] {
-  const columns = theme.width >= ROOMY ? METER_COLUMNS : Math.floor(theme.width / 4);
+/** A score out of 100 as a number and, where there is colour and room, a bar, with a few words after it. */
+export function meter(theme: Theme, score: number, words = ''): string[] {
+  const points = ' of 100 points';
+  const end = words === '' ? '' : `  ${words}`;
+  const room = theme.width - columnsOf(`${String(score)}${points}  ${end}`);
+  return fold(theme, [toned('strong', String(score)), points, ...bar(theme, score, room), end]);
+}
+
+// The bar only repeats the number, and without colour it is a row of signs that a screen reader reads out.
+function bar(theme: Theme, score: number, room: number): (string | Toned)[] {
+  const columns = Math.min(METER_COLUMNS, room);
+  if (theme.depth === 1 || columns < SHORTEST_METER) return [];
   const full = Math.round((columns * Math.min(100, Math.max(0, score))) / 100);
-  return fold(theme, [
-    toned('strong', String(score)),
-    ' of 100  ',
+  return [
+    '  ',
     toned('accent', theme.signs.full.repeat(full)),
     toned('quiet', theme.signs.rest.repeat(columns - full)),
-    `  ${words}`,
-  ]);
+  ];
 }
 
 /** One finding: how bad and where, what is there, what it means, and what to do about it. */

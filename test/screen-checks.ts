@@ -6,6 +6,7 @@ import {
   COLOUR_SEQUENCE,
   colourTheme,
   ESCAPE,
+  linesWithoutBar,
   plainTheme,
   shownLines,
   tagged,
@@ -41,7 +42,7 @@ export function checkScreens(screens: Readonly<Record<string, Draw>>): void {
 
     it.each(COLUMNS)('says the same in plain ASCII without its colours at %i columns', (columns) => {
       const plain = draw(plainTheme(columns));
-      expect(shownLines(draw(asciiColourTheme(columns)))).toEqual(shownLines(plain));
+      expect(linesWithoutBar(draw(asciiColourTheme(columns)))).toEqual(shownLines(plain));
       expect(plain).toMatch(/^[\x20-\x7e\n]+$/);
     });
   });

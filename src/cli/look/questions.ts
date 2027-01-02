@@ -2,7 +2,7 @@ import type { ReadStream, WriteStream } from 'node:tty';
 import { CANCEL_SYMBOL, getRows, SelectPrompt, type State, TextPrompt } from '@clack/core';
 import type { Choice, Prompter } from '../prompts.js';
 import { withKeyboard } from './keyboard.js';
-import { beside, fold, indented, toned } from './lines.js';
+import { beside, cut, fold, indented, toned } from './lines.js';
 import { inRole, MARGIN, type Theme, within } from './theme.js';
 
 /** Where a question is read and written. */
@@ -17,8 +17,14 @@ interface Question {
   readonly message: string;
 }
 
+/** What stands under an open question: the lines to answer in, and the answer that Enter takes. */
+interface Open {
+  readonly open: readonly string[];
+  readonly picked?: string | undefined;
+}
+
 const UNICODE_LIST = { bar: '│', step: '◆', on: '●', off: '○', end: '└' };
-const ASCII_LIST: typeof UNICODE_LIST = { bar: '|', step: '*', on: '>', off: ' ', end: '-' };
+const ASCII_LIST: typeof UNICODE_LIST = { bar: '', step: '*', on: '>', off: ' ', end: '-' };
 
 /** What stands around the answers of a question: an empty line, the question, the end and the cursor's line. */
 const LINES_AROUND = 5;
@@ -62,7 +68,7 @@ async function select<Value extends string>(
             ? [...answerLines(theme, choice, true), ...aboutLines(theme, choice)]
             : answerLines(theme, choice, false),
         );
-        return drawn(question, this.state, open, picked?.label);
+        return drawn(question, this.state, { open, picked: picked?.label }, picked?.label);
       },
     });
     prompt.on('key', (key) => {
@@ -98,7 +104,7 @@ async function text(question: Question): Promise<string | undefined> {
       output: question.streams.output,
       defaultValue: '',
       render() {
-        return drawn(question, this.state, [this.userInputWithCursor], this.userInput);
+        return drawn(question, this.state, { open: [this.userInputWithCursor] }, this.userInput);
       },
     });
     return answered(await prompt.prompt());
@@ -109,8 +115,17 @@ function answered<Value>(answer: Value | typeof CANCEL_SYMBOL | undefined): Valu
   return answer === CANCEL_SYMBOL ? undefined : answer;
 }
 
+// A screen reader may skip the mark of the picked answer, so the last row says it too. It stays one row, which the
+// list counts on. The label of a size has its name first and then, after two spaces, what it holds.
+function enterLine(theme: Theme, sign: string, picked: string | undefined): string[] {
+  const end = inRole(theme, 'accent', sign);
+  if (picked === undefined) return [end];
+  const [name = ''] = picked.split('  ');
+  return beside(end, MARGIN, [inRole(theme, 'quiet', cut(theme, `Enter takes: ${name}`))]);
+}
+
 /** A question with the lines to answer in while it is open, and with the answer once it is given. */
-function drawn({ theme, message }: Question, state: State, open: readonly string[], given = ''): string {
+function drawn({ theme, message }: Question, state: State, { open, picked }: Open, given = ''): string {
   const signs = theme.unicode ? UNICODE_LIST : ASCII_LIST;
   const isOpen = state === 'initial' || state === 'active';
   const quietBar = inRole(theme, 'quiet', signs.bar);
@@ -121,7 +136,7 @@ function drawn({ theme, message }: Question, state: State, open: readonly string
     quietBar,
     ...beside(inRole(theme, 'accent', signs.step), MARGIN, [first]),
     ...[...rest, ...(isOpen ? open : answer)].flatMap((line) => beside(bar, MARGIN, [line])),
-    ...(isOpen ? [inRole(theme, 'accent', signs.end)] : []),
+    ...(isOpen ? enterLine(theme, signs.end, picked) : []),
     '',
   ].join('\n');
 }

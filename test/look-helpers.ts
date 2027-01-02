@@ -68,6 +68,11 @@ export function shownLines(text: string): string[] {
   return stripVTControlCharacters(text).replace(/\n$/, '').split('\n');
 }
 
+/** The lines of a coloured screen without the bar of a score, which a plain one leaves out. */
+export function linesWithoutBar(text: string): string[] {
+  return shownLines(text).map((line) => line.replace(/( of 100 points) {2}[#.]+/, '$1'));
+}
+
 /** A line that ends in a single name from a path, such as a backup's, which stays in one piece up to 40 columns. */
 const ONLY_NAME = /^(?:.* {2,})?(?=\S*[./]|\d{8}T)[\w@./":;,-]{1,43}$/;
 

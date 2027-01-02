@@ -82,8 +82,9 @@ function verdict(theme: Theme, report: InspectReport): string[] {
   const kind = found > note ? 'danger' : 'look';
   const unread = `Don't trust it yet: ${places(notChecked)} could not be read.`;
   if (found + notChecked === 0) return fold(theme, 'Found nothing that runs, is allowed or is sent.');
+  const first = `Look at ${found === 1 ? 'this' : 'these'} ${places(found)} before you open it.`;
   return [
-    ...(found === 0 ? [] : fold(theme, badge(theme, kind, `Read ${places(found)} before you open it.`))),
+    ...(found === 0 ? [] : fold(theme, badge(theme, kind, first))),
     ...(notChecked === 0 ? [] : fold(theme, badge(theme, 'look', unread))),
   ];
 }

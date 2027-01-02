@@ -9,6 +9,7 @@ import {
   BLOCKS,
   colourTheme,
   ESCAPE,
+  linesWithoutBar,
   plainTheme,
   shownLines,
   tagged,
@@ -38,7 +39,7 @@ describe.each(Object.entries(BLOCKS))('the screen %s', (name, draw) => {
   });
 
   it.each(COLUMNS)('says the same without its colours at %i columns', (columns) => {
-    expect(shownLines(draw(asciiColourTheme(columns)))).toEqual(shownLines(draw(plainTheme(columns))));
+    expect(linesWithoutBar(draw(asciiColourTheme(columns)))).toEqual(shownLines(draw(plainTheme(columns))));
   });
 
   it.each(COLUMNS)('is printable ASCII and nothing else when plain at %i columns', (columns) => {
