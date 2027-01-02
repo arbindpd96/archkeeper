@@ -39,8 +39,8 @@ function absolute(rootReal: string, file: string): string {
   return path.join(rootReal, ...file.split('/'));
 }
 
-// After a lost lock only the text tells whose a file is. The first update drops the base copies that no lock names, so
-// the next one needs the kit's own text, which also knows a file of an older kit or one the user changed.
+// After a lost lock only the text tells whose a file is. The first update drops the base copies that no lock names.
+// So the next one needs the kit's own text, which also knows a file of an older kit or one the user changed.
 function isKitText({ rootReal, bases, kitText }: Place, file: string): boolean {
   const text = textAt(rootReal, file);
   if (text === undefined) return false;
@@ -136,9 +136,9 @@ function kitTexts(tree: RenderTree, render: (slash: SlashNames) => RenderTree): 
 }
 
 /**
- * Renders the tree with a name for each slash command that is free in the project. Where the user has a command or a
- * skill of the short name, which the kit's would hide, the kit's keeps its old name; where that is taken too, the kit
- * leaves it out. One the kit wrote before under the short name stays, as does the path `--restore` names.
+ * Renders the tree with a name for each slash command that is free in the project.
+ * Where the user's own has the short name, the kit's keeps its old one. Where that is taken too, the kit leaves it out.
+ * One the kit wrote before under the short name stays, as does the path `--restore` names.
  */
 export function settleSlashNames(
   run: Pick<Run, 'rootReal' | 'brand' | 'kit'>,
