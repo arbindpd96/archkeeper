@@ -2,7 +2,7 @@ import { mkdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NEWEST_LINE } from '../src/core/command-words.js';
-import { shownPath } from '../src/core/inspect/shown.js';
+import { shownPath } from '../src/core/shown.js';
 import { calmPrograms, treeOf } from './doctor-install-helpers.js';
 import { fixtureCopy, realTemp, runCliProcess, tempDir, withEnv, writeFiles } from './helpers.js';
 import { existingClaudeSetup, runInit, runStart } from './init-helpers.js';
