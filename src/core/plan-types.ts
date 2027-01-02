@@ -76,9 +76,3 @@ export interface Ownership {
 
 /** Why update and uninstall leave alone a lock entry that no module of the catalog could own. */
 export const UNOWNABLE = 'no module of this kit could have written it, so it is left alone';
-
-/** A file a plan moves byte for byte, from a legacy name of the kit to its current one (ADR-0012). */
-export interface Move {
-  readonly from: string;
-  readonly to: string;
-}

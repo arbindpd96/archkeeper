@@ -75,12 +75,8 @@ export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND):
   assertRealStateFolders(rootReal, brand);
   const listed = changes(rootReal, plan, brand);
   if (listed.length === 0) return prunedAlone(rootReal, plan, brand);
-  const { backup, changes: written } = writeChanges(
-    { rootReal, brand, words: PLAN_WORDS },
-    listed,
-    plan.expected,
-  );
-  const deleted = written.filter((change) => change.data === null).map((change) => change.relative);
+  const backup = writeChanges({ rootReal, brand, words: PLAN_WORDS }, listed, plan.expected);
+  const deleted = listed.filter((change) => change.data === null).map((change) => change.relative);
   const warnings = [
     ...cleanup(baseFolder(brand), () => pruneBlobs(rootReal, plan.lock, brand)),
     ...prunedBackups(rootReal, backup, brand),
@@ -144,6 +140,6 @@ export function applyWrites(
   const rootReal = realpathSync.native(root);
   assertRealStateFolders(rootReal, brand);
   const listed = listedWrites(rootReal, writes, expected);
-  const { backup } = writeChanges({ rootReal, brand, words: WRITES_WORDS }, listed, expected);
+  const backup = writeChanges({ rootReal, brand, words: WRITES_WORDS }, listed, expected);
   return { changed: true, backup, warnings: prunedBackups(rootReal, backup, brand) };
 }

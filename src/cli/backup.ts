@@ -83,8 +83,8 @@ function assertSpelled(relative: string, absolute: string, what = 'folders'): vo
   );
 }
 
-/** The ignore file of the kit's local folder, which keeps backups and hook state out of git. */
-export function localIgnoreFile(brand: Brand): string {
+// The ignore file of the kit's local folder, which keeps backups and hook state out of git.
+function localIgnoreFile(brand: Brand): string {
   return `${brand.stateDir}/local/.gitignore`;
 }
 

@@ -226,7 +226,6 @@ export function planRestore(path: string, input: RestoreInput, context: PlanCont
   return {
     ops: outcome.ops,
     writes,
-    moves: [],
     lock: next,
     lockText: serializeLock(next),
     blobs: blobContents(job.entries, next),
