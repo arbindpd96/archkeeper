@@ -9,7 +9,7 @@ import { type Theme, themeFor } from './look/theme.js';
 import { folded, type StyleFormat, styled } from './output.js';
 import { textAt } from './project-files.js';
 
-/** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
+/** How a command prints: lines on stdout unless --json is set, warnings on stderr always. */
 export interface Reporter {
   readonly say: (text?: string) => void;
   readonly warn: (text: string) => void;
