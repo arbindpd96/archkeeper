@@ -73,7 +73,7 @@ const option = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('command-list'), default: z.array(command), description: oneLine }),
 ]);
 
-const PROJECT_ONLY = 'use project: the plugin carries only owned skills and agents (ADR-0016)';
+const PROJECT_ONLY = 'use project: what the plugin brings lives in scripts/plugin/ (ADR-0016)';
 const NO_FROM =
   'remove from: a blocks or json file gets its content from blocks, gitignore, hooks, permissions or mcpServers';
 const projectTarget = z.literal('project', { error: PROJECT_ONLY });
@@ -83,7 +83,7 @@ const file = z.discriminatedUnion('strategy', [
     from: relativePath,
     to: targetPath,
     strategy: z.literal('owned'),
-    target: z.enum(['project', 'plugin']),
+    target: projectTarget,
     when: whenField,
   }),
   z.strictObject({

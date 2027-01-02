@@ -28,9 +28,10 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - Tests before done, if the config has them, have [your yes](format-and-tests.md#tests-before-done) in this folder. Until then nothing runs, and a note says so.
 - No skill of archkeeper (a skill is the file behind a slash command) has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
-- No older plugin of archkeeper still brings the commands a second time. The fix is to update the plugin.
+- You have no [plugin from before version 0.4](plugin.md#if-your-project-had-its-commands-from-the-plugin), which brings each command a second time. The fix is to update the plugin.
 - No settings file of the project has another marketplace under the name `archkeeper`.
 - Summaries of compacted conversations kept the next step of the active feature. If some lost it on this computer, a note says how many (`MEM-41`).
+- The config names no part that archkeeper no longer has. Such a name does nothing, and a note says so.
 - Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). `check` never opens them. It takes only the line `!.claude/agent-memory/` below archkeeper's block as your yes to sharing, not another pattern that does the same.
 - The notes Claude is sent to are short enough to read: the architecture map, `docs/decisions.md`, `docs/glossary.md`, `docs/mistakes.md` and the memory of each feature in progress. Over 16,000 characters, about 4,000 tokens, `check` leaves a note. Over 100,000 it warns, since one read no longer shows all of the file.
 

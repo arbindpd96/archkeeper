@@ -86,25 +86,23 @@ function teammateLines(teammate, source) {
     `      You see: four hooks from ${BRAND.hookDir}/, before any plugin is installed. ${CLOSE_MENU}`,
     '  /exit',
     '      You see: your terminal again.',
-    `  ${MARKETPLACE} list`,
-    `      You see: ${PLUGIN}, which you never added yourself.`,
-    '      If it is missing, write that down, paste this line and go on:',
-    `        ${MARKETPLACE} add ${source}`,
-    `  claude plugin install ${PLUGIN}@${PLUGIN} --scope project`,
+    `  ${MARKETPLACE} add ${source}`,
+    '      You see: a line that says the marketplace is added.',
+    `  claude plugin install ${PLUGIN}@${PLUGIN} --scope local`,
     '      You see: a line that says the plugin is installed.',
     `  claude plugin details ${PLUGIN}`,
-    '      You see: skills, sync-design among them, five agents, no hook and no MCP server.',
+    '      You see: one skill, setup, five agents, no hook and no MCP server.',
     '',
   ];
 }
 
 function pluginLines() {
   return [
-    '4. Session 2: the plugin. In the same window:',
+    "4. Session 2: a command of the project and the plugin's agents. In the same window:",
     '  claude --permission-mode acceptEdits',
     '      You see: the input line at once, without a question about the folder.',
     'Now type into Claude Code, one after the other:',
-    `  /${PLUGIN}:why vitest`,
+    '  /why vitest',
     '      You see: an answer that names docs/adr/0001-run-tests-with-vitest.md.',
     `  Use the ${PLUGIN}:reviewer agent on ${JOIN}. The goal: people aged 18 and over may join. Show me its findings and change nothing.`,
     `      You see: a finding in ${JOIN}: at exactly 18, a person cannot join.`,
@@ -127,7 +125,7 @@ function lastLines(work) {
     '5. The end. In the same window, in this order:',
     `  node "${SCRIPT}" --finish "${work}"`,
     '      You see: a list to send, with an x on every line. Send it also when an x is missing.',
-    `  claude plugin uninstall ${PLUGIN}@${PLUGIN} --scope project`,
+    `  claude plugin uninstall ${PLUGIN}@${PLUGIN} --scope local`,
     '      You see: a line that says the plugin is uninstalled.',
     `  ${MARKETPLACE} remove ${PLUGIN}`,
     '      You see: a line that says the marketplace is removed.',
@@ -167,11 +165,11 @@ function claudeList(cwd, ...args) {
   );
 }
 
-/** Exits when this machine knows the kit's marketplace already, since step 3 must show that trust adds it. */
+/** Exits when this machine knows the kit's marketplace already, since step 3 adds it from another branch. */
 function checkMarketplace() {
   if (!claudeList(ROOT, 'marketplace', 'list').some(({ name }) => name === PLUGIN)) return;
   exitWith(
-    `live-acceptance: this machine has the marketplace ${PLUGIN} already, so step 3 would show nothing.\n` +
+    `live-acceptance: this machine has the marketplace ${PLUGIN} already, so step 3 might test another plugin.\n` +
       `Run "${MARKETPLACE} remove ${PLUGIN}", which also uninstalls its plugin, then run this again.`,
     1,
   );
@@ -215,7 +213,7 @@ function holds(project, file, text) {
   return existsSync(full) && readFileSync(full, 'utf8').includes(text);
 }
 
-// Asked of Claude Code, not of doctor, which says nothing of a plugin that a branch offers.
+// Asked of Claude Code, not of doctor, which says nothing of a plugin of the newest version.
 function hasPlugin(project) {
   return claudeList(project, 'list').some(
     ({ id, enabled, projectPath }) => id === `${PLUGIN}@${PLUGIN}` && enabled && projectPath === project,

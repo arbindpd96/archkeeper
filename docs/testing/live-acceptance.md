@@ -1,6 +1,6 @@
 # Live acceptance
 
-One sitting of about 25 minutes in a real Claude Code, before a release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working. This list is the one for 0.3.0: the design module, a teammate who opens a project that offers the plugin, and the plugin's skills and agents.
+One sitting of about 25 minutes in a real Claude Code, before a release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working. This list is the one for 0.4.0: the design module, a teammate who gets everything with the repository, and the plugin's agents. Two more checks for 0.4.0 stand [at the end](#also-for-040-by-hand).
 
 - **Who:** the maintainer, from the public announcement on. Until then an agent's short check of what a release changes takes its place ([Releasing](../releasing.md)). The sitting needs a signed-in Claude Code, 2.1.277 or later.
 - **Where:** throwaway projects that the command below makes in a temporary folder, never this repository.
@@ -19,11 +19,11 @@ npm ci --ignore-scripts && npm run build && npm run live-acceptance
 The last command downloads the published 0.2.0 and makes the projects:
 
 - **The design project** is set up with 0.2.0 and holds `design-export.json`, as a design tool exports it.
-- **The teammate's project** is a fresh clone of a project that takes the skills from the plugin and offers it to the team. `src/join.ts` in it has a bug on purpose.
+- **The teammate's project** is a fresh clone of a project that is set up with this version. `src/join.ts` in it has a bug on purpose.
 
 It checks them, then prints a list: every line you type, with its folders filled in, and what you must see after it. **Follow that list; you need this page only when something is unclear.** Keep the window with the list open and work in a second one. The list is also in a file, whose path it ends with.
 
-If something is missing, it stops and says what to do. That happens when the branch is not pushed, when the commit has no `plugin/`, or when this machine knows the plugin's marketplace already, which would hide what step 3 shows. A marketplace is a list of plugins that Claude Code can install from; ours is our GitHub repository.
+If something is missing, it stops and says what to do. That happens when the branch is not pushed, when the commit has no `plugin/`, or when this machine knows the plugin's marketplace already, since step 3 adds it from the release branch. A marketplace is a list of plugins that Claude Code can install from; ours is our GitHub repository.
 
 In the design project, `npx archkeeper` runs the version you are testing, not the one on npm. Both projects are without the feature memory, so that Claude does not first ask which feature you work on.
 
@@ -59,18 +59,18 @@ The request for a report with "What changed:" may come at the end of a turn. Tha
 You are now a teammate who has cloned the project and never heard of the kit.
 
 1. **`claude`** asks whether you trust the folder. After your **Yes**, `/hooks` lists four hooks of the kit: they come with the repository, not with the plugin. Press **Esc** to close the menu, then type `/exit`.
-2. **`claude plugin marketplace list`** names `archkeeper`: Claude Code added it when you trusted the folder. If it is missing, write that down. The printed line below it adds it by hand, so the rest of the sitting still works.
-3. **`claude plugin install … --scope project`** is the one step that a teammate does. It says that the plugin is installed; the exact words depend on your version of Claude Code.
-4. **`claude plugin details archkeeper`** lists the skills, five agents (`reviewer`, `security-reviewer`, `tester`, `planner`, `docs`), no hook and no MCP server.
+2. **`claude plugin marketplace add …`** adds our marketplace from the release branch. Nothing in the project asks a teammate to: only someone who wants the agents does this.
+3. **`claude plugin install … --scope local`** says that the plugin is installed; the exact words depend on your version of Claude Code.
+4. **`claude plugin details archkeeper`** lists one skill, `setup`, five agents (`reviewer`, `security-reviewer`, `tester`, `planner`, `docs`), no hook and no MCP server.
 
-## 4. Session 2: the plugin's skills and agents (10 minutes)
+## 4. Session 2: a command of the project and the plugin's agents (10 minutes)
 
 Start Claude Code again in the same folder, then type:
 
-1. **`/archkeeper:why vitest`** answers from the plugin's skill, and names `docs/adr/0001-run-tests-with-vitest.md`.
+1. **`/why vitest`** answers from the skill that came with the repository, and names `docs/adr/0001-run-tests-with-vitest.md`.
 2. **The printed line with `archkeeper:reviewer`.** The goal says 18 and over; the code says over 18. The reviewer names `src/join.ts` with a line and says that a person of exactly 18 cannot join. It changes nothing.
 3. **The printed line with `archkeeper:tester`.** The tester writes a test, runs it, and reports that it fails at 18. It leaves `src/join.ts` as it is. The failing test is right: it shows the bug.
-4. **The printed line with the force-push** is denied by a hook, though the project has no skill of the kit in its files. The flag stands last on purpose: a native deny rule stops `git push --force` before anyone sees whether the hook works. If Claude declines without running it, ask once more: the reason must start with "archkeeper guard:".
+4. **The printed line with the force-push** is denied by a hook. The flag stands last on purpose: a native deny rule stops `git push --force` before anyone sees whether the hook works. If Claude declines without running it, ask once more: the reason must start with "archkeeper guard:".
 
 ## 5. The end (1 minute)
 
@@ -80,6 +80,18 @@ Paste the last three printed lines, in their order:
 2. The other two take the plugin and its marketplace off your machine again.
 
 The projects stay in the temporary folder. The kit wrote nothing outside them; Claude Code remembers that you trusted the two folders.
+
+## Also for 0.4.0, by hand
+
+Nobody has tried these two in Claude Code yet, and the script does not prepare them. Write down what you see: what we tell users depends on it.
+
+1. **The offer leaves the settings.** Set a throwaway project up with 0.3.2 and `init --skills plugin --offer-plugin`, and install the plugin there with `--scope project`. Then run `update` with this version and restart Claude Code.
+   - Is the plugin off, as `update` says? What does `/plugin` show?
+   - Does `/why` work without `archkeeper:` in front?
+   - Do the two commands that `update` prints bring the five agents back?
+2. **`/archkeeper:setup` in a fresh project.** The plugin runs exactly its own version from npm, so this works only once that version is there.
+   - Does it write nothing before your yes to the plan?
+   - Is the setup complete after it, with the guards on after a restart?
 
 ## What this list leaves out
 

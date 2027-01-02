@@ -13,7 +13,7 @@ const FIXTURES = ['ts-app', 'py-app', 'mixed'];
 const root = process.cwd();
 const bin = path.join(root, 'dist', 'cli.mjs');
 // The agents ship in the plugin only, so no init writes them; whoever adds the plugin loads their descriptions.
-const AGENTS = path.join(root, 'modules', 'agents', 'files');
+const AGENTS = path.join(root, 'scripts', 'plugin', 'agents');
 const HEADER = [
   'Preset',
   'Always-on tokens',
@@ -94,7 +94,7 @@ for (const preset of presets) {
     );
   }
   problems.push(...staleNumber(root, `Loaded into every session, \`${preset.name}\``, worst.tokens));
-  if (worst.agents === 0) problems.push('modules/agents/files has no agent with a description to count.');
+  if (worst.agents === 0) problems.push('scripts/plugin/agents has no agent with a description to count.');
   const { instructions, rules, skills, agents, sessionStart } = worst;
   const chars = [instructions, rules, skills, agents, sessionStart].map((value) => `${value} chars`);
   rows.push([preset.name, String(worst.tokens), String(budget), worst.fixture, ...chars]);

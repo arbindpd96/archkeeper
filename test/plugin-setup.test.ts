@@ -23,9 +23,9 @@ beforeEach(() => {
   setup = texts.get('plugin/skills/setup/SKILL.md') ?? '';
 });
 
-/** The arguments of each `init` command the skill names, in its order. */
-function initCommands(): string[][] {
-  return [...setup.matchAll(/`npx -y \S+ init ([^`]+)`/g)].map((match) => (match[1] ?? '').split(' '));
+/** The arguments of each `setup` command the skill names, in its order. */
+function setupCommands(): string[][] {
+  return [...setup.matchAll(/`npx -y \S+ setup ([^`]+)`/g)].map((match) => (match[1] ?? '').split(' '));
 }
 
 describe('the setup skill', () => {
@@ -45,14 +45,14 @@ describe('the setup skill', () => {
     expect(setup).toContain('\n5. **Write.** After the yes, run ');
   });
 
-  it('names two init commands: one that only looks, and after the question for a yes one that writes', () => {
-    const [look, write, ...others] = initCommands();
+  it('names two setup commands: one that only looks, and after the question for a yes one that writes', () => {
+    const [look, write, ...others] = setupCommands();
     expect(look).toEqual(['--dry-run', '--preset', KIT.defaultPreset]);
     expect(write).toEqual(['--yes', '--preset', KIT.defaultPreset]);
     expect(others).toEqual([]);
     expect(setup.split(WRITE_QUESTION)).toHaveLength(2);
-    expect(setup.indexOf(WRITE_QUESTION)).toBeLessThan(setup.indexOf('init --yes'));
-    expect(setup.indexOf('init --dry-run')).toBeLessThan(setup.indexOf(WRITE_QUESTION));
+    expect(setup.indexOf(WRITE_QUESTION)).toBeLessThan(setup.indexOf('setup --yes'));
+    expect(setup.indexOf('setup --dry-run')).toBeLessThan(setup.indexOf(WRITE_QUESTION));
   });
 
   it('offers every preset, and looks for the config that says the project is set up', () => {
@@ -65,7 +65,7 @@ describe('the setup skill', () => {
     async (size) => {
       const { dir } = fixtureCopy('ts-app');
       const before = filesUnder(dir);
-      const [look = [], write = []] = initCommands().map((args) =>
+      const [look = [], write = []] = setupCommands().map((args) =>
         args.map((arg) => (arg === KIT.defaultPreset ? size : arg)),
       );
       expect((await runInit(dir, look)).code).toBe(0);
@@ -78,11 +78,14 @@ describe('the setup skill', () => {
     },
   );
 
-  it('ends with the command as the project has it, and with what to do about the second copy', () => {
+  it('ends with the command as the project has it, which is there only once', () => {
     const end = setup.slice(setup.indexOf('6. **Say what comes next'));
     expect(end).toContain('`/new-feature <name>`');
     expect(end).not.toContain(`/${BRAND.pluginName}:`);
-    expect(end).toContain(`\`npx -y ${BRAND.npmName}@`);
+    expect(end).not.toContain('twice');
+    expect([...texts.keys()].filter((file) => file.startsWith('plugin/skills/'))).toEqual([
+      'plugin/skills/setup/SKILL.md',
+    ]);
   });
 });
 
