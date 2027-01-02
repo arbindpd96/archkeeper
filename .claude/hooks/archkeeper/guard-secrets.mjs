@@ -26,10 +26,15 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
+		binName: SLUG,
 		displayName: SLUG,
+		pluginName: SLUG,
+		marketplaceName: SLUG,
 		markerPrefix: SLUG,
 		stateDir: `.${SLUG}`,
-		legacySlugs: Object.freeze([])
+		hookDir: `.claude/hooks/${SLUG}`,
+		rulesDir: `.claude/rules/${SLUG}`,
+		sidecarSuffix: `.${SLUG}-new`
 	});
 }));
 function escapeUnprintable(text) {
@@ -261,14 +266,14 @@ function looksRandom(value) {
 	return HEX.test(value) ? value.length >= 32 && bitsPerCharacter(value) >= 3 : value.length >= 20 && bitsPerCharacter(value) >= 3.5;
 }
 function hasAssignedSecret(line) {
-	for (const [, name = "", value = ""] of line.matchAll(ASSIGNMENT)) if (SECRET_NAME.test(name) && looksRandom(value)) return true;
+	for (const [, name = "", value = "", call = ""] of line.matchAll(ASSIGNMENT)) if ((SECRET_NAME.test(name) || isCamelCaseSecret(name, value, call)) && looksRandom(value)) return true;
 	return false;
 }
 function secretKinds(line) {
 	const kinds = SECRET_PATTERNS.filter(([, pattern]) => pattern.test(line)).map(([name]) => name);
 	return hasAssignedSecret(line) ? [...kinds, ASSIGNED_SECRET] : kinds;
 }
-var SECRET_PATTERNS, ASSIGNED_SECRET, ASSIGNMENT, SECRET_NAME, PLACEHOLDER_WORD, HEX;
+var SECRET_PATTERNS, ASSIGNED_SECRET, ASSIGNMENT, SECRET_NAME, CAMEL_CASE_SECRET_NAME, WORDS, PLACEHOLDER_WORD, HEX, isCamelCaseSecret;
 var init_secrets = __esmMin((() => {
 	SECRET_PATTERNS = [
 		["AWS access key", /\b(AKIA|ASIA)[0-9A-Z]{16}\b/],
@@ -286,10 +291,13 @@ var init_secrets = __esmMin((() => {
 		["credentialed URL", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]+:(?![$<{]|(password|pass|secret|changeme)@)[^\s@/]{3,}@/i]
 	];
 	ASSIGNED_SECRET = "high-entropy value assigned to a key, secret, token or password";
-	ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)/g;
+	ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)(\(?)/g;
 	SECRET_NAME = /[A-Za-z0-9][_-](?:KEY|SECRET|TOKEN)$|PASSWORD$/i;
+	CAMEL_CASE_SECRET_NAME = /[a-z\d](?:(?<!ublic)Key|Secret|Token)$/;
+	WORDS = /^[/_-]*(?:[A-Za-z]+\d{0,2}|\d{1,4})(?:[/_-]+(?:[A-Za-z]+\d{0,2}|\d{1,4}))+[/_-]*$/;
 	PLACEHOLDER_WORD = /example|sample|placeholder|dummy|fake|test|your|change|replace|redacted|insert|here|xxxx/i;
 	HEX = /^[0-9a-f]+$/i;
+	isCamelCaseSecret = (name, value, call) => CAMEL_CASE_SECRET_NAME.test(name) && call === "" && !WORDS.test(value);
 }));
 function isEnvFileName(name) {
 	return ENV_FILE.test(name) && !ENV_TEMPLATE.test(name);
@@ -407,37 +415,62 @@ function partsAround(text, search, isAll) {
 	}
 	return [...parts, text.slice(from)];
 }
-function applyEdit(text, edit) {
+function folded(text) {
+	return text.replace(/\\u([\da-f]{4})/gi, (_, code) => String.fromCharCode(Number.parseInt(code, 16))).replace(/[‘’]/g, "'").replace(/[“”]/g, "\"");
+}
+function foldedEdit(edit) {
+	if (!isRecord(edit) || typeof edit.old_string !== "string" || typeof edit.new_string !== "string") return edit;
+	return {
+		...edit,
+		old_string: folded(edit.old_string),
+		new_string: folded(edit.new_string)
+	};
+}
+function applyEdit(text, edit, skipsMissing) {
 	if (!isRecord(edit) || typeof edit.old_string !== "string" || typeof edit.new_string !== "string") return { cause: "an edit has no old_string or new_string" };
 	if (edit.replace_all !== void 0 && typeof edit.replace_all !== "boolean") return { cause: "replace_all is not true or false" };
 	const search = edit.old_string.replaceAll("\r\n", "\n");
 	const replacement = edit.new_string.replaceAll("\r\n", "\n");
 	if (search === "") return text === "" ? { text: replacement } : { cause: "an old_string is empty" };
 	const parts = partsAround(text, search, edit.replace_all === true);
-	return parts.length === 1 ? { cause: "an old_string is not in the file" } : { text: parts.join(replacement) };
+	if (parts.length > 1) return { text: parts.join(replacement) };
+	return skipsMissing ? { text } : { cause: NOT_THERE };
 }
 function oldLength(edit) {
 	return isRecord(edit) && typeof edit.old_string === "string" ? edit.old_string.length : 0;
 }
-function editedText(text, edits) {
+function replayed(text, edits) {
 	const deadline = performance.now() + MAX_REPLAY_MS;
+	const after = editedText(text, edits, deadline);
+	if (!("cause" in after) || after.cause !== NOT_THERE) return {
+		before: text,
+		after
+	};
+	const before = folded(text);
+	return {
+		before,
+		after: editedText(before, edits.map(foldedEdit), deadline, true)
+	};
+}
+function editedText(text, edits, deadline, skipsMissing = false) {
 	let result = { text };
 	let work = 0;
 	for (const edit of edits) {
 		if (!("text" in result)) return result;
 		work += result.text.length + oldLength(edit);
 		if (work > MAX_REPLAY_WORK || performance.now() > deadline) return { cause: "its edits are too many to replay in time" };
-		result = applyEdit(result.text, edit);
+		result = applyEdit(result.text, edit, skipsMissing);
 		if ("text" in result && result.text.length > 1e6) return { cause: "the edited file would be over 1 MB" };
 	}
 	return result;
 }
-var MAX_REPLAY_WORK, MAX_REPLAY_MS;
+var MAX_REPLAY_WORK, MAX_REPLAY_MS, NOT_THERE;
 var init_edits = __esmMin((() => {
 	init_text();
 	init_target();
 	MAX_REPLAY_WORK = 5e7;
 	MAX_REPLAY_MS = 3e3;
+	NOT_THERE = "an old_string is not in the file";
 }));
 var guard_exports = __exportAll({ guardSecrets: () => guardSecrets });
 function shown(file, projectDir) {
@@ -454,8 +487,10 @@ function judgeMarkedLines(lines, location, file) {
 }
 function judgeEdits(location, edits, file) {
 	const found = readTarget(location);
-	const before = "text" in found ? found.text.replaceAll("\r\n", "\n") : "";
-	const after = "text" in found ? editedText(before, edits) : found;
+	const { before, after } = "text" in found ? replayed(found.text.replaceAll("\r\n", "\n"), edits) : {
+		before: "",
+		after: found
+	};
 	if ("cause" in after) return ask(`could not check this edit of ${file} because ${after.cause}. Confirm with the user.`);
 	const original = new Set(linesOf(before));
 	const added = linesOf(after.text).filter((line) => !original.has(line) && hasSecret(line));
@@ -500,7 +535,7 @@ function judge(input, context) {
 function answer(input, context) {
 	return judge(input, context) ?? noAnswer();
 }
-var PRAGMAS, PRAGMA, hasPragma, hasSecret, kindsIn, linesOf, ask, newPragma, namesOf, envName, isGuardFile, TOOL_FOLDERS, write, TOKEN, SAMPLES, guardSecrets;
+var PRAGMA, hasPragma, hasSecret, kindsIn, linesOf, ask, newPragma, namesOf, envName, isGuardFile, TOOL_FOLDERS, write, TOKEN, SAMPLES, guardSecrets;
 var init_guard = __esmMin((() => {
 	init_brand();
 	init_secrets();
@@ -511,9 +546,8 @@ var init_guard = __esmMin((() => {
 	init_project();
 	init_edits();
 	init_target();
-	PRAGMAS = [BRAND.markerPrefix, ...BRAND.legacySlugs].map((prefix) => `${prefix}:allow-secret`);
-	PRAGMA = PRAGMAS[0] ?? "";
-	hasPragma = (line) => PRAGMAS.some((pragma) => line.includes(pragma));
+	PRAGMA = `${BRAND.markerPrefix}:allow-secret`;
+	hasPragma = (line) => line.includes(PRAGMA);
 	hasSecret = (line) => secretKinds(line).length > 0;
 	kindsIn = (lines) => [...new Set(lines.flatMap(secretKinds))].join(", ");
 	linesOf = (text) => text.split("\n").map((line) => line.replace(/\r$/, ""));

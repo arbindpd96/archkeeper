@@ -28,9 +28,15 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
+		binName: SLUG,
 		displayName: SLUG,
 		pluginName: SLUG,
-		stateDir: `.${SLUG}`
+		marketplaceName: SLUG,
+		markerPrefix: SLUG,
+		stateDir: `.${SLUG}`,
+		hookDir: `.claude/hooks/${SLUG}`,
+		rulesDir: `.claude/rules/${SLUG}`,
+		sidecarSuffix: `.${SLUG}-new`
 	});
 }));
 function compareText(left, right) {
@@ -351,8 +357,6 @@ function isKits(lock, name) {
 	return new RegExp(`"\\.claude/skills/${name}/SKILL\\.md":\\s*\\{[^{}]*"(?:base|pending)":\\s*"`).test(lock);
 }
 function skillCommand(projectDir, skill, brand = BRAND, none = `/${skill}`) {
-	const config = readConfig(projectDir, brand);
-	if ("config" in config && isRecord(config.config) && config.config.skills === "plugin") return `/${brand.pluginName}:${skill}`;
 	const read = readProjectFile(projectDir, `${brand.stateDir}/lock.json`, MAX_LOCK_BYTES);
 	if (!("text" in read)) return `/${skill}`;
 	const name = [skill, formerName(skill)].find((one) => one !== void 0 && isKits(read.text, one));
@@ -362,9 +366,7 @@ var MAX_LOCK_BYTES;
 var init_skill_command = __esmMin((() => {
 	init_brand();
 	init_slash_names();
-	init_text();
 	init_project();
-	init_options();
 	MAX_LOCK_BYTES = 1e6;
 }));
 function refused(folder, problem) {
