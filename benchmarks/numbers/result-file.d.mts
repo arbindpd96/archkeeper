@@ -32,6 +32,9 @@ export interface NumbersResult {
 /** The machine in words, without its name: the system, or GitHub's with the number of its run. */
 export declare function machine(env?: NodeJS.ProcessEnv): string;
 
+/** The commit measured in `root`: that of the version's release while the kit's files are the same, else the current one. */
+export declare function measuredCommit(version: string, root?: string): string;
+
 /** The whole result: the kit's version and commit, the day, the machine, and the rows. */
 export declare function resultOf(
   rows: readonly NumberRow[],

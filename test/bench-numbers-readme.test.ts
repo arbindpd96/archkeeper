@@ -6,6 +6,7 @@ import { measuredRows, readmeBlock, terminalText, withBlock } from '../benchmark
 import {
   differencesBetween,
   machine,
+  measuredCommit,
   type NumberRow,
   type NumbersResult,
   readResult,
@@ -13,7 +14,7 @@ import {
 } from '../benchmarks/numbers/result-file.mjs';
 import type { RoundTrip } from '../benchmarks/numbers/round-trip.mjs';
 import { tripDifferences, tripRows } from '../benchmarks/numbers/trips.mjs';
-import { REPO_ROOT, runScript, tempDir, writeFiles } from './helpers.js';
+import { commitFiles, git, REPO_ROOT, runScript, tempDir, tempRepo, writeFiles } from './helpers.js';
 
 const VALUES = {
   'everyday.total': 1_600,
@@ -82,7 +83,8 @@ describe('the block of measured numbers', () => {
     const changes = Object.entries(counted).map(([name, value]) => [`accidents.${name}`, value] as const);
     const [first] = measuredRows(result(Object.fromEntries(changes)));
     expect(first?.measured).toBe('40 of 48');
-    expect(first?.means).toContain('On our first count it was 31.');
+    expect(first?.means).toContain('30 are blocked, before 10 you are asked, and 8 pass.');
+    expect(first?.means).toContain('On our first count 31 were stopped.');
     expect(readmeBlock(result())).not.toMatch(/accident/i);
   });
 
@@ -192,6 +194,19 @@ describe('the result file', () => {
       row.on === undefined ? row : { ...row, on: 'example projects' },
     );
     expect(differencesBetween(stored, { ...examples, rows })).toEqual([]);
+  });
+
+  it('names the commit of the release while the kit is the same, so that a reader finds it', () => {
+    const dir = tempRepo({ 'src/a.ts': 'a\n', 'package.json': '{}\n' });
+    const release = git(dir, 'rev-parse', 'HEAD').trim();
+    expect(measuredCommit('1.2.3', dir)).toBe(release);
+    git(dir, 'tag', '-a', 'v1.2.3', '-m', 'v1.2.3');
+    commitFiles(dir, { 'docs.md': 'new\n' }, { message: 'docs' });
+    expect(measuredCommit('1.2.3', dir)).toBe(release);
+    const changed = commitFiles(dir, { 'src/a.ts': 'b\n' }, { message: 'code' });
+    expect(measuredCommit('1.2.3', dir)).toBe(changed);
+    writeFiles(dir, { 'src/a.ts': 'c\n' });
+    expect(measuredCommit('1.2.3', dir)).toBe(`${changed} with changes`);
   });
 
   it('names GitHub’s machine with its run, and never the name of a computer', () => {
