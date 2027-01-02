@@ -1,11 +1,19 @@
 {
   "name": "archkeeper",
-  "version": "0.3.2",
-  "description": "Commands that keep notes on your work, your decisions and a map of your code. Also agents that plan, review, test and write docs. It is one part of archkeeper, a setup tool for Claude Code. The safety checks, hooks, rules and settings are not in the plugin: run npx archkeeper init once in a project for those.",
+  "displayName": "archkeeper",
+  "version": "0.4.0",
+  "description": "Sets up your project for Claude Code with one command: rules it reads at every start, notes the next session starts from, and safety checks that block many dangerous commands. You see the plan first. Inside Claude Code the command is /archkeeper:setup. The plugin itself has only this command and five agents; the safety checks come from the setup.",
   "author": {
     "name": "arbindpd96"
   },
   "homepage": "https://github.com/arbindpd96/archkeeper",
   "repository": "https://github.com/arbindpd96/archkeeper",
-  "license": "MIT"
+  "license": "MIT",
+  "keywords": [
+    "setup",
+    "rules",
+    "memory",
+    "guardrails",
+    "agents"
+  ]
 }

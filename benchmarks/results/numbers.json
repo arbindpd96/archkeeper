@@ -1,9 +1,53 @@
 {
-  "kit": "0.3.2",
-  "commit": "b819f0965dc5b5751f97072684644c55ad08f880",
-  "date": "2027-01-01",
+  "kit": "0.4.0",
+  "commit": "176d684bfeb6f996bde36b87acd38a14bfa61876 with changes",
+  "date": "2027-01-02",
   "where": "a computer with macOS (arm64), Node.js 26.5.1",
   "rows": [
+    {
+      "id": "accidents.total",
+      "value": 56,
+      "unit": "commands",
+      "exact": true,
+      "list": "8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663"
+    },
+    {
+      "id": "accidents.refused",
+      "value": 10,
+      "unit": "commands",
+      "exact": true,
+      "list": "8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663"
+    },
+    {
+      "id": "accidents.asks",
+      "value": 25,
+      "unit": "commands",
+      "exact": true,
+      "list": "8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663"
+    },
+    {
+      "id": "accidents.passes",
+      "value": 21,
+      "unit": "commands",
+      "exact": true,
+      "list": "8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663"
+    },
+    {
+      "id": "accidents.first",
+      "value": 21,
+      "unit": "commands",
+      "exact": true,
+      "list": "8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663",
+      "source": "The first count, with the published version 0.3.2, before anybody had looked at which commands pass"
+    },
+    {
+      "id": "accidents.unseen",
+      "value": 21,
+      "unit": "commands",
+      "exact": true,
+      "list": "8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663",
+      "source": "Read in the reports: 9 did the damage inside a script or program, 13 went to PowerShell or the Windows prompt, 1 is both"
+    },
     { "id": "everyday.total", "value": 1599, "unit": "commands", "exact": true },
     { "id": "everyday.passes", "value": 1559, "unit": "commands", "exact": true },
     { "id": "everyday.asks", "value": 7, "unit": "commands", "exact": true },
@@ -11,6 +55,86 @@
     { "id": "everyday.fixedRule", "value": 31, "unit": "commands", "exact": true },
     { "id": "everyday.repositories", "value": 17, "unit": "projects", "exact": true },
     { "id": "everyday.deletes", "value": 31, "unit": "commands", "exact": true },
+    {
+      "id": "typed.0.3.2.total",
+      "value": 2000,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.3.2.passes",
+      "value": 1861,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.3.2.asks",
+      "value": 109,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.3.2.refused",
+      "value": 30,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.3.2.fixedRule",
+      "value": 25,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.4.0.total",
+      "value": 2000,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.4.0.passes",
+      "value": 1912,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.4.0.asks",
+      "value": 61,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.4.0.refused",
+      "value": 27,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
+    {
+      "id": "typed.0.4.0.fixedRule",
+      "value": 25,
+      "unit": "commands",
+      "exact": true,
+      "list": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+      "source": "benchmarks/agent-commands/result.json"
+    },
     {
       "id": "roundTrip.projects",
       "value": 25,
@@ -27,15 +151,15 @@
     { "id": "roundTrip.filesLeft", "value": 0, "unit": "files", "exact": true, "on": "public projects" },
     { "id": "roundTrip.filesGone", "value": 0, "unit": "files", "exact": true, "on": "public projects" },
     { "id": "roundTrip.writtenAgain", "value": 0, "unit": "files", "exact": true, "on": "public projects" },
-    { "id": "tokens.small", "value": 1482, "unit": "tokens", "exact": true },
-    { "id": "tokens.medium", "value": 2229, "unit": "tokens", "exact": true },
-    { "id": "tokens.full", "value": 2479, "unit": "tokens", "exact": true },
-    { "id": "package.bytes", "value": 346400, "unit": "bytes", "exact": false },
+    { "id": "tokens.small", "value": 1498, "unit": "tokens", "exact": true },
+    { "id": "tokens.medium", "value": 2244, "unit": "tokens", "exact": true },
+    { "id": "tokens.full", "value": 2494, "unit": "tokens", "exact": true },
+    { "id": "package.bytes", "value": 359600, "unit": "bytes", "exact": false },
     { "id": "package.dependencies", "value": 0, "unit": "packages", "exact": true },
     { "id": "package.filesWritten", "value": 57, "unit": "files", "exact": true },
     { "id": "package.recordsWritten", "value": 29, "unit": "files", "exact": true },
-    { "id": "guard.p50Ms", "value": 48, "unit": "ms", "exact": false },
-    { "id": "guard.p95Ms", "value": 51.5, "unit": "ms", "exact": false },
+    { "id": "guard.p50Ms", "value": 55.3, "unit": "ms", "exact": false },
+    { "id": "guard.p95Ms", "value": 58.7, "unit": "ms", "exact": false },
     { "id": "node.startMs", "value": 38.3, "unit": "ms", "exact": false }
   ],
   "differences": [{ "project": "langchain", "file": ".gitattributes", "bytes": 1 }]

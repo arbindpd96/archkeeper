@@ -1,6 +1,6 @@
 {
   "name": "archkeeper",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Sets up your project for Claude Code with one command: rules it reads at every start, notes the next session starts from, and safety checks that block many dangerous commands. You see the plan first.",
   "keywords": [
     "claude-code",
