@@ -128,7 +128,7 @@ npx archkeeper design import export.json
 - **`design check`** names the file and line of each mistake, and changes nothing.
 - **`design import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
 
-<p align="center"><img src="media/design-tokens.gif" alt="archkeeper design check names the line of a mistyped token; design import lists what it adds, changes and keeps" width="100%"></p>
+<p align="center"><img src="media/design.gif" alt="archkeeper design check names the line of a mistyped token; design import lists what it adds, changes and keeps" width="100%"></p>
 
 To let Claude use the design tokens, turn the part on. No size includes it, and Claude then reads at most 60 tokens more in every session:
 

@@ -63,6 +63,6 @@ export const COMMANDS: readonly CommandInfo[] = [
     name: 'design',
     was: ['tokens'],
     summary: "Check the project's design tokens, or import them from a design tool's export",
-    demo: { tape: 'design-tokens', section: 'Design tokens' },
+    demo: { tape: 'design', section: 'Design tokens' },
   },
 ];
