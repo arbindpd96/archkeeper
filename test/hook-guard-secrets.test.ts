@@ -85,6 +85,9 @@ describe('guard-secrets high-entropy assignments (#32)', () => {
     `{ "SERVICE_TOKEN": "${RANDOM}" }`,
     `const password = "${RANDOM}";`,
     `SIGNING_KEY := ${RANDOM_HEX}`,
+    `const apiKey = '${RANDOM}';`,
+    `{ "clientSecret": "${RANDOM}" }`,
+    `  accessToken: ${RANDOM_HEX}`,
   ])('denies %s', (content) => {
     const { outcome, reason } = verdict(write(content));
     expect(outcome).toBe('deny');
@@ -106,6 +109,16 @@ describe('guard-secrets high-entropy assignments (#32)', () => {
     ['a bare key field', `"key": "${RANDOM}"`],
     ['an integrity hash', `"integrity": "sha512-${RANDOM}${RANDOM}"`],
     ['a lockfile checksum', `checksum = "${RANDOM_HEX}${RANDOM_HEX}"`],
+    ['a public key', `publicKey: "${RANDOM}"`],
+    ['a public key with a longer name', `const signerPublicKey = '${RANDOM}';`],
+    ['a path behind apiKey', "apiKey: './config/2027/keys/service.json'"],
+    ['a call behind accessToken', "const accessToken = core.getInput('ACCESS_TOKEN_V2');"],
+    ['another name behind clientSecret', 'const clientSecret = settings.oauth2.clientSecret;'],
+    ['words behind cacheKey', "const cacheKey = 'user-profile-settings-v2';"],
+    ['a path behind objectKey', "objectKey: 'uploads/2024/invoices/summary-q3',"],
+    ['a long call behind accessToken', 'const accessToken = createAccessTokenForOAuth2Client(client);'],
+    ['a masked value behind apiKey', `apiKey: '${'*'.repeat(32)}'`],
+    ['a word that ends in key', `monkey: "${RANDOM}"`],
   ])('allows %s', (_name, content) => {
     expect(verdict(write(content)).outcome).toBe('allow');
   });
