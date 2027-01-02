@@ -3,8 +3,9 @@ import { npxLine, WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { PACKAGE_JSON } from '../core/detect-node.js';
 import { escapeUnseen } from '../core/shown.js';
-import { countedBlanks, isCommandList, quoted } from '../core/text.js';
+import { countedBlanks, isCommandList, quotedCommand } from '../core/text.js';
 import { chosen } from './asking.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { isInstalled, onDisk, toolHooks } from './init-config-commands.js';
 import { rows } from './look/blocks.js';
 import { fold, indented, page, toned } from './look/lines.js';
@@ -63,7 +64,7 @@ function editEntries(brand: Brand, planned: Planned): UnaskedCommand[] {
   const given = onDisk(planned, FORMAT_ON_EDIT, brand)?.options[FORMAT_ON_EDIT]?.commands;
   const commands = isCommandList(given) ? given : [];
   return commands.map((command) => ({
-    command: quoted(command.join(' ')),
+    command: quotedCommand(command),
     when: WHEN_EDITED,
     from: configPath(brand),
     parts: [FORMAT_ON_EDIT],
@@ -222,14 +223,16 @@ export async function goOnWithCommands(
 export async function agreesToStop(
   { asking, brand }: Pick<UnaskedRun, 'asking' | 'brand'>,
   agreement: StopAgreement,
-): Promise<boolean> {
+): Promise<boolean | Cancelled> {
   const { theme, show } = asking.report;
   showBeforeAsking(asking.report, 1, [
     fold(theme, FIRST),
     commandLines(theme, stopEntry(agreement, configPath(brand))),
     [...fold(theme, 'Nobody has agreed to it here yet, or it has changed since.'), ...fold(theme, TRUST)],
   ]);
-  if ((await chosen(asking, QUESTION, { no: 'No', yes: 'Yes' })) === true) return true;
+  const answer = await chosen(asking, QUESTION, { no: 'No', yes: 'Yes' });
+  if (answer === undefined) return CANCELLED;
+  if (answer) return true;
   show([
     ...fold(theme, 'It does not run. To agree later, run:'),
     ...fold(theme, toned('command', npxLine(WORDS.update))),

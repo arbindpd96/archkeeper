@@ -31,6 +31,13 @@ export function quoted(text: string): string {
   return escapeUnprintable(JSON.stringify(text));
 }
 
+/** A command in quotes; a word that holds a blank or a quote has its own, so that no two commands look the same. */
+export function quotedCommand(words: readonly string[]): string {
+  const own = (word: string): string =>
+    /^$|[\s"]/.test(word) ? `"${word.replace(/["\\]/g, String.raw`\$&`)}"` : word;
+  return quoted(words.map(own).join(' '));
+}
+
 /**
  * Shows each run of more than `most` blanks as a count, so that it cannot push what follows out of sight.
  * Letters that draw nothing, such as the Hangul fillers and the empty Braille pattern, are blanks too.

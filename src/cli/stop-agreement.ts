@@ -1,8 +1,9 @@
 import type { Brand } from '../core/brand.js';
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
-import { escapeUnprintable, quoted } from '../core/text.js';
+import { escapeUnprintable, quotedCommand } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
+import type { Cancelled } from './cancelled.js';
 import { detectedStopCommand } from './init-stop-check.js';
 import { npmSettingsSaid, saidInFull } from './npm-settings.js';
 import { hookRuns, type Planned, type Run } from './run.js';
@@ -40,7 +41,7 @@ export function stopAgreement(run: AgreementRun, planned: Planned): StopAgreemen
   if (!hookRuns(planned, STOP_CHECK, run.brand) || command.length === 0) return undefined;
   const onDisk = stopCommand(planned.existing?.config);
   const shown = {
-    command: quoted(command.join(' ')),
+    command: quotedCommand(command),
     chosenNow: JSON.stringify(onDisk) !== JSON.stringify(command),
     detected: JSON.stringify(detectedStopCommand(planned)) === JSON.stringify(command),
   };
@@ -114,7 +115,7 @@ export async function agrees(
   run: AgreementRun,
   agreement: StopAgreement | undefined,
   given: { readonly byFlag: boolean; readonly seen: string | undefined },
-): Promise<boolean> {
+): Promise<boolean | Cancelled> {
   if (agreement?.id === undefined) return false;
   if (agreement.agreed || (given.byFlag && agreement.detected)) return true;
   if (!run.asking.interactive) return false;
