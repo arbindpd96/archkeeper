@@ -53,7 +53,7 @@ The first `update` to 0.4.0 renames five commands: `/new-feature` is `/start`, `
 
 - One you changed stays and keeps working under its old name, and the new one comes beside it.
 - One you deleted does not come back.
-- If your project has a command of its own with one of the new names, yours stays. archkeeper leaves out its own and says so, and `check` lists it.
+- If your project has a command of its own with one of the new names, yours stays, and archkeeper's keeps its old name there: beside your `/start` it is `/new-feature`. This holds for a new setup too. `setup` and `update` say so, every text archkeeper writes names the command that is there, and `check` reports it. If the old name is taken as well, archkeeper leaves its command out.
 
 In the terminal, `init`, `doctor`, `uninstall`, `inspect`, `modules` and `tokens` keep working.
 
@@ -64,6 +64,8 @@ Where `.claude/settings.json` is a symlink or not a UTF-8 text file, archkeeper'
 ### In a team
 
 One person runs `npx archkeeper@latest update` and commits the result. After that, `setup`, `update` and `remove` of an older archkeeper stop in this project, change nothing and ask for the newer one. So everybody uses `npx archkeeper@latest` from then on.
+
+If a teammate types `setup` or `check` and reads "unknown command", their own archkeeper is older than 0.4.0. `npx archkeeper@latest` mends it.
 
 ### Put something back
 

@@ -80,6 +80,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 - **On Windows, install Git Bash.** Without it, Claude Code runs commands through PowerShell, and archkeeper checks none of them. Our automatic tests run on Windows, but nobody has tried it in Claude Code there yet.
 - **Formatting and tests run your project's tools with full access to your computer,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
 - **It is made for Claude Code.** Sharing the rules with Codex, Cursor, GitHub Copilot and Gemini CLI is untested, and in Copilot the scripts may block commands and edits. [What works where](docs/other-agents.md).
+- **Your project has its own `/start` or `/save`?** Yours stays, and archkeeper's command gets [another name](docs/update-and-remove.md#the-shorter-names-of-040) there. The setup says which.
 - **Too long to type?** Put `alias ak='npx archkeeper'` into `~/.zshrc` or `~/.bashrc`, open a new terminal, and type `ak`.
 
 ## Check
