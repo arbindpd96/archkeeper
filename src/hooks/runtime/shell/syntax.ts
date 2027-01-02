@@ -1,3 +1,5 @@
+import type { Word } from './types.js';
+
 /** Splits a list of words written as text; the bundler would print an array literal with one word per line. */
 export function wordList(text: string): string[] {
   return text.trim().split(/\s+/);
@@ -52,4 +54,28 @@ export function splitAtEquals(text: string): [name: string, value?: string] {
 /** Tells whether a word starts with a `NAME=` or `NAME+=` variable assignment. */
 export function isAssignment(word: string): boolean {
   return ASSIGNMENT.test(word);
+}
+
+/** The reserved words that open a compound command, with the word that closes each. */
+export const COMPOUND_ENDS: ReadonlyMap<string, string> = new Map([
+  ['{', '}'],
+  ['if', 'fi'],
+  ['case', 'esac'],
+  ...wordList('for select while until').map((word): [string, string] => [word, 'done']),
+]);
+
+function endsRepeat(text: string, [first]: readonly Word[]): boolean {
+  return first?.text === 'repeat' && (text === 'do' || COMPOUND_ENDS.has(text));
+}
+
+/**
+ * Whether a word starts the body of a compound command right behind `words`, its head.
+ * `head` is the reserved word or `]]` that the words follow.
+ */
+export function endsHead(head: string, { quoted, text }: Word, words: readonly Word[]): boolean {
+  if (quoted) return false;
+  if (/^(?:for|select)$/.test(head)) return text === 'do' && words[1]?.text !== 'in';
+  if (head === ']]') return text === 'do' || text === 'then';
+  if (head === 'coproc') return words.length === 1 && COMPOUND_ENDS.has(text);
+  return words.length === 2 && endsRepeat(text, words);
 }

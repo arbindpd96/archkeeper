@@ -33,6 +33,76 @@ describe('the shell parser guard-bash judges with', () => {
     expect(stages).toEqual([0, 1, 2]);
   });
 
+  it.each([
+    ['for f do cat a; ls b; done', [['f'], ['cat', 'a'], ['ls', 'b']]],
+    ['for f \\\n do cat a; done', [['f'], ['cat', 'a']]],
+    [
+      'for a b do cat c; done',
+      [
+        ['a', 'b'],
+        ['cat', 'c'],
+      ],
+    ],
+    ['for in do cat a; done', [['in'], ['cat', 'a']]],
+    ['select f do cat a; done', [['f'], ['cat', 'a']]],
+    ['for f do for g do cat a; done; done', [['f'], ['g'], ['cat', 'a']]],
+    [
+      'for f in do a; do cat b; done',
+      [
+        ['f', 'in', 'do', 'a'],
+        ['cat', 'b'],
+      ],
+    ],
+    ['for f do echo do a; done', [['f'], ['echo', 'do', 'a']]],
+    ['for f; do echo do a; done', [['f'], ['echo', 'do', 'a']]],
+    ['while true; do echo do a; done', [['true'], ['echo', 'do', 'a']]],
+    [
+      'if [[ a ]] then cat b; fi',
+      [
+        ['[[', 'a', ']]'],
+        ['cat', 'b'],
+      ],
+    ],
+    [
+      'if [[ a && b ]] then cat c; fi',
+      [
+        ['[[', 'a'],
+        ['b', ']]'],
+        ['cat', 'c'],
+      ],
+    ],
+    [
+      'while [[ a ]] do cat b; done',
+      [
+        ['[[', 'a', ']]'],
+        ['cat', 'b'],
+      ],
+    ],
+    ['until [[ $(a) ]] do cat b; done', [['a'], ['[[', '$(a)', ']]'], ['cat', 'b']]],
+    ['repeat 3 do cat a; done', [[''], ['cat', 'a']]],
+    ['repeat 3 { cat a; }', [[''], ['cat', 'a']]],
+    ['coproc x { cat a; }', [['x'], ['cat', 'a']]],
+    ['coproc x while true; do cat a; done', [['x'], ['true'], ['cat', 'a']]],
+    ['coproc cat do a', [['cat', 'do', 'a']]],
+    [
+      '[[ a ]]; cat ]] do a',
+      [
+        ['[[', 'a', ']]'],
+        ['cat', ']]', 'do', 'a'],
+      ],
+    ],
+    ['case a in [[) cat ]] do a;; esac', [['cat', ']]', 'do', 'a']]],
+    ['echo repeat 3 do a', [['echo', 'repeat', '3', 'do', 'a']]],
+  ])('reads the body behind a head: %j', (source, expected) => {
+    expect(programs(source)).toEqual(expected);
+  });
+
+  it('keeps a loop without a list out of the pipeline in its body', () => {
+    const stages = parseCommands('for f do a | b; done').map(({ pipes: [pipe] }) => pipe);
+    expect(stages.map((pipe) => pipe?.stage)).toEqual([0, 0, 1]);
+    expect(stages[0]?.pipeline).not.toBe(stages[1]?.pipeline);
+  });
+
   it('reads arithmetic and array assignments as words (#31)', () => {
     expect(programs('echo $((1 << 2)); arr=(rm -rf ~)')).toEqual([['echo', '$((1 << 2))'], ['']]);
   });
