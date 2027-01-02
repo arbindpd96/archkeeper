@@ -8,39 +8,17 @@ import { installAt } from './doctor-install-helpers.js';
 import { commitFiles, fixtureCopy, git, writeFiles } from './helpers.js';
 import { blockReason, memoryText, setModified } from './hook-helpers.js';
 import { type InitRan, runInit, runUpdate } from './init-helpers.js';
+import { OLD_KIT, projectWithOldNames, skillOf } from './old-names-helpers.js';
 import { edit, kitWith, read } from './update-helpers.js';
 import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
 import { skillCommand } from '../src/hooks/runtime/skill-command.js';
 
-const skillOf = (name: string): string => `.claude/skills/${name}/SKILL.md`;
 const START = skillOf('start');
 const OWN = '---\nname: start\ndescription: Start the servers.\n---\n\nRun them.\n';
 const IS_OWN = 'is your own /start';
 const KEEPS_OLD = `is your own /start, so ${BRAND.displayName}'s is called /new-feature here`;
 const LOCK = `${BRAND.stateDir}/lock.json`;
 const SETUP = { brand: BRAND } as const;
-
-function formerText(text: string): string {
-  const named = [...FORMER_SLASH].reduce((all, [old, now]) => all.replaceAll(`{{slash.${now}}}`, old), text);
-  return named.replace(/ {2}"retired": \[[^\]]*\],\n/, '');
-}
-
-/** The kit as it was before 0.4.0, with the old names and nothing retired. */
-const OLD_KIT = kitWith(
-  Object.fromEntries(
-    [
-      'feature-memory/module.json',
-      'feature-memory/files/skill-start.md',
-      'feature-memory/files/skill-save.md',
-      'knowledge/module.json',
-      'knowledge/files/skill-decide.md',
-      'architecture-map/module.json',
-      'architecture-map/files/skill-map.md',
-      'doctor-fix/module.json',
-      'doctor-fix/files/skill-fix.md',
-    ].map((file) => [`modules/${file}`, formerText]),
-  ),
-);
 
 const NEWER_KIT = kitWith({
   'modules/feature-memory/files/skill-start.md': (text: string) => `${text}\nNewer.\n`,
@@ -50,12 +28,6 @@ async function init(files: Record<string, string> = {}): Promise<{ dir: string; 
   const { dir } = fixtureCopy('ts-app');
   writeFiles(dir, files);
   return { dir, ran: await runInit(dir, ['--yes'], SETUP) };
-}
-
-async function oldProject(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'], { ...SETUP, catalog: OLD_KIT, version: '0.3.1' })).code).toBe(0);
-  return dir;
 }
 
 const update = (dir: string, ...args: string[]): Promise<InitRan> =>
@@ -149,7 +121,7 @@ describe('an update from the old names', () => {
     ['a command', '.claude/commands/start.md', 'Start the servers.\n'],
     ['a skill', START, OWN],
   ])('keeps the kit’s old command where the short name is %s of the user’s', async (_what, file, text) => {
-    const dir = await oldProject();
+    const dir = await projectWithOldNames();
     writeFiles(dir, { [file]: text });
     for (let run = 0; run < 2; run += 1) {
       const { code, stderr, stdout } = await update(dir);
@@ -163,7 +135,7 @@ describe('an update from the old names', () => {
   });
 
   it('knows its own new skill by either side of a lock that git left in conflict', async () => {
-    const dir = await oldProject();
+    const dir = await projectWithOldNames();
     const before = read(dir, LOCK);
     await update(dir);
     const conflict = `<<<<<<< ours\n${before}=======\n${read(dir, LOCK)}>>>>>>> theirs\n`;
@@ -200,7 +172,7 @@ describe('an update from the old names', () => {
   });
 
   it('replaces each unchanged skill, and says so in one row', async () => {
-    const dir = await oldProject();
+    const dir = await projectWithOldNames();
     for (const old of FORMER_SLASH.keys()) expect(has(dir, skillOf(old)), old).toBe(true);
     const { stdout } = await update(dir);
     const rows = stdout.split('\n').filter((line) => line.startsWith('  renamed '));
@@ -214,7 +186,7 @@ describe('an update from the old names', () => {
   });
 
   it('keeps a skill the user changed beside the new one, and doctor says so once', async () => {
-    const dir = await oldProject();
+    const dir = await projectWithOldNames();
     const old = skillOf('new-feature');
     edit(dir, old, (text) => `${text}\nAsk Ada first.\n`);
     const { stdout } = await update(dir);
@@ -227,7 +199,7 @@ describe('an update from the old names', () => {
   });
 
   it.each(['update', 'init'])('brings back no skill the user deleted, with %s first', async (first) => {
-    const dir = await oldProject();
+    const dir = await projectWithOldNames();
     unlinkSync(path.join(dir, skillOf('handoff')));
     if (first === 'init') expect((await runInit(dir, ['--yes'], SETUP)).code).toBe(0);
     for (let run = 0; run < 2; run += 1) {
@@ -240,7 +212,7 @@ describe('an update from the old names', () => {
   });
 
   it('brings back no skill whose removal an older update recorded', async () => {
-    const dir = await oldProject();
+    const dir = await projectWithOldNames();
     unlinkSync(path.join(dir, skillOf('handoff')));
     await runUpdate(dir, ['--yes'], { ...SETUP, catalog: OLD_KIT, version: '0.3.1' });
     await update(dir);
@@ -287,7 +259,7 @@ describe('the command the hooks name', () => {
   });
 
   it('is the new one where the user changed the kit’s old skill', async () => {
-    const dir = await oldProject();
+    const dir = await projectWithOldNames();
     edit(dir, HANDOFF, (text) => `${text}\nAsk Ada first.\n`);
     for (let run = 0; run < 2; run += 1) {
       await update(dir);

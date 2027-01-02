@@ -16,12 +16,20 @@ export interface SkillPlace {
   readonly foreign: boolean;
 }
 
-// Claude Code switches a plugin of this scope off once no settings of the project name it, and update says so.
-function isOff({ view }: Install, scope: string, id: string): boolean {
-  if (scope !== 'project') return false;
-  return ![SETTINGS_FILE, LOCAL_SETTINGS_FILE].some((file) =>
-    isTrueAt(textOf(view, file), 'enabledPlugins', id),
-  );
+// Claude Code keeps the record of an install that no settings of the project name any more, but it is off.
+// So the install whose own settings name the plugin counts first, then one that the other file switches on.
+function installThatIsOn(
+  { view }: Install,
+  { installed }: SkillPlace,
+  id: string,
+): ReturnType<typeof installed> {
+  const isNamedIn = (file: string): boolean => isTrueAt(textOf(view, file), 'enabledPlugins', id);
+  const named = new Map([
+    ['project', isNamedIn(SETTINGS_FILE)],
+    ['local', isNamedIn(LOCAL_SETTINGS_FILE)],
+  ]);
+  const isNamed = [...named.values()].includes(true);
+  return installed(id, (scope) => named.get(scope) ?? true) ?? (isNamed ? installed(id) : undefined);
 }
 
 /**
@@ -31,7 +39,6 @@ function isOff({ view }: Install, scope: string, id: string): boolean {
 export function oldPluginCheck(install: Install, place: SkillPlace, brand: Brand): Found[] {
   if (place.foreign || projectSkills(install).length === 0) return [];
   const id = skillsPluginId(brand);
-  const plugin = place.installed(id);
-  if (plugin === undefined || isOff(install, plugin.scope, id)) return [];
-  return oldPluginFindings(configPath(brand), plugin);
+  const plugin = installThatIsOn(install, place, id);
+  return plugin === undefined ? [] : oldPluginFindings(configPath(brand), plugin);
 }
