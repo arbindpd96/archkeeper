@@ -168,6 +168,7 @@ The guards are a safety net, not a sandbox. A guard judges the text of a command
 - Secrets files are `.env`, `.env.*` and `.envrc`; other spellings, such as one that ends in `.env` or adds to it with a hyphen or an underscore, get no ask from either guard and no Read deny rule.
 - A `find` filter that the starting folder already satisfies counts as narrowing, so such a delete passes.
 - guard-bash follows `cd` and `pushd` for the commands after them, but not a folder that an option of a wrapper or a shell setting picks, and a `cd` inside a loop is followed once.
+- guard-secrets knows the keys of common services and values that look random under a telling name, not every service's format, so it catches accidents and does not replace a secret scanner.
 - guard-secrets cannot tell a hardlink's other names, so a hardlink to a `.env` file passes the name check; making one through the shell asks in guard-bash. What the shell writes into a file never reaches guard-secrets.
 - The guards' own files are protected only from the writes guard-bash recognises. A path from a variable, a program outside its list, or a missing `node` can still turn a guard off. No native rule protects them, since a native rule only matters when the hooks cannot run.
 - guard-bash looks at the folder a delete or copy names, not at each file it reaches. So one that starts above `.claude` and gets to the guards only through a name filter or through what is copied passes, and so does an archive unpacked over the project.

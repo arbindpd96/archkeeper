@@ -7,7 +7,7 @@
 
 <h3 align="center">Set up your project once. Claude Code then starts with your notes,<br>and many dangerous commands are blocked.</h3>
 
-<p align="center">One command adds notes, rules and safety checks to your project, as files.<br>It is not a library you import, and not an app you keep open.<br>Claude Code also keeps notes of its own, by default in your home folder. archkeeper's are in your project, so your team gets them too.</p>
+<p align="center">One command adds notes, rules and safety checks to your project, as files.<br>Claude Code also keeps notes of its own, by default in your home folder. archkeeper's are in your project, so your team gets them too.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/archkeeper"><img src="https://img.shields.io/npm/v/archkeeper?label=npm&color=cb3837" alt="npm version"></a>
