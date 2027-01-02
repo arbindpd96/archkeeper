@@ -80,7 +80,7 @@ function defaultContext(): CliContext {
     brand: BRAND,
     cwd: process.cwd(),
     home: homedir(),
-    // A clack prompt on a stdin that is not a terminal never resolves, so prompts need both ends.
+    // Without a terminal at stdin a question ends as cancelled, so prompts need both ends.
     interactive: process.stdin.isTTY && process.stdout.isTTY && !inCi(process.env),
     prompter: CLACK_PROMPTER,
     gitState,

@@ -21,7 +21,7 @@ export interface Prompter {
 
 /**
  * Asks on the terminal with `@clack/prompts`; use it only when stdin is a terminal.
- * Without one a clack prompt never resolves, and Node.js exits with code 13.
+ * Without one a question ends as cancelled, though nobody said so.
  */
 export const CLACK_PROMPTER: Prompter = {
   select: async (message, choices, initial) => {
