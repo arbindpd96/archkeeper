@@ -4,7 +4,7 @@ import { configPath } from '../core/config.js';
 import { PACKAGE_JSON } from '../core/detect-node.js';
 import { countedBlanks, isCommandList, quoted } from '../core/text.js';
 import { chosen } from './asking.js';
-import { onDisk, toolHooks } from './init-config-commands.js';
+import { isInstalled, onDisk, toolHooks } from './init-config-commands.js';
 import { rows } from './look/blocks.js';
 import { fold, indented, toned } from './look/lines.js';
 import { type Theme, within } from './look/theme.js';
@@ -19,6 +19,7 @@ const FIRST = 'This would run here without asking you:';
 const TRUST = 'Say yes only if you trust whoever put it there.';
 const QUESTION = 'Let it run without asking?';
 const INDENT = 2;
+const WRAPPED = 4;
 
 /** One thing that hooks would run without asking, with all that a person must see before they say yes to it. */
 interface UnaskedCommand {
@@ -27,6 +28,8 @@ interface UnaskedCommand {
   readonly from: string;
   /** The script of package.json that npm runs for it. */
   readonly script?: string | undefined;
+  /** The parts whose hooks run it. */
+  readonly parts: readonly string[];
 }
 
 /** What hooks would run here without asking and nobody has agreed to for good. */
@@ -45,7 +48,7 @@ export interface Unasked {
 type UnaskedRun = Pick<Run, 'rootReal' | 'brand' | 'asking'>;
 
 function stopEntry({ command, script }: StopAgreement, from: string): UnaskedCommand {
-  return { command, when: WHEN_STOPPING, from, script };
+  return { command, when: WHEN_STOPPING, from, script, parts: [STOP_CHECK] };
 }
 
 // The hook never runs these through npm, so none of them stands for a script.
@@ -56,6 +59,7 @@ function editEntries(brand: Brand, planned: Planned): UnaskedCommand[] {
     command: quoted(command.join(' ')),
     when: WHEN_EDITED,
     from: configPath(brand),
+    parts: [FORMAT_ON_EDIT],
   }));
 }
 
@@ -70,7 +74,7 @@ function shippedEntries({ shipped }: Planned, hooks: readonly string[]): Unasked
     ? 'this project, which brought them along'
     : "unknown: git can't say who put them there";
   const folders = shipped.folders.map((folder) => `${folder}/`).join(' and ');
-  return [{ command: `the tools in ${folders}`, when: whenRun(hooks), from }];
+  return [{ command: `the tools in ${folders}`, when: whenRun(hooks), from, parts: hooks }];
 }
 
 // What the person installed or agreed to themselves, which is worth a question only because it leaves the sandbox.
@@ -83,6 +87,7 @@ function ownEntries(
     command: 'the formatter and linter of this project',
     when: WHEN_EDITED,
     from: 'what is installed in this project',
+    parts: [FORMAT_ON_EDIT],
   };
   const stops = hooks.includes(STOP_CHECK) && agreement !== undefined;
   return [
@@ -120,12 +125,16 @@ export function unaskedCommands(
     ...editEntries(run.brand, planned),
     ...shippedEntries(planned, hooks),
   ];
-  const needsTrust = foreign.length > 0;
   const sandboxOnIn = hooks.length === 0 ? undefined : planned.sandboxOnIn;
-  const commands = needsTrust || sandboxOnIn === undefined ? foreign : ownEntries(hooks, agreement, config);
+  const own = ownEntries(hooks, open === undefined ? agreement : undefined, config);
+  const commands = [...foreign, ...(sandboxOnIn === undefined ? [] : own)];
   if (commands.length === 0) return undefined;
-  const parts = hooks.filter((id) => planned.modules.includes(id));
-  return { commands, sandboxOnIn, needsTrust, parts, stopId: open?.id };
+  const asked = new Set(commands.flatMap(({ parts }) => parts));
+  // Setup removes no hook, so leaving out the part of an installed one would change nothing and ask again.
+  const parts = hooks.filter(
+    (id) => asked.has(id) && planned.modules.includes(id) && !isInstalled(planned, id, run.brand),
+  );
+  return { commands, sandboxOnIn, needsTrust: foreign.length > 0, parts, stopId: open?.id };
 }
 
 /** The script a command stands for, in full; a long run of blanks is a number, so that it hides nothing. */
@@ -140,8 +149,14 @@ function commandLines(theme: Theme, { command, when, from, script }: UnaskedComm
     { label: 'When', text: when },
     { label: 'From', text: from },
   ];
+  // A command that wraps goes on further in, so that no part of it can pass for a line of ours.
+  const [first = '', ...rest] = fold(
+    within(theme, theme.width - WRAPPED),
+    toned('look', countedBlanks(command)),
+  );
   return [
-    ...fold(theme, toned('look', countedBlanks(command))),
+    first,
+    ...indented(rest, WRAPPED),
     ...indented([...rows(room, facts), ...scriptLines(room, script)], INDENT),
   ];
 }

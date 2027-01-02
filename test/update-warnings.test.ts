@@ -118,7 +118,7 @@ describe("update checks init's warnings about what the hooks would run (#37, #38
     expect(asked.stdout).toContain(
       `"echo edited"\n     When  each time Claude edits a file\n     From  ${CONFIG}\n`,
     );
-    expect(asked.stderr).not.toContain(commands);
+    expect(asked.stderr, 'a no leaves the installed hook running').toContain(commands);
     const yes = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [true, 'yes'] });
     expect(yes.asked).toEqual([UNASKED_QUESTION, expect.stringContaining('Update these files?')]);
     expect(yes.code).toBe(0);

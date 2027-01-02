@@ -57,6 +57,11 @@ export function toolRisks(run: Run, planned: ToolPlan): Pick<Planned, 'shipped' 
   };
 }
 
+/** Whether an earlier run installed a module's hook, which setup never removes. */
+export function isInstalled({ hooksKept }: Pick<Planned, 'hooksKept'>, id: string, brand: Brand): boolean {
+  return hooksKept.includes(`${brand.hookDir}/${id}.mjs`);
+}
+
 // Who put the tools there: the repository, where git tracks them, or anyone, where git cannot say.
 function shippedWarning({ folders, tracked }: ShippedFolders, hooks: readonly string[]): string {
   const named = folders.map((folder) => `${folder}/`).join(' and ');
@@ -128,7 +133,8 @@ export function configCommandWarnings(planned: Planned, brand: Brand): string[] 
 /**
  * The {@link configCommandWarnings} a plan prints. While the user has not agreed to the stop check's command,
  * `agreementWarnings` says what happens instead. A run that `asks` shows the rest in its question, so there only a stop
- * check with a yes from before is left to name.
+ * check with a yes from before is left to name, unless one of the hooks is installed already: a no to the question
+ * leaves that one running, and only the warnings say how to end it.
  */
 export function shownCommandWarnings(
   planned: Planned,
@@ -138,6 +144,7 @@ export function shownCommandWarnings(
 ): string[] {
   const stop = stopWarnings(planned, brand);
   const waits = agreement !== undefined && !agreement.agreed;
-  if (asks) return waits ? [] : stop;
+  const runsAlready = toolHooks(planned, brand).some((id) => isInstalled(planned, id, brand));
+  if (asks && !runsAlready) return waits ? [] : stop;
   return configCommandWarnings(planned, brand).filter((warning) => !waits || !stop.includes(warning));
 }

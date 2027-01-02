@@ -31,9 +31,15 @@ export function quoted(text: string): string {
   return escapeUnprintable(JSON.stringify(text));
 }
 
-/** Shows each run of more than `most` blanks as a count, so that it cannot push what follows out of sight. */
+/**
+ * Shows each run of more than `most` blanks as a count, so that it cannot push what follows out of sight.
+ * Letters that draw nothing, such as the Hangul fillers and the empty Braille pattern, are blanks too.
+ * A format character is not, since {@link quoted} writes it out.
+ */
 export function countedBlanks(text: string, most = 40): string {
-  return text.replace(/[\p{Zs}\t]+/gu, (run) => (run.length > most ? `[${String(run.length)} blanks]` : run));
+  return text.replace(/(?:(?!\p{Cf})[\p{Zs}\p{Default_Ignorable_Code_Point}\t\u2800])+/gu, (run) =>
+    run.length > most ? `[${String(run.length)} blanks]` : run,
+  );
 }
 
 /** True when a parsed JSON value is an object, not an array or null. */
