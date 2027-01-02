@@ -41,25 +41,25 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 **In a minute.**
 
 - **What exists.** v0.1 to v0.4 are on npm, the last one as 0.4.0. One command sets a project up: notes that carry over between sessions, safety checks, checks of Claude's work, and a safe way to update or remove all of it. Since v0.4 the start is easy: a start screen, shorter names, and a setup from inside Claude Code.
-- **What comes next.** v0.5 checks at the end of a turn whether a test really ran. It lists what exists and where, so that Claude need not search for it or write it twice, and it knows the right commands for more languages. It helps a team, lets other coding agents in, and checks PowerShell commands on Windows.
+- **What comes next.** v0.5 checks at the end of a turn whether a test really ran. It brings a list, in the size `full`, that Claude can look up what exists in, and it knows the right commands for more languages. It helps a team and lets other coding agents in.
 - **What comes later, in this order.** Live design sync, codebase intelligence, workflow skills, health reports, more languages and tools, then 1.0.
 - **Why the order changed.** On 1 January 2027 the owner put first what people struggle with in Claude Code every day: a hard start, too many questions, a "done" that nobody checked, and the cost in tokens. The phases planned before keep all their content and moved two numbers back.
 - **The public announcement** comes when the owner decides, and has no date. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
 
-| Phase | Theme                 | Headline outcome                                                                                                                                                                                           | Size |
-| ----- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| v0.0  | Runway                | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                      | M    |
-| v0.1  | Foundation            | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; on npm                                                                                           | L    |
-| v0.2  | Trust and proof       | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness  | L    |
-| v0.3  | Distribution          | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement     | L    |
-| v0.4  | Easy to start         | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README; on npm    | M    |
-| v0.5  | Proof and the team    | One check at the end of a turn whether a test really ran, a list of what exists and where, the right commands for more languages, help for a team, a door for other coding agents, PowerShell in the guard | M    |
-| v0.6  | Design-system sync    | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                      | M    |
-| v0.7  | Codebase intelligence | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                 | L    |
-| v0.8  | Workflow depth        | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                       | L    |
-| v0.9  | Health and visibility | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                  | M    |
-| v0.10 | Ecosystem breadth     | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                            | L    |
-| v1.0  | Stable                | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                   | L    |
+| Phase | Theme                 | Headline outcome                                                                                                                                                                                          | Size |
+| ----- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| v0.0  | Runway                | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
+| v0.1  | Foundation            | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; on npm                                                                                          | L    |
+| v0.2  | Trust and proof       | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
+| v0.3  | Distribution          | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
+| v0.4  | Easy to start         | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README; on npm   | M    |
+| v0.5  | Proof and the team    | One check at the end of a turn whether a test really ran, a list of what exists and where, the right commands for more languages, help for a team, a door for other coding agents                         | M    |
+| v0.6  | Design-system sync    | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
+| v0.7  | Codebase intelligence | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
+| v0.8  | Workflow depth        | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
+| v0.9  | Health and visibility | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
+| v0.10 | Ecosystem breadth     | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
+| v1.0  | Stable                | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
 
 **The numbers before 1 January 2027.** Until that day the phases from design sync on had numbers two lower: v0.4 was Design-system sync, v0.5 Codebase intelligence, v0.6 Workflow depth, v0.7 Health and visibility and v0.8 Ecosystem breadth. ADRs, feature memories and issues written before it still use those numbers. This page uses the new ones everywhere, also where it tells what was moved earlier.
 
@@ -714,7 +714,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 ## v0.4 — Easy to start (M)
 
-**Today.** 0.4.0 is on npm, with everything below except two live recordings, which "README and demo" names.
+**Today.** 0.4.0 is on npm, with everything below except three live recordings, which "README and demo" names.
 
 **Goal.** Somebody who has never seen archkeeper types one command, answers one question, and works. Nobody has to learn our words first, and Claude asks less. This phase adds:
 
@@ -777,12 +777,13 @@ The run with Claude that counts is still the open box of v0.3 M6. The maintainer
 
 ### README and demo
 
-The pages use the terminal's words: size, part, check. Every tape that types a renamed word is recorded again under the new word.
+The pages use the terminal's words: size, part, check. Every tape that types a renamed word is recorded again under the new word, except `compose.gif`.
 
 - **The start screen** is the hero GIF.
 - **Setup, check and remove:** the GIFs of `init`, `doctor` and the lifecycle, recorded again.
 - **Set up inside Claude Code** (live, not recorded yet).
 - **The question before a database is deleted** (live, not recorded yet).
+- **Superpowers and Spec Kit:** `compose.gif` (live, not recorded again yet). It shows the old words, so its page goes without it until then.
 - **Measured:** a table that the script writes, without a GIF.
 
 ### Risks and mitigations
@@ -801,17 +802,16 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 
 **Today.** In work, and not released. The boxes get their tick when a part is merged.
 
-**Goal.** Claude's "done" is checked and not only reported, Claude finds what exists before it writes it again, and a team or another coding agent gets in without our help. This phase adds:
+**Goal.** Claude's "done" is checked and not only reported, Claude can look up what exists before it writes something new, and a team or another coding agent gets in without our help. This phase adds:
 
 - one check at the end of a turn, in place of three
 - a look whether a test really ran after the last change, and a word when a test was removed or skipped
-- a list of what exists and where, so that Claude need not search for it or write it twice
+- a list in `full` that Claude can look things up in: what exists, and where
 - the right commands for more languages
 - a word from Claude when it goes round in circles
 - help for a team, and a door for other coding agents
-- PowerShell in the guard
 
-**Why now.** After a hard start, these are the complaints we found most often when we looked at what people struggle with: a "done" that is not done, and sessions that run into their limits.
+**Why now.** After a hard start, a "done" that is not done is among the complaints we found most often when we looked at what people struggle with.
 
 **Open before it is built.** The size limits this phase needs (ADR-0017), and two hook events that the module format does not know yet. Both go to the owner in one question.
 
@@ -825,14 +825,14 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 - [ ] feat(hooks): the report names a test that was removed or skipped
 - [ ] feat(modules): the proof report can serve as the text of a pull request
 
-**M2: Less searching, more languages, and PowerShell.**
+**M2: A list to look things up in, and more languages.**
 
 - [ ] feat(hooks): at the third same failure Claude is told so, and pointed to Claude Code's undo
 - [ ] feat(modules): a lookup list in `full`: what exists, where, and with which arguments, before Claude writes it again
 - [ ] feat(core): `AGENTS.md` names the right commands to build, test, lint and format a project in Go, Rust, Java, .NET, Ruby, PHP or Zig
-- [ ] feat(hooks): the guard also checks the commands that Claude Code runs through PowerShell on Windows ([#87](https://github.com/arbindpd96/archkeeper/issues/87))
+- [ ] feat(hooks): the guard also checks the commands that Claude Code runs through PowerShell on Windows; whether it comes in v0.5 is open, since it needs room in the package ([#87](https://github.com/arbindpd96/archkeeper/issues/87))
 
-Cutting the long output of a command that passed was planned here too. We measured it in recorded sessions of public projects and left it out: the output of passed tests is at most 1.5% of what tools give back, and Claude cuts most of it itself, so there is too little to win.
+Cutting the long output of a command that passed was planned here too. We measured it in recorded sessions of public projects and left it out: in these sessions the output of passed tests is at most 1.5% of what tools give back, and Claude cuts most of it itself, so there is too little to win.
 
 **M3: The team.**
 
