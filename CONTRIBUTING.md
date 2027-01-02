@@ -166,7 +166,7 @@ Every user-facing feature ships a section, in the README or on a page under `doc
 
 - Every user-facing PR adds a changeset: run `npm run changeset`, pick the bump, and write the changelog line. Commit the generated `.changeset/*.md` with the change.
 - CI fails a PR that changes `src/`, `modules/`, `packs/` or `schema/` without a changeset. If the change needs no release, the maintainer labels the PR `no-release` and re-runs the failed `Changeset` job.
-- No bot makes a release: the maintainer or their agents prepare it, and the maintainer approves each one on npm (ADR-0013). See [docs/releasing.md](docs/releasing.md).
+- Releases are not automatic: the maintainer, or AI agents working for them, prepare each one, and the maintainer approves it on npm (ADR-0013). See [docs/releasing.md](docs/releasing.md).
 
 ## Working with AI agents
 

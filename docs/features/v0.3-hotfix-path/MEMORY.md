@@ -38,7 +38,7 @@ The path is in `docs/releasing.md` (#185). The maintainer rehearses the npm part
 
 ## Open questions
 
-None. Both were answered on 2027-01-01 (ADR-0013's note):
+None. Both are settled by how the maintainer's agents read the owner's words of 2027-01-01 (ADR-0013's note):
 
 - Agents may push the tag of a hotfix until the public announcement.
 - `main` takes only fixes in the week after a public release from the announcement on. Until then, step 5 of the path says what to do with a new feature on `main`.
