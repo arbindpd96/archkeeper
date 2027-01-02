@@ -62,6 +62,17 @@ describe.each(Object.entries(CASES))('%s --yes at a terminal', (_, { words: type
   });
 });
 
+describe('the last step in a folder without git', () => {
+  it.each(Object.entries(CASES))('speaks of no commit after %s', async (_, { words: typed, setup }) => {
+    const ends = async (git: 'clean' | 'not-a-repo'): Promise<string> =>
+      words((await run(await project('medium'), typed, { ...setup, ...PERSON, git })).stdout);
+    expect(await ends('clean')).toContain('Commit, then start Claude Code again.');
+    const without = await ends('not-a-repo');
+    expect(without).toContain(' Start Claude Code again.');
+    expect(without).not.toMatch(/commit, then/iu);
+  });
+});
+
 describe('what only --yes changes on a screen', () => {
   it('turns off the guards, and says what that means before it does', async () => {
     const dir = await project('medium');

@@ -1,7 +1,7 @@
 import type { ShownText } from './inspect/finding.js';
 import { INSPECT_LIMITS } from './inspect/limits.js';
 import { findSecret } from './secrets.js';
-import { quoted } from './text.js';
+import { countedBlanks, quoted } from './text.js';
 
 /** The most characters of one piece of the folder's text that a report shows (ADR-0020, R8). */
 export const MAX_SHOWN = INSPECT_LIMITS.shown;
@@ -37,6 +37,16 @@ function units(character: string): string {
 /** Writes each blank but a space, and each letter that draws nothing, as a JSON `\u` escape; for quoted text. */
 export function escapeUnseen(text: string): string {
   return text.replace(/(?! )[\p{Z}\p{Cf}\p{DI}\u2800]/gu, (character) => units(character));
+}
+
+/**
+ * A command in quotes; a word that holds a blank or a quote has its own, so that no two commands look the same.
+ * Nothing in it can hide the rest or push it out of sight.
+ */
+export function quotedCommand(words: readonly string[]): string {
+  const own = (word: string): string =>
+    /^$|[\s"]/.test(word) ? `"${word.replace(/["\\]/g, String.raw`\$&`)}"` : word;
+  return escapeUnseen(quoted(countedBlanks(words.map(own).join(' '))));
 }
 
 // A mark at the start of a text would be drawn onto the quote before it.

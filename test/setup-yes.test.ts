@@ -88,6 +88,13 @@ describe('setup --yes at a terminal', () => {
     expect([person.code, person.stderr]).toEqual([0, '']);
   });
 
+  it('says without git that it takes git init and a commit to undo things', async () => {
+    const { person } = await both([], { git: 'not-a-repo' });
+    expect(unfolded(person.stdout)).toMatch(
+      /Start to use git and commit your files, so that you can undo things\s+git init\s/u,
+    );
+  });
+
   it('never lets commands run without asking by --yes alone', async () => {
     const relaxed = async (dir: string): Promise<void> => {
       await runInit(dir, ['--yes']);
