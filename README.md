@@ -15,6 +15,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f80ed" alt="License: MIT"></a>
 </p>
 
+<p align="center"><img src="docs/media/start.gif" alt="npx archkeeper shows what it found in the project and asks: set up this project, look first and change nothing, or scan a project you downloaded" width="100%"></p>
+
 **The problem:** a new Claude Code session often doesn't know where the last one stopped. One wrong command can erase work. And "Done" doesn't tell you what was done.
 
 | What happens                            | Without archkeeper                        | With archkeeper                                                |
