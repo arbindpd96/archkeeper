@@ -25,6 +25,7 @@ import {
   blobFindings,
   localFindings,
   mergeFindings,
+  retiredFindings,
   safetyFindings,
   sidecarFindings,
 } from './doctor-install-checks.js';
@@ -117,7 +118,6 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
   };
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
-  const skillPlace = { ...place, foreign: hasForeignMarketplace(run) };
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
   const values = projectValues(planned.profile, planned.stack);
   const pending = {
@@ -135,8 +135,9 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...hookFindings(install, hooks),
     ...skills,
     ...overlapFindings(install, planned, run.session.catalog.compose),
-    ...oldPluginCheck(install, skillPlace, brand),
+    ...oldPluginCheck(install, { ...place, foreign: hasForeignMarketplace(run) }, brand),
     ...foreignFindings(run),
+    ...retiredFindings(planned, brand),
     ...safetyFindings(planned, install, run),
     ...presetFindings(run, planned),
     ...stopCheckFindings(run, planned),

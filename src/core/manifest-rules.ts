@@ -6,7 +6,6 @@ import { GITIGNORE_FILE, MCP_FILE, type ModuleManifest, SETTINGS_FILE } from './
 import { baseName, foldedPath, KEBAB_CASE } from './paths.js';
 import { type KitFolders, reservedTarget, type TargetProblem } from './targets.js';
 
-const PLUGIN_FOLDERS = ['.claude/skills/', '.claude/agents/'];
 const HOOK_FOLDER = '{{brand.hookDir}}';
 const RETIRED_BUNDLE = new RegExp(String.raw`^\{\{brand\.hookDir\}\}\/${KEBAB_CASE}\.mjs$`);
 const RETIRED_HINT =
@@ -70,29 +69,6 @@ const noSelfReference: Rule = ({ id, requires, conflicts }) => {
   const both = requires.find((other) => conflicts.includes(other));
   if (both === undefined) return undefined;
   return finding(['conflicts', conflicts.indexOf(both)], 'is also in requires', 'keep it in one list');
-};
-
-const pluginTargets: Rule = ({ files }) => {
-  const index = files.findIndex(
-    (entry) => entry.target === 'plugin' && !PLUGIN_FOLDERS.some((folder) => entry.to.startsWith(folder)),
-  );
-  if (index === -1) return undefined;
-  return finding(
-    ['files', index, 'target'],
-    'is plugin for a file outside .claude/skills/ and .claude/agents/',
-    'use project: the plugin carries only skills and agents (ADR-0016)',
-  );
-};
-
-// init leaves out whole modules, so it would write the plugin file of a mixed one into the project.
-const oneTarget: Rule = ({ files }) => {
-  const index = files.findIndex((entry) => entry.target === 'plugin');
-  if (index === -1 || files.every((entry) => entry.target === 'plugin')) return undefined;
-  return finding(
-    ['files', index, 'target'],
-    'is plugin in a module that also has files for the project',
-    'move the files for the plugin to a module of their own',
-  );
 };
 
 function spaced(target: string): string {
@@ -262,8 +238,6 @@ const RULES: readonly Rule[] = [
   allowRules,
   uniqueLists,
   noSelfReference,
-  pluginTargets,
-  oneTarget,
   blocksDeclared,
   jsonDeclared,
   gitignoreDeclared,

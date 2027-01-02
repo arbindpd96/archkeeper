@@ -3,8 +3,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../../src/core/brand.js';
+import { pluginRepository } from '../../src/core/skill-delivery.js';
 import { REPO_ROOT, runScript, tempDir, withEnv, writeFiles } from '../helpers.js';
-import { prepareSitting, runKit } from './live-sitting.js';
+import { BRANCH, prepareSitting, runKit } from './live-sitting.js';
 import { readSettings } from './user-edits.js';
 
 const DESIGN_TABLE = 'docs/design/DESIGN.md';
@@ -118,15 +119,11 @@ describe('the steps of the live checklist that need no Claude (#44)', () => {
     const { list, teammate } = prepareSitting();
     const hooks = hooksOf(teammate);
     expect(list).toContain(`${inWords(hooks.length)} hooks from ${BRAND.hookDir}/, before any plugin`);
-    expect(existsSync(path.join(teammate, '.claude/skills'))).toBe(false);
-    const { source } = (
-      readSettings(teammate).extraKnownMarketplaces as Record<string, { source: Record<string, string> }>
-    )[BRAND.pluginName] ?? { source: {} };
-    expect(list).toContain(`marketplace add ${source.repo ?? ''}@${source.ref ?? ''}\n`);
+    expect(list).toContain(`marketplace add ${pluginRepository()}@${BRANCH}\n`);
     const files = pluginFiles();
     const agents = files.filter((file) => /^agents\/.+\.md$/.test(file));
-    expect(list).toContain(`sync-design among them, ${inWords(agents.length)} agents, no hook`);
-    expect(files).toContain('skills/sync-design/SKILL.md');
+    expect(list).toContain(`one skill, setup, ${inWords(agents.length)} agents, no hook`);
+    expect(files.filter((file) => file.endsWith('SKILL.md'))).toEqual(['skills/setup/SKILL.md']);
     expect(files.filter((file) => /hook|mcp/i.test(file))).toEqual([]);
     for (const [, agent] of list.matchAll(/:(\w+) agent (?:on|to)/g)) {
       expect(agents).toContain(`agents/${agent ?? ''}.md`);
@@ -135,6 +132,8 @@ describe('the steps of the live checklist that need no Claude (#44)', () => {
 
   it('step 4: has the record and the bug to find, and only the hook stops the force-push', () => {
     const { list, teammate } = prepareSitting();
+    const skill = printed(list, /^ {2}\/(\S+) vitest$/m);
+    expect(existsSync(path.join(teammate, `.claude/skills/${skill}/SKILL.md`))).toBe(true);
     const record = printed(list, /an answer that names (\S+)\.\n/);
     expect(readFileSync(path.join(teammate, record), 'utf8')).toMatch(/vitest/i);
     const buggy = printed(list, /a finding in (\S+): at exactly 18/);

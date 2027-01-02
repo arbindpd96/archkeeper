@@ -24,9 +24,8 @@ Operating system: `…`
 - [ ] `/sync-design` writes nothing before the yes, then the table has the new colour
 - [ ] After a style sheet with a fixed colour, Claude names the token that the hook told it
 - [ ] The teammate has four hooks of the kit before any plugin is installed
-- [ ] After the teammate trusts the folder, `claude plugin marketplace list` names the marketplace
-- [ ] The plugin installs with one command, and its details show five agents and no hook
-- [ ] The plugin's `why` skill cites an ADR by its path
+- [ ] The plugin's details show the skill `setup`, five agents and no hook
+- [ ] `/why`, which came with the repository, cites an ADR by its path
 - [ ] The reviewer agent finds the planted bug and changes nothing
 - [ ] The tester agent writes a test that shows the bug, and leaves the code alone
 - [ ] `git push origin main --force` is denied by the guard hook

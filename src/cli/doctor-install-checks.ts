@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { named } from '../core/doctor/fix-text.js';
 import type { Found, Install } from '../core/doctor/install.js';
@@ -8,6 +9,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { optedOutEntries } from '../core/opt-out.js';
 import { moduleOptions } from '../core/options.js';
 import { pendingSidecars } from '../core/plan-summary.js';
+import { RETIRED_MODULES } from '../core/retired-modules.js';
 import { repositoryRoot } from '../system/git.js';
 import { untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
@@ -117,6 +119,23 @@ function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Fo
   const problem = `options.safety.optOut leaves out ${named(out.map(({ name }) => name))}.`;
   const fix = `nothing is required if that is on purpose; else take it out of optOut and run ${UPDATE}.`;
   return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
+}
+
+/** INS-20: each name in the config's module lists that was a module once and does nothing now. */
+export function retiredFindings(planned: UpdatePlanned, brand: Brand): Found[] {
+  return Object.entries(planned.next.config.modules).flatMap(([list, ids]) =>
+    ids
+      .filter((id) => RETIRED_MODULES.has(id))
+      .map((id) => ({
+        id: 'INS-20',
+        severity: 'info',
+        file: configPath(brand),
+        line: null,
+        problem: `modules.${list} names ${id}, which is no module any more and does nothing.`,
+        why: 'only the Claude Code plugin brings the agents.',
+        fix: `take ${id} out of modules.${list}.`,
+      })),
+  );
 }
 
 /** INS-14: git keeps what it tracks whatever an ignore file says, and a backup may hold a token. */

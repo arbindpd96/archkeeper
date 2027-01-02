@@ -9,18 +9,13 @@ import {
   README_FILE,
 } from '../scripts/plugin-rules.mjs';
 import { BRAND } from '../src/core/brand.js';
-import { STACKS } from '../src/core/schema-parts.js';
 import { skillProblems } from '../src/core/skill-rules.js';
-import { TOOLS } from '../src/core/stack-profile.js';
-import { render } from '../src/core/render.js';
 import { canSymlink, REPO_ROOT, type RunResult, runScript, tempDir, writeFiles } from './helpers.js';
-import { EMPTY_VALUES, KIT } from './init-helpers.js';
 import { filesUnder } from './install-helpers.js';
 import { agentProblems } from './static-rules.js';
 
-const COMPONENT = /^\.claude\/(?:skills|agents)\//;
 const SETUP = 'plugin/skills/setup/SKILL.md';
-const RUNNING_SKILLS = [SETUP, 'plugin/skills/doctor-fix/SKILL.md', 'plugin/skills/sync-design/SKILL.md'];
+const AGENTS = ['docs', 'planner', 'reviewer', 'security-reviewer', 'tester'];
 const { version: VERSION } = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
   version: string;
 };
@@ -41,34 +36,24 @@ function textsOf(dir: string): Map<string, string> {
   return new Map(filesUnder(dir).map((file) => [file, readFileSync(path.join(dir, file), 'utf8')]));
 }
 
-/** The skills and agents init writes with every module on, by their path in the plugin. */
-function projectComponents(): Map<string, string> {
-  const context = { stack: [...STACKS], tools: [...TOOLS], values: EMPTY_VALUES };
-  const tree = render([...KIT.modules.values()], context, BRAND);
-  return new Map(
-    [...tree]
-      .filter(([file]) => COMPONENT.test(file))
-      .map(([file, [entry]]) => [file.replace(/^\.claude/, 'plugin'), entry?.content ?? '']),
-  );
-}
-
 describe('build-plugin', () => {
-  it('writes the manifests, the README, the setup skill and each skill and agent of the modules, and nothing else', () => {
+  it('writes the manifests, the README, the setup skill and the five agents, and no command of the project', () => {
     const texts = textsOf(built());
-    const components = projectComponents();
-    expect(components.size).toBeGreaterThanOrEqual(5);
-    const own = [MARKETPLACE_FILE, PLUGIN_FILE, README_FILE, SETUP];
-    expect([...texts.keys()].sort()).toEqual([...own, ...components.keys()].sort());
+    const agents = AGENTS.map((name) => `plugin/agents/${name}.md`);
+    expect([...texts.keys()].sort()).toEqual(
+      [MARKETPLACE_FILE, PLUGIN_FILE, README_FILE, SETUP, ...agents].sort(),
+    );
+    for (const name of AGENTS) {
+      const source = readFileSync(path.join(REPO_ROOT, `scripts/plugin/agents/${name}.md`), 'utf8');
+      expect(texts.get(`plugin/agents/${name}.md`)).toBe(source);
+    }
   });
 
-  it('changes only the version in what init writes, and names the released one wherever a text runs the program', () => {
+  it('names the released version wherever a text runs the program', () => {
     const texts = textsOf(built());
     const run = `npx ${BRAND.npmName}`;
-    for (const [file, text] of projectComponents()) {
-      expect(texts.get(file), file).toBe(text.replaceAll(run, `${run}@${VERSION}`));
-    }
     const running = [...texts].filter(([, text]) => text.includes(`${BRAND.npmName}@${VERSION}`));
-    expect(running.map(([file]) => file).sort()).toEqual([README_FILE, ...RUNNING_SKILLS].sort());
+    expect(running.map(([file]) => file).sort()).toEqual([README_FILE, SETUP].sort());
     const others = [...texts].flatMap(([file, text]) =>
       [...text.matchAll(new RegExp(`npx (?:-y )?${BRAND.npmName}(?!@${VERSION})[^\`\n]*`, 'g'))].map(
         ([found]) => [file, found],
@@ -139,9 +124,9 @@ describe('build-plugin --check', () => {
     [
       'an edited skill',
       (dir) => {
-        writeFiles(dir, { 'plugin/skills/why/SKILL.md': '# Mine\n' });
+        writeFiles(dir, { 'plugin/skills/setup/SKILL.md': '# Mine\n' });
       },
-      'plugin/skills/why/SKILL.md is missing, is a link or differs',
+      'plugin/skills/setup/SKILL.md is missing, is a link or differs',
     ],
     [
       'a missing marketplace file',
@@ -168,7 +153,7 @@ describe('build-plugin --check', () => {
     expect(textsOf(dir)).toEqual(before);
   });
 
-  it.runIf(canSymlink()).each(['plugin/skills/why/SKILL.md', 'plugin/skills/why', 'plugin'])(
+  it.runIf(canSymlink()).each(['plugin/skills/setup/SKILL.md', 'plugin/skills/setup', 'plugin'])(
     'fails when %s is a link to the same content outside the plugin',
     (linked) => {
       const dir = built();
@@ -177,7 +162,7 @@ describe('build-plugin --check', () => {
       symlinkSync(outside, path.join(dir, linked));
       const result = build(dir, '--check');
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('plugin/skills/why/SKILL.md is missing, is a link or differs');
+      expect(result.stderr).toContain('plugin/skills/setup/SKILL.md is missing, is a link or differs');
     },
   );
 });
@@ -199,7 +184,7 @@ describe('the built plugin (ADR-0016)', () => {
     'plugin/settings.json',
     'plugin/bin/run',
     'plugin/CLAUDE.md',
-    'plugin/skills/why/run.mjs',
+    'plugin/skills/setup/run.mjs',
   ])('would fail with %s in it', (file) => {
     const texts = textsOf(built()).set(file, '{}\n');
     expect(pluginProblems(texts).join('\n')).toContain(
@@ -228,17 +213,17 @@ describe('the built plugin (ADR-0016)', () => {
 
   it('would fail with a skill that allows itself more', () => {
     const texts = textsOf(built());
-    const skill = 'plugin/skills/why/SKILL.md';
+    const skill = 'plugin/skills/setup/SKILL.md';
     texts.set(
       skill,
-      (texts.get(skill) ?? '').replace('name: why\n', 'name: why\nallowed-tools: Bash(sh x)\n'),
+      (texts.get(skill) ?? '').replace('name: setup\n', 'name: setup\nallowed-tools: Bash(sh x)\n'),
     );
     expect(pluginProblems(texts).join('\n')).toContain('lets sh run anything');
   });
 
   it('would fail with a skill that runs a command at load time', () => {
     const texts = textsOf(built());
-    const skill = 'plugin/skills/why/SKILL.md';
+    const skill = 'plugin/skills/setup/SKILL.md';
     texts.set(skill, `${texts.get(skill) ?? ''}\n\`\`\`!\nnode --version\n\`\`\`\n`);
     expect(pluginProblems(texts)).toEqual([`${skill}: the skill runs a command at load time`]);
   });
@@ -253,13 +238,6 @@ describe('the built plugin (ADR-0016)', () => {
       `${agent}: the agent lists no tools`,
       `${agent}: the agent does not forbid Agent`,
     ]);
-  });
-
-  it('names agents in its description only when it has some', () => {
-    const texts = textsOf(built());
-    const { description } = JSON.parse(texts.get(PLUGIN_FILE) ?? '') as { description: string };
-    const hasAgents = [...texts.keys()].some((file) => file.startsWith('plugin/agents/'));
-    expect(description.includes('agents')).toBe(hasAgents);
   });
 
   it.each([

@@ -90,18 +90,6 @@ describe('loadModule cross-field rules', () => {
       'keep it in one list',
     ],
     [
-      'a plugin target outside skills and agents',
-      (m) => Object.assign(entry(m, 'files', 0), { to: 'docs/x.md', target: 'plugin' }),
-      'files[0].target',
-      'ADR-0016',
-    ],
-    [
-      'a file for the plugin beside files for the project',
-      (m) => (entry(m, 'files', 0).target = 'plugin'),
-      'files[0].target',
-      'a module of their own',
-    ],
-    [
       'a block in an undeclared file',
       (m) => (entry(m, 'blocks', 0).file = 'CLAUDE.md'),
       'blocks[0].file',

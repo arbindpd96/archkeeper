@@ -131,6 +131,12 @@ describe('module manifest schema', () => {
     ],
     ['an unknown strategy', (m) => (file(m, 1).strategy = 'merge'), 'files[1].strategy', '"create-only"'],
     [
+      'a plugin target for an owned file',
+      (m) => (file(m, 0).target = 'plugin'),
+      'files[0].target',
+      'scripts/plugin/ (ADR-0016)',
+    ],
+    [
       'a plugin target for a create-only file',
       (m) => (file(m, 1).target = 'plugin'),
       'files[1].target',

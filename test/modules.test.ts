@@ -4,6 +4,7 @@ import { readKit } from '../src/cli/kit.js';
 import { BRAND } from '../src/core/brand.js';
 import { templatePath } from '../src/core/loader.js';
 import { resolveModules } from '../src/core/resolve.js';
+import { RETIRED_MODULES } from '../src/core/retired-modules.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
 import { kitScope, renderTemplate } from '../src/core/template.js';
 import { PAYLOADS, PRESET_HOOKS } from './e2e/project.js';
@@ -35,11 +36,13 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
 };
 
 describe('the kit modules', () => {
-  it('are the modules of the table and the agents of the plugin, and every manifest loads', () => {
+  it('are the modules of the table, and every manifest loads', () => {
     const modules = [...catalog.modules.values()].filter((kit) => kit.pack === undefined);
-    expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(
-      [...Object.keys(MEMBERSHIP), 'agents'].sort(),
-    );
+    expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(Object.keys(MEMBERSHIP).sort());
+  });
+
+  it('have taken back no id of a module that is gone', () => {
+    expect([...RETIRED_MODULES].filter((id) => catalog.modules.has(id))).toEqual([]);
   });
 
   it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the table', (id, presets) => {

@@ -14,7 +14,7 @@ const BUDGETS = new Map(
   ),
 );
 
-const AGENTS = path.join(REPO_ROOT, 'modules', 'agents', 'files');
+const AGENTS = path.join(REPO_ROOT, 'scripts', 'plugin', 'agents');
 
 describe('alwaysOnContext', () => {
   it('counts CLAUDE.md and the project files it imports once, without markers, code spans or outside files', () => {
