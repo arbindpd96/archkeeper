@@ -36,7 +36,7 @@ The README is merged (#185), and its Lightness table holds for 0.3.1. Open are t
 
 Four GIFs are left for these pages, each with its own recording by the maintainer. They need not wait: the rule that only fixes go into `main` begins with the public announcement (ADR-0013's note of 2027-01-01). Compare the alt text with what the recording shows. Put the line under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
-- `docs/features.md`, "Your project's memory", below the table: `<p align="center"><img src="media/memory.gif" alt="/new-feature writes a feature's goal and next step down; after /compact, Claude says where to go on" width="100%"></p>`
+- `docs/features.md`, "Your project's memory", below the table: `<p align="center"><img src="media/memory.gif" alt="/start writes a feature's goal and next step down; after /compact, Claude says where to go on" width="100%"></p>`
 - `docs/features.md`, "Safety and quality", below the table: `<p align="center"><img src="media/guard.gif" alt="Claude is asked to force-push to main, and archkeeper's guard blocks the command before it runs" width="100%"></p>`
 - `docs/features.md`, end of "Agents": `<p align="center"><img src="media/agents.gif" alt="The plugin's reviewer names the line that lets in only people over 18, though the goal says 18 and over" width="100%"></p>`
 - `docs/features.md`, end of "Hardcoded design values": `<p align="center"><img src="media/hardcoded.gif" alt="Claude writes a button in #3366ff and says that the hook named the token color.brand" width="100%"></p>`

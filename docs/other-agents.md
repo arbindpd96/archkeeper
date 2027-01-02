@@ -2,7 +2,7 @@
 
 archkeeper is built for Claude Code. Codex, Cursor, GitHub Copilot and Gemini CLI can share the same rules, feature memory and decisions, because these are plain Markdown files.
 
-<p align="center"><img src="media/adapters.gif" alt="archkeeper init --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md" width="100%"></p>
+<p align="center"><img src="media/adapters.gif" alt="archkeeper setup --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md" width="100%"></p>
 
 Where your project has files of one of them, the setup asks whether to set it up too. Otherwise it sets up only Claude Code. To add one yourself, in a script or later, use a flag:
 

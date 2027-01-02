@@ -30,15 +30,15 @@ let playing: Promise<Played> | undefined;
 
 // The tape plays once, in whichever test asks first; each check reads what that run printed.
 function played(): Promise<Played> {
-  playing ??= playTape('doctor', [[/^echo '([^']*)' >> (\S+)$/u, echoOnto]], { programs });
+  playing ??= playTape('check', [[/^echo '([^']*)' >> (\S+)$/u, echoOnto]], { programs });
   return playing;
 }
 
 async function doctorRuns(): Promise<readonly Ran[]> {
-  return (await played()).runs.filter((ran) => ran.command === `${BRAND.binName} doctor`);
+  return (await played()).runs.filter((ran) => ran.command === `${BRAND.binName} check`);
 }
 
-describe('doctor.tape shows a broken memory file found and fixed, within its frame (#42)', () => {
+describe('check.tape shows a broken memory file found and fixed, within its frame (#42)', () => {
   it('holds each screen, from one clear to the next, to 22 rows, long lines wrapped', async () => {
     const { screens, typed } = await played();
     expect(screens).toHaveLength(3);
@@ -66,7 +66,7 @@ describe('doctor.tape shows a broken memory file found and fixed, within its fra
     }
   });
 
-  it('runs doctor, which names the broken import and exits 1, then exits 0 with no error or warning', async () => {
+  it('runs check, which names the broken import and exits 1, then exits 0 with no error or warning', async () => {
     const [broken, fixed, ...more] = await doctorRuns();
     expect(more).toEqual([]);
     expect([broken?.code, fixed?.code]).toEqual([1, 0]);
@@ -79,6 +79,6 @@ describe('doctor.tape shows a broken memory file found and fixed, within its fra
   });
 
   it('types and sleeps for at most 18 s, so the GIF, with its three runs, stays within the 20 s cap', () => {
-    expect(typedAndSlept('doctor')).toBeLessThanOrEqual(MAX_TYPED_AND_SLEPT);
+    expect(typedAndSlept('check')).toBeLessThanOrEqual(MAX_TYPED_AND_SLEPT);
   });
 });

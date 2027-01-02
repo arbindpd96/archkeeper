@@ -1,11 +1,11 @@
 # repo
-# Beginner start: init --guided sets the project up and ends with three plain lines, then the next step it wrote into
+# Beginner start: setup --guided sets the project up and ends with three plain lines, then the next step it wrote into
 # the first task's memory, which the session-start hook puts in front of Claude. --yes takes the default answers, so
 # the tape shows no question: on the CI renderer, output after a keypress answering a prompt stalled twice
-# (docs/mistakes.md, 2026-10-10). The fixture copy is a git repository, so init warns about nothing. fold wraps the
+# (docs/mistakes.md, 2026-10-10). The fixture copy is a git repository, so setup warns about nothing. fold wraps the
 # memory at word breaks within the 100 columns, and the last wait names the start of a line, which no wrap splits.
 # fixture: ts-app
-Type "{{brand.binName}} init --guided --yes"
+Type "{{brand.binName}} setup --guided --yes"
 Sleep 600ms
 Enter
 Wait+Screen /Your notes are in/

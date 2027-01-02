@@ -1,16 +1,16 @@
 # live
 # repo
-# Tests before done: init --stop-check turns on the full preset's stop check with pytest, which py-app's
+# Tests before done: setup --stop-check turns on the full preset's stop check with pytest, which py-app's
 # pyproject.toml names. In Claude Code, Claude changes greet() so tests/test_greet.py fails and says it is done; the
 # stop check runs pytest and blocks with its failure, and Claude updates the test before its FIXED: line. A fixture
 # copy has no .venv, so the hook runs pytest from the recording machine's PATH; acceptEdits lets Claude edit without a
 # prompt. Every line types at 10 ms a key and the last frame holds 2 s, since Claude takes two turns of a read and an
 # edit each. The GIF may run 30 s, so the tape waits on Claude Code's screen instead of sleeping; check each pattern
 # when recording, and that Claude does not first ask which feature the session is for. The frame is taller than the
-# shared one, since init adds a 4-row warning where ~/.claude/settings.json turns the sandbox on.
+# shared one, since setup adds a 4-row warning where ~/.claude/settings.json turns the sandbox on.
 # fixture: py-app
 Set Height 700
-Type@10ms "{{brand.binName}} init --yes --preset full --stop-check"
+Type@10ms "{{brand.binName}} setup --yes --preset full --stop-check"
 Enter
 Wait+Screen /Next steps/
 Sleep 1s

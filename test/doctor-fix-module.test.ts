@@ -108,12 +108,12 @@ describe('the rules of the /fix skill', () => {
   });
 });
 
-describe('doctor-fix.tape', () => {
+describe('fix.tape', () => {
   it('is live, and goes from the skill over /exit to fix in the terminal', () => {
-    const tape = readFileSync(path.join(REPO_ROOT, 'docs/media/tapes/doctor-fix.tape'), 'utf8');
+    const tape = readFileSync(path.join(REPO_ROOT, 'docs/media/tapes/fix.tape'), 'utf8');
     expect(tape).toMatch(/^# live$/mu);
     const order = [
-      'Type "/doctor-fix"',
+      'Type "/fix"',
       'Type "/exit"',
       'Type "clear && {{brand.binName}} fix"',
       '/Write this change/',

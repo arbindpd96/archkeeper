@@ -11,9 +11,9 @@ Try: correct the path, or delete the line.
 
 It works in any project, set up with archkeeper or not. The memory files get the same checks and the same score in both. The checks of the install run only where there is one.
 
-<p align="center"><img src="media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
+<p align="center"><img src="media/check.gif" alt="archkeeper check reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 
-<p align="center"><img src="media/doctor-audit.gif" alt="In a project without archkeeper, doctor finds that CLAUDE.md imports a folder; with one file imported instead, no warning is left" width="100%"></p>
+<p align="center"><img src="media/check-audit.gif" alt="In a project without archkeeper, check finds that CLAUDE.md imports a folder; with one file imported instead, no warning is left" width="100%"></p>
 
 ## What it checks
 
