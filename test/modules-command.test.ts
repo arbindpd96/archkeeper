@@ -15,7 +15,10 @@ const WHY = '.claude/skills/why/SKILL.md';
 const DECISIONS = 'docs/decisions.md';
 const STOP_HOOK = `${TEST_BRAND.hookDir}/stop-check.mjs`;
 
-const onTerminal = (...answers: (boolean | undefined)[]): InitSetup => ({ interactive: true, answers });
+const onTerminal = (...answers: (string | boolean | undefined)[]): InitSetup => ({
+  interactive: true,
+  answers,
+});
 
 /** Runs `modules` and expects it to leave every project file as it was. */
 async function unchangedBy(dir: string, args: string[], setup: InitSetup = {}): Promise<InitRan> {
@@ -95,14 +98,14 @@ describe('modules refuses what it cannot do, and changes nothing', () => {
 describe('modules shows the plan and asks before it writes', () => {
   it('asks on a terminal, and writes nothing after a no or a cancel', async () => {
     const dir = await project('medium');
-    for (const answer of [false, undefined]) {
+    for (const answer of ['no', undefined]) {
       const ran = await unchangedBy(dir, ['disable', 'knowledge'], onTerminal(answer));
-      expect(ran.asked).toEqual(['Apply this plan?']);
-      expect(ran.transcript).toMatch(/Plan:[^]*Apply this plan/u);
-      expect(ran.stdout).toContain('Cancelled. Nothing was written.');
+      expect(ran.asked).toEqual([expect.stringContaining('Turn knowledge off?')]);
+      expect(ran.transcript).toMatch(/Gone[^]*Turn knowledge off/u);
+      expect(ran.stdout).toContain('Stopped. Nothing was written.');
       expect(ran.code).toBe(1);
     }
-    expect((await runModules(dir, ['disable', 'knowledge'], onTerminal(true))).code).toBe(0);
+    expect((await runModules(dir, ['disable', 'knowledge'], onTerminal('yes'))).code).toBe(0);
     expect(existsSync(path.join(dir, WHY))).toBe(false);
   });
 
@@ -133,7 +136,7 @@ describe('modules shows the plan and asks before it writes', () => {
         configure(dir, { modules: { add: [], remove: ['base', 'architecture-map'] } });
       }
     };
-    await runModules(dir, ['enable', 'knowledge'], { ...onTerminal(true, true), whileAsking });
+    await runModules(dir, ['enable', 'knowledge'], { ...onTerminal(true, 'yes'), whileAsking });
     expect(configOf(dir).modules).toEqual({ add: ['knowledge', 'base'], remove: ['architecture-map'] });
   });
 });
@@ -265,8 +268,8 @@ describe('a module another one needs', () => {
     const refused = await unchangedBy(dir, ['enable', 'knowledge']);
     expect(refused.stderr).toContain('knowledge needs base');
     const asked = await unchangedBy(dir, ['enable', 'knowledge'], onTerminal(false));
-    expect(asked.asked).toEqual(['knowledge needs base, left out until now. Turn on base too?']);
-    expect([asked.code, asked.defaults]).toEqual([1, [false]]);
+    expect(asked.asked).toEqual(['knowledge needs base. Turn on both?']);
+    expect([asked.code, asked.defaults]).toEqual([1, [true]]);
     expect((await runModules(dir, ['enable', 'knowledge', '--yes'])).code).toBe(0);
     expect(configOf(dir).modules).toMatchObject({ add: ['knowledge', 'base'] });
   });
@@ -278,7 +281,7 @@ describe('modules enable stop-check', () => {
     [false, []],
   ])('asks what init asks, and records the answer %s', async (answer, command) => {
     const dir = await project('medium');
-    const ran = await runModules(dir, ['enable', 'stop-check'], onTerminal(answer, true));
+    const ran = await runModules(dir, ['enable', 'stop-check'], onTerminal(answer, 'yes'));
     expect(ran.asked[0]).toContain('Turn on the stop check?');
     expect(ran.defaults[0]).toBe(false);
     expect(configOf(dir).options['stop-check']).toEqual({ 'checks.stop': command });
@@ -289,7 +292,7 @@ describe('modules enable stop-check', () => {
     const dir = await project('medium');
     const ran = await unchangedBy(dir, ['enable', 'stop-check'], onTerminal(undefined));
     expect([ran.code, ran.asked.length]).toEqual([1, 1]);
-    expect(ran.stdout).toContain('Cancelled. Nothing was written.');
+    expect(ran.stdout).toContain('Stopped. Nothing was written.');
     expect(ran.stderr).toBe('');
   });
 
@@ -299,7 +302,7 @@ describe('modules enable stop-check', () => {
       const config = JSON.parse(text) as Config;
       return JSON.stringify({ ...config, options: {} }, null, 2);
     });
-    await runModules(dir, ['enable', 'stop-check'], onTerminal(true, true));
+    await runModules(dir, ['enable', 'stop-check'], onTerminal(true, 'yes'));
     expect(configOf(dir).options).toEqual({
       'format-on-edit': { formatters: ['prettier'], linters: ['eslint'] },
       'stop-check': { 'checks.stop': ['npm', 'run', 'test'] },

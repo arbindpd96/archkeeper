@@ -143,7 +143,7 @@ describe('a config that says relaxed, which nobody here has confirmed', () => {
     expect([no.code, no.defaults]).toEqual([1, [false]]);
     expect(no.asked).toEqual(['Let Claude run this command without asking?']);
     expect(allowed(dir)).toBeUndefined();
-    const yes = await runUpdate(dir, [], { interactive: true, answers: [true, true] });
+    const yes = await runUpdate(dir, [], { interactive: true, answers: [true, 'yes'] });
     expect(yes.code, yes.stderr).toBe(0);
     expect(allowed(dir)).toEqual(['Bash(npm run test)']);
   });
@@ -166,7 +166,8 @@ describe('a config that says relaxed, which nobody here has confirmed', () => {
     const scripted = await runUpdate(dir, ['--yes', '--restore', SETTINGS]);
     expect(scripted.stderr).toContain(UNCONFIRMED);
     expect(allowed(dir)).toHaveLength(2);
-    const asked = await runUpdate(dir, ['--restore', SETTINGS], { interactive: true, answers: [true, true] });
+    const setup = { interactive: true, answers: [true, 'yes'] };
+    const asked = await runUpdate(dir, ['--restore', SETTINGS], setup);
     expect(asked.code, asked.stderr).toBe(0);
     expect(allowed(dir)).toHaveLength(3);
   });

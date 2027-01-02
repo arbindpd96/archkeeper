@@ -1,0 +1,147 @@
+== 40 columns, plain
+   /^\  ‹name› update  0.3.2 ->
+        0.4.0
+
+   Size      medium
+   Found     typescript
+   Parts     base, safety, proof
+   New       .claude/rules/new.md
+   Gone      .claude/rules/old.md
+   Better    .claude/settings.json
+   Both      AGENTS.md
+   Better    CLAUDE.md
+   Conflict  .claude/skills/why/SKILL
+             .md
+   Yours     docs/map.md; ours goes
+             to
+             docs/map.md.‹name›-n
+             ew
+   Renamed   .oldkit/rules/a.md to
+             .newkit/rules/a.md
+   Rule out  .claude/settings.json
+             permissions.deny Bash(rm
+             -rf:*): the kit no
+             longer writes it
+   Yours     .claude/settings.json
+             hooks.Stop a.mjs:
+             diverged: you changed it
+   New part  proof, asks Claude to
+             say what it changed and
+             ran
+   Config    .‹name›/config.json
+   Records   our own, in .‹name›/
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 →‹/›
+        ‹grey›0.4.0‹/›
+
+   ‹grey›Size‹/›      medium
+   ‹grey›Found‹/›     typescript
+   ‹grey›Parts‹/›     base, safety, proof
+   ‹bold green›New‹/›       .claude/rules/new.md
+   ‹bold red›Gone‹/›      .claude/rules/old.md
+   ‹bold green›Better‹/›    .claude/settings.json
+   ‹bold amber›Both‹/›      AGENTS.md
+   ‹bold green›Better‹/›    CLAUDE.md
+   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL
+             .md
+   ‹bold amber›Yours‹/›     docs/map.md; ours goes
+             to
+             docs/map.md.‹name›-n
+             ew
+   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to
+             .newkit/rules/a.md
+   ‹bold red›Rule out‹/›  .claude/settings.json
+             permissions.deny Bash(rm
+             -rf:*): the kit no
+             longer writes it
+   ‹bold amber›Yours‹/›     .claude/settings.json
+             hooks.Stop a.mjs:
+             diverged: you changed it
+   ‹bold green›New part‹/›  proof, asks Claude to
+             say what it changed and
+             ran
+   ‹grey›Config‹/›    .‹name›/config.json
+   ‹grey›Records‹/›   our own, in .‹name›/
+
+== 80 columns, plain
+   /^\  ‹name› update  0.3.2 -> 0.4.0
+
+   Size      medium
+   Found     typescript
+   Parts     base, safety, proof
+   New       .claude/rules/new.md
+   Gone      .claude/rules/old.md
+   Better    .claude/settings.json
+   Both      AGENTS.md
+   Better    CLAUDE.md
+   Conflict  .claude/skills/why/SKILL.md
+   Yours     docs/map.md; ours goes to docs/map.md.‹name›-new
+   Renamed   .oldkit/rules/a.md to .newkit/rules/a.md
+   Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
+             no longer writes it
+   Yours     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   New part  proof, asks Claude to say what it changed and ran
+   Config    .‹name›/config.json
+   Records   our own, in .‹name›/
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
+
+   ‹grey›Size‹/›      medium
+   ‹grey›Found‹/›     typescript
+   ‹grey›Parts‹/›     base, safety, proof
+   ‹bold green›New‹/›       .claude/rules/new.md
+   ‹bold red›Gone‹/›      .claude/rules/old.md
+   ‹bold green›Better‹/›    .claude/settings.json
+   ‹bold amber›Both‹/›      AGENTS.md
+   ‹bold green›Better‹/›    CLAUDE.md
+   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
+   ‹bold amber›Yours‹/›     docs/map.md; ours goes to docs/map.md.‹name›-new
+   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to .newkit/rules/a.md
+   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
+             no longer writes it
+   ‹bold amber›Yours‹/›     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
+   ‹grey›Config‹/›    .‹name›/config.json
+   ‹grey›Records‹/›   our own, in .‹name›/
+
+== 120 columns, plain
+   /^\  ‹name› update  0.3.2 -> 0.4.0
+
+   Size      medium
+   Found     typescript
+   Parts     base, safety, proof
+   New       .claude/rules/new.md
+   Gone      .claude/rules/old.md
+   Better    .claude/settings.json
+   Both      AGENTS.md
+   Better    CLAUDE.md
+   Conflict  .claude/skills/why/SKILL.md
+   Yours     docs/map.md; ours goes to docs/map.md.‹name›-new
+   Renamed   .oldkit/rules/a.md to .newkit/rules/a.md
+   Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
+   Yours     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   New part  proof, asks Claude to say what it changed and ran
+   Config    .‹name›/config.json
+   Records   our own, in .‹name›/
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
+
+   ‹grey›Size‹/›      medium
+   ‹grey›Found‹/›     typescript
+   ‹grey›Parts‹/›     base, safety, proof
+   ‹bold green›New‹/›       .claude/rules/new.md
+   ‹bold red›Gone‹/›      .claude/rules/old.md
+   ‹bold green›Better‹/›    .claude/settings.json
+   ‹bold amber›Both‹/›      AGENTS.md
+   ‹bold green›Better‹/›    CLAUDE.md
+   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
+   ‹bold amber›Yours‹/›     docs/map.md; ours goes to docs/map.md.‹name›-new
+   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to .newkit/rules/a.md
+   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
+   ‹bold amber›Yours‹/›     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
+   ‹grey›Config‹/›    .‹name›/config.json
+   ‹grey›Records‹/›   our own, in .‹name›/

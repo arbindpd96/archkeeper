@@ -29,15 +29,26 @@ async function firstQuestion(dir: string, run: typeof runInit): Promise<string |
 
 describe('a run that writes, once the user agreed to the stop command here', () => {
   it.each([
-    ['init', runInit, []],
-    ['update', runUpdate, []],
-    ['modules disable', runModules, ['disable', 'proof']],
-  ] as const)('%s names the command and asks only about the plan', async (_name, run, args) => {
-    const dir = await agreedProject();
-    const { code, asked, stderr } = await run(dir, args, { ...LATER, answers: [true] });
-    expect([code, asked]).toEqual([0, [APPLY]]);
-    expect(stderr).toContain(`checks.stop in ${CONFIG} runs ${COMMAND} before Claude stops, without asking`);
-  });
+    { name: 'init', run: runInit, args: [], yes: true, question: APPLY },
+    { name: 'update', run: runUpdate, args: [], yes: 'yes', question: 'Update these files?' },
+    {
+      name: 'modules disable',
+      run: runModules,
+      args: ['disable', 'proof'],
+      yes: 'yes',
+      question: 'Turn proof off?',
+    },
+  ] as const)(
+    '$name names the command and asks only about the plan',
+    async ({ run, args, yes, question }) => {
+      const dir = await agreedProject();
+      const { code, asked, stderr } = await run(dir, args, { ...LATER, answers: [yes] });
+      expect([code, asked]).toEqual([0, [expect.stringContaining(question)]]);
+      expect(stderr).toContain(
+        `checks.stop in ${CONFIG} runs ${COMMAND} before Claude stops, without asking`,
+      );
+    },
+  );
 
   it.each([
     [
