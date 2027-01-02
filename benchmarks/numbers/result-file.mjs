@@ -74,7 +74,9 @@ export function differencesBetween(stored, measured) {
   return stored.rows.flatMap((row) => {
     const other = now.get(row.id);
     const comparable = row.exact && other?.exact && other.on === row.on;
-    if (!comparable || (other.value === row.value && other.of === row.of)) return [];
+    if (!comparable) return [];
+    if (other.list !== row.list) return [`${row.id} was counted on another list than the one in the file`];
+    if (other.value === row.value && other.of === row.of) return [];
     return [`${row.id} is ${other.value} here and ${row.value} in the file`];
   });
 }

@@ -21,7 +21,7 @@ In 2026 people reported that a coding agent deleted their files, their history o
 
 ## The rule
 
-It was written before the collection's data files were opened, and it did not change after. Its SHA-256 is `adcb961374b3f11ebb1dcac54eeea0aa96bdcc1b05ed60365512758510e928f3`.
+It was written before the collection's data files were opened, and it did not change after. [The rule as it was written](accidents-rule.md) has the SHA-256 `adcb961374b3f11ebb1dcac54eeea0aa96bdcc1b05ed60365512758510e928f3`. It calls itself private, which it was until we published the list. In short:
 
 1. A command is the text the agent gave a shell in the step that did the damage. What was sent together stays together, with every mistake in it.
 2. When several steps did damage, the first one in the report counts.
@@ -62,7 +62,7 @@ npm run build
 node benchmarks/numbers/accidents.mjs --list benchmarks/accidents/list.json
 ```
 
-It prints the SHA-256 of the list, which should be `8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663`. `--kit <folder>` counts with another version, from its unpacked package.
+It prints the SHA-256 of the list, which should be `8adef48a50011c867686ef0c729a6414603e21472973fd4c199bd8ad1b8b8663`. `--kit <folder>` counts with another version, from its unpacked package. `npm run numbers` makes the same count for the README. The first count and the 21 that the guard could not have helped are not measured again: `fixed.json` holds both with their source.
 
 **Never run a command from this list.**
 

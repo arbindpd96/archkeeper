@@ -1,0 +1,10 @@
+{
+  "first": {
+    "value": 21,
+    "source": "The first count, with the published version 0.3.2, before anybody had looked at which commands pass"
+  },
+  "unseen": {
+    "value": 21,
+    "source": "Read in the reports: 9 did the damage inside a script or program, 13 went to PowerShell or the Windows prompt, 1 is both"
+  }
+}

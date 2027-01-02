@@ -6,6 +6,7 @@ import { exitWith } from '../../scripts/lib.mjs';
 import { terminalText } from './block.mjs';
 import { cost } from './cost.mjs';
 import { everyday } from './everyday.mjs';
+import { accidentRows, typedRows } from './list-rows.mjs';
 import { differencesBetween, readResult, resultOf, writeResult } from './result-file.mjs';
 import { speed } from './speed.mjs';
 import { exampleTrips, ownTrip, publicTrips, tripDifferences, tripRows } from './trips.mjs';
@@ -58,6 +59,12 @@ async function everydayRows() {
   }));
 }
 
+// One list after the other, since each already keeps several guards running at once.
+async function commandRows() {
+  const daily = await everydayRows();
+  return [...(await accidentRows()), ...daily, ...typedRows()];
+}
+
 function trips(options) {
   if (options.public) return publicTrips(say, options.mirror);
   return options.project === undefined ? exampleTrips() : ownTrip(options.project);
@@ -69,8 +76,8 @@ async function measure(options) {
   const times = await speed(say);
   say('2 of 3: what it costs');
   const costs = await cost(say);
-  say('3 of 3: everyday commands, and setup and removal');
-  const [commands, done] = await Promise.all([everydayRows(), trips(options)]);
+  say('3 of 3: commands behind accidents, everyday commands, and setup and removal');
+  const [commands, done] = await Promise.all([commandRows(), trips(options)]);
   return resultOf([...commands, ...tripRows(done), ...costs, ...times], tripDifferences(done));
 }
 
