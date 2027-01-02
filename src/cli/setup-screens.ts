@@ -114,7 +114,7 @@ function rowsOfYours(theme: Theme, { removed, extended, beside }: PlanFiles): Co
 }
 
 function planRows(theme: Theme, files: PlanFiles, words: PlanWords): Row[] {
-  const { found, records, hooks, strict, git } = words;
+  const { found, records, hooks, strict = [], git } = words;
   const fresh = rowsByFolder('create', files.created).map((row) => newRow(theme, row, files.created));
   const yours = rowsOfYours(theme, files);
   const roomForNew = Math.max(MOST_NEW, MOST_ROWS - yours.length);
@@ -128,7 +128,7 @@ function planRows(theme: Theme, files: PlanFiles, words: PlanWords): Row[] {
     ...(records === undefined ? [] : [{ label: 'Ours', text: `our records in ${records}/` }]),
     { label: 'Yours', text: 'your own lines stay as they are' },
     ...(hooks === undefined ? [] : [{ label: 'Hooks', role: 'look' as const, text: hooks }]),
-    ...(strict === undefined ? [] : [{ label: 'Strict', role: 'look' as const, text: strict }]),
+    ...strict,
     { label: 'Undo', text: 'one command takes it out again' },
     ...(git === undefined ? [] : [{ label: 'Git', text: git }]),
   ];
@@ -145,7 +145,7 @@ export interface PlanWords {
   /** What happens beside hooks of the person's own, where both are on the same events. */
   readonly hooks?: string | undefined;
   /** What the strict preset asks of everyone in the project, where this run turns it on. */
-  readonly strict?: string | undefined;
+  readonly strict?: readonly Row[];
   /** What a person should know of git, where there is no question about it. */
   readonly git?: string | undefined;
 }

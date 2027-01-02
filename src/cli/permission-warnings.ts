@@ -8,6 +8,7 @@ import type { Lock } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CHECKS_OPTION, GUARDS, RELAXED } from '../core/relaxed-rules.js';
 import { permissionKey } from '../core/render-json.js';
+import type { Row } from './look/blocks.js';
 import { lostScriptFindings } from './relaxed-checks.js';
 import type { Planned, Run } from './run.js';
 
@@ -90,9 +91,10 @@ export function presetWarnings({ session, brand }: PresetRun, planned: Planned, 
   return !hasRow && turnsStrictOn(planned, session.catalog) ? [`strict applies to ${FOR_EVERYONE}`] : [];
 }
 
-/** What {@link presetWarnings} says of strict, for a row of the plan that a person reads. */
-export function strictRow({ session }: Pick<PresetRun, 'session'>, planned: Planned): string | undefined {
-  return turnsStrictOn(planned, session.catalog) ? `for ${FOR_EVERYONE}.` : undefined;
+/** What {@link presetWarnings} says of strict, as a row of the plan that a person reads; no row where it stays as it is. */
+export function strictRows({ session }: Pick<PresetRun, 'session'>, planned: Planned): Row[] {
+  const isNew = turnsStrictOn(planned, session.catalog);
+  return isNew ? [{ label: 'Strict', role: 'look', text: `for ${FOR_EVERYONE}.` }] : [];
 }
 
 /** Init removes nothing, so the ask rules of a strict project stay when it leaves that preset; this says so. */

@@ -11,6 +11,7 @@ import { fold, page, shortened } from './look/lines.js';
 import type { Role, Theme } from './look/theme.js';
 import { newModules } from './module-news.js';
 import { PART_LINES } from './part-lines.js';
+import { strictRows } from './permission-warnings.js';
 import { formatLines } from './plan-lines.js';
 import { countOf, noticeRows, ruleRows, someOf } from './plan-rows.js';
 import type { Planned } from './run.js';
@@ -69,7 +70,15 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
       planned,
       notices.filter(([label]) => label !== 'kept'),
     ),
+    ...lastRows(run, planned),
+  ];
+}
+
+// What both lists end with. A --restore puts one file back, so it says nothing of the preset.
+function lastRows(run: UpdateRun, planned: UpdatePlanned): Row[] {
+  return [
     ...teamRows(run),
+    ...(run.flags.restore === undefined ? strictRows(run, planned) : []),
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ];
@@ -141,8 +150,6 @@ export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned):
     { label: 'Parts', text: modules.join(', ') },
     ...fileRows(planned, run.brand),
     ...screenRows(planned, updateNotices(run, planned)),
-    ...teamRows(run),
-    ...partRows(run, planned),
-    ...stateRows(run, planned),
+    ...lastRows(run, planned),
   ]);
 }

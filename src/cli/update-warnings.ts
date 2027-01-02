@@ -12,6 +12,7 @@ import { shownCommandWarnings } from './init-config-commands.js';
 import { presetWarnings } from './permission-warnings.js';
 import { takesGuards } from './plan-rows.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
+import { screenFor } from './screen.js';
 import type { StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { haltBeforeCommands, type Unasked } from './unasked-commands.js';
@@ -138,7 +139,9 @@ export function updateWarnings(
 ): string[] {
   return [
     ...leftOutWarnings(run, planned, asks),
-    ...(run.flags.restore === undefined ? presetWarnings(run, planned) : []),
+    ...(run.flags.restore === undefined
+      ? presetWarnings(run, planned, screenFor(run.session) !== undefined)
+      : []),
     ...newCheckWarnings(run, planned, false),
     ...gapWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement, asks),

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { NoVersion } from '../src/cli/doctor-programs.js';
 import { fixtureCopy } from './helpers.js';
-import { runDoctor, runInit, runModules, runUpdate } from './init-helpers.js';
+import { runDoctor, runInit, runModules, runUpdate, unfolded } from './init-helpers.js';
 import { configure, read, SETTINGS } from './update-helpers.js';
 
 const TEAM = 'strict applies to everyone who uses this project: each person needs Node.js';
@@ -43,6 +43,19 @@ describe('a run that turns strict on', () => {
     expect((await runUpdate(dir, ['--yes'])).stderr).toContain(TEAM);
     expect((await runInit(dir, ['--yes', '--permissions', 'normal'])).stderr).not.toContain(TEAM);
     expect((await runInit(dir, ['--yes', '--permissions', 'strict'])).stderr).toContain(TEAM);
+  });
+
+  it.each([[], ['--verbose']])('says so in a row of update where a person reads it, %j', async (...args) => {
+    const { dir } = await projectAndWarnings();
+    configure(dir, STRICT);
+    const person = { interactive: true } as const;
+    const restored = await runUpdate(dir, ['--yes', '--restore', 'AGENTS.md'], person);
+    expect(restored.stdout + restored.stderr).not.toContain('for everyone who uses this project');
+    const { stdout, stderr } = await runUpdate(dir, ['--yes', ...args], person);
+    expect(unfolded(stdout)).toContain(
+      'Strict for everyone who uses this project: each person needs Node.js',
+    );
+    expect(stderr).toBe('');
   });
 });
 
