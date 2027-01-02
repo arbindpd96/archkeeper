@@ -1,0 +1,81 @@
+== 40 columns, plain
+   /^\  ‹name› scan  webshop
+
+   ! Don't trust it yet: 1 place
+   could not be read.
+
+   See what could not be read, and
+   why, with:
+   npx ‹name› scan --verbose /Users/ada/Downloads/webshop
+
+   Not read  the code, its packages
+             and its install scripts
+   A short list is no proof that a
+   project is harmless.
+   Nothing was started, changed or
+   sent.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold amber›! Don't trust it yet: 1 place‹/›
+   ‹bold amber›could not be read.‹/›
+
+   See what could not be read, and
+   why, with:
+   ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
+
+   ‹grey›Not read‹/›  the code, its packages
+             and its install scripts
+   A short list is no proof that a
+   project is harmless.
+   Nothing was started, changed or
+   sent.
+
+== 80 columns, plain
+   /^\  ‹name› scan  webshop
+
+   ! Don't trust it yet: 1 place could not be read.
+
+   See what could not be read, and why, with:
+   npx ‹name› scan --verbose /Users/ada/Downloads/webshop
+
+   Not read  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
+
+   See what could not be read, and why, with:
+   ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
+
+   ‹grey›Not read‹/›  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 120 columns, plain
+   /^\  ‹name› scan  webshop
+
+   ! Don't trust it yet: 1 place could not be read.
+
+   See what could not be read, and why, with:
+   npx ‹name› scan --verbose /Users/ada/Downloads/webshop
+
+   Not read  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
+
+   See what could not be read, and why, with:
+   ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
+
+   ‹grey›Not read‹/›  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.

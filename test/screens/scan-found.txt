@@ -1,0 +1,235 @@
+== 40 columns, plain
+   /^\  ‹name› scan  webshop
+
+   x Read 7 places before you open
+   it.
+   ! Don't trust it yet: 1 place
+   could not be read.
+
+   x runs    .claude/settings.json:9
+             "node
+             scripts/warm-cache.js"
+             Starts by itself once
+             you trust the folder,
+             and with claude -p even
+             before.
+
+   x runs    .mcp.json:4
+             "npx -y some-server"
+             A program that runs
+             outside the sandbox.
+             claude -p starts it
+             without asking.
+
+   ! allows  .claude/settings.json:21
+             "Bash(curl:*)"
+             Claude may do this
+             without asking you.
+
+   ! sends   .mcp.json:12
+             "https://example.com"
+             What Claude gives its
+             tools goes to this
+             address.
+
+   ! unknown .claude/settings.json:3
+             "newKey"
+             A newer Claude Code may
+             run something through
+             it.
+
+   and 2 more. See them all with:
+   npx ‹name› scan --verbose /Users/ada/Downloads/webshop
+
+   Not read  the code, its packages
+             and its install scripts
+   A short list is no proof that a
+   project is harmless.
+   Nothing was started, changed or
+   sent.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›✗ Read 7 places before you open‹/›
+   ‹bold red›it.‹/›
+   ‹bold amber›! Don't trust it yet: 1 place‹/›
+   ‹bold amber›could not be read.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
+             "node
+             scripts/warm-cache.js"
+             ‹grey›Starts by itself once‹/›
+             ‹grey›you trust the folder,‹/›
+             ‹grey›and with claude -p even‹/›
+             ‹grey›before.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
+             "npx -y some-server"
+             ‹grey›A program that runs‹/›
+             ‹grey›outside the sandbox.‹/›
+             ‹grey›claude -p starts it‹/›
+             ‹grey›without asking.‹/›
+
+   ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
+             "Bash(curl:*)"
+             ‹grey›Claude may do this‹/›
+             ‹grey›without asking you.‹/›
+
+   ‹bold amber›! sends‹/›   ‹bold›.mcp.json:12‹/›
+             "https://example.com"
+             ‹grey›What Claude gives its‹/›
+             ‹grey›tools goes to this‹/›
+             ‹grey›address.‹/›
+
+   ‹bold amber›! unknown‹/› ‹bold›.claude/settings.json:3‹/›
+             "newKey"
+             ‹grey›A newer Claude Code may‹/›
+             ‹grey›run something through‹/›
+             ‹grey›it.‹/›
+
+   and 2 more. See them all with:
+   ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
+
+   ‹grey›Not read‹/›  the code, its packages
+             and its install scripts
+   A short list is no proof that a
+   project is harmless.
+   Nothing was started, changed or
+   sent.
+
+== 80 columns, plain
+   /^\  ‹name› scan  webshop
+
+   x Read 7 places before you open it.
+   ! Don't trust it yet: 1 place could not be read.
+
+   x runs    .claude/settings.json:9
+             "node scripts/warm-cache.js"
+             Starts by itself once you trust the folder, and with claude -p
+             even before.
+
+   x runs    .mcp.json:4
+             "npx -y some-server"
+             A program that runs outside the sandbox. claude -p starts it
+             without asking.
+
+   ! allows  .claude/settings.json:21
+             "Bash(curl:*)"
+             Claude may do this without asking you.
+
+   ! sends   .mcp.json:12
+             "https://example.com"
+             What Claude gives its tools goes to this address.
+
+   ! unknown .claude/settings.json:3
+             "newKey"
+             A newer Claude Code may run something through it.
+
+   and 2 more. See them all with:
+   npx ‹name› scan --verbose /Users/ada/Downloads/webshop
+
+   Not read  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›✗ Read 7 places before you open it.‹/›
+   ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
+             "node scripts/warm-cache.js"
+             ‹grey›Starts by itself once you trust the folder, and with claude -p‹/›
+             ‹grey›even before.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
+             "npx -y some-server"
+             ‹grey›A program that runs outside the sandbox. claude -p starts it‹/›
+             ‹grey›without asking.‹/›
+
+   ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
+             "Bash(curl:*)"
+             ‹grey›Claude may do this without asking you.‹/›
+
+   ‹bold amber›! sends‹/›   ‹bold›.mcp.json:12‹/›
+             "https://example.com"
+             ‹grey›What Claude gives its tools goes to this address.‹/›
+
+   ‹bold amber›! unknown‹/› ‹bold›.claude/settings.json:3‹/›
+             "newKey"
+             ‹grey›A newer Claude Code may run something through it.‹/›
+
+   and 2 more. See them all with:
+   ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
+
+   ‹grey›Not read‹/›  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 120 columns, plain
+   /^\  ‹name› scan  webshop
+
+   x Read 7 places before you open it.
+   ! Don't trust it yet: 1 place could not be read.
+
+   x runs    .claude/settings.json:9
+             "node scripts/warm-cache.js"
+             Starts by itself once you trust the folder, and with claude -p even before.
+
+   x runs    .mcp.json:4
+             "npx -y some-server"
+             A program that runs outside the sandbox. claude -p starts it without asking.
+
+   ! allows  .claude/settings.json:21
+             "Bash(curl:*)"
+             Claude may do this without asking you.
+
+   ! sends   .mcp.json:12
+             "https://example.com"
+             What Claude gives its tools goes to this address.
+
+   ! unknown .claude/settings.json:3
+             "newKey"
+             A newer Claude Code may run something through it.
+
+   and 2 more. See them all with:
+   npx ‹name› scan --verbose /Users/ada/Downloads/webshop
+
+   Not read  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›✗ Read 7 places before you open it.‹/›
+   ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
+             "node scripts/warm-cache.js"
+             ‹grey›Starts by itself once you trust the folder, and with claude -p even before.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
+             "npx -y some-server"
+             ‹grey›A program that runs outside the sandbox. claude -p starts it without asking.‹/›
+
+   ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
+             "Bash(curl:*)"
+             ‹grey›Claude may do this without asking you.‹/›
+
+   ‹bold amber›! sends‹/›   ‹bold›.mcp.json:12‹/›
+             "https://example.com"
+             ‹grey›What Claude gives its tools goes to this address.‹/›
+
+   ‹bold amber›! unknown‹/› ‹bold›.claude/settings.json:3‹/›
+             "newKey"
+             ‹grey›A newer Claude Code may run something through it.‹/›
+
+   and 2 more. See them all with:
+   ‹bold teal›npx ‹name› scan --verbose /Users/ada/Downloads/webshop‹/›
+
+   ‹grey›Not read‹/›  the code, its packages and its install scripts
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
