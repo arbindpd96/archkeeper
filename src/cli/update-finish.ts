@@ -5,7 +5,7 @@ import { doneLine, RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
 import { sayDiffs } from './reporter.js';
 import { install } from './install.js';
-import { staysOffLines } from './module-news.js';
+import { choiceSaved, stayingOff, staysOff } from './module-news.js';
 import { autoModeSteps } from './permission-warnings.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
@@ -56,9 +56,11 @@ export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
 export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number {
   const restore = run.flags.restore ?? '';
   const reasons = planned.plan.ops.filter((op) => op.path === restore).map((op) => op.reason);
-  const why = [...new Set(reasons)].join('; ') || 'the kit writes nothing there that is missing';
-  const line = escapeUnprintable(`Nothing to restore in ${restore}: ${why}.`);
-  tellEnd(run, [line], { text: line.replace(': the kit ', `: ${run.brand.displayName} `) });
+  const lineOf = (kit: string): string => {
+    const why = [...new Set(reasons)].join('; ') || `${kit} writes nothing there that is missing`;
+    return escapeUnprintable(`Nothing to restore in ${restore}: ${why}.`);
+  };
+  tellEnd(run, [lineOf('the kit')], { text: lineOf(run.brand.displayName) });
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });
   return 0;
 }
@@ -66,7 +68,8 @@ export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number 
 /** Ends a `--dry-run` with the diffs of the files the plan writes, and nothing written. */
 export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): number {
   sayDiffs(run, planned.plan.writes);
-  tellEnd(run, ['Dry run: nothing was written.', ...staysOffLines(run, planned)]);
+  const off = stayingOff(run, planned).map((part) => staysOff(part));
+  tellEnd(run, ['Dry run: nothing was written.', ...(off.length === 0 ? [] : ['', ...off])]);
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });
   return 0;
 }
@@ -98,7 +101,12 @@ function endLines(facts: UpdatedFacts, brand: Brand): string[] {
 
 /** The last lines of an update for a script: what it did, what waits, the steps and a part that stays off. */
 function updatedLines(facts: UpdatedFacts, brand: Brand): string[] {
-  return ['', ...endLines(facts, brand), ...facts.staysOff];
+  const off = facts.staysOff.map((part) => staysOff(part));
+  return [
+    '',
+    ...endLines(facts, brand),
+    ...(off.length === 0 ? [] : ['', ...off, choiceSaved(facts.choice).text]),
+  ];
 }
 
 /**
@@ -115,8 +123,11 @@ export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer
   const waiting = waitingAfter(planned, run.brand);
   const { changed, backup } = applied;
   const steps = changed ? updateSteps(run, planned, waiting) : [];
-  const staysOff = staysOffLines(run, planned);
-  const facts: UpdatedFacts = { changed, backup, waiting, steps, staysOff, choice: run.choice };
+  const { choice } = run;
+  const facts: UpdatedFacts = {
+    ...{ changed, backup, waiting, steps, choice },
+    staysOff: stayingOff(run, planned),
+  };
   tell(run.session, {
     lines: updatedLines(facts, run.brand),
     page: (theme) => {

@@ -1,5 +1,7 @@
 import { npxLine } from '../core/command-words.js';
+import type { DroppedModule } from '../core/resolve.js';
 import { escapeUnprintable } from '../core/text.js';
+import type { Said } from './screen.js';
 import type { ModuleChoice, UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** A module and what it does, in the one line its manifest has. */
@@ -36,22 +38,24 @@ export function newModuleLines(run: UpdateRun, planned: UpdatePlanned): string[]
   ];
 }
 
-/** The command that keeps the chosen module off for good. */
-export function keepsOff(choice: ModuleChoice | undefined): string {
-  return npxLine('parts', 'off', choice?.ids[0] ?? '');
+/** The modules of a `parts on` that the resolver leaves out, so that they stay off, each with its reason. */
+export function stayingOff(
+  { choice }: Pick<UpdateRun, 'choice'>,
+  { dropped }: Pick<UpdatePlanned, 'dropped'>,
+): DroppedModule[] {
+  return choice?.isOn === true ? dropped.filter(({ id }) => choice.ids.includes(id)) : [];
 }
 
-/** The last lines of a `parts on` whose module the resolver leaves out: that it stays off, why and until when. */
-export function staysOffLines({ choice, flags }: UpdateRun, { dropped }: UpdatePlanned): string[] {
-  if (choice?.isOn !== true) return [];
-  const off = dropped.filter(({ id }) => choice.ids.includes(id));
-  if (off.length === 0) return [];
-  const kept =
+/** That a module stays off and why; `when` stands behind the word off. */
+export function staysOff({ id, reason }: DroppedModule, when = ''): string {
+  return escapeUnprintable(`${id} stays off${when}: it ${reason}.`);
+}
+
+/** What a choice is good for while its module stays off. */
+export function choiceSaved(choice: ModuleChoice | undefined): Said {
+  const command = npxLine('parts', 'off', choice?.ids[0] ?? '');
+  const text =
     'Your choice is saved: once the project has that, the next update turns it on. ' +
-    `To keep it off, run ${keepsOff(choice)}.`;
-  return [
-    '',
-    ...off.map(({ id, reason }) => escapeUnprintable(`${id} stays off: it ${reason}.`)),
-    ...(flags.dryRun === true ? [] : [kept]),
-  ];
+    `To keep it off, run ${command}.`;
+  return { text, run: [command] };
 }
