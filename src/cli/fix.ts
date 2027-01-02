@@ -182,7 +182,7 @@ async function runFix(session: Session): Promise<number> {
   const { context } = session;
   const [, rootReal] = projectRoot(context, session.flags().cwd, COMMAND);
   assertRealStateFolders(rootReal, context.brand);
-  const report = reporterFor(context.output, false);
+  const report = reporterFor(context);
   const drafts = waitingDrafts(context, rootReal, report);
   if (drafts.length === 0) {
     report.say(

@@ -23,7 +23,7 @@ function runValidate(session: Session): number {
     return refuseFile(TOKENS_FILE, 'is not there', hint);
   }
   const checked = checkedTokens(text);
-  const report = reporterFor(context.output, flags().json === true);
+  const report = reporterFor(context, flags());
   for (const line of problemLines(report, checked)) report.say(line);
   sayCount(report, checked);
   const exitCode = hasError(checked) ? 1 : 0;
