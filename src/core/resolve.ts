@@ -1,12 +1,11 @@
 import { BRAND, type Brand } from './brand.js';
-import { WORDS } from './command-words.js';
 import { configPath } from './config.js';
 import type { DirectDependencies } from './direct-dependencies.js';
 import { type ProblemReport, ResolveError } from './errors.js';
 import { installOrder } from './install-order.js';
 import type { Catalog, KitModule, Preset } from './loader.js';
-import type { ModuleManifest } from './manifest-schema.js';
 import { moduleOptions, type ResolvedOptions } from './options.js';
+import { RETIRED_MODULES } from './retired-modules.js';
 import type { Stack } from './schema-parts.js';
 import { compareText } from './text.js';
 import { whenMismatch } from './when.js';
@@ -98,7 +97,7 @@ function checkRequestedIds({ request, catalog, configFile }: Context): void {
   const { add = [], remove = [] } = request;
   for (const [list, ids] of Object.entries({ add, remove })) {
     for (const [index, id] of ids.entries()) {
-      if (catalog.modules.has(id)) continue;
+      if (catalog.modules.has(id) || RETIRED_MODULES.has(id)) continue;
       fail({
         file: configFile,
         location: `modules.${list}[${String(index)}]`,
@@ -184,18 +183,12 @@ function addRequirements(context: Context): void {
   }
 }
 
-function isPluginOnly({ files }: ModuleManifest): boolean {
-  return files.length > 0 && files.every((file) => file.target === 'plugin');
-}
-
 function unmatched({ request, selected }: Context): Map<string, string> {
   const dropped = new Map<string, string>();
   for (const [id, { kit }] of selected) {
     const { manifest } = kit;
     const options = moduleOptions(request.options, manifest);
-    const reason = isPluginOnly(manifest)
-      ? `comes with the Claude Code plugin, not with ${WORDS.setup}`
-      : whenMismatch(manifest.when, request.stack, options, request.tools ?? []);
+    const reason = whenMismatch(manifest.when, request.stack, options, request.tools ?? []);
     if (reason !== undefined) dropped.set(id, reason);
   }
   return dropped;

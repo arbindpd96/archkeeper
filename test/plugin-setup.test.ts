@@ -78,11 +78,14 @@ describe('the setup skill', () => {
     },
   );
 
-  it('ends with the command as the project has it, and with what to do about the second copy', () => {
+  it('ends with the command as the project has it, which is there only once', () => {
     const end = setup.slice(setup.indexOf('6. **Say what comes next'));
     expect(end).toContain('`/new-feature <name>`');
     expect(end).not.toContain(`/${BRAND.pluginName}:`);
-    expect(end).toContain(`\`npx -y ${BRAND.npmName}@`);
+    expect(end).not.toContain('twice');
+    expect([...texts.keys()].filter((file) => file.startsWith('plugin/skills/'))).toEqual([
+      'plugin/skills/setup/SKILL.md',
+    ]);
   });
 });
 

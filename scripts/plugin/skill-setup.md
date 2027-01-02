@@ -37,7 +37,6 @@ Set up this project with {{brand.displayName}}, together with the person who typ
    - Look at the new files and commit them.
    - Type `/new-feature <name>` to start the first piece of work.
    - In a team, the others only pull. They get everything, the commands too, and need nothing but Node.js.
-   - You now have the commands twice, in the project and from this plugin: to have them once, run `npx -y {{brand.npmName}} doctor` in your terminal, which names the line that takes the plugin out, or keep the plugin for its five agents and for setting up other projects.
 
    Then pass on any other step the program prints.
 
