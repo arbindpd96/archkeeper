@@ -5,7 +5,7 @@
   "hookBundle": {
     "$comment": "Each dist/hooks/<name>.mjs bundle; overrides gives a hook its own budget, each with an ADR-0017 note.",
     "maxBytes": 40000,
-    "overrides": { "guard-bash": 120000 }
+    "overrides": { "guard-bash": 125000 }
   },
   "hookLatency": {
     "$comment": "p95 wall time of one run of each built hook answering its sample payloads on stdin, as scripts/hook-latency.mjs measures it; gated on ubuntu CI, reported on Windows and macOS (ADR-0015).",

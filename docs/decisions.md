@@ -30,6 +30,7 @@ Long-term decisions for archkeeper. Each big decision gets an ADR in `docs/adr/`
 | [0023](adr/0023-permission-presets-and-guard-prompts.md) | Permission presets strict, normal and relaxed; allow rules of a reviewed shape in relaxed only; fewer guard prompts             | accepted                                                                                         | 2026-12-30 |
 | [0024](adr/0024-commands-live-in-the-project.md)         | The kit's commands always live in the project; the plugin does the setup and brings the five agents                             | accepted                                                                                         | 2027-01-01 |
 | [0025](adr/0025-the-name-is-final.md)                    | The name `archkeeper` is final; the code that could rename an installed kit goes                                                | accepted                                                                                         | 2027-01-01 |
+| [0026](adr/0026-guard-reads-written-out-values.md)       | guard-bash reads values written out in the same command; its limit is 125 kB                                                    | accepted                                                                                         | 2027-01-02 |
 
 ## Decisions that refine an ADR
 

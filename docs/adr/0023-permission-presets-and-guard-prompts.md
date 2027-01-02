@@ -245,13 +245,13 @@ The last one matters because `grep` in Claude's shell searches the folder when n
 
 - **The six deny rules and their text.** `:*` and ` *` mean the same (F8), and the lock owns the exact strings.
 - **Every `ask` that is about the action itself:** discarding work, publishing, sudo, a `.env` name, git config that runs a program, decoded text fed to a shell, a write to the guards' own files. The person's yes is the point of them.
-- **The asks on a value the guard cannot see.** Substituting a loop's or a variable's literal values was built for #117: 2.6 kB for 3 fewer prompts, and the reviews found `"$@"`, `"${a[@]}"`, `"${!x}"` and zsh's `"${=x}"`. A literal value can always be written into the command instead, at no cost in the guard.
+- **The asks on a value the guard cannot see.** Substituting a loop's or a variable's literal values was built for #117: 2.6 kB for 3 fewer prompts, and the reviews found `"$@"`, `"${a[@]}"`, `"${!x}"` and zsh's `"${=x}"`. A literal value can always be written into the command instead, at no cost in the guard. _Superseded on 2027-01-02 by [ADR-0026](0026-guard-reads-written-out-values.md): a value written out in the same command is read. Of the lines counted in the Appendix, line 3 passes since then._
 - **The 8,000-character limit.** A hostile glob takes 0.5 s there and 8.6 s at 32,000, against a 10 s timeout (#117's measurement). With 4.0 a timeout refuses instead of passing, but a refusal of a long harmless command is no better than a question.
 - **No git state in guard-bash.** A clean tree would make `--discard-changes` harmless, but the guard has no bytes for a git runner, and an earlier part of the same line can change the tree after the check.
 - **No native rule for the guards' own files** (decision of 2026-10-10), and no `Edit` or `Read` rule beyond the three Read rules.
 - **No allow rule in strict and normal, and no wildcard allow rule anywhere.**
 - **`test -f .env` as a whole line keeps asking.** The review notes that it tells only yes or no, and that `ls -a` tells as much. It is an idea for later and was not reviewed as a rule; its twin is `test -f .env && cat .env`.
-- **The 120 kB cap,** and that a guard which runs but cannot decide asks.
+- **The 120 kB cap,** and that a guard which runs but cannot decide asks. _The cap is 125 kB since 2027-01-02 (ADR-0026)._
 
 ### 7. Prompts saved: a count on a saved list
 
