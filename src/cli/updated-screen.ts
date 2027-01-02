@@ -61,7 +61,7 @@ const TAKE_REJECT = ' Take what you want of it into the file beside it, then del
 const TAKE = 'Our new version, beside yours. Take what you want of it into your file, then delete ours.';
 
 const notAdded = (target: string): string =>
-  `Our new version. We could not add to ${target}: it is a link or a folder here. ` +
+  `Our new version. We could not add to ${target}: it is a link, a folder or not plain text. ` +
   'Make it a plain file and delete ours, or keep both.';
 
 /** Each file that waits for the person, with how to settle it right below; what git left comes first. */
@@ -94,6 +94,13 @@ function howToSettle(theme: Theme, waiting: Waiting, brand: Brand): string[][] {
       return target === undefined ? [] : block([file], notAdded(target));
     }),
   ];
+}
+
+/** The kit's versions that stand beside the person's files, how to settle each, and what to run then. */
+export function besideYours(theme: Theme, sidecars: readonly string[], brand: Brand): string[][] {
+  if (sidecars.length === 0) return [];
+  const waiting = { sidecars, conflicts: [], gitConflicts: [], resolveCommand: undefined };
+  return [...howToSettle(theme, waiting, brand), stepRows(theme, [], waiting)];
 }
 
 function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting): string[] {

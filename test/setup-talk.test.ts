@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { extrasHelp } from '../src/cli/setup-ready.js';
@@ -10,7 +10,7 @@ const QUESTION = 'Write these files?';
 
 describe('what setup says about git when it only makes new files', () => {
   it.each([
-    ['not-a-repo', 'not used here yet; the first step afterwards shows how'],
+    ['not-a-repo', 'not used here yet; type git init to be able to undo later changes'],
     ['ignored', 'ignores this folder, so it keeps no record of it'],
   ] as const)('says in the plan that git is %s, and asks nothing about it', async (git, row) => {
     const { dir } = fixtureCopy('ts-app');
@@ -40,6 +40,19 @@ describe('what the plan says besides its files', () => {
     expect(given.stdout).toMatch(/Ours +our records in \S+\/\n/);
     const empty = await runInit(tempDir(), [], { interactive: true, answers: ['medium', false] });
     expect(empty.stdout).toMatch(/For +no language we know, medium, without format-on-edit\n/);
+  });
+
+  it('lists every file, what it leaves out and its config, when asked to, and then asks again', async () => {
+    const dir = tempDir();
+    writeFileSync(path.join(dir, 'CLAUDE.md'), '# Mine\n');
+    const answers = ['medium', 'every', false];
+    const { asked, stdout } = await runInit(dir, [], { interactive: true, git: 'clean', answers });
+    expect(asked.slice(1)).toEqual([QUESTION, QUESTION]);
+    const list = stdout.slice(stdout.lastIndexOf('Left out'));
+    expect(list).toMatch(/^Left out +format-on-edit: it needs /);
+    expect(list).toMatch(/\n +New +\.claude\/hooks\/\S+\/guard-bash\.mjs\n/);
+    expect(list).toMatch(/\n +Changed +CLAUDE\.md\n/);
+    expect(list).toMatch(/\n +Also +\S+\/config\.json, and what .+ wrote down\n/);
   });
 
   it('says that only its own records changed, where no other file did', async () => {

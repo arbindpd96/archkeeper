@@ -7,6 +7,22 @@
    3 files wait for your decision,
    see below
 
+   docs/architecture.md.‹name›-new
+   CLAUDE.md.‹name›-new
+   Our new version, beside yours.
+   Take what you want of it into your
+   file, then delete ours.
+
+   .claude/settings.json.‹name›-new
+   Our new version. We could not add
+   to .claude/settings.json: it is a
+   link, a folder or not plain text.
+   Make it a plain file and delete
+   ours, or keep both.
+
+   Then run this once and commit:
+   npx ‹name› update
+
    1  Commit
       git add -A && git commit -m "Add it"
 
@@ -17,29 +33,6 @@
    3  Build your first feature: type
       in Claude Code
       /start
-
-   docs/architecture.md
-   Yours is unchanged. Ours is next
-   to it and ends in .‹name›-new.
-
-   CLAUDE.md
-   Ours is next to it and ends in
-   .‹name›-new.
-
-   Take what you want from ours,
-   delete it, then run:
-   npx ‹name› update
-
-   .claude/settings.json
-   We could not add our lines: it is
-   a link, a folder or not plain
-   text. Ours is next to it and ends
-   in .‹name›-new.
-
-   You can keep both. To let us add
-   them, make yours a plain file,
-   delete ours, then run:
-   npx ‹name› update
 
    - Install what the new
      eslint.config.mjs needs: npm
@@ -69,6 +62,22 @@
    ‹bold amber›3 files wait for your decision,‹/›
    ‹bold amber›see below‹/›
 
+   ‹bold›docs/architecture.md.‹name›-new‹/›
+   ‹bold›CLAUDE.md.‹name›-new‹/›
+   Our new version, beside yours.
+   Take what you want of it into your
+   file, then delete ours.
+
+   ‹bold›.claude/settings.json.‹name›-new‹/›
+   Our new version. We could not add
+   to .claude/settings.json: it is a
+   link, a folder or not plain text.
+   Make it a plain file and delete
+   ours, or keep both.
+
+   Then run this once and commit:
+   ‹bold teal›npx ‹name› update‹/›
+
    ‹grey›1‹/›  Commit
       ‹bold teal›git add -A && git commit -m "Add it"‹/›
 
@@ -79,29 +88,6 @@
    ‹grey›3‹/›  Build your first feature: type
       in Claude Code
       ‹bold teal›/start‹/›
-
-   ‹bold amber›docs/architecture.md‹/›
-   Yours is unchanged. Ours is next
-   to it and ends in .‹name›-new.
-
-   ‹bold amber›CLAUDE.md‹/›
-   Ours is next to it and ends in
-   .‹name›-new.
-
-   Take what you want from ours,
-   delete it, then run:
-   ‹bold teal›npx ‹name› update‹/›
-
-   ‹bold amber›.claude/settings.json‹/›
-   We could not add our lines: it is
-   a link, a folder or not plain
-   text. Ours is next to it and ends
-   in .‹name›-new.
-
-   You can keep both. To let us add
-   them, make yours a plain file,
-   delete ours, then run:
-   ‹bold teal›npx ‹name› update‹/›
 
    · Install what the new
      eslint.config.mjs needs: npm
@@ -137,6 +123,19 @@
    #####   3 files wait for your decision, see below                  #####
    ########################################################################
 
+   docs/architecture.md.‹name›-new
+   CLAUDE.md.‹name›-new
+   Our new version, beside yours. Take what you want of it into your file,
+   then delete ours.
+
+   .claude/settings.json.‹name›-new
+   Our new version. We could not add to .claude/settings.json: it is a link,
+   a folder or not plain text. Make it a plain file and delete ours, or keep
+   both.
+
+   Then run this once and commit:
+   npx ‹name› update
+
    1  Commit
       git add -A && git commit -m "Add it"
 
@@ -145,23 +144,6 @@
 
    3  Build your first feature: type in Claude Code
       /start
-
-   docs/architecture.md
-   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
-
-   CLAUDE.md
-   Ours is next to it and ends in .‹name›-new.
-
-   Take what you want from ours, delete it, then run:
-   npx ‹name› update
-
-   .claude/settings.json
-   We could not add our lines: it is a link, a folder or not plain text. Ours
-   is next to it and ends in .‹name›-new.
-
-   You can keep both. To let us add them, make yours a plain file, delete
-   ours, then run:
-   npx ‹name› update
 
    - Install what the new eslint.config.mjs needs: npm install --save-dev
      eslint
@@ -193,6 +175,19 @@
    ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
+   ‹bold›docs/architecture.md.‹name›-new‹/›
+   ‹bold›CLAUDE.md.‹name›-new‹/›
+   Our new version, beside yours. Take what you want of it into your file,
+   then delete ours.
+
+   ‹bold›.claude/settings.json.‹name›-new‹/›
+   Our new version. We could not add to .claude/settings.json: it is a link,
+   a folder or not plain text. Make it a plain file and delete ours, or keep
+   both.
+
+   Then run this once and commit:
+   ‹bold teal›npx ‹name› update‹/›
+
    ‹grey›1‹/›  Commit
       ‹bold teal›git add -A && git commit -m "Add it"‹/›
 
@@ -201,23 +196,6 @@
 
    ‹grey›3‹/›  Build your first feature: type in Claude Code
       ‹bold teal›/start‹/›
-
-   ‹bold amber›docs/architecture.md‹/›
-   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
-
-   ‹bold amber›CLAUDE.md‹/›
-   Ours is next to it and ends in .‹name›-new.
-
-   Take what you want from ours, delete it, then run:
-   ‹bold teal›npx ‹name› update‹/›
-
-   ‹bold amber›.claude/settings.json‹/›
-   We could not add our lines: it is a link, a folder or not plain text. Ours
-   is next to it and ends in .‹name›-new.
-
-   You can keep both. To let us add them, make yours a plain file, delete
-   ours, then run:
-   ‹bold teal›npx ‹name› update‹/›
 
    · Install what the new eslint.config.mjs needs: npm install --save-dev
      eslint
@@ -249,6 +227,17 @@
    #####   3 files wait for your decision, see below                  #####
    ########################################################################
 
+   docs/architecture.md.‹name›-new
+   CLAUDE.md.‹name›-new
+   Our new version, beside yours. Take what you want of it into your file, then delete ours.
+
+   .claude/settings.json.‹name›-new
+   Our new version. We could not add to .claude/settings.json: it is a link, a folder or not
+   plain text. Make it a plain file and delete ours, or keep both.
+
+   Then run this once and commit:
+   npx ‹name› update
+
    1  Commit
       git add -A && git commit -m "Add it"
 
@@ -257,22 +246,6 @@
 
    3  Build your first feature: type in Claude Code
       /start
-
-   docs/architecture.md
-   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
-
-   CLAUDE.md
-   Ours is next to it and ends in .‹name›-new.
-
-   Take what you want from ours, delete it, then run:
-   npx ‹name› update
-
-   .claude/settings.json
-   We could not add our lines: it is a link, a folder or not plain text. Ours is next to it and
-   ends in .‹name›-new.
-
-   You can keep both. To let us add them, make yours a plain file, delete ours, then run:
-   npx ‹name› update
 
    - Install what the new eslint.config.mjs needs: npm install --save-dev eslint
 
@@ -302,6 +275,17 @@
    ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
+   ‹bold›docs/architecture.md.‹name›-new‹/›
+   ‹bold›CLAUDE.md.‹name›-new‹/›
+   Our new version, beside yours. Take what you want of it into your file, then delete ours.
+
+   ‹bold›.claude/settings.json.‹name›-new‹/›
+   Our new version. We could not add to .claude/settings.json: it is a link, a folder or not
+   plain text. Make it a plain file and delete ours, or keep both.
+
+   Then run this once and commit:
+   ‹bold teal›npx ‹name› update‹/›
+
    ‹grey›1‹/›  Commit
       ‹bold teal›git add -A && git commit -m "Add it"‹/›
 
@@ -310,22 +294,6 @@
 
    ‹grey›3‹/›  Build your first feature: type in Claude Code
       ‹bold teal›/start‹/›
-
-   ‹bold amber›docs/architecture.md‹/›
-   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
-
-   ‹bold amber›CLAUDE.md‹/›
-   Ours is next to it and ends in .‹name›-new.
-
-   Take what you want from ours, delete it, then run:
-   ‹bold teal›npx ‹name› update‹/›
-
-   ‹bold amber›.claude/settings.json‹/›
-   We could not add our lines: it is a link, a folder or not plain text. Ours is next to it and
-   ends in .‹name›-new.
-
-   You can keep both. To let us add them, make yours a plain file, delete ours, then run:
-   ‹bold teal›npx ‹name› update‹/›
 
    · Install what the new eslint.config.mjs needs: npm install --save-dev eslint
 

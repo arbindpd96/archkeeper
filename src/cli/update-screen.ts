@@ -1,3 +1,4 @@
+import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import type { PathSummary } from '../core/plan-summary.js';
@@ -10,6 +11,7 @@ import { newModules } from './module-news.js';
 import { PART_LINES } from './part-lines.js';
 import { formatLines } from './plan-lines.js';
 import { countOf, noticeRows, ruleRows, someOf } from './plan-rows.js';
+import type { Planned } from './run.js';
 import { type Notice, plannedPaths, updateNotices } from './update-report.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -119,7 +121,8 @@ function partRows(run: UpdateRun, planned: UpdatePlanned): Row[] {
   }));
 }
 
-function stateRows({ brand }: UpdateRun, { written }: UpdatePlanned): Row[] {
+/** What a plan writes for the kit itself: its config and its records. */
+export function stateRows({ brand }: Pick<UpdateRun, 'brand'>, { written }: Pick<Planned, 'written'>): Row[] {
   const config = configPath(brand);
   const inState = written.some((file) => file !== config && file.startsWith(`${brand.stateDir}/`));
   const also = [
@@ -129,22 +132,26 @@ function stateRows({ brand }: UpdateRun, { written }: UpdatePlanned): Row[] {
   return also.length === 0 ? [] : [{ label: 'Also', text: also.join(', and ') }];
 }
 
-/** Every file of the plan with what happens to it, and everything the short plan leaves out. */
-export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned): string[] {
-  const { plan, next, stack, modules, dropped } = planned;
-  const files = plannedPaths(planned).map((summary): Row => {
+/** The parts a plan leaves out and why, then each of its files with what happens to it. */
+export function fileRows({ plan, dropped }: Pick<UpdatePlanned, 'plan' | 'dropped'>, brand: Brand): Row[] {
+  const files = plannedPaths({ plan }).map((summary): Row => {
     const fate = fateOf(plan, summary);
     const beside = summary.ops.some((op) => op.kind === 'sidecar')
-      ? `; ours goes to ${sidecarPath(summary.path, run.brand)}`
+      ? `; ours goes to ${sidecarPath(summary.path, brand)}`
       : '';
     return { label: fate, role: ROLES[fate], text: `${summary.path}${beside}` };
   });
+  return [...dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })), ...files];
+}
+
+/** Every file of the plan with what happens to it, and everything the short plan leaves out. */
+export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned): string[] {
+  const { next, stack, modules } = planned;
   return rows(theme, [
     { label: 'Size', text: next.config.preset },
     { label: 'Found', text: stack.join(', ') || 'no TypeScript, JavaScript or Python yet' },
     { label: 'Parts', text: modules.join(', ') },
-    ...dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })),
-    ...files,
+    ...fileRows(planned, run.brand),
     ...screenRows(planned, updateNotices(run, planned)),
     ...partRows(run, planned),
     ...stateRows(run, planned),

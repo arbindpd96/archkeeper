@@ -26,11 +26,6 @@ import { asksAboutGuards, everyFileLines, showPlan } from './setup-plan.js';
 import { showsTokens } from './setup-screens.js';
 import { goOnWithCommands, type Halt, type Unasked } from './unasked-commands.js';
 
-const SIZES: Readonly<Record<string, string>> = {
-  small: 'the basics: notes, guards, memory',
-  medium: 'the basics, decisions, a map, tidy code',
-  full: 'all that, and test and double-code checks',
-};
 const SIZE_COLUMN = 8;
 
 const STOP: Halt = [];
@@ -47,7 +42,7 @@ const GIT_LINES: Readonly<Record<Exclude<GitState, 'clean'>, string>> = {
 
 function sizeLabel(theme: Theme, { name, description }: Catalog['presets'][number]): string {
   const budget = (budgets.alwaysOnContext as Readonly<Record<string, unknown>>)[name];
-  const about = `${name.padEnd(SIZE_COLUMN)}${SIZES[name] ?? description}`;
+  const about = `${name.padEnd(SIZE_COLUMN)}${description}`;
   if (!showsTokens(theme) || typeof budget !== 'number') return about;
   return `${about} ${theme.signs.note} up to ${budget.toLocaleString('en-US')} tokens`;
 }
@@ -81,13 +76,12 @@ function onlyMakesNewFiles({ plan }: InitPlanned): boolean {
 
 // Nothing of the person's can be lost where setup only makes new files, so the plan says it in a row and no question
 // comes. Without a clear answer from git the question stays.
-function gitRow({ flags }: InitRun, planned: InitPlanned, git: GitState): string | undefined {
+function gitRow(planned: InitPlanned, git: GitState): string | undefined {
   if (!onlyMakesNewFiles(planned)) return undefined;
   if (git === 'ignored') return 'ignores this folder, so it keeps no record of it';
-  if (git !== 'not-a-repo') return undefined;
-  return flags.guided === true
+  return git === 'not-a-repo'
     ? 'not used here yet; type git init to be able to undo later changes'
-    : 'not used here yet; the first step afterwards shows how';
+    : undefined;
 }
 
 async function goOnWithGit(
@@ -138,7 +132,7 @@ export async function goAheadInPerson(
   const leavesOut = await goOnLeavingOut(run, planned);
   if (leavesOut !== undefined) return leavesOut;
   if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return STOP;
-  const row = gitRow(run, planned, git);
+  const row = gitRow(planned, git);
   return (
     (await goOnWithCommands(run, unasked)) ??
     (row === undefined ? await goOnWithGit(run, git) : undefined) ??

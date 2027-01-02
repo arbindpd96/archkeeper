@@ -106,30 +106,19 @@ function newRow(theme: Theme, row: PlanRow, created: readonly PathSummary[]): Co
   return { ...NEW, files: ordered.length, text };
 }
 
-function fileRows(
-  files: readonly PathSummary[],
-  row: Omit<Row, 'text'>,
-  name = whole,
-  after = '',
-): Counted[] {
-  return files.map(({ path }) => ({ ...row, files: 1, text: name(path) + after }));
-}
-
-function whole(path: string): string {
-  return path;
-}
-
-function rowsOfYours({ removed, extended, beside }: PlanFiles, name = whole): Counted[] {
+function rowsOfYours(theme: Theme, { removed, extended, beside }: PlanFiles): Counted[] {
+  const named = (files: readonly PathSummary[], row: Omit<Row, 'text'>, after = ''): Counted[] =>
+    files.map(({ path }) => ({ ...row, files: 1, text: shortened(theme, path, LONGEST_FILE) + after }));
   return [
-    ...fileRows(removed, { label: 'Gone', role: 'danger' }, name),
-    ...fileRows(extended, { label: 'Changed', role: 'look' }, name, ': our lines come in, yours stay'),
-    ...fileRows(beside, { label: 'Kept', role: 'look' }, name, ': yours stays, ours is next to it'),
+    ...named(removed, { label: 'Gone', role: 'danger' }),
+    ...named(extended, { label: 'Changed', role: 'look' }, ': our lines come in, yours stay'),
+    ...named(beside, { label: 'Kept', role: 'look' }, ': yours stays, ours is next to it'),
   ];
 }
 
 function planRows(theme: Theme, files: PlanFiles, { found, records, git }: PlanWords): Row[] {
   const fresh = rowsByFolder('create', files.created).map((row) => newRow(theme, row, files.created));
-  const yours = rowsOfYours(files, (path) => shortened(theme, path, LONGEST_FILE));
+  const yours = rowsOfYours(theme, files);
   const roomForNew = Math.max(MOST_NEW, MOST_ROWS - yours.length);
   const all = [...fresh.slice(0, roomForNew), ...yours, ...fresh.slice(roomForNew)];
   const shown = all.length > MOST_ROWS ? all.slice(0, MOST_ROWS - 1) : all;
@@ -170,18 +159,6 @@ export function planPage(
     words.isNamed ? fold(theme, toned('strong', title)) : mark(theme, WORDS.setup, title, brand),
     rows(theme, planRows(theme, files, words)),
   ];
-}
-
-/** Every file of a plan, one to a row, with the same labels as the short plan. */
-export function everyFile(theme: Theme, summaries: readonly PathSummary[], more: readonly Row[]): string[] {
-  const files = filesOf(summaries);
-  const skipped = summaries.filter(({ group }) => group === 'skip');
-  return rows(theme, [
-    ...fileRows(files.created, NEW),
-    ...rowsOfYours(files),
-    ...fileRows(skipped, { label: 'As it is' }),
-    ...more,
-  ]);
 }
 
 /** What the last picture of the writing says: how many files are in place, and how many wait for a decision. */
