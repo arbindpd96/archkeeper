@@ -94,7 +94,7 @@ describe('guard-bash on git running programs through config or the environment (
   });
 
   it('asks before git grep -O, which runs the program it names', () => {
-    expect(bashVerdict('git grep -Oevil x').reason).toContain('git grep -O');
+    expect(bashVerdict('git grep -Oevil x').reason).toContain('runs a program its arguments name');
   });
 });
 
