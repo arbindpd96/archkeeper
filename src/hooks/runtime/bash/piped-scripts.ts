@@ -7,7 +7,6 @@ import { ask, strictest, type Verdict } from './verdicts.js';
 /** Verdict for text piped into a shell that the guard cannot read in full. */
 export const PIPED_SCRIPT = ask('This pipes generated text into a shell, so it cannot be checked.');
 
-const ECHO_OPTION = /^-[neE]+$/;
 const HIDDEN: Printed = { texts: [], escaped: true };
 
 interface Printed {
@@ -44,7 +43,7 @@ function printfScript(args: readonly string[]): Printed {
 }
 
 function echoScript(args: readonly string[]): Printed {
-  const firstText = args.findIndex((arg) => !ECHO_OPTION.test(arg));
+  const firstText = args.findIndex((arg) => !/^-[neE]+$/.test(arg));
   const optionCount = firstText === -1 ? args.length : firstText;
   const text = args.slice(optionCount).join(' ');
   // echo -e and dash spell the octal escape \NNN as \0NNN.

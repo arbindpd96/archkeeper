@@ -2,8 +2,6 @@ import { wordSet } from './syntax.js';
 import { unwrap } from './wrappers.js';
 
 const EXEC_ACTIONS: ReadonlySet<string> = wordSet('-exec -execdir -ok -okdir');
-// GNU takes -H -L -P -O<n> and -D <opts> before the paths; BSD also takes -E -X -d -s -x and -f <path>.
-const LEADING_FLAG = /^-(?:[HLPEXdsx]+|O\d*)$/;
 
 /** One `-exec`, `-execdir`, `-ok` or `-okdir` segment: the command it runs and its index in find's arguments. */
 export interface ExecToken {
@@ -33,8 +31,9 @@ function skipLeadingOptions(args: readonly string[], roots: string[]): number {
   let index = 0;
   for (; index < args.length; index += 1) {
     const arg = args[index] ?? '';
+    // GNU takes -H -L -P -O<n> and -D <opts> before the paths; BSD also takes -E -X -d -s -x and -f <path>.
     if (arg === '-f') roots.push(args[index + 1] ?? '');
-    else if (arg !== '-D' && !LEADING_FLAG.test(arg)) return index;
+    else if (arg !== '-D' && !/^-(?:[HLPEXdsx]+|O\d*)$/.test(arg)) return index;
     if (arg === '-f' || arg === '-D') index += 1;
   }
   return index;

@@ -10,8 +10,6 @@ const BRACE_DEPTH: ReadonlyMap<string, number> = new Map([
   ['{', 1],
   ['}', -1],
 ]);
-const BRACE_SYNTAX: ReadonlySet<string> = new Set('{,}');
-const UNQUOTED_IFS = /^\$\{?IFS\b/;
 const EXPANSION_START = /^[\w({@*#?$!-]/;
 
 /** A pipeline as the parser builds it: its id and the stage the next command takes. */
@@ -153,7 +151,7 @@ export abstract class WordReader {
     if (QUOTING_CHARACTERS.has(char) && !this.src.startsWith('\\\n', this.pos)) word.quoted = true;
     if (char !== "'" && char !== '"') word.bare = true;
     if (reader) return reader(this, seq, word);
-    if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);
+    if (/[{,}]/.test(char)) word.braces.push(word.text.length);
     this.pos += 1;
     return char;
   }
@@ -224,7 +222,7 @@ export abstract class WordReader {
   // An unquoted expansion is split into words at run time; `rm${IFS}-rf${IFS}/` would hide its real arguments.
   private markUnquotedExpansion(word: Word): void {
     word.splits = true;
-    if (!isAssignment(word.text) && UNQUOTED_IFS.test(this.src.slice(this.pos, this.pos + 6))) {
+    if (!isAssignment(word.text) && /^\$\{?IFS\b/.test(this.src.slice(this.pos, this.pos + 6))) {
       this.fail('an unquoted $IFS');
     }
   }

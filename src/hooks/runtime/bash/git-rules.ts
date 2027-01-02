@@ -89,7 +89,6 @@ function destinationOf(refspec: string): string {
   return refspec.slice(refspec.lastIndexOf(':') + 1).replace(/^\+?(refs\/heads\/)?/, '');
 }
 
-const targetsMainBranch = (refspec: string): boolean => ['main', 'master'].includes(destinationOf(refspec));
 const targetsCurrentBranch = (refspec: string): boolean => /^(?:HEAD|@)?$/.test(destinationOf(refspec));
 
 // The first operand names the remote; with no refspec after it, or HEAD or @, git pushes the current branch.
@@ -99,7 +98,8 @@ function leasedPushVerdict(options: ParsedOptions, refspecs: readonly string[]):
   const leasedRefs = options.values
     .filter(([name]) => name.startsWith('--force-with'))
     .map(([, value]) => value.split(':')[0] ?? '');
-  if ([...refspecs, ...leasedRefs].some(targetsMainBranch)) return FORCE_MAIN;
+  const destinations = [...refspecs, ...leasedRefs].map(destinationOf);
+  if (destinations.some((branch) => /^(?:main|master)$/.test(branch))) return FORCE_MAIN;
   const named = refspecs.slice(1);
   const everyBranch = hasLong(options, '--all', 3) || hasLong(options, '--branches', 3);
   return everyBranch || named.length === 0 || named.some(targetsCurrentBranch) ? LEASE_UNNAMED : null;
