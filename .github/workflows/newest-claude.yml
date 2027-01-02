@@ -1,0 +1,55 @@
+name: Newest Claude Code
+
+# Every night: does the Claude Code of the day still call the kit's start hook? It calls it before it says that nobody
+# is signed in, so this needs no sign-in, no secret and no model. It is red when the hook did not run, when a field our
+# hooks read is gone, or when no tool of a matcher is offered (scripts/newest-claude.mjs). What is only new is printed.
+# It changes nothing, and it is not part of CI: no pull request waits for a program that changes by itself.
+on:
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: 0
+
+jobs:
+  start:
+    name: Start hook (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, package: '@anthropic-ai/claude-code-linux-x64', program: claude }
+          - { os: windows-latest, package: '@anthropic-ai/claude-code-win32-x64', program: claude.exe }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No package cache: a job that runs a program nobody has pinned leaves nothing behind for another job.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      # This package holds only the program and has no install script, as in plugin.yml.
+      - name: Install the newest Claude Code
+        env:
+          CLAUDE_CODE: ${{ matrix.package }}
+        run: npm install --prefix "$RUNNER_TEMP/claude-code" --ignore-scripts --no-audit --no-fund "$CLAUDE_CODE@latest"
+      - name: Start it once, without a sign-in, and compare
+        env:
+          PROGRAM: claude-code/node_modules/${{ matrix.package }}/${{ matrix.program }}
+        run: node scripts/newest-claude.mjs "$RUNNER_TEMP/$PROGRAM"
