@@ -25,7 +25,7 @@ export function presetBudget(preset: string): string {
     : 'no context budget';
 }
 
-/** The line init prints for the chosen preset, with its always-on token budget. */
+/** The line a script gets for the chosen preset, with its always-on token budget. */
 export function presetLine(preset: string): string {
   return `Preset: ${preset} (${presetBudget(preset)})`;
 }
@@ -35,7 +35,7 @@ export function droppedLines(dropped: readonly DroppedModule[]): string[] {
   return dropped.map(({ id, reason }) => escapeUnprintable(`Left out: ${id} (${reason})`));
 }
 
-/** The stack in effect, by the names of its languages, as init and update print it. */
+/** The line a script gets for the stack in effect, by the names of its languages. */
 export function stackLine(stack: readonly Stack[]): string {
   return `Stack: ${stack.map((name) => STACK_NAMES[name]).join(', ') || 'none'}`;
 }
@@ -93,7 +93,7 @@ function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
   return planLine(summary.group, `${summary.path}${detail(summary)}`, paint, label);
 }
 
-/** The plan init prints with --verbose: every path on its own line, grouped by what happens to it, escaped. */
+/** The plan a script gets with --verbose: every path on its own line, grouped by what happens to it, escaped. */
 export function planLines(summaries: readonly PathSummary[], paint: Reporter['paint']): string[] {
   if (summaries.length === 0) return [NOTHING_PLANNED];
   return summaries.map((summary) => pathLine(summary, paint));
@@ -105,7 +105,7 @@ function rowLine(row: PlanRow, paint: Reporter['paint']): string {
   return planLine(row.group, text, paint);
 }
 
-/** init's default plan: `condensePlan`'s rows in the columns and colours of `planLines`, every name escaped. */
+/** The plan a script gets without --verbose: `condensePlan`'s rows in the columns and colours of `planLines`, every name escaped. */
 export function condensedPlanLines(rows: readonly PlanRow[], paint: Reporter['paint']): string[] {
   if (rows.length === 0) return [NOTHING_PLANNED];
   return rows.map((row) => rowLine(row, paint));
@@ -190,12 +190,12 @@ export function sidecarLines(sidecars: readonly string[], brand: Brand): string[
 /** The step after an apply that changed what Claude Code loads when it starts. */
 export const RESTART_STEP = 'Restart Claude Code so it reads the new instructions.';
 
-/** Steps as init prints them: numbered from 1, indented and escaped. */
+/** Steps to do one after the other: numbered from 1, indented and escaped. */
 export function numberedSteps(steps: readonly string[]): string[] {
   return steps.map((step, index) => `  ${String(index + 1)}. ${escapeUnprintable(step)}`);
 }
 
-/** Next steps as init and update print them: any sidecars to review, then `steps`, numbered. */
+/** The next steps a script gets: any sidecars to review, then `steps`, numbered. */
 export function stepLines(sidecars: readonly string[], steps: readonly string[], brand: Brand): string[] {
   const review = sidecars.length === 0 ? [] : [`  Review each sidecar, ${SIDECAR_MEANING}:`];
   return ['Next steps:', ...review, ...sidecarLines(sidecars, brand), ...numberedSteps(steps)];
