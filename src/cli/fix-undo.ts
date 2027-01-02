@@ -175,7 +175,7 @@ export async function runFixUndo(session: Session): Promise<number> {
   const { context } = session;
   const [, rootReal] = projectRoot(context, session.flags().cwd, COMMAND);
   assertRealStateFolders(rootReal, context.brand);
-  const report = reporterFor(context.output, false);
+  const report = reporterFor(context);
   const record = lastRun(rootReal, context.brand);
   if (record === undefined) {
     report.say('There is no run of fix to take back.');

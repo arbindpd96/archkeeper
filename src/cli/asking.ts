@@ -21,7 +21,7 @@ export interface Asking {
 export function askingOf({ context, flags }: Session): Asking {
   const { json = false, yes = false } = flags();
   const interactive = context.interactive && !yes && !json;
-  return { interactive, yes, json, prompter: context.prompter, report: reporterFor(context.output, json) };
+  return { interactive, yes, json, prompter: context.prompter, report: reporterFor(context, { json, yes }) };
 }
 
 const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [problem: string, fix: string]>> = {

@@ -76,8 +76,8 @@ function storable({ draft, verdict }: Judged): Omit<StoredDraft, 'draftVersion'>
 }
 
 function report(session: Session, judged: readonly Judged[], stored: number): void {
-  const { output, brand } = session.context;
-  const { say, paint } = reporterFor(output, false);
+  const { brand } = session.context;
+  const { say, paint } = reporterFor(session.context);
   for (const { draft, verdict } of judged) {
     const what = `"${shown(draft.file)}" ${draft.finding}`;
     if ('problem' in verdict) say(`${paint('red', 'refused')}  ${what}: ${shown(verdict.problem)}`);
