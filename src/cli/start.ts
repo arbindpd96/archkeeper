@@ -4,7 +4,7 @@ import { NEWEST_LINE, npxLine, WORDS } from '../core/command-words.js';
 import { NO_LANGUAGE } from '../core/stack-profile.js';
 import { counted } from '../core/text.js';
 import type { Session } from './context.js';
-import type { GitState } from './git-state.js';
+import { GIT_WORDS } from './git-words.js';
 import { BUILT, gate, UNBUILT } from './look/banner.js';
 import { type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page, shortened, toned } from './look/lines.js';
@@ -20,15 +20,6 @@ type Answer = 'setup' | 'look' | 'scan' | 'update' | 'check' | 'parts' | 'remove
 const LONGEST_VALUE = 20;
 const STOPPED = 1;
 const BASE = 'base';
-
-const GIT_WORDS: Readonly<Record<GitState, string>> = {
-  clean: 'clean',
-  dirty: 'changes that are not committed yet',
-  'not-a-repo': 'not used here yet',
-  ignored: 'this folder is ignored by git',
-  unknown: 'could not be checked',
-  filters: 'could not be checked',
-};
 
 const SCAN: Choice<Answer> = { value: 'scan', label: 'Scan a project you downloaded' };
 
@@ -87,7 +78,7 @@ function newRows(theme: Theme, { stack, tools, git }: NewProject): Row[] {
   return [
     { label: 'Found', text: list(stack) || NO_LANGUAGE },
     ...(tools.length === 0 ? [] : [{ label: 'Tools', text: list(tools) }]),
-    { label: 'Git', text: GIT_WORDS[git] },
+    { label: 'Git', text: git === 'clean' ? 'clean' : GIT_WORDS[git].row },
   ];
 }
 

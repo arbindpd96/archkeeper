@@ -7,13 +7,13 @@ import {
   chosen,
   confirmApply,
   GIT_FOR_BEGINNERS,
-  gitProblem,
   goOnWithoutGuards,
   guardsLeftOut,
   warnWithoutGit,
 } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { GitState } from './git-state.js';
+import { GIT_WORDS } from './git-words.js';
 import type { InitPlanned, InitRun } from './init-run.js';
 import { leftBySpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { badge, withCommand } from './look/blocks.js';
@@ -30,15 +30,6 @@ const SIZE_COLUMN = 8;
 
 const STOP: Halt = [];
 const STOP_HERE = 'No, stop here';
-
-const UNCHECKED = "Git could not be checked, so we can't say whether it could undo the setup.";
-const GIT_LINES: Readonly<Record<Exclude<GitState, 'clean'>, string>> = {
-  dirty: 'You have changes that are not committed. Git could not tell them from ours.',
-  'not-a-repo': 'This folder does not use git, so git could not undo the setup.',
-  ignored: 'Git ignores this folder, so it could not undo the setup.',
-  unknown: UNCHECKED,
-  filters: UNCHECKED,
-};
 
 function sizeLabel(theme: Theme, { name, description }: Catalog['presets'][number]): string {
   const budget = (budgets.alwaysOnContext as Readonly<Record<string, unknown>>)[name];
@@ -95,9 +86,9 @@ async function haltBeforeNoUndo(
   }
   const { theme, show, warn } = asking.report;
   // The project's own git config is what stands in the way here, and only this sentence says so.
-  if (git === 'filters') warn(`${root} ${gitProblem(git)}.`);
+  if (git === 'filters') warn(`${root} ${GIT_WORDS.filters.problem}.`);
   show([
-    ...fold(theme, GIT_LINES[git]),
+    ...fold(theme, GIT_WORDS[git].line),
     ...fold(theme, `${brand.displayName} keeps a backup of each file it changes.`),
     ...(flags.guided === true && git === 'not-a-repo' ? fold(theme, GIT_FOR_BEGINNERS) : []),
   ]);

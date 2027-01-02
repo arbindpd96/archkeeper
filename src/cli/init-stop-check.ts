@@ -10,8 +10,9 @@ import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
 import { commandMeaning } from '../hooks/runtime/stop/agreement.js';
-import { chosen, gitFix } from './asking.js';
+import { chosen } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
+import { GIT_WORDS } from './git-words.js';
 import type { ConfigAnswers } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
@@ -123,7 +124,7 @@ function warnOfUnlisted(run: InitRun): void {
   if (state === 'clean' || state === 'dirty') return;
   run.asking.report.warn(
     `the stop check runs only on changes git lists, and git cannot list them in ${run.root}, so it runs nothing ` +
-      `there; ${gitFix(state)}.`,
+      `there; ${GIT_WORDS[state].fix}.`,
   );
 }
 
