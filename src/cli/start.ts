@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
-import { NEWEST_LINE, WORDS } from '../core/command-words.js';
+import { NEWEST_LINE, npxLine, WORDS } from '../core/command-words.js';
 import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
 import { BUILT, gate, UNBUILT } from './look/banner.js';
@@ -59,15 +59,15 @@ export function startPage(theme: Theme, facts: StartFacts, running: string, bran
   const inside = (room: Theme): string[] => rows(room, rowsOf(room, facts, running));
   return page(
     gate(theme, { title, inside }, folder === undefined ? UNBUILT : BUILT, brand),
-    linesBelow(theme, facts, brand),
+    linesBelow(theme, facts),
   );
 }
 
-function linesBelow(theme: Theme, facts: StartFacts, { binName }: Brand): string[] {
+function linesBelow(theme: Theme, facts: StartFacts): string[] {
   if (facts.kind === 'shared') {
     return [
       ...fold(theme, `This ${facts.problem}.`),
-      ...fold(theme, `To set up a project, start ${binName} in its folder.`),
+      ...fold(theme, ['To set up a project, type ', toned('command', npxLine()), ' in its folder.']),
     ];
   }
   if (facts.kind !== 'newer') return [];

@@ -5,8 +5,8 @@
 
    This is your home folder, above
    every project of yours.
-   To set up a project, start
-   ‹name› in its folder.
+   To set up a project, type
+   npx ‹name› in its folder.
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
@@ -15,8 +15,8 @@
 
    This is your home folder, above
    every project of yours.
-   To set up a project, start
-   ‹name› in its folder.
+   To set up a project, type
+   ‹bold teal›npx ‹name›‹/› in its folder.
 
 == 80 columns, plain
                                   VVVVVVVVVV
@@ -34,7 +34,7 @@
    ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
    This is your home folder, above every project of yours.
-   To set up a project, start ‹name› in its folder.
+   To set up a project, type npx ‹name› in its folder.
 
 == 80 columns, colour
                                   ‹amber›██████████‹/›
@@ -52,7 +52,7 @@
    ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
    This is your home folder, above every project of yours.
-   To set up a project, start ‹name› in its folder.
+   To set up a project, type ‹bold teal›npx ‹name›‹/› in its folder.
 
 == 120 columns, plain
                                   VVVVVVVVVV
@@ -70,7 +70,7 @@
    ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
    This is your home folder, above every project of yours.
-   To set up a project, start ‹name› in its folder.
+   To set up a project, type npx ‹name› in its folder.
 
 == 120 columns, colour
                                   ‹amber›██████████‹/›
@@ -88,4 +88,4 @@
    ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
    This is your home folder, above every project of yours.
-   To set up a project, start ‹name› in its folder.
+   To set up a project, type ‹bold teal›npx ‹name›‹/› in its folder.

@@ -189,7 +189,7 @@ describe('scanning from the start screen', () => {
     const ran = await runStart(home, [], { ...PERSON, home, answers: [undefined] });
 
     expect(ran.stdout).toContain('This is your home folder, above every project of yours.');
-    expect(ran.stdout).toMatch(/To set up a project, start \S+ in its folder\./);
+    expect(ran.stdout).toMatch(/To set up a project, type npx \S+ in its folder\./);
     expect(labels(ran.asked[0])).toEqual(['Scan a project you downloaded']);
   });
 });
