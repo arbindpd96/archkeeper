@@ -1,3 +1,4 @@
+import { WORDS } from './command-words.js';
 import { runCommand, SCRIPT_NAMES } from './detect-node.js';
 import { TOOL_COMMANDS } from './detect-python.js';
 import type { Finding } from './errors.js';
@@ -63,6 +64,6 @@ export function checksFinding(commands: readonly string[]): Finding | undefined 
   return {
     location,
     problem: `is ${quoted(command)}, which may not run without a prompt`,
-    hint: `remove it: only a check command init detects may, such as ${quoted('npm run test')}`,
+    hint: `remove it: only a check command ${WORDS.setup} detects may, such as ${quoted('npm run test')}`,
   };
 }

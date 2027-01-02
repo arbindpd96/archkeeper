@@ -128,11 +128,7 @@ describe('the start screen in a project that is set up', () => {
     expect(after.code).toBe(1);
   });
 
-  it.each([
-    ['check', 'doctor'],
-    ['update', 'update'],
-    ['remove', 'uninstall'],
-  ])('runs the command behind %s in the same folder', async (answer, command) => {
+  it.each(['check', 'update', 'remove'])('runs %s in the same folder', async (answer) => {
     const dir = await setUp();
     const ran = await runStart(dir, [], {
       ...PERSON,
@@ -141,13 +137,12 @@ describe('the start screen in a project that is set up', () => {
       git: 'clean',
     });
 
-    expect(ran.stdout).toContain(` ${command} in ${dir}`);
+    expect(ran.stdout).toContain(` ${answer} in ${dir}`);
   });
 });
 
 // The report marks a name with a space or a backslash, which every path on Windows has.
-const scanned = (...names: readonly string[]): string =>
-  `inspect of ${shownPath(path.join(...names), 1000)}\n`;
+const scanned = (...names: readonly string[]): string => `scan of ${shownPath(path.join(...names), 1000)}\n`;
 
 describe('scanning from the start screen', () => {
   it('asks for the folder until there is one, and looks into that one', async () => {

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
-import { NEWEST_LINE } from '../core/command-words.js';
+import { NEWEST_LINE, WORDS } from '../core/command-words.js';
 import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
 import { BUILT, gate, UNBUILT } from './look/banner.js';
@@ -133,11 +133,11 @@ function answersTo(facts: StartFacts, running: string): readonly Choice<Answer>[
 }
 
 const LINES: Readonly<Record<Exclude<Answer, 'scan' | 'parts'>, readonly string[]>> = {
-  setup: ['init'],
-  look: ['init', '--dry-run'],
-  update: ['update'],
-  check: ['doctor'],
-  remove: ['uninstall'],
+  setup: [WORDS.setup],
+  look: [WORDS.setup, '--dry-run'],
+  update: [WORDS.update],
+  check: [WORDS.check],
+  remove: [WORDS.remove],
 };
 
 // The command line an answer stands for, or undefined when the person stops at a further question.
@@ -151,7 +151,7 @@ async function commandLine(
   const debugging = debug === true ? ['--debug'] : [];
   if (answer === 'scan') {
     const folder = await downloadedFolder(session, theme);
-    return folder === undefined ? undefined : [...debugging, 'inspect', folder];
+    return folder === undefined ? undefined : [...debugging, WORDS.scan, folder];
   }
   const line = answer === 'parts' ? await partLine(session, facts) : LINES[answer];
   return line === undefined
@@ -195,5 +195,5 @@ async function partLine({ context, catalog }: Session, facts: StartFacts): Promi
     return { value: id, label: id, hint, ...(about === undefined ? {} : { about }) };
   });
   const part = await context.prompter.select('Which part?', choices, parts[0] ?? '');
-  return part === undefined ? undefined : ['modules', on.includes(part) ? 'disable' : 'enable', part];
+  return part === undefined ? undefined : [WORDS.parts, on.includes(part) ? 'off' : 'on', part];
 }

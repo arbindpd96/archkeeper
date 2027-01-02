@@ -165,7 +165,7 @@ describe('a shell that belongs to a coding agent', () => {
     for (const { code, stderr, asked } of results) {
       expect(code).not.toBe(0);
       expect(inOneLine(stderr)).toContain('this shell belongs to a coding agent; nothing was changed');
-      expect(inOneLine(stderr)).toContain('init --permissions relaxed in your own terminal');
+      expect(inOneLine(stderr)).toContain('setup --permissions relaxed in your own terminal');
       expect(asked.filter((question) => question.startsWith('Let Claude run'))).toEqual([]);
       expect(() => read(dir, SETTINGS)).toThrow();
     }
