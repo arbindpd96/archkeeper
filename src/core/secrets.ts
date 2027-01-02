@@ -25,6 +25,8 @@ const ASSIGNED_SECRET = 'high-entropy value assigned to a key, secret, token or 
 // It starts only where a name starts and ends at the first character of no token, which keeps the scan linear.
 const ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)/g;
 const SECRET_NAME = /[A-Za-z0-9][_-](?:KEY|SECRET|TOKEN)$|PASSWORD$/i;
+// Names such as apiKey and clientSecret. A public key is meant to be read by everybody.
+const CAMEL_CASE_SECRET_NAME = /[a-z\d](?:(?<!ublic)Key|Secret|Token)$/;
 const PLACEHOLDER_WORD =
   /example|sample|placeholder|dummy|fake|test|your|change|replace|redacted|insert|here|xxxx/i;
 const HEX = /^[0-9a-f]+$/i;
@@ -45,9 +47,11 @@ function looksRandom(value: string): boolean {
     : value.length >= 20 && bitsPerCharacter(value) >= 3.5;
 }
 
+const isSecretName = (name: string): boolean => SECRET_NAME.test(name) || CAMEL_CASE_SECRET_NAME.test(name);
+
 function hasAssignedSecret(line: string): boolean {
   for (const [, name = '', value = ''] of line.matchAll(ASSIGNMENT)) {
-    if (SECRET_NAME.test(name) && looksRandom(value)) return true;
+    if (isSecretName(name) && looksRandom(value)) return true;
   }
   return false;
 }
