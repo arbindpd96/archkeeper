@@ -24,6 +24,8 @@
 | Claude writes a secret key into code    | You may notice it too late                | Blocked, if archkeeper recognizes the key                      |
 | Claude says "Done"                      | You ask what it did                       | A rule tells it to list its changes and the checks it ran      |
 
+**Something else is bothering you?** [Find your trouble, and what helps](docs/problems.md).
+
 ## How it works
 
 It adds three kinds of files:
@@ -107,7 +109,6 @@ In a project that is set up, `npx archkeeper` offers to check, update, turn part
 
 - **[Scan a downloaded project](docs/scan.md)** before you open it: `npx archkeeper scan <folder>`, started outside it, lists what its Claude Code setup would run, allow or send. It does not check the code itself or its install scripts.
 - **[Choose how often Claude asks](docs/guards.md#permission-presets):** `setup --permissions strict` asks before a push or a release, and `relaxed` lets the tests and checks you confirm run without asking.
-- **[Long conversations](docs/memory-and-decisions.md#feature-memory):** when Claude Code shortens one, archkeeper asks for a summary that keeps your next step, your decisions and what failed. `check` tells you when a next step was lost anyway.
 - **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document. They come with the plugin, not with the setup.
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file for Claude to use. Off until you turn it on.
 - **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md),** two tools by other people: planning, testing and review skills, and a way to write a spec before the code. You don't need them.
