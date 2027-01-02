@@ -79,7 +79,7 @@ describe('setup --yes at a terminal', () => {
   });
 
   it.each([
-    ['not-a-repo', 'not used here yet; the first step afterwards shows how'],
+    ['not-a-repo', 'not used here yet; type git init to be able to undo later changes'],
     ['ignored', 'ignores this folder, so it keeps no record of it'],
   ] as const)('says in the plan that git is %s, as it does to whoever is asked', async (git, row) => {
     const { person, script } = await both([], { git });
