@@ -25,7 +25,7 @@ import {
   blobFindings,
   localFindings,
   mergeFindings,
-  retiredFindings,
+  outdatedConfigFindings,
   safetyFindings,
   sidecarFindings,
 } from './doctor-install-checks.js';
@@ -34,6 +34,7 @@ import { oldPluginCheck, type SkillPlace } from './doctor-skills.js';
 import { stopCheckFindings } from './doctor-stop-check.js';
 import { readProjectLock } from './install.js';
 import { foreignFindings, hasForeignMarketplace } from './plugin-offer.js';
+import { readExistingConfig } from './project-config.js';
 import { readConfined } from './project-files.js';
 import { presetFindings } from './permission-warnings.js';
 import { reporterFor } from './reporter.js';
@@ -137,7 +138,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...overlapFindings(install, planned, run.session.catalog.compose),
     ...oldPluginCheck(install, { ...place, foreign: hasForeignMarketplace(run) }, brand),
     ...foreignFindings(run),
-    ...retiredFindings(planned, brand),
+    ...outdatedConfigFindings(planned, brand),
     ...safetyFindings(planned, install, run),
     ...presetFindings(run, planned),
     ...stopCheckFindings(run, planned),
@@ -167,6 +168,8 @@ function kitFindings(
     const file = lockFilePath(run.brand);
     const { read } = readProjectLock(rootReal, run.kit, run.brand);
     if (read?.conflicted === true) {
+      // update reads the config first, so a conflict there stops it before it can rebuild the lock.
+      readExistingConfig(rootReal, run.brand);
       const problem = 'git left conflict markers in the lock.';
       const fix = `run ${UPDATE}, which rebuilds the lock from both sides, and commit it.`;
       return { found: [lockFinding(file, 'error', problem, fix)], lock };

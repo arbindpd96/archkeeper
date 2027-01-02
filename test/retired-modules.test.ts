@@ -37,8 +37,19 @@ describe('a config that names the module agents, which the kit no longer has', (
     expect(modules).toEqual({ ...AGENTS, add: ['agents', 'duplicate-check'] });
   });
 
+  it('loses the name when somebody turns it off, and gets no other one for it', async () => {
+    const dir = await projectThatNamesAgents();
+    expect((await runModules(dir, ['disable', 'agents', '--yes'])).code).toBe(0);
+    const { modules } = JSON.parse(read(dir, CONFIG)) as { modules: object };
+    expect(modules).toEqual({ add: [], remove: [] });
+  });
+
   it('cannot get the name from init or modules any more', async () => {
     const { dir } = fixtureCopy('ts-app');
+    await runInit(dir, ['--yes']);
+    const turned = await runModules(dir, ['enable', 'agents', '--yes']);
+    expect(turned.code).toBe(1);
+    expect(turned.stderr).toContain('only the Claude Code plugin brings the agents');
     const { code, stderr } = await runInit(dir, ['--yes', '--modules', '+agents']);
     expect(code).toBe(1);
     expect(stderr).toContain('"agents" is not a module');
@@ -61,8 +72,48 @@ describe('INS-20: a name that does nothing', () => {
       severity: 'info',
       file: BRAND_CONFIG,
       problem: `modules.${list} names agents, which is no module any more and does nothing.`,
-      fix: `take agents out of modules.${list}.`,
     });
+    expect(found[0]?.fix).toContain('parts off agents');
     expect(installAt(dir).findings.filter(({ severity }) => severity === 'error')).toEqual([]);
+  });
+});
+
+describe('INS-21: a config whose commands come from the plugin', () => {
+  it('says that a newer plugin has none of them, and that update writes them', async () => {
+    const dir = await installed();
+    const found = (): DoctorFinding[] => installAt(dir).findings.filter(({ id }) => id === 'INS-21');
+    expect(found()).toEqual([]);
+    edit(dir, BRAND_CONFIG, (text) =>
+      JSON.stringify({ ...(JSON.parse(text) as object), version: 2, skills: 'plugin' }),
+    );
+    expect(found()).toHaveLength(1);
+    expect(found()[0]).toMatchObject({ severity: 'warn', file: BRAND_CONFIG });
+    expect(found()[0]?.fix).toContain('which writes the commands into the project');
+  });
+});
+
+describe('a config in which git left a conflict', () => {
+  const conflicted = (text: string): string =>
+    text.replace('{\n', '{\n<<<<<<< HEAD\n  "a": 1,\n=======\n  "b": 1,\n>>>>>>> theirs\n');
+
+  it('is named as that by update, which writes nothing', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    await runInit(dir, ['--yes']);
+    edit(dir, CONFIG, conflicted);
+    const before = read(dir, CONFIG);
+    const { code, stderr } = await runUpdate(dir, ['--yes']);
+    expect(code).toBe(1);
+    expect(stderr).toContain('starts a conflict that git left');
+    expect(read(dir, CONFIG)).toBe(before);
+  });
+
+  it.each([false, true])('is what doctor says to resolve, with one in the lock too: %s', async (lockToo) => {
+    const dir = await installed();
+    edit(dir, BRAND_CONFIG, conflicted);
+    if (lockToo) edit(dir, BRAND_CONFIG.replace('config.json', 'lock.json'), conflicted);
+    const [only, ...others] = installAt(dir).findings.filter(({ id }) => id === 'INS-03');
+    expect(others).toEqual([]);
+    expect(only).toMatchObject({ severity: 'error', file: BRAND_CONFIG, line: 2 });
+    expect(only?.fix).toContain('resolve the git conflict that starts on line 2');
   });
 });
