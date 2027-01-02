@@ -205,6 +205,15 @@ describe("a start that the account's limit ended", () => {
       "start whole: the account's limit ended run 2 of decision-recall with the kit, though the start went on after that",
     );
   });
+
+  it('is refused when it still held the other run of the pair', () => {
+    const lines = startOf('a', 10)
+      .filter((line) => line.run === 1 || isFirst(line) || isLast(line))
+      .map((line) => (isFirst(line) ? { ...line, ...AT_LIMIT } : line));
+    expect(problemsOf([...lines, ...whole])).toEqual([
+      "start a: the account's limit ended run 2 of decision-recall without the kit, though the start went on after that",
+    ]);
+  });
 });
 
 describe('a run on another model or version', () => {

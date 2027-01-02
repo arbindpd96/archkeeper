@@ -144,7 +144,8 @@ const isMadeUp = ({ mode, madeUp }: ResultLine): boolean => mode !== 'live' || m
 export function readResults(jsonl: string): Results {
   const texts = jsonl.split(/\r?\n/).filter((text) => text.trim() !== '');
   const read = texts.map(parsed);
-  const lines = withoutUnevenPairs(read.filter((line) => line !== undefined));
+  const held = read.filter((line) => line !== undefined);
+  const lines = withoutUnevenPairs(held);
   const madeUp = lines.some(isMadeUp);
   if (texts.length === 0) return { lines, madeUp, problems: ['it holds no results'] };
   const broken = read.flatMap((line, index) =>
@@ -156,7 +157,8 @@ export function readResults(jsonl: string): Results {
     ...repeatedRuns(lines),
     ...scenarioProblems(lines),
     ...mixtureProblems(lines),
-    ...startProblems(lines),
+    // As they were held: in `lines`, the limit has ended both runs of its pair.
+    ...startProblems(held),
     ...countProblems(lines),
   ];
   return { lines, madeUp, problems };
