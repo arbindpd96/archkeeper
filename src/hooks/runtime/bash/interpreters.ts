@@ -45,6 +45,7 @@ const WORD_ROLES: readonly (readonly [LetterRole, WordList])[] = [
   ['script', 'longScript'],
   ['value', 'longValue'],
 ];
+const ONLY_A_NAME = /^\s*\$\{?\w+\}?\s*$/;
 const LEADING_DIGITS = /^(?:x[\da-fA-F]*|[0-7]*)/;
 const UNKNOWN_PROGRAM: InterpreterRun = {
   language: 'shell',
@@ -189,11 +190,17 @@ function programFromXargs(found: Found, { wrappers, xargsReplace }: Command): bo
   return xargsReplace !== null && program.some(({ text }) => text.includes(xargsReplace));
 }
 
+// Code with names whose values the line shows is judged written out. Code that is nothing but a name still asks.
+function codeKind(language: string, { text, at }: Located, { expands, known }: Command): CodeKind {
+  const isWritten = known[at] === true && language !== 'shell' && !ONLY_A_NAME.test(text);
+  return isWritten ? 'safe' : classifyCode(language, text, expands[at] ?? true);
+}
+
 function summarize(found: Found, spec: InterpreterSpec, command: Command): InterpreterRun {
   const expanding = ({ at }: Located): boolean => command.expands[at] ?? true;
   const literalScripts = found.script.filter((script) => !expanding(script));
   const kinds = [
-    ...found.code.map((code) => classifyCode(spec.language, code.text, expanding(code))),
+    ...found.code.map((code) => codeKind(spec.language, code, command)),
     ...found.module.map((module) => classifyModule(module.text, expanding(module))),
   ];
   return {

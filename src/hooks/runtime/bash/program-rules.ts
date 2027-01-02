@@ -40,9 +40,14 @@ export function chmodRule({ args }: Command): Verdict | null {
   return isWorldWritable(mode) ? WORLD_WRITABLE : null;
 }
 
+// An API address whose values the line shows is judged written out.
+function openWords({ args, known }: Command, group: string, action: string): string[] {
+  return group === 'api' && known[args.indexOf(action)] === true ? [] : [group, action];
+}
+
 /** Judges `gh`: deleting a repository or release, or any DELETE through the API, is denied. */
-export function ghRule({ args }: Command): Verdict | null {
-  const options = parseOptions(args, GH_VALUES);
+export function ghRule(command: Command): Verdict | null {
+  const options = parseOptions(command.args, GH_VALUES);
   const { operands } = options;
   const [group = '', action = ''] = operands;
   const methods = valuesOf(options, ['-X', '--method']);
@@ -51,7 +56,9 @@ export function ghRule({ args }: Command): Verdict | null {
   if (deletesResource || (group === 'api' && methodDelete)) return GITHUB_DELETE;
   // Any word of an API call that comes from an expansion may turn out to be its method option.
   const apiWords = group === 'api' ? operands.slice(2) : [];
-  return [group, action, ...methods, ...apiWords].some(hasExpansion) ? UNCHECKED : null;
+  return [...openWords(command, group, action), ...methods, ...apiWords].some(hasExpansion)
+    ? UNCHECKED
+    : null;
 }
 
 /**

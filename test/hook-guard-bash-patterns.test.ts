@@ -26,12 +26,15 @@ const count = (key: 'today' | 'after', verdict: string): number =>
 
 // Every line here is judged as text; none is run.
 describe('guard-bash: the lines ADR-0023 counts', () => {
+  // ADR-0026 came later and lets one of them pass, a loop whose words stand in the line.
+  const isLater = (line: string): boolean => line.startsWith('for u in o/a/issues/1');
+
   it.each(prompts.lines)('$line → $after', ({ line, after }) => {
-    expect(bashDecision(written(line))).toBe(after);
+    expect(bashDecision(written(line))).toBe(isLater(line) ? 'allow' : after);
   });
 
   it.each(prompts.lines)('$line → $today without the rule', ({ line, today }) => {
-    expect(bashDecision(written(line), withoutRule)).toBe(today);
+    expect(bashDecision(written(line), withoutRule)).toBe(isLater(line) ? 'allow' : today);
   });
 
   it('stops asking on lines 38, 39 and 40 of the 54, and changes no other verdict', () => {
