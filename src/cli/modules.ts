@@ -14,6 +14,7 @@ import { withoutKitLint } from './init-lint.js';
 import { stopCheckOptions } from './init-stop-check.js';
 import { settle } from './init-tools.js';
 import { previousLock } from './install.js';
+import { fold } from './look/lines.js';
 import { jsonLine } from './output.js';
 import { partsPage } from './parts-screen.js';
 import { type ExistingConfig, moduleChanges, readExistingConfig } from './project-config.js';
@@ -93,7 +94,10 @@ async function agreesToNeeded(run: UpdateRun, id: string, needed: readonly strin
     return (await asking.prompter.confirm(`${id} needs ${names}. Turn on ${all}?`, true)) === true;
   }
   if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn on ${names} too`);
-  asking.report.say(`${problem}, so this turns on ${names} too.`);
+  const said = `${problem}, so this turns on ${names} too.`;
+  const theme = screenFor(run.session);
+  if (theme === undefined) asking.report.say(said);
+  else asking.report.show(fold(theme, said));
   return true;
 }
 

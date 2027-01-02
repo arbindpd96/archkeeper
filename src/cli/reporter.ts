@@ -22,19 +22,18 @@ export interface Reporter {
   readonly show: (...blocks: readonly (readonly string[])[]) => void;
 }
 
-/** What a reporter needs to know: whether the last line is JSON, and whether `--yes` answers for a person. */
+/** What a reporter needs to know: whether the last line is JSON. */
 export interface Scripted {
   readonly json?: boolean | undefined;
-  readonly yes?: boolean | undefined;
 }
 
 /** A reporter for a command; with `json` set, only warnings and the final JSON reach the terminal. */
 export function reporterFor(
   { output, terminal }: Pick<CliContext, 'output' | 'terminal'>,
-  { json = false, yes = false }: Scripted = {},
+  { json = false }: Scripted = {},
 ): Reporter {
   return {
-    theme: themeFor(terminal, json || yes),
+    theme: themeFor(terminal, json),
     show: (...blocks) => {
       if (!json) output.stdout(page(...blocks));
     },

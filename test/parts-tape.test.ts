@@ -43,9 +43,8 @@ describe('parts.tape shows the list and a part taken out and brought back, withi
     const { runs } = await played();
     const shown = runs.filter(({ command }) => command.startsWith(`${BRAND.binName} parts`));
     expect(shown.map(({ code }) => code)).toEqual([0, 0, 0]);
-    const lists = shown.slice(1).map(({ lines }) => lines.find((line) => line.startsWith('Modules: ')));
-    expect(lists[0]).not.toContain('knowledge');
-    expect(lists[1]).toContain('knowledge');
+    const ends = shown.slice(1).map(({ lines }) => lines.find((line) => /^ +\+ /u.test(line)));
+    expect(ends).toEqual(['   + knowledge is off. What you wrote stays.', '   + knowledge is on.']);
   });
 
   it('types and sleeps for at most 18 s, so the GIF stays within the 20 s cap', () => {

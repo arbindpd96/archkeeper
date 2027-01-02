@@ -6,13 +6,13 @@ import { type Theme, themeFor } from './look/theme.js';
 import type { Choice } from './prompts.js';
 
 /**
- * How a command looks where a person reads it. Undefined for a script, which gets the plain report it always got: a
- * pipe, a file, CI, `--yes` and `--json`.
+ * How a command looks where a person reads it, who may have said `--yes`: that only leaves the questions out.
+ * Undefined for a pipe, a file, CI, a dumb terminal and `--json`, which get the plain report they always got.
  */
 export function screenFor({ context, flags }: Pick<Session, 'context' | 'flags'>): Theme | undefined {
-  const { json, yes } = flags();
   const { isScreen, env } = context.terminal;
-  return json === true || yes === true || !isScreen || inCi(env) ? undefined : themeFor(context.terminal);
+  const isPlain = flags().json === true || !isScreen || env.TERM === 'dumb' || inCi(env);
+  return isPlain ? undefined : themeFor(context.terminal);
 }
 
 /** The question under a plan. */
@@ -34,7 +34,12 @@ export async function agreesToPlan(
   show: (text: string) => void,
   { command, question, careful = false, everyFile }: PlanQuestion,
 ): Promise<boolean> {
-  if (!asking.interactive) return confirmApply(asking, command);
+  if (!asking.interactive) {
+    const isYes = await confirmApply(asking, command);
+    // The question parts the plan from how it ended, and here an empty line does.
+    show('\n');
+    return isYes;
+  }
   const yes: Choice<PlanAnswer> = { value: 'yes', label: 'Yes' };
   const no: Choice<PlanAnswer> = { value: 'no', label: 'No' };
   const both = careful ? [no, yes] : [yes, no];

@@ -100,8 +100,8 @@ describe('where an error goes', () => {
   });
 
   it.each([
-    ['--yes', ['--yes'], {}],
     ['--json', ['--json'], {}],
+    ['a dumb terminal', [], { terminal: terminal({ env: { TERM: 'dumb' } }) }],
     ['stderr in a file', [], { errors: terminal({ isScreen: false }) }],
     ['stdout in a pipe', [], { terminal: terminal({ isScreen: false }) }],
   ])('stays the two lines of before with %s', async (_, args, changed) => {

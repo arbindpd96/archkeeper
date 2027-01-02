@@ -19,7 +19,7 @@ Enter
 Sleep 300ms
 Type "echo '# ts-app' > README.md && clear && {{brand.binName}} update --yes"
 Enter
-Wait+Screen /Restart Claude Code/
+Wait+Screen /1 file waits for your decision/
 Sleep 5s
 Type "clear && grep -A 9 '<<<<<<<' AGENTS.md"
 Enter

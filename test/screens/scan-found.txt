@@ -19,9 +19,9 @@
              "npx -y some-server"
              A program that runs with
              all your rights. A run
-             without a window (claude
-             -p) starts it without
-             asking.
+             without a window
+             (claude -p) starts it
+             without asking.
 
    ! allows  .claude/settings.json:21
              "Bash(curl:*)"
@@ -71,9 +71,9 @@
              "npx -y some-server"
              ‹grey›A program that runs with‹/›
              ‹grey›all your rights. A run‹/›
-             ‹grey›without a window (claude‹/›
-             ‹grey›-p) starts it without‹/›
-             ‹grey›asking.‹/›
+             ‹grey›without a window‹/›
+             ‹grey›(claude -p) starts it‹/›
+             ‹grey›without asking.‹/›
 
    ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
              "Bash(curl:*)"
@@ -180,8 +180,8 @@
 
    x runs    .claude/settings.json:9
              "node scripts/warm-cache.js"
-             Starts by itself once you trust the folder, and in a run without a window (claude
-             -p) even before.
+             Starts by itself once you trust the folder, and in a run without a window
+             (claude -p) even before.
 
    x runs    .mcp.json:4
              "npx -y some-server"
@@ -215,8 +215,8 @@
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
              "node scripts/warm-cache.js"
-             ‹grey›Starts by itself once you trust the folder, and in a run without a window (claude‹/›
-             ‹grey›-p) even before.‹/›
+             ‹grey›Starts by itself once you trust the folder, and in a run without a window‹/›
+             ‹grey›(claude -p) even before.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
              "npx -y some-server"

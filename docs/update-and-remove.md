@@ -106,7 +106,7 @@ A backup of every file it touched, your `.archkeeper/config.json` included, stay
 
 ## Exit codes and CI
 
-With `--yes`, `setup`, `update` and `remove` ask no questions. Without a terminal, none of them waits for input.
+With `--yes`, `setup`, `update` and `remove` ask no questions and still show their plan. Without a terminal, none of them waits for input.
 
 | Command          | 0                                   | 1                                         | 2                                                                       |
 | ---------------- | ----------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
