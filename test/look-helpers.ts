@@ -70,7 +70,7 @@ export function shownLines(text: string): string[] {
 
 /** How many columns a screen fills; a command does not count, since it stays in one piece and the terminal wraps it. */
 export function widthOf(text: string): number {
-  const lines = shownLines(text).filter((line) => !/ (?:git|npx) /.test(line));
+  const lines = shownLines(text).filter((line) => !/ (?:git|npx|claude plugin) /.test(line));
   return Math.max(...lines.map(columnsOf));
 }
 
