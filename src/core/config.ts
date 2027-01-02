@@ -49,8 +49,7 @@ export function kitSchemaVersion(url: string, brand: Brand = BRAND): string | un
   const pinned = url.slice(SCHEMA_CDN.length, -suffix.length);
   const at = pinned.lastIndexOf('@');
   const version = pinned.slice(at + 1);
-  const named = [brand.npmName, ...brand.legacySlugs].includes(pinned.slice(0, at));
-  return named && SEMVER.test(version) ? version : undefined;
+  return pinned.slice(0, at) === brand.npmName && SEMVER.test(version) ? version : undefined;
 }
 
 function unknownKeys(value: unknown, known: readonly string[], path: readonly string[]): string[] {

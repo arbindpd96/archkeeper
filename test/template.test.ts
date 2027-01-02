@@ -29,10 +29,6 @@ describe('renderTemplate', () => {
     );
   });
 
-  it('reads only string brand fields', () => {
-    expect(Object.keys(SCOPE.brand as TemplateScope)).not.toContain('legacySlugs');
-  });
-
   it.each<[string, string, string, string]>([
     ['an unknown variable', 'a\n{{brand.nope}}', 'line 2', 'use one of brand.npmName'],
     ['an unknown root variable', '{{nope}}', 'line 1', 'use one of brand, docs, cap'],

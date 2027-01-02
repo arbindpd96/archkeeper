@@ -74,10 +74,11 @@ function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }:
   const { restore } = run.flags;
   if (restore === undefined || tree.has(restore)) return;
   const known = new Set([...modules.map((kit) => kit.manifest.id), ...dropped.map(({ id }) => id)]);
-  const brand = { ...run.brand, legacySlugs: [] };
   const owner = [...run.session.catalog.modules.values()]
     .map((kit) => kit.manifest)
-    .find((one) => !known.has(one.id) && catalogOwnership([{ ...one, retired: [] }], brand).owns(restore));
+    .find(
+      (one) => !known.has(one.id) && catalogOwnership([{ ...one, retired: [] }], run.brand).owns(restore),
+    );
   if (owner === undefined) return;
   throw new UsageError({
     file: '--restore',

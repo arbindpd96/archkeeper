@@ -18,11 +18,9 @@ const TOKEN = /\\\{\{|\{\{([^{}]*)\}\}|\{\{/g;
 const VARIABLE = /^\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*$/;
 const NO_LOGIC = 'templates take only {{name.path}} variables: no helpers, partials or logic';
 
-/** The brand's string fields, as templates read them under `brand.*`. */
+/** The brand's fields, as templates read them under `brand.*`. */
 export function brandScope(brand: Brand): TemplateScope {
-  return Object.fromEntries(
-    Object.entries(brand).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
-  );
+  return { ...brand };
 }
 
 /** What every template and manifest path can read: the brand under `brand.*`, the slash commands under `slash.*`. */

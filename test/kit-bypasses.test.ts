@@ -11,6 +11,7 @@ import {
   plainManifest,
   richManifest,
   richSources,
+  TEST_BRAND,
 } from './kit-fixtures.js';
 import { processorTime, timeLimit } from './time-limit.js';
 
@@ -115,21 +116,19 @@ describe('template targets that Claude Code reads from a subfolder or as secrets
     expect(refusal((m) => (entry(m, 'files', 1).to = to)).message).toContain(reason);
   });
 
-  it('refuses a name ending in the sidecar suffix of a legacy slug', () => {
+  it('refuses a name ending in the sidecar suffix of the brand it renders', () => {
     const module = loadModule(
       'm',
       memoryReader({
         'modules/m/module.json': JSON.stringify(
           plainManifest('m', {
-            files: [{ from: 'a.md', to: 'a.md.oldkit-new', strategy: 'owned', target: 'project' }],
+            files: [{ from: 'a.md', to: 'a.md.acmekit-new', strategy: 'owned', target: 'project' }],
           }),
         ),
         'modules/m/files/a.md': 'A\n',
       }),
     );
-    expect(() => render([module], { stack: [] }, { ...BRAND, legacySlugs: ['oldkit'] })).toThrow(
-      'taken for one',
-    );
+    expect(() => render([module], { stack: [] }, TEST_BRAND)).toThrow('taken for one');
   });
 });
 

@@ -146,12 +146,11 @@ describe('parseConfig', () => {
 });
 
 describe('kitSchemaVersion', () => {
-  const brand: Brand = { ...BRAND, npmName: 'acmekit', legacySlugs: ['oldkit'] };
+  const brand: Brand = { ...BRAND, npmName: 'acmekit' };
 
   it.each([
     [configSchemaUrl('1.2.3', brand), '1.2.3'],
     [configSchemaUrl('0.1.0-rc.0', brand), '0.1.0-rc.0'],
-    ['https://cdn.jsdelivr.net/npm/oldkit@0.9.0/schema/config.schema.json', '0.9.0'],
   ])('reads the kit version %s pins', (url, version) => {
     expect(kitSchemaVersion(url, brand)).toBe(version);
   });
