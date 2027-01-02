@@ -7,7 +7,7 @@ import type { GitState } from './git-state.js';
 import type { Prompter } from './prompts.js';
 import { type Reporter, reporterFor } from './reporter.js';
 
-/** What init needs to ask a question or decide without one. */
+/** What a command needs to ask a question or decide without one. */
 export interface Asking {
   /** Prompts may run: a terminal, no CI, no --yes and no --json. */
   readonly interactive: boolean;
@@ -75,7 +75,7 @@ export function gitProblem(state: Exclude<GitState, 'clean'>): string {
   return GIT_PROBLEMS[state][0];
 }
 
-/** What to do about a git state other than clean, as init's git warning says, such as `run git init and commit first`. */
+/** What to do about a git state other than clean, as setup's git warning says, such as `run git init and commit first`. */
 export function gitFix(state: Exclude<GitState, 'clean'>): string {
   return GIT_PROBLEMS[state][1];
 }
@@ -102,7 +102,7 @@ export function warnWithoutGit(asking: Asking, state: GitState, root: string): v
   asking.report.warn(`${root} ${problem}.`);
 }
 
-/** The guard modules a config leaves out in `modules.remove`, which turns them off for everyone who runs init. */
+/** The guard modules a config leaves out in `modules.remove`, which turns them off for everyone who runs setup or update. */
 export function guardsLeftOut(config: ProjectConfig): string[] {
   return config.modules.remove.filter((id) => id === GUARDS);
 }
