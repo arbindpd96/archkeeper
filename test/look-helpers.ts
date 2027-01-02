@@ -129,7 +129,7 @@ export const BLOCKS: Readonly<Record<string, (theme: Theme) => string>> = {
   check: (theme) =>
     page(
       mark(theme, 'check', 'webshop'),
-      meter(theme, 76, '3 findings'),
+      meter(theme, 76),
       finding(theme, {
         kind: 'danger',
         word: 'wrong',

@@ -101,12 +101,11 @@ function tableCell(theme: Theme, cell: string | Toned, width: number): string {
   return typeof cell === 'string' ? text : inRole(theme, cell.role, text);
 }
 
-/** A score out of 100 as a number and, where there is colour and room, a bar, with a few words after it. */
-export function meter(theme: Theme, score: number, words = ''): string[] {
+/** A score out of 100 as a number and, where there is colour and room, a bar. */
+export function meter(theme: Theme, score: number): string[] {
   const points = ' of 100 points';
-  const end = words === '' ? '' : `  ${words}`;
-  const room = theme.width - columnsOf(`${String(score)}${points}  ${end}`);
-  return fold(theme, [toned('strong', String(score)), points, ...bar(theme, score, room), end]);
+  const room = theme.width - columnsOf(`${String(score)}${points}  `);
+  return fold(theme, [toned('strong', String(score)), points, ...bar(theme, score, room)]);
 }
 
 // The bar only repeats the number, and without colour it is a row of signs that a screen reader reads out.
