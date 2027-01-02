@@ -10,7 +10,6 @@ import { presentIgnoreTargets } from './ignored-files.js';
 import { baseTexts, blobNames, readProjectLock } from './install.js';
 import { readSnapshot, regularFiles } from './project-files.js';
 import type { Run } from './run.js';
-import { type StateFolder, stateFolder } from './update-legacy.js';
 
 /** The flags of `uninstall` itself; the global ones come from the session. */
 export interface UninstallFlags {
@@ -33,17 +32,8 @@ export interface UninstallState {
 
 const SOURCE = `read for ${WORDS.remove}`;
 
-function missingLock(run: UninstallRun, folder: StateFolder): UsageError {
-  const { brand } = run;
-  if (folder.legacy !== undefined) {
-    return new UsageError({
-      file: folder.legacy.stateDir,
-      location: '',
-      problem: `holds the kit's state under an earlier name of the kit, which ${WORDS.remove} does not read`,
-      hint: `run ${npxLine('update')} first, which moves it to ${brand.stateDir}, then ${npxLine('remove')}`,
-    });
-  }
-  const file = lockFilePath(brand);
+function missingLock(run: UninstallRun): UsageError {
+  const file = lockFilePath(run.brand);
   return new UsageError({
     file,
     location: '',
@@ -67,21 +57,12 @@ function rebuilt(run: UninstallRun, sides: readonly Lock[], snapshot: Snapshot):
   });
 }
 
-/**
- * Reads what uninstall plans from; a missing lock is a UsageError, and one of a newer kit is refused (ADR-0014).
- * A project whose state is under an earlier name of the kit is told to run update first.
- */
+/** Reads what uninstall plans from; a missing lock is a UsageError, and one of a newer kit is refused (ADR-0014). */
 export function readUninstallState(run: UninstallRun, ownership: Ownership): UninstallState {
   const { rootReal, brand } = run;
   assertRealStateFolders(rootReal, brand);
-  const folder = stateFolder(rootReal, brand);
   const { read, hash } = readProjectLock(rootReal, run.kit, brand);
-  if (read === undefined || hash === null) throw missingLock(run, folder);
-  for (const ignored of folder.ignored) {
-    run.asking.report.warn(
-      `${ignored} holds the kit's state under an earlier name, which ${WORDS.remove} leaves as it is; delete it once you no longer need it`,
-    );
-  }
+  if (read === undefined || hash === null) throw missingLock(run);
   const snapshot = readSnapshot(rootReal, uninstallSnapshotPaths(lockSides(read), brand));
   const lock = read.conflicted ? rebuilt(run, read.sides, snapshot) : read.lock;
   const backups = backupsFolder(brand);

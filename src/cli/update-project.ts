@@ -24,7 +24,6 @@ import { presentIgnoreTargets } from './ignored-files.js';
 import { projectView } from './project-view.js';
 import { renderProject } from './render-project.js';
 import { updateSettled } from './update-config.js';
-import { withLegacyState } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 import {
   lockAsRead,
@@ -51,8 +50,8 @@ function withLockRead(plan: Plan, run: UpdateRun, state: UpdateState): Plan {
 function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Planning): Plan {
   const context = { kit: run.kit, modules, brand: run.brand };
   const { restore } = run.flags;
-  const { snapshot, legacyFiles } = project;
-  const bases = baseTexts(run.rootReal, state.folder.reading, project.lock);
+  const { snapshot } = project;
+  const bases = baseTexts(run.rootReal, run.brand, project.lock);
   if (restore !== undefined) {
     const lock = project.lock ?? emptyLock(run.kit, modules);
     const plan = planRestore(restore, { tree, snapshot, lock }, context);
@@ -62,13 +61,12 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownership = catalogOwnership(manifests, run.brand);
-  const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, state.folder.reading);
+  const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, run.brand);
   const merge = { bases, conflicts: run.flags.conflict ?? 'markers' };
   const lock = withoutLinkedCopies(run.rootReal, tree, project.lock);
-  const input = { tree, snapshot, lock, ownership, legacyFiles, ignored };
+  const input = { tree, snapshot, lock, ownership, ignored };
   const plan = planUpdate(input, { ...context, merge });
-  const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
-  return withLegacyState(configured, plan.left, state, run.brand);
+  return withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
 }
 
 // A path only a module that is off writes comes back with the module; one a missing tool leaves out would not.

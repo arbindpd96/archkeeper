@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { slugNames } from '../src/core/brand.js';
 import { fixtureCopy } from './helpers.js';
 import { existingClaudeSetup, initialisedProject, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
@@ -7,7 +6,6 @@ import { TEST_BRAND } from './kit-fixtures.js';
 import { NEXT, SETTINGS } from './update-helpers.js';
 
 const GUARD = `${TEST_BRAND.hookDir}/guard-bash.mjs`;
-const OLDKIT = { ...TEST_BRAND, ...slugNames('oldkit'), legacySlugs: [] };
 const NOTHING_WRITTEN = '\n\nDry run: nothing was written.\n';
 
 /** The files whose diffs `stdout` prints, in order, by the diff's second line, or its first for a deleted file. */
@@ -59,17 +57,6 @@ describe('--dry-run a person can read', () => {
     expect(shownIn(verbose.stdout)).toEqual(expect.arrayContaining(['AGENTS.md', GUARD]));
     expect(verbose.stdout).toContain('\n+// v2\n');
     expect(verbose.stdout).not.toContain('not shown');
-  });
-
-  it('counts the hooks and the lock under an earlier name of the kit as its own too', async () => {
-    const dir = await initialisedProject({ brand: OLDKIT });
-    const setup = { ...NEXT, brand: { ...TEST_BRAND, legacySlugs: ['oldkit'] } };
-    const own = [`${OLDKIT.hookDir}/guard-bash.mjs`, `${OLDKIT.stateDir}/lock.json`];
-    const shown = shownIn((await runUpdate(dir, ['--dry-run'], setup)).stdout);
-    expect(shown).toContain('AGENTS.md');
-    expect(shown.filter((file) => own.includes(file))).toEqual([]);
-    const verbose = await runUpdate(dir, ['--dry-run', '--verbose'], setup);
-    expect(shownIn(verbose.stdout)).toEqual(expect.arrayContaining(own));
   });
 
   it('leaves the line out when uninstall shows every file it edits', async () => {

@@ -1,8 +1,6 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { slugNames } from '../src/core/brand.js';
-import { npxLine } from '../src/core/command-words.js';
 import { exists, fixtureCopy, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { existingClaudeSetup, initialisedProject, KIT, runInit, runUninstall } from './init-helpers.js';
@@ -108,19 +106,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
   });
 });
 
-describe('uninstall reads only the current state (#41, ADR-0012, ADR-0014)', () => {
-  it('tells a project whose state is under an earlier name of the kit to run update first', async () => {
-    const oldkit = { ...TEST_BRAND, ...slugNames('oldkit'), legacySlugs: [] };
-    const dir = await initialisedProject({ brand: oldkit });
-    const before = projectText(dir);
-    const result = await runUninstall(dir, ['--yes']);
-    expect(result.code).toBe(1);
-    expect(result.stderr).toContain(
-      `Try: run ${npxLine('update')} first, which moves it to ${STATE}, then ${npxLine('remove')}`,
-    );
-    expect(projectText(dir)).toBe(before);
-  });
-
+describe('the lock uninstall reads (#41, ADR-0014)', () => {
   it('refuses a project with no lock, which it cannot tell what the kit wrote in', async () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runUninstall(dir, ['--yes']);

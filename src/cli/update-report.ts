@@ -24,7 +24,6 @@ import { textAt } from './project-files.js';
 import { newModules } from './module-news.js';
 import { jsonLine, type Printed, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
-import { LEFT_REASONS } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** A row under update's or uninstall's plan: its label, the colour of the label, and what it says. */
@@ -50,15 +49,13 @@ export function noticeLine([label, style, text]: Notice, paint: Reporter['paint'
   return `  ${paint(style, label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 
-const LEFT: ReadonlySet<string> = new Set([...Object.values(LEFT_REASONS), UNOWNABLE]);
-
 function opNotice(op: PlanOp): Notice[] {
   const named = `${op.entry === undefined ? op.path : `${op.path} ${op.entry}`}: ${op.reason}`;
   if (op.kind === 'delete' && op.path === SETTINGS_FILE && DENY_OR_ASK_RULE.test(op.entry ?? '')) {
     return [['removes', 'red', named]];
   }
   if (op.kind !== 'skip') return [];
-  if (LEFT.has(op.reason)) return [['left', 'yellow', named]];
+  if (op.reason === UNOWNABLE) return [['left', 'yellow', named]];
   return KEPT.some((reason) => reason.test(op.reason)) ? [['kept', 'yellow', named]] : [];
 }
 
