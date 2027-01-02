@@ -1,10 +1,5 @@
 import type { Brand } from '../core/brand.js';
-import {
-  configVersionFor,
-  type OptionValue,
-  type ProjectConfig,
-  type SkillSource,
-} from '../core/config-schema.js';
+import { type OptionValue, type ProjectConfig, WRITTEN_CONFIG_VERSION } from '../core/config-schema.js';
 import { configPath, configSchemaUrl, type ParsedConfig, parseConfig } from '../core/config.js';
 import { ConfigError, type ProblemReport, UsageError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
@@ -32,10 +27,6 @@ export interface ConfigAnswers {
   readonly stack?: readonly Stack[];
   readonly options?: Readonly<Record<string, Readonly<Record<string, OptionValue>>>>;
   readonly compose?: ProjectConfig['compose'];
-  /** Where the skills come from, when `--skills` said so in this run. */
-  readonly skills?: SkillSource | undefined;
-  /** Whether to offer the plugin to everyone on the project, when a flag or the user said so in this run. */
-  readonly offerPlugin?: boolean | undefined;
 }
 
 /** The config init leaves: its text, whether that differs from the file on disk, its parsed value and warnings. */
@@ -152,7 +143,7 @@ function newConfig(answers: ConfigAnswers, version: string, brand: Brand): strin
   const { preset, add, remove, stack, options, compose } = answers;
   const value = {
     $schema: configSchemaUrl(version, brand),
-    version: configVersionFor('local'),
+    version: WRITTEN_CONFIG_VERSION,
     preset,
     ...(add.length + remove.length === 0 ? {} : { modules: { add, remove } }),
     ...{ stack, options, compose },

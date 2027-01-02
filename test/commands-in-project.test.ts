@@ -11,7 +11,8 @@ import { oldProject } from './plugin-commands-helpers.js';
 import { CONFIG, edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const SMALL = ['--yes', '--preset', 'small', '--agents', 'codex'];
-const HANDOFF = '.claude/skills/handoff/SKILL.md';
+const SAVE = '.claude/skills/save/SKILL.md';
+const RESOLVE = '.claude/skills/resolve/SKILL.md';
 const LONG_NAME = `/${TEST_BRAND.pluginName}:`;
 const PLUGIN = skillsPluginId(TEST_BRAND);
 const NAME = TEST_BRAND.marketplaceName;
@@ -41,6 +42,18 @@ function change(dir: string, values: object): void {
   edit(dir, SETTINGS, (text) => JSON.stringify({ ...(JSON.parse(text) as object), ...values }, null, 2));
 }
 
+it.each([['--skills', 'local'], ['--skills', 'plugin'], ['--offer-plugin'], ['--no-offer-plugin']])(
+  'init no longer knows %s %s',
+  async (...flags) => {
+    const { dir } = fixtureCopy('ts-app');
+    const before = filesUnder(dir);
+    const ran = await runInit(dir, ['--yes', ...flags]);
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain(`unknown option '${flags[0]}'`);
+    expect(filesUnder(dir)).toEqual(before);
+  },
+);
+
 describe('a project that 0.3.2 set up with the commands from the plugin', () => {
   const both = (['offered', 'notOffered'] as const).flatMap((way) =>
     (['update', 'init'] as const).map((command) => [way, command] as const),
@@ -53,7 +66,9 @@ describe('a project that 0.3.2 set up with the commands from the plugin', () => 
     expect(ran.code).toBe(0);
     const fresh = await newProject();
     expect(textsIn(dir, isSkill)).toEqual(textsIn(fresh, isSkill));
-    for (const file of ['AGENTS.md', 'CLAUDE.md', SETTINGS]) expect(read(dir, file)).toBe(read(fresh, file));
+    for (const file of ['AGENTS.md', 'CLAUDE.md']) expect(read(dir, file)).toBe(read(fresh, file));
+    // A hook event that 0.3.2 did not know comes last, so the order differs.
+    expect(settingsOf(dir)).toEqual(settingsOf(fresh));
     expect(read(dir, 'AGENTS.md')).not.toContain(LONG_NAME);
     expect(said(ran)).toContain(SAYS_MOVED);
     expect((await runUpdate(dir, ['--check'])).code).toBe(0);
@@ -122,7 +137,7 @@ describe('a project that 0.3.2 set up with the commands from the plugin', () => 
     mkdirSync(path.join(dir, path.posix.dirname(link)), { recursive: true });
     symlinkSync(path.join(dir, folder), path.join(dir, link), 'junction');
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
-    expect(read(dir, HANDOFF)).toContain('name: handoff');
+    expect(read(dir, SAVE)).toContain('name: save');
     expect((await runUpdate(dir, ['--check'])).code).toBe(0);
   });
 });
@@ -201,11 +216,11 @@ describe('the offer to the team that 0.3.2 wrote', () => {
 describe('a command file that is not the kit’s', () => {
   it('stays as its owner wrote it, with the kit’s version beside it', async () => {
     const dir = oldProject('offered');
-    const mine = '---\nname: handoff\ndescription: Mine.\n---\n\nMine.\n';
-    writeFiles(dir, { [HANDOFF]: mine });
+    const mine = '---\nname: resolve\ndescription: Mine.\n---\n\nMine.\n';
+    writeFiles(dir, { [RESOLVE]: mine });
     expect((await runUpdate(dir, ['--yes'])).code).toBe(2);
-    expect(read(dir, HANDOFF)).toBe(mine);
-    expect(existsSync(path.join(dir, `${HANDOFF}${TEST_BRAND.sidecarSuffix}`))).toBe(true);
+    expect(read(dir, RESOLVE)).toBe(mine);
+    expect(existsSync(path.join(dir, `${RESOLVE}${TEST_BRAND.sidecarSuffix}`))).toBe(true);
   });
 });
 

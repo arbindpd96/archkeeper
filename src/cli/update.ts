@@ -3,15 +3,17 @@ import { UsageError } from '../core/errors.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
-import { skillWarnings } from './init-skills.js';
+import { commandsMovedWarnings } from './commands-moved.js';
 import { badge } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
+import { foreignWarnings } from './plugin-offer.js';
 import { newModuleLines } from './module-news.js';
 import { droppedLines, presetLine, stackLine } from './plan-lines.js';
 import type { Reporter } from './reporter.js';
 import { startRun } from './run.js';
 import { agreesToPlan, screenFor } from './screen.js';
+import { clashWarnings } from './slash-clashes.js';
 import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
@@ -108,7 +110,9 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
   const { warn } = run.asking.report;
   const warnings = [
     ...updateWarnings(run, planned, agreement),
-    ...skillWarnings(planned, run),
+    ...foreignWarnings(run),
+    ...commandsMovedWarnings(planned, run),
+    ...clashWarnings(planned.slashClashes),
     ...(run.flags.check === true ? [] : leftConflictWarnings(planned.plan)),
     ...agreementWarnings(agreement, { asks: asksForYes(run, planned), brand: run.brand }),
   ];

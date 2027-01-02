@@ -17,7 +17,7 @@ const SCHEMA_CDN = 'https://cdn.jsdelivr.net/npm/';
 
 /** A project config together with the warnings about keys the kit does not know. */
 export interface ParsedConfig {
-  /** The format of the text as read, other than its `configVersionFor` while a migration is due. */
+  /** The format of the text as read, other than `WRITTEN_CONFIG_VERSION` while a migration is due. */
   readonly format: number;
   /** The text in the format the kit writes, which is the text as read unless a migration is due. */
   readonly current: string;

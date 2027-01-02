@@ -1,5 +1,4 @@
 import { npxLine } from '../core/command-words.js';
-import type { SkillSource } from '../core/config-schema.js';
 import { detectStack } from '../core/detect.js';
 import { UsageError } from '../core/errors.js';
 import { emptyLock, lockFilePath, lockSides } from '../core/lock.js';
@@ -10,7 +9,6 @@ import { type Plan, withStateBlock } from '../core/plan.js';
 import type { RenderTree } from '../core/render.js';
 import type { Resolution } from '../core/resolve.js';
 import { planRestore } from '../core/restore-plan.js';
-import { isSkillCopy } from '../core/skill-delivery.js';
 import { quoted } from '../core/text.js';
 import { planUpdate } from '../core/update-plan.js';
 import { plannedWrites } from './apply-changes.js';
@@ -91,17 +89,6 @@ function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }:
   });
 }
 
-// A skill the plugin brings is no file of the project, so there is nothing to put back.
-function refuseDelivered(restore: string | undefined, source: SkillSource): void {
-  if (restore === undefined || source === 'local' || !isSkillCopy(restore)) return;
-  throw new UsageError({
-    file: '--restore',
-    location: quoted(restore),
-    problem: 'is a skill, and the config takes the skills from the plugin',
-    hint: `run ${npxLine('setup', '--skills', 'local')} to have the skills in the project again`,
-  });
-}
-
 // A restore with nothing to put back writes nothing, not even a lock whose bases it would refresh.
 function writtenBy(run: UpdateRun, plan: Plan): string[] {
   const { restore } = run.flags;
@@ -130,7 +117,6 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const locks = lockSides(state.read);
   const rendered = renderProject(run, settled, { profile, lock, locks, restore });
   const { tree, modules, optOuts, slashClashes } = rendered;
-  refuseDelivered(run.flags.restore, next.config.skills);
   refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
   const plan = updatePlan(run, { tree, project, modules, state, next });

@@ -13,7 +13,6 @@ import { doneLine, numberedSteps, SIDECAR_MEANING, sidecarLines, stepLines } fro
 import { diffsOf } from './reporter.js';
 import type { InitRun } from './init-run.js';
 import type { Planned } from './run.js';
-import { lacksPlugin, pluginFeatureSteps, pluginSteps } from './init-skills.js';
 import { install } from './install.js';
 import { autoModeSteps } from './permission-warnings.js';
 import { sharedSteps } from './shared-steps.js';
@@ -28,20 +27,9 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
   ];
 }
 
-// A run that changes nothing still helps a colleague who cloned the project and lacks the plugin.
-function lonePluginSteps(run: InitRun, planned: Planned): string[] {
-  if (run.flags.skills === undefined && !lacksPlugin(run, planned)) return [];
-  const adding = pluginSteps(planned, run);
-  if (adding.length === 0) return [];
-  return [...adding, 'Restart Claude Code to load the plugin.', ...pluginFeatureSteps(planned, run.brand)];
-}
-
 // Printed also by a run that changes nothing, since nothing records whether the user ran these commands.
 function chosenSteps(run: InitRun, planned: Planned): string[] {
-  return [
-    ...lonePluginSteps(run, planned),
-    ...(run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose)),
-  ];
+  return run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose);
 }
 
 // A commit without .claude/ gives a team no settings, hooks or skills. A person who left it out by a list of their own
@@ -54,14 +42,11 @@ function teamAdvice({ session, rootReal }: InitRun): TeamAdvice {
   return state === 'dirty' ? 'commit' : 'none';
 }
 
-// The plugin comes first, so that one restart of Claude Code loads everything.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
-  const adding = pluginSteps(planned, run);
   const more = moreSteps(run, planned);
-  if (guided !== undefined) return [...adding, ...more, ...guided];
-  const feature = pluginFeatureSteps(planned, run.brand);
-  return [...adding, ...nextSteps([...planned.tree.keys()], [...feature, ...more], teamAdvice(run))];
+  if (guided !== undefined) return [...more, ...guided];
+  return nextSteps([...planned.tree.keys()], more, teamAdvice(run));
 }
 
 // The steps the run printed: the Next steps of an apply that changed something, else what the run chose.
@@ -123,15 +108,6 @@ export function finishDryRun(run: InitRun, planned: Planned, showPlan: () => voi
   return 0;
 }
 
-function chosenHeading(run: InitRun, planned: Planned): string {
-  const { skills, with: tools } = run.flags;
-  if (skills === undefined && tools === undefined) {
-    return 'The skills come from the plugin, and Claude Code does not have it on this machine yet:';
-  }
-  const onlyTools = skills === undefined && !lacksPlugin(run, planned);
-  return onlyTools ? 'To add what --with chose:' : 'To add what you chose:';
-}
-
 function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): void {
   const { say } = run.asking.report;
   const conflicts = { ...waitingAfter(planned, run.brand), sidecars: [] };
@@ -148,9 +124,9 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
   for (const line of waiting) say(line);
 }
 
-function sayChosen(run: InitRun, planned: Planned, chosen: readonly string[]): void {
+function sayChosen(run: InitRun, chosen: readonly string[]): void {
   const { say } = run.asking.report;
-  if (chosen.length > 0) say(chosenHeading(run, planned));
+  if (chosen.length > 0) say('To add what --with chose:');
   for (const line of numberedSteps(chosen)) say(line);
 }
 
@@ -179,7 +155,7 @@ export async function applyPlanned(
     for (const line of stepLines(sidecars, steps, run.brand)) say(line);
   } else {
     sayUnchanged(run, planned, sidecars);
-    sayChosen(run, planned, steps);
+    sayChosen(run, steps);
   }
   const exitCode = sidecars.length > 0 ? 2 : 0;
   printJson(run, planned, { applied, steps, exitCode });

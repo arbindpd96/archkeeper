@@ -32,7 +32,7 @@ import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.j
 import { oldPluginCheck, type SkillPlace } from './doctor-skills.js';
 import { stopCheckFindings } from './doctor-stop-check.js';
 import { readProjectLock } from './install.js';
-import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
+import { foreignFindings, hasForeignMarketplace } from './plugin-offer.js';
 import { readConfined } from './project-files.js';
 import { presetFindings } from './permission-warnings.js';
 import { reporterFor } from './reporter.js';
@@ -137,7 +137,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...skills,
     ...overlapFindings(install, planned, run.session.catalog.compose),
     ...oldPluginCheck(install, skillPlace, brand),
-    ...offerFindings(run, planned.next.config),
+    ...foreignFindings(run),
     ...safetyFindings(planned, install, run),
     ...presetFindings(run, planned),
     ...stopCheckFindings(run, planned),

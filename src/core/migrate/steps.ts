@@ -5,7 +5,7 @@ import type { FormatStep } from './chain.js';
  * Released steps never change. Hooks read the config too, and one the user edited meets a new format with old code.
  */
 export const CONFIG_STEPS: readonly FormatStep[] = [
-  // 2 adds `skills`, and only a project that takes them from the plugin moves to it (`configVersionFor`).
+  // 2 added `skills` for projects that took them from the plugin. No project moves to it any more (ADR-0024).
   (text: string): string => text,
 ];
 

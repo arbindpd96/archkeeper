@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { configVersionFor } from '../src/core/config-schema.js';
+import { WRITTEN_CONFIG_VERSION } from '../src/core/config-schema.js';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
@@ -80,7 +80,7 @@ describe('init records the tools format-on-edit runs (#37)', () => {
     const options = {
       'format-on-edit': { formatters: ['biome'], commands: [['node', 'scripts/check.mjs']] },
     };
-    const config = { version: configVersionFor('local'), preset: 'medium', options };
+    const config = { version: WRITTEN_CONFIG_VERSION, preset: 'medium', options };
     writeFiles(dir, { [CONFIG]: `${JSON.stringify(config, null, 2)}\n` });
     const before = readFileSync(path.join(dir, CONFIG), 'utf8');
     expect((await runInit(dir, ['--yes'])).code).toBe(0);

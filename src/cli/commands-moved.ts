@@ -1,3 +1,4 @@
+import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { offerKeys, PLUGINS } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
@@ -37,6 +38,13 @@ function offerGoneWarnings({ plan }: MovedPlan, place: Place): string[] {
       `${skillsPluginId(place.brand)} off for everybody who installed it with --scope project, and its five ` +
       `agents with it. ${wayBack(place)}`,
   ];
+}
+
+/** The entries of the kit's offer that stay in the settings, since the user changed them. */
+export function offerKeptWarnings({ plan }: Pick<Planned, 'plan'>, brand: Brand): string[] {
+  return plan.ops
+    .filter(({ entry = '', reason }) => offerKeys(brand).includes(entry) && reason.endsWith('kept'))
+    .map(({ path, entry = '', reason }) => `${path} ${entry}: ${reason}`);
 }
 
 /**
