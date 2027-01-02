@@ -56,7 +56,7 @@ Choose **Set up this project**, pick a [size](#pick-a-size), read the plan and s
 
 A real run of the setup; `--yes` skips the questions:
 
-<p align="center"><img src="docs/media/setup.gif" alt="archkeeper setup --yes shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
+<p align="center"><img src="docs/media/setup.gif" alt="archkeeper setup --yes shows a short plan, writes the files and names the next steps: commit, start Claude Code, type /start; then the commands it wrote into AGENTS.md" width="100%"></p>
 
 **2. Commit [the files it wrote](docs/features.md#files).** Your team gets the same setup when they pull. Then start Claude Code, or start it again if it is open, and ask for what you want.
 
