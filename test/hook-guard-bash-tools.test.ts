@@ -7,6 +7,21 @@ interface Tool {
 }
 
 const TOOLS: Readonly<Record<string, Tool>> = {
+  podman: {
+    asks: [
+      'podman volume prune -f',
+      'podman system prune -af --volumes',
+      'podman volume rm pgdata',
+      'podman compose down -v',
+      'podman-compose down --volumes',
+    ],
+    passes: [
+      'podman ps -a',
+      'podman compose down',
+      'podman volume ls',
+      'podman run --rm -v data:/data alpine',
+    ],
+  },
   'database tools': {
     asks: [
       'drizzle-kit push --force',
