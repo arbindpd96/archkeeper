@@ -8,6 +8,7 @@ import { REPO_ROOT } from '../helpers.js';
 import { type InstalledKit, Runner } from './kit.js';
 import { checkOffline, Project } from './project.js';
 import { changesBetween, snapshot } from './user-edits.js';
+import { commandLine, type Plan, type Seen, type Step } from './windows-terminal.js';
 
 const TERMINAL = path.join(import.meta.dirname, 'fixtures/real-terminal.py');
 const ENTER = '\r';
@@ -25,23 +26,10 @@ const SCREEN: NodeJS.ProcessEnv = {
   COLORTERM: undefined,
 };
 
-/** The text to wait for, and the keys to type then. */
-type Step = readonly [text: string, keys: string];
+const onWindows = process.platform === 'win32';
+const hasTerminal = onWindows || spawnSync('python3', ['-c', 'import pty'], { stdio: 'ignore' }).status === 0;
 
-/** What the driver saw: how the program ended, whether it went quiet, and all it printed without its colours. */
-interface Seen {
-  readonly code: number | null;
-  readonly stalled: boolean;
-  readonly unanswered: readonly string[];
-  readonly colour: boolean;
-  readonly text: string;
-}
-
-const hasTerminal =
-  process.platform !== 'win32' &&
-  spawnSync('python3', ['-c', 'import pty'], { stdio: 'ignore' }).status === 0;
-
-describe.skipIf(!hasTerminal)('in a real terminal (skipped on Windows and without python3)', () => {
+describe.skipIf(!hasTerminal)('in a real terminal (skipped without python3 on Linux and macOS)', () => {
   const work = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'kit terminal é ')));
   const runner = new Runner(work);
   let kit: InstalledKit;
@@ -54,11 +42,17 @@ describe.skipIf(!hasTerminal)('in a real terminal (skipped on Windows and withou
     rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   });
 
-  async function typed(project: Project, words: readonly string[], steps: readonly Step[], slow = false) {
-    const plan = JSON.stringify({ steps, slow });
-    const ran = await project.python(kit, TERMINAL, [plan, process.execPath, kit.bin, ...words], SCREEN);
+  /** Runs the kit in the system's own pseudo-terminal: both drivers take the same plan and see the same things. */
+  async function driven(project: Project, words: readonly string[], plan: Plan): Promise<Seen> {
+    const command = [process.execPath, kit.bin, ...words];
+    if (onWindows) return project.inConsole(kit, commandLine(command), plan, SCREEN);
+    const ran = await project.python(kit, TERMINAL, [JSON.stringify(plan), ...command], SCREEN);
     expect(ran.code, ran.stderr).toBe(0);
-    const seen = JSON.parse(ran.stdout) as Seen;
+    return JSON.parse(ran.stdout) as Seen;
+  }
+
+  async function typed(project: Project, words: readonly string[], steps: readonly Step[], slow = false) {
+    const seen = await driven(project, words, { steps, slow });
     expect(seen, seen.text).toMatchObject({ stalled: false, unanswered: [], colour: true });
     checkOffline(project);
     return seen;
