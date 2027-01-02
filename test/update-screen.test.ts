@@ -21,7 +21,6 @@ const SETTINGS = '.claude/settings.json';
 interface Parts {
   readonly ops?: readonly PlanOp[];
   readonly writes?: Readonly<Record<string, string | null>>;
-  readonly moves?: readonly { from: string; to: string }[];
   readonly isNew?: readonly string[];
   readonly conflicts?: readonly string[];
   readonly from?: string;
@@ -34,17 +33,9 @@ const op = (kind: PlanOp['kind'], path: string, reason = '', entry?: string): Pl
   ...(entry === undefined ? {} : { entry }),
 });
 
-function plannedWith({
-  ops = [],
-  writes = {},
-  moves = [],
-  isNew = [],
-  conflicts = [],
-  from = '0.3.2',
-}: Parts) {
+function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from = '0.3.2' }: Parts) {
   const plan = {
     ops,
-    moves,
     conflicts,
     writes: new Map(Object.entries(writes)),
     expected: new Map(isNew.map((file) => [file, null])),
@@ -102,7 +93,6 @@ const EVERYDAY: Parts = {
     [`${BRAND.stateDir}/lock.json`]: '{}',
   },
   isNew: ['.claude/rules/new.md'],
-  moves: [{ from: '.oldkit/rules/a.md', to: '.newkit/rules/a.md' }],
   conflicts: [WHY],
 };
 
@@ -155,7 +145,6 @@ const HOSTILE: Parts = {
   from: NASTY,
   ops: [op('conflict', NASTY), op('sidecar', `a${NASTY}`), op('merge', `b${NASTY}`)],
   writes: { [NASTY]: 'a', [`b${NASTY}`]: 'a' },
-  moves: [{ from: NASTY, to: NASTY }],
   conflicts: [`c${NASTY}`],
 };
 checkHostile({
