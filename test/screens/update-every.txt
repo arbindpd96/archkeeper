@@ -16,8 +16,6 @@
              to
              docs/map.md.‹name›-n
              ew
-   Renamed   .oldkit/rules/a.md to
-             .newkit/rules/a.md
    Rule out  .claude/settings.json
              permissions.deny Bash(rm
              -rf:*): the kit no
@@ -49,8 +47,6 @@
              to
              docs/map.md.‹name›-n
              ew
-   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to
-             .newkit/rules/a.md
    ‹bold red›Rule out‹/›  .claude/settings.json
              permissions.deny Bash(rm
              -rf:*): the kit no
@@ -77,7 +73,6 @@
    Better    CLAUDE.md
    Conflict  .claude/skills/why/SKILL.md
    Yours     docs/map.md; ours goes to docs/map.md.‹name›-new
-   Renamed   .oldkit/rules/a.md to .newkit/rules/a.md
    Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
              no longer writes it
    Yours     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
@@ -98,7 +93,6 @@
    ‹bold green›Better‹/›    CLAUDE.md
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
    ‹bold amber›Yours‹/›     docs/map.md; ours goes to docs/map.md.‹name›-new
-   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to .newkit/rules/a.md
    ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
              no longer writes it
    ‹bold amber›Yours‹/›     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
@@ -119,7 +113,6 @@
    Better    CLAUDE.md
    Conflict  .claude/skills/why/SKILL.md
    Yours     docs/map.md; ours goes to docs/map.md.‹name›-new
-   Renamed   .oldkit/rules/a.md to .newkit/rules/a.md
    Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
    Yours     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
    New part  proof, asks Claude to say what it changed and ran
@@ -139,7 +132,6 @@
    ‹bold green›Better‹/›    CLAUDE.md
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
    ‹bold amber›Yours‹/›     docs/map.md; ours goes to docs/map.md.‹name›-new
-   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to .newkit/rules/a.md
    ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
    ‹bold amber›Yours‹/›     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran

@@ -73,14 +73,14 @@ describe('the setup skill', () => {
       expect((await runInit(dir, write)).code).toBe(0);
       const files = filesUnder(dir);
       expect(files).toContain('.claude/settings.json');
-      expect(files).toContain('.claude/skills/new-feature/SKILL.md');
+      expect(files).toContain('.claude/skills/start/SKILL.md');
       expect(files).not.toContain('.claude/skills/setup/SKILL.md');
     },
   );
 
   it('ends with the command as the project has it, which is there only once', () => {
     const end = setup.slice(setup.indexOf('6. **Say what comes next'));
-    expect(end).toContain('`/new-feature <name>`');
+    expect(end).toContain('`/start <name>`');
     expect(end).not.toContain(`/${BRAND.pluginName}:`);
     expect(end).not.toContain('twice');
     expect([...texts.keys()].filter((file) => file.startsWith('plugin/skills/'))).toEqual([

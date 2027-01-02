@@ -9,7 +9,7 @@ A setup tool for your project. Install the plugin inside Claude Code, then start
 
 It shows what it would add, asks which size you want, and writes only after your yes. Then restart Claude Code. Your project has rules that Claude reads at every start, notes that the next session starts from, and guards that block many dangerous commands and edits that seem to hold a secret key. They are a safety net, not full protection.
 
-**In a team, one person does this and commits the new files.** The others only pull. They get everything, the commands too, with short names such as `/new-feature`. They need Node.js, but not this plugin.
+**In a team, one person does this and commits the new files.** The others only pull. They get everything, the commands too, with short names such as `/start`. They need Node.js, but not this plugin.
 
 **The plugin alone protects nothing.** The guards, the rules and the settings are files in your project, and only the setup writes them. To take them out again, run `npx {{brand.npmName}} remove` in a terminal. It keeps what you changed.
 

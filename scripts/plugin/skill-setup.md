@@ -35,7 +35,7 @@ Set up this project with {{brand.displayName}}, together with the person who typ
 6. **Say what comes next,** in this order:
    - Restart Claude Code. The guards work only after that.
    - Look at the new files and commit them.
-   - Type `/new-feature <name>` to start the first piece of work.
+   - Type `/start <name>` to start the first piece of work.
    - In a team, the others only pull. They get everything, the commands too, and need nothing but Node.js.
 
    Then pass on any other step the program prints.

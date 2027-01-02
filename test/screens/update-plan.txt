@@ -17,8 +17,6 @@
              .md: you and we changed
              the same line; both are
              kept in it
-   Renamed   .oldkit/rules/a.md to
-             .newkit/rules/a.md
    Rule out  .claude/settings.json
              permissions.deny Bash(rm
              -rf:*): the kit no
@@ -48,8 +46,6 @@
              .md: you and we changed
              the same line; both are
              kept in it
-   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to
-             .newkit/rules/a.md
    ‹bold red›Rule out‹/›  .claude/settings.json
              permissions.deny Bash(rm
              -rf:*): the kit no
@@ -71,7 +67,6 @@
              .claude/settings.json
    Conflict  .claude/skills/why/SKILL.md: you and we changed the same line;
              both are kept in it
-   Renamed   .oldkit/rules/a.md to .newkit/rules/a.md
    Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
              no longer writes it
    New part  proof, asks Claude to say what it changed and ran
@@ -89,7 +84,6 @@
              .claude/settings.json
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md: you and we changed the same line;
              both are kept in it
-   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to .newkit/rules/a.md
    ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
              no longer writes it
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
@@ -105,7 +99,6 @@
    Both      1 file changed by you and by us, put together: AGENTS.md
    Yours     2 files you changed, left as they are: docs/map.md, .claude/settings.json
    Conflict  .claude/skills/why/SKILL.md: you and we changed the same line; both are kept in it
-   Renamed   .oldkit/rules/a.md to .newkit/rules/a.md
    Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
    New part  proof, asks Claude to say what it changed and ran
    Config    .‹name›/config.json
@@ -120,7 +113,6 @@
    ‹bold amber›Both‹/›      1 file changed by you and by us, put together: AGENTS.md
    ‹bold amber›Yours‹/›     2 files you changed, left as they are: docs/map.md, .claude/settings.json
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md: you and we changed the same line; both are kept in it
-   ‹bold amber›Renamed‹/›   .oldkit/rules/a.md to .newkit/rules/a.md
    ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
    ‹grey›Config‹/›    .‹name›/config.json
