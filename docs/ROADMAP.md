@@ -2,7 +2,7 @@
 
 > Your AI coding agent never forgets your architecture, your decisions, or your design system.
 
-`archkeeper` is an npx CLI and a Claude Code plugin, built from one source of truth. Together they set up a modular, merge-safe Claude Code configuration in any project and keep it current. This document is the phased execution plan as of 2026-10-09.
+`archkeeper` is an npx CLI and a Claude Code plugin, built from one source of truth. Together they set up a modular, merge-safe Claude Code configuration in any project and keep it current. This document is the phased execution plan. It was written on 2026-10-09, and the order of the phases after v0.3 changed on 2027-01-01: see [Phases at a glance](#phases-at-a-glance).
 
 - Decisions: [`docs/decisions.md`](decisions.md)
 - Verified Claude Code facts: [`docs/research/claude-code-reference.md`](research/claude-code-reference.md)
@@ -38,20 +38,30 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 
 ## Phases at a glance
 
-**Where it stands (1 January 2027).** v0.1, v0.2 and v0.3 are public on npm, the last one as 0.3.0 to 0.3.2. The public announcement is still to come and has no date: it comes when the maintainer is satisfied with the whole. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
+**In a minute (2 January 2027).**
 
-| Phase | Theme                 | Headline outcome                                                                                                                                                                                          | Size |
-| ----- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| v0.0  | Runway                | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
-| v0.1  | Foundation            | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
-| v0.2  | Trust and proof       | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
-| v0.3  | Distribution          | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
-| v0.4  | Design-system sync    | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
-| v0.5  | Codebase intelligence | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
-| v0.6  | Workflow depth        | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
-| v0.7  | Health and visibility | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
-| v0.8  | Ecosystem breadth     | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
-| v1.0  | Stable                | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
+- **What exists.** v0.1, v0.2 and v0.3 are on npm, the last one as 0.3.2. One command sets a project up: notes that carry over between sessions, safety checks, checks of Claude's work, and a safe way to update or remove all of it.
+- **What comes next.** v0.4 makes the start easy. v0.5 checks Claude's "done", saves tokens and helps a team.
+- **What comes later, in this order.** Live design sync, codebase intelligence, workflow skills, health reports, more languages and tools, then 1.0.
+- **Why the order changed.** On 1 January 2027 the owner put first what people struggle with in Claude Code every day: a hard start, too many questions, a "done" that nobody checked, and the cost in tokens. The phases planned before keep all their content and moved two numbers back.
+- **The public announcement** has no date: it comes when the maintainer is satisfied with the whole. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
+
+| Phase | Theme                      | Headline outcome                                                                                                                                                                                          | Size |
+| ----- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| v0.0  | Runway                     | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
+| v0.1  | Foundation                 | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
+| v0.2  | Trust and proof            | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
+| v0.3  | Distribution               | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
+| v0.4  | Easy to start              | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README           | M    |
+| v0.5  | Proof, tokens and the team | One check at the end of a turn that looks whether a test really ran, shorter output and a lookup list that save tokens, help for a team, a door for other coding agents                                   | M    |
+| v0.6  | Design-system sync         | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
+| v0.7  | Codebase intelligence      | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
+| v0.8  | Workflow depth             | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
+| v0.9  | Health and visibility      | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
+| v0.10 | Ecosystem breadth          | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
+| v1.0  | Stable                     | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
+
+**The numbers before 1 January 2027.** Until that day the phases from design sync on had numbers two lower: v0.4 was Design-system sync, v0.5 Codebase intelligence, v0.6 Workflow depth, v0.7 Health and visibility and v0.8 Ecosystem breadth. ADRs, feature memories and issues written before it still use those numbers. This page uses the new ones everywhere, also where it tells what was moved earlier.
 
 ```mermaid
 flowchart LR
@@ -59,12 +69,14 @@ flowchart LR
   v01 --> v02[v0.2 Trust and proof]
   v02 --> v03[v0.3 Distribution<br/>on npm]
   v03 -.-> announcement([Public announcement<br/>no date yet])
-  v03 --> v04[v0.4 Design sync]
-  v04 --> v05[v0.5 Codebase intelligence]
-  v05 --> v06[v0.6 Workflow depth]
-  v06 --> v07[v0.7 Health and visibility]
-  v07 --> v08[v0.8 Ecosystem breadth]
-  v08 --> v10[v1.0 Stable]
+  v03 --> v04[v0.4 Easy to start]
+  v04 --> v05[v0.5 Proof, tokens<br/>and the team]
+  v05 --> v06[v0.6 Design sync]
+  v06 --> v07[v0.7 Codebase intelligence]
+  v07 --> v08[v0.8 Workflow depth]
+  v08 --> v09[v0.9 Health and visibility]
+  v09 --> v010[v0.10 Ecosystem breadth]
+  v010 --> v10[v1.0 Stable]
 ```
 
 ### Decisions this plan adds
@@ -86,7 +98,7 @@ More ADRs will be written when their phase starts:
 - the safety check's threat model: what it reads in a project the user does not trust, and what it never does (v0.3)
 - the design-token file format (v0.3)
 - the `.claude/agent-memory/` policy (v0.3)
-- the dashboard as a static HTML file (v0.7)
+- the dashboard as a static HTML file (v0.9)
 - the schema freeze (v1.0)
 - the third-party module trust model (v1.0)
 
@@ -391,7 +403,7 @@ M9 adds three more things:
 - Soft-launch feedback will centre on "is my setup healthy?" and "what changed?".
 - The standards packs complete ADR-0006.
 - The benchmark needs a working harness well before the public launch.
-- People who start with coding agents today often use more than one, and trust what they can check for themselves. On 2026-12-28 the owner moved the support for other agents up from v0.8 and added the proof report and the beginner start (see [Five additions](#five-additions-2026-12-28)).
+- People who start with coding agents today often use more than one, and trust what they can check for themselves. On 2026-12-28 the owner moved the support for other agents up from v0.10 and added the proof report and the beginner start (see [Five additions](#five-additions-2026-12-28)).
 
 ### Milestones
 
@@ -465,7 +477,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 - [x] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
 - [x] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
-**M7: Every coding agent** (moved from v0.8 M4 on 2026-12-28).
+**M7: Every coding agent** (moved from v0.10 M4 on 2026-12-28).
 
 - [x] docs(research): what Codex, Cursor, Copilot and Gemini CLI read, from each tool's own documentation with the date checked: AGENTS.md, the folders they load a SKILL.md from, hooks and permission rules
 - [x] feat(modules): AGENTS.md blocks that hold for every agent, and a Gemini CLI pointer file
@@ -474,7 +486,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 - [ ] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
   - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. It is built; that check is still open.
 - [x] feat(cli): `init --agents <list>` and its question, with detection of the agents a project already uses
-- Hooks stay with Claude Code in v0.2: the guards, the memory hooks and format-on-edit. Hooks for other agents wait for v0.8 M4.
+- Hooks stay with Claude Code in v0.2: the guards, the memory hooks and format-on-edit. Hooks for other agents wait for v0.10 M4.
 
 **M8: Beginner start.**
 
@@ -589,7 +601,7 @@ State on 2027-01-01:
 - a with-vs-without benchmark chart
 - the "compose, don't rebuild" story
 - the whole pitch true on launch day: architecture, decisions and design system
-- an answer for the people a launch brings, who clone a repository and open an agent in it. Claude Code's documentation tells them to read every `.claude/` folder and `.mcp.json` first; the safety check, which the owner moved here from v0.7 on 2026-12-28, does that reading for them.
+- an answer for the people a launch brings, who clone a repository and open an agent in it. Claude Code's documentation tells them to read every `.claude/` folder and `.mcp.json` first; the safety check, which the owner moved here from v0.9 on 2026-12-28, does that reading for them.
 
 Figma's native DTCG export means design tokens can ship without waiting on unverified Figma MCP details.
 
@@ -628,7 +640,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - [x] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule. In no preset, as a proposal, and `internal` until its README section and tapes are here
 - [x] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
 
-**M5: Safety check for downloaded projects** (moved from v0.7 on 2026-12-28).
+**M5: Safety check for downloaded projects** (moved from v0.9 on 2026-12-28).
 
 - [x] feat(cli): `inspect <folder>`: a read-only, offline list of what a project's agent configuration would run or allow once the user trusts it
   - It covers hooks, helper commands and the `env` block in every `.claude/` settings file, `.mcp.json` servers, skills and agents that register hooks, approve tools ahead of time or run a command when they load, and allow rules, permission modes and sandbox settings.
@@ -662,7 +674,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
   - `/plugin marketplace add arbindpd96/archkeeper` followed by an install works in a live run.
 - **Agents.** They ship with explicit tool lists, and the agent-memory ADR is accepted.
 - **Spec Kit.** It is offered with consent and never silently passes `--force`.
-- **Design tokens.** `design.tokens.json` validates against the kit's DTCG 2025.10 schema, and `tokens import` keeps what it does not understand and says so. A token that would change its meaning in the file is left out, and listed (the owner, 2026-12-31; before, this asked for a real Figma export, whose rules are in v0.4 now).
+- **Design tokens.** `design.tokens.json` validates against the kit's DTCG 2025.10 schema, and `tokens import` keeps what it does not understand and says so. A token that would change its meaning in the file is left out, and listed (the owner, 2026-12-31; before, this asked for a real Figma export, whose rules are in v0.6 now).
 - **Safety check.**
   - `inspect` starts no process, opens no connection and writes nothing.
   - On a project that a test seeds with each risk, it reports every one at its file and line.
@@ -702,7 +714,169 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 ---
 
-## v0.4 — Design-system sync (M)
+## v0.4 — Easy to start (M)
+
+**Today (2 January 2027).** In work, and not released. `relaxed` and the first part of the clean-up are merged. Every other box below is built in a draft pull request, whose number stands beside it, or is being built.
+
+**Goal.** Somebody who has never seen archkeeper types one command, answers one question, and works. Nobody has to learn our words first, and Claude asks less. This phase adds:
+
+- a start screen, one look for the whole terminal, and shorter names
+- a setup from inside Claude Code
+- a first session without questions
+- a question before a command deletes a database, cloud resources or a container's data
+- a summary of a long conversation that is asked to keep the next step
+- numbers in the README that a script measures and writes
+
+**Why now.** The owner's order of 1 January 2027: whoever struggles with Claude Code today should find what helps in one place, working out of the box. A hard start and too many questions are what a newcomer meets in the first five minutes, so they come before new fields such as design sync.
+
+### Milestones
+
+**M1: The terminal.**
+
+- [ ] feat(cli): `npx archkeeper` without a command opens a start screen: what it found in the folder, and what you can do there (#295)
+- [ ] feat(cli): one look for every screen, short by default, with the rest behind `--verbose`. A pipe, CI, `--yes` and `--json` print what they printed before (#294)
+- [ ] feat(cli): shorter names: `setup` for `init`, `check` for `doctor`, `remove` for `uninstall`, `scan` for `inspect`, `parts` for `modules` and `design` for `tokens`. The old names keep working
+- [ ] feat(modules): shorter slash commands: `/start`, `/save`, `/decide`, `/map` and `/fix`. An update renames them, and one the user changed keeps its old name (#301)
+
+**M2: Out of the box.**
+
+- [ ] feat(plugin): `/archkeeper:setup` sets a project up from inside Claude Code (#291)
+- [ ] refactor(cli): the commands always live in the project, so a team has them after a pull. The plugin does the setup and brings the five agents (ADR-0024)
+- [ ] feat(hooks): the first session starts without a question. Claude offers once to keep notes when the work looks larger (#302)
+- [x] feat(permissions): `relaxed` lets the tests and checks you confirmed run without a question (#303)
+- [ ] feat(modules): a few short rules that save tokens, and one line each for what Claude Code has already: code navigation, the sandbox, planning first and undo. No limit on what Claude reads at every start rises (#302, and the setup's last screen)
+
+**M3: Safety and memory.**
+
+- [ ] feat(hooks): guard-bash asks before a command that deletes a database, cloud resources or a container's data. It never refuses one (#296)
+- [ ] feat(memory): when Claude Code shortens a long conversation, the kit says what the summary must keep, and counts whether the next step survived (#300)
+- [ ] feat(cli): `check` warns before the notes or the map get too big to read in one go
+
+**M4: Measured numbers.**
+
+- [ ] feat(bench): `npm run numbers` measures without a model what the kit leaves alone, what it costs, and what stays after it is removed. A script writes the README's block from the result, and CI fails when the two differ
+- [ ] feat(bench): the benchmark with Claude can be paid from a Claude plan, follows work over two sessions, and tests a published version (#298, #299)
+
+The run with Claude that counts is still the open box of v0.3 M6. The maintainer starts it, and its result is published whatever it shows.
+
+**M5: A clean house, and the release.**
+
+- [ ] refactor: one pass through the whole code base: shared code in one place, names that say what a thing does, shorter comments (its first part is merged, #303)
+- [ ] refactor(core): the name `archkeeper` is final, so the code that could rename an installed kit goes (ADR-0025)
+- [ ] docs: README, pages, GIFs and changelog in the new names
+- [ ] chore(release): v0.4.0
+
+### Exit criteria (Definition of Done)
+
+- **Start.** In an empty folder, in a project without the kit and in one that is set up, `npx archkeeper` shows the right start screen on macOS, Linux and Windows. Without a terminal it prints the help.
+- **Names.** Every old terminal name still works. After an update the slash commands have their new names, and a command file the user changed is still there, byte for byte.
+- **Commands in the project.** A project that took its commands from the plugin in v0.3 has every one of them in the project after `update`.
+- **First session.** In a project with no feature in progress, what the kit adds at the start of a session asks for no question.
+- **The new question.** guard-bash asks before each command on its list, and before none of the everyday commands in its test list.
+- **Context.** Each size stays under its limit, and no limit on what Claude reads at every start rises.
+- **Numbers.** No number in the README's block is typed by hand.
+- v0.4.0 is released.
+
+### README and demo
+
+The pages use the terminal's words: size, part, check. Every tape that types a renamed word is recorded again under the new word.
+
+- **The start screen** becomes the hero GIF.
+- **Setup, check and remove:** the GIFs of `init`, `doctor` and the lifecycle, recorded again.
+- **Set up inside Claude Code** (live).
+- **The question before a database is deleted** (live).
+- **Measured:** a table that the script writes, without a GIF.
+
+### Risks and mitigations
+
+| Risk                                                                                                             | Mitigation                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A user's own `/start` or `/save` wins over ours without a word, or Claude Code takes one of the five names later | Where a project has a command of such a name, the kit does not write its own, says so, and `check` reports it. The five names sit in one table, so another name is one line  |
+| The new look breaks in a terminal nobody tried                                                                   | A pipe and CI get plain text. The screens are held as golden files at 40 and 80 columns, plain and in colour. Testers are asked for Windows and light backgrounds first      |
+| With fewer questions, Claude works on the wrong feature                                                          | With one feature in progress it still confirms once. With several it says which one it takes, or asks once                                                                   |
+| The new question of guard-bash comes too often, and people switch the guard off                                  | It asks only before commands that delete. Commands that look, build or start pass, and a list of everyday commands is tested to stay silent                                  |
+| Claude Code's summary ignores what the kit asks it to keep                                                       | The kit counts whether the next step survived, and `check` says when it did not. What Claude Code does with the request is documented and not yet tried live (reference §12) |
+
+---
+
+## v0.5 — Proof, tokens and the team (M)
+
+**Today (2 January 2027).** Planned. Two parts were tried as prototypes to measure their size; nothing is built.
+
+**Goal.** Claude's "done" is checked and not only reported, a session costs fewer tokens, and a team or another coding agent gets in without our help. This phase adds:
+
+- one check at the end of a turn, in place of three
+- a look whether a test really ran after the last change, and a word when a test was removed or skipped
+- shorter output of commands that passed, and a list to look things up in
+- a word from Claude when it goes round in circles
+- help for a team, and a door for other coding agents
+
+**Why now.** After a hard start, these are the complaints we found most often when we looked at what people struggle with: a "done" that is not done, and sessions that run into their limits.
+
+**Open before it is built.** The size limits this phase needs (ADR-0017), and two hook events that the module format does not know yet. Both go to the owner in one question.
+
+### Milestones
+
+**M1: One check at the end of a turn.**
+
+- [ ] feat(hooks): one program at the end of a turn in place of three, so that notes, proof and tests speak in one message
+- [ ] feat(hooks): after each shell command the kit notes which check ran and how it ended, at no cost in tokens
+- [ ] feat(hooks): the proof is checked: nothing is said when a check passed after the last change, and one sentence when none did
+- [ ] feat(hooks): the report names a test that was removed or skipped
+- [ ] feat(modules): the proof report can serve as the text of a pull request
+
+**M2: Fewer tokens.**
+
+- [ ] feat(hooks): the long output of a command that passed is cut short, in `medium` and `full`
+- [ ] feat(hooks): at the third same failure Claude is told so, and pointed to Claude Code's undo
+- [ ] feat(modules): a lookup list in `full`: what exists, where, and with which arguments, before Claude writes it again
+
+**M3: The team.**
+
+- [ ] feat(modules): Claude says so when the kit did not start in a session
+- [ ] feat(hooks): one sentence for a colleague's first session on their computer
+- [ ] feat(cli): `check` finds two decision records with the same number
+- [ ] docs: the two lines that run `check` on a build server
+
+**M4: A door for other coding agents.**
+
+- [ ] feat(packs): one data file says what the kit has to know about a coding agent, so that the community can add one without touching the code
+- [ ] feat(cli): a config entry for an agent the kit does not know
+
+**M5: Measure it, and release.**
+
+- [ ] feat(bench): tasks that measure this phase: a "done" that is not done, and the tokens of a long session
+- [ ] chore(release): v0.5.0
+
+### Exit criteria (Definition of Done)
+
+- **One check.** At the end of a turn the kit starts one program, and Claude gets at most one message from it.
+- **Proof.** After a change with no check since, Claude is told once. After a check that passed, nothing is said and no report is demanded.
+- **Tokens.** A passing test run of this repository costs Claude a tenth or less of the tokens it costs today.
+- **Other agents.** A test adds a coding agent with one data file and no change to the code.
+- **Context.** Each size stays under its limit for what Claude reads at every start.
+- v0.5.0 is released.
+
+### README and demo
+
+- **A "done" that was checked** (live): the end of a turn with and without a test run.
+- **Shorter output:** the tokens of a test run, before and after, in the block "Measured".
+- **Add your agent:** a page for contributors, with the data file.
+
+### Risks and mitigations
+
+| Risk                                                                                      | Mitigation                                                                                            |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Claude Code does not shorten a command's output, or hand over a summary, as its pages say | A probe of a few lines in a live session comes first, before anything is built on it                  |
+| The one program needs more room than its limit                                            | Its size is measured on a first build, and the limit is asked for before the rest is built (ADR-0017) |
+| The shortened output hides the line somebody needed                                       | Only the output of a command that passed is cut. A failure stays whole                                |
+| Claude does not use the lookup list                                                       | It starts in `full` only. `medium` gets it once a run with Claude shows that it is used               |
+
+---
+
+## v0.6 — Design-system sync (M)
+
+**Before 1 January 2027** this phase was planned as v0.4, right after v0.3.
 
 **Goal.** Make live design sync the headline. This phase adds:
 
@@ -742,7 +916,7 @@ Then run a second launch wave aimed at frontend and design audiences.
 - **M5: Adapters.**
   - [ ] feat(design): Storybook adapter (`@storybook/addon-mcp`, opt-in, configure-only)
   - [ ] feat(design): Penpot adapter, only if the spike says go
-- **M6: Design launch wave and v0.4.0.**
+- **M6: Design launch wave and v0.6.0.**
 
 ### Exit criteria (Definition of Done)
 
@@ -787,7 +961,9 @@ Then run a second launch wave aimed at frontend and design audiences.
 
 ---
 
-## v0.5 — Codebase intelligence (L)
+## v0.7 — Codebase intelligence (L)
+
+**Before 1 January 2027** this phase was planned as v0.5. The lookup list of v0.5 brings a small part of it earlier.
 
 **Goal.** Keep the map current automatically, offer an opt-in code graph, answer "what breaks if I change this?", and adopt projects that already have hand-written Claude Code setups.
 
@@ -818,7 +994,7 @@ Then run a second launch wave aimed at frontend and design audiences.
 - The code-graph options are configure-only and degrade gracefully when absent.
 - The adopt e2e passes.
 - Every item in the table below has its README section and GIF.
-- v0.5.0 is released.
+- v0.7.0 is released.
 
 ### README and demo
 
@@ -841,7 +1017,9 @@ Then run a second launch wave aimed at frontend and design audiences.
 
 ---
 
-## v0.6 — Workflow depth (L)
+## v0.8 — Workflow depth (L)
+
+**Before 1 January 2027** this phase was planned as v0.6.
 
 **Goal.** Add the lightweight workflow skills the kit should own:
 
@@ -879,7 +1057,7 @@ Each is skipped automatically when Superpowers or Spec Kit covers the same groun
 - Planning skills are skipped when Superpowers or Spec Kit is installed.
 - Git skills never add AI attribution when it is disabled.
 - Every README section and GIF below is in place.
-- v0.6.0 is released.
+- v0.8.0 is released.
 
 ### README and demo
 
@@ -902,7 +1080,9 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
 
 ---
 
-## v0.7 — Health and visibility (M)
+## v0.9 — Health and visibility (M)
+
+**Before 1 January 2027** this phase was planned as v0.7.
 
 **Goal.** Show users what the kit does for them: the map, a decisions timeline, tokens, mistake patterns and savings. Extend doctor with dependency, licence, vulnerability, privacy and performance checks.
 
@@ -926,7 +1106,7 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
 - The tracker ships only on a verified data source.
 - Every check is offline-safe where possible; vulnerability lookups run only when asked.
 - Every README section and GIF below is in place.
-- v0.7.0 is released.
+- v0.9.0 is released.
 
 ### README and demo
 
@@ -944,7 +1124,9 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
 
 ---
 
-## v0.8 — Ecosystem breadth (L)
+## v0.10 — Ecosystem breadth (L)
+
+**Before 1 January 2027** this phase was planned as v0.8. The data file of v0.5 that describes a coding agent comes before its milestone for other AI tools, which keeps the hooks for them.
 
 **Goal.** Extend the proven pack and module interfaces to more stacks, monorepos, other AI tools, design tools and integrations.
 
@@ -975,7 +1157,7 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
 - Adapters never duplicate rule content.
 - Integrations degrade gracefully, and DB access is read-only by construction.
 - Every README section and GIF below is in place.
-- v0.8.0 is released.
+- v0.10.0 is released.
 
 ### README and demo
 
@@ -1107,109 +1289,109 @@ It has no date. The maintainer announces when satisfied with the whole (2027-01-
 
 ## Feature coverage
 
-Every feature in handoff §6, mapped to the phase where it ships. Rows marked New are features the owner added later.
+Every feature in handoff §6, mapped to the phase where it ships. Rows marked New are features the owner added later. What v0.4 and v0.5 bring was not on that list: it came with the owner's order of 1 January 2027 and stands in the two phases' own sections.
 
-| #    | Feature                                                                | Phase                                                                                                             |
-| ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Core | Init CLI with stack detection and setup questions                      | v0.1; v0.2 (guided questions and a first task)                                                                    |
-| Core | CLAUDE.md with Karpathy principles + AGENTS.md                         | v0.1                                                                                                              |
-| Core | Living architecture map + `/update-map`                                | v0.1 (seeded map, skill); v0.5 (generated index, auto-refresh)                                                    |
-| Core | Code graph via MCP (opt-in)                                            | v0.5                                                                                                              |
-| Core | Per-feature MEMORY.md + hooks                                          | v0.1                                                                                                              |
-| Core | Big-tech code standards + generated linter configs                     | v0.2                                                                                                              |
-| Core | Design system: `/sync-design`, tokens, DESIGN.md, Figma MCP + adapters | v0.3 (DTCG tokens, their import, DESIGN.md); v0.4 (Figma, Storybook, checks); v0.8 (more tools)                   |
-| 1    | Self-learning rules                                                    | v0.6                                                                                                              |
-| 2    | Mistake log                                                            | v0.1                                                                                                              |
-| 3    | Session handoff note                                                   | v0.1                                                                                                              |
-| 4    | Glossary of project terms                                              | v0.1 (medium, full)                                                                                               |
-| 5    | Duplicate checker                                                      | v0.2                                                                                                              |
-| 6    | Auto lint + format on every edit                                       | v0.1 (medium, full)                                                                                               |
-| 7    | Test guard                                                             | v0.1 (stop check, full preset); v0.2 (full test guard, proof report)                                              |
-| 8    | Code reviewer agent                                                    | v0.3                                                                                                              |
-| 9    | Secret/API-key blocker                                                 | v0.1                                                                                                              |
-| 10   | Figma sync                                                             | v0.3 (import of any DTCG file); v0.4 (rules for Figma's export, live MCP)                                         |
-| 11   | Component reuse check                                                  | v0.4                                                                                                              |
-| 12   | Accessibility check                                                    | v0.4                                                                                                              |
-| 13   | Screenshot compare                                                     | v0.8 (after a spike)                                                                                              |
-| 14   | `doctor` with health score                                             | v0.1 (install, memory files); v0.2 (score, audit mode, badge, heuristics, guided fixes); v0.4 (`--online`)        |
-| 15   | Local dashboard                                                        | v0.7                                                                                                              |
-| 16   | Stale file alerts                                                      | v0.2                                                                                                              |
-| 17   | Auto stack detection                                                   | v0.1                                                                                                              |
-| 18   | Works with Cursor, Codex, Gemini, Copilot                              | v0.1 (AGENTS.md); v0.2 (Gemini CLI pointer, shared skills, support list); v0.8 (hooks, rule imports)              |
-| 19   | Safe updates                                                           | v0.1 (never overwrite, sidecars); v0.2 (3-way merge)                                                              |
-| 20   | Presets small / medium / full                                          | v0.1; full grows in v0.2                                                                                          |
-| 21   | Shared team rules                                                      | v0.3 (team marketplace settings); v1.0                                                                            |
-| 22   | Auto onboarding guide                                                  | v0.2 (guided first task for a newcomer); v1.0 (generated guide for a team)                                        |
-| 23   | Cost/token tracker                                                     | v0.7 (after a data-source spike)                                                                                  |
-| 24   | Templates gallery                                                      | v1.0                                                                                                              |
-| 25   | Benchmark results                                                      | v0.2 (harness); v0.3 (published)                                                                                  |
-| 26   | Spec writer                                                            | v0.6                                                                                                              |
-| 27   | Task breaker                                                           | v0.6                                                                                                              |
-| 28   | Progress tracker                                                       | v0.6                                                                                                              |
-| 29   | Ask-before-guessing mode                                               | v0.1 (principle in AGENTS.md); v0.6 (mode)                                                                        |
-| 30   | Scope guard                                                            | v0.6                                                                                                              |
-| 31   | Decision records (ADRs)                                                | v0.1 (medium, full)                                                                                               |
-| 32   | Auto summary before compaction                                         | v0.1                                                                                                              |
-| 33   | Search past decisions (`/why`)                                         | v0.1 (medium, full)                                                                                               |
-| 34   | Personal vs team memory separation                                     | v0.1 (CLAUDE.local.md, local state); v0.6                                                                         |
-| 35   | Auto-update map on commit                                              | v0.5                                                                                                              |
-| 36   | Dependency map                                                         | v0.5                                                                                                              |
-| 37   | Impact check                                                           | v0.5                                                                                                              |
-| 38   | Dead code finder                                                       | v0.5                                                                                                              |
-| 39   | API endpoint map                                                       | v0.5                                                                                                              |
-| 40   | Database schema map                                                    | v0.5                                                                                                              |
-| 41   | Complexity limits                                                      | v0.2                                                                                                              |
-| 42   | Naming rules                                                           | v0.2                                                                                                              |
-| 43   | Error handling rules                                                   | v0.2                                                                                                              |
-| 44   | Performance pattern check                                              | v0.7                                                                                                              |
-| 45   | New/outdated/risky dependency check                                    | v0.7                                                                                                              |
-| 46   | License check                                                          | v0.7                                                                                                              |
-| 47   | Test generator                                                         | v0.6                                                                                                              |
-| 48   | Coverage report                                                        | v0.6                                                                                                              |
-| 49   | Bug reproduction (failing test first)                                  | v0.6                                                                                                              |
-| 50   | End-to-end test helper                                                 | v0.6                                                                                                              |
-| 51   | Multiple design tools                                                  | v0.4 (Figma, Storybook, Penpot if the spike says go); v0.8 (Sketch, Framer)                                       |
-| 52   | Design change alerts                                                   | v0.4                                                                                                              |
-| 53   | Dark mode check                                                        | v0.4                                                                                                              |
-| 54   | Responsive check                                                       | v0.4                                                                                                              |
-| 55   | Animation rules                                                        | v0.4                                                                                                              |
-| 56   | Icon/image rules                                                       | v0.4                                                                                                              |
-| 57   | UX writing rules                                                       | v0.4                                                                                                              |
-| 58   | Dangerous command blocker                                              | v0.1; v0.2 (fewer prompts for harmless commands)                                                                  |
-| 59   | Permission presets                                                     | v0.2                                                                                                              |
-| 60   | Vulnerability scan                                                     | v0.7                                                                                                              |
-| 61   | Privacy check                                                          | v0.7                                                                                                              |
-| 62   | Smart commit messages                                                  | v0.6                                                                                                              |
-| 63   | PR description writer                                                  | v0.6                                                                                                              |
-| 64   | Changelog generator                                                    | v0.6                                                                                                              |
-| 65   | Release checklist                                                      | v0.6                                                                                                              |
-| 66   | CI fixer                                                               | v0.6                                                                                                              |
-| 67   | Auto README updates                                                    | v0.6                                                                                                              |
-| 68   | Comment rules                                                          | v0.2                                                                                                              |
-| 69   | API docs generator                                                     | v0.6                                                                                                              |
-| 70   | Diagram generator                                                      | v0.6                                                                                                              |
-| 71   | Ready-made agents                                                      | v0.3 (reviewer, security, planner, tester, docs); v0.4 (designer); v0.6 (coder)                                   |
-| 72   | Parallel sessions helper                                               | v0.6                                                                                                              |
-| 73   | Agent handoff files                                                    | v0.6                                                                                                              |
-| 74   | GitHub / GitLab / Jira issues to tasks                                 | v0.8                                                                                                              |
-| 75   | Sentry errors to fixes                                                 | v0.8                                                                                                              |
-| 76   | Slack progress updates                                                 | v0.8                                                                                                              |
-| 77   | Safe database schema reading                                           | v0.8 (static schema map in v0.5)                                                                                  |
-| 78   | Weekly report                                                          | v0.7                                                                                                              |
-| 79   | Mistake patterns                                                       | v0.7                                                                                                              |
-| 80   | Time and cost saved estimate                                           | v0.7                                                                                                              |
-| 81   | Monorepo support                                                       | v0.8 (detection flags it from v0.1)                                                                               |
-| 82   | Language packs                                                         | v0.1 (TS/JS, Python detection and format); v0.2 (TS/JS, Python packs); v0.8 (Go, Rust, Java, Swift, Kotlin, Dart) |
-| 83   | Framework packs                                                        | v0.2 (React, Next.js, Django, FastAPI rules); v0.8 (Vue, Rails, Spring)                                           |
-| 84   | Migration mode for old projects                                        | v0.1 (lossless init into existing setups); v0.5 (`init --adopt`); v0.8 (import other tools' rules)                |
-| 85   | Clean uninstall                                                        | v0.1                                                                                                              |
-| 86   | Offline mode where possible                                            | v0.1 (CLI and hooks never use the network, tested); later features degrade gracefully                             |
-| 87   | Module/plugin marketplace                                              | Backlog (needs the v1.0 module API and trust model)                                                               |
-| 88   | Shareable configs                                                      | v1.0                                                                                                              |
-| 89   | Rule voting                                                            | Backlog                                                                                                           |
-| New  | "Prove it works" report before a task is called done                   | v0.2                                                                                                              |
-| New  | Beginner start: plain questions and a guided first task                | v0.2                                                                                                              |
-| New  | Safety check for downloaded projects                                   | v0.3                                                                                                              |
+| #    | Feature                                                                | Phase                                                                                                              |
+| ---- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Core | Init CLI with stack detection and setup questions                      | v0.1; v0.2 (guided questions and a first task)                                                                     |
+| Core | CLAUDE.md with Karpathy principles + AGENTS.md                         | v0.1                                                                                                               |
+| Core | Living architecture map + `/update-map`                                | v0.1 (seeded map, skill); v0.7 (generated index, auto-refresh)                                                     |
+| Core | Code graph via MCP (opt-in)                                            | v0.7                                                                                                               |
+| Core | Per-feature MEMORY.md + hooks                                          | v0.1                                                                                                               |
+| Core | Big-tech code standards + generated linter configs                     | v0.2                                                                                                               |
+| Core | Design system: `/sync-design`, tokens, DESIGN.md, Figma MCP + adapters | v0.3 (DTCG tokens, their import, DESIGN.md); v0.6 (Figma, Storybook, checks); v0.10 (more tools)                   |
+| 1    | Self-learning rules                                                    | v0.8                                                                                                               |
+| 2    | Mistake log                                                            | v0.1                                                                                                               |
+| 3    | Session handoff note                                                   | v0.1                                                                                                               |
+| 4    | Glossary of project terms                                              | v0.1 (medium, full)                                                                                                |
+| 5    | Duplicate checker                                                      | v0.2                                                                                                               |
+| 6    | Auto lint + format on every edit                                       | v0.1 (medium, full)                                                                                                |
+| 7    | Test guard                                                             | v0.1 (stop check, full preset); v0.2 (full test guard, proof report)                                               |
+| 8    | Code reviewer agent                                                    | v0.3                                                                                                               |
+| 9    | Secret/API-key blocker                                                 | v0.1                                                                                                               |
+| 10   | Figma sync                                                             | v0.3 (import of any DTCG file); v0.6 (rules for Figma's export, live MCP)                                          |
+| 11   | Component reuse check                                                  | v0.6                                                                                                               |
+| 12   | Accessibility check                                                    | v0.6                                                                                                               |
+| 13   | Screenshot compare                                                     | v0.10 (after a spike)                                                                                              |
+| 14   | `doctor` with health score                                             | v0.1 (install, memory files); v0.2 (score, audit mode, badge, heuristics, guided fixes); v0.6 (`--online`)         |
+| 15   | Local dashboard                                                        | v0.9                                                                                                               |
+| 16   | Stale file alerts                                                      | v0.2                                                                                                               |
+| 17   | Auto stack detection                                                   | v0.1                                                                                                               |
+| 18   | Works with Cursor, Codex, Gemini, Copilot                              | v0.1 (AGENTS.md); v0.2 (Gemini CLI pointer, shared skills, support list); v0.10 (hooks, rule imports)              |
+| 19   | Safe updates                                                           | v0.1 (never overwrite, sidecars); v0.2 (3-way merge)                                                               |
+| 20   | Presets small / medium / full                                          | v0.1; full grows in v0.2                                                                                           |
+| 21   | Shared team rules                                                      | v0.3 (team marketplace settings); v1.0                                                                             |
+| 22   | Auto onboarding guide                                                  | v0.2 (guided first task for a newcomer); v1.0 (generated guide for a team)                                         |
+| 23   | Cost/token tracker                                                     | v0.9 (after a data-source spike)                                                                                   |
+| 24   | Templates gallery                                                      | v1.0                                                                                                               |
+| 25   | Benchmark results                                                      | v0.2 (harness); v0.3 (published)                                                                                   |
+| 26   | Spec writer                                                            | v0.8                                                                                                               |
+| 27   | Task breaker                                                           | v0.8                                                                                                               |
+| 28   | Progress tracker                                                       | v0.8                                                                                                               |
+| 29   | Ask-before-guessing mode                                               | v0.1 (principle in AGENTS.md); v0.8 (mode)                                                                         |
+| 30   | Scope guard                                                            | v0.8                                                                                                               |
+| 31   | Decision records (ADRs)                                                | v0.1 (medium, full)                                                                                                |
+| 32   | Auto summary before compaction                                         | v0.1                                                                                                               |
+| 33   | Search past decisions (`/why`)                                         | v0.1 (medium, full)                                                                                                |
+| 34   | Personal vs team memory separation                                     | v0.1 (CLAUDE.local.md, local state); v0.8                                                                          |
+| 35   | Auto-update map on commit                                              | v0.7                                                                                                               |
+| 36   | Dependency map                                                         | v0.7                                                                                                               |
+| 37   | Impact check                                                           | v0.7                                                                                                               |
+| 38   | Dead code finder                                                       | v0.7                                                                                                               |
+| 39   | API endpoint map                                                       | v0.7                                                                                                               |
+| 40   | Database schema map                                                    | v0.7                                                                                                               |
+| 41   | Complexity limits                                                      | v0.2                                                                                                               |
+| 42   | Naming rules                                                           | v0.2                                                                                                               |
+| 43   | Error handling rules                                                   | v0.2                                                                                                               |
+| 44   | Performance pattern check                                              | v0.9                                                                                                               |
+| 45   | New/outdated/risky dependency check                                    | v0.9                                                                                                               |
+| 46   | License check                                                          | v0.9                                                                                                               |
+| 47   | Test generator                                                         | v0.8                                                                                                               |
+| 48   | Coverage report                                                        | v0.8                                                                                                               |
+| 49   | Bug reproduction (failing test first)                                  | v0.8                                                                                                               |
+| 50   | End-to-end test helper                                                 | v0.8                                                                                                               |
+| 51   | Multiple design tools                                                  | v0.6 (Figma, Storybook, Penpot if the spike says go); v0.10 (Sketch, Framer)                                       |
+| 52   | Design change alerts                                                   | v0.6                                                                                                               |
+| 53   | Dark mode check                                                        | v0.6                                                                                                               |
+| 54   | Responsive check                                                       | v0.6                                                                                                               |
+| 55   | Animation rules                                                        | v0.6                                                                                                               |
+| 56   | Icon/image rules                                                       | v0.6                                                                                                               |
+| 57   | UX writing rules                                                       | v0.6                                                                                                               |
+| 58   | Dangerous command blocker                                              | v0.1; v0.2 (fewer prompts for harmless commands)                                                                   |
+| 59   | Permission presets                                                     | v0.2                                                                                                               |
+| 60   | Vulnerability scan                                                     | v0.9                                                                                                               |
+| 61   | Privacy check                                                          | v0.9                                                                                                               |
+| 62   | Smart commit messages                                                  | v0.8                                                                                                               |
+| 63   | PR description writer                                                  | v0.8                                                                                                               |
+| 64   | Changelog generator                                                    | v0.8                                                                                                               |
+| 65   | Release checklist                                                      | v0.8                                                                                                               |
+| 66   | CI fixer                                                               | v0.8                                                                                                               |
+| 67   | Auto README updates                                                    | v0.8                                                                                                               |
+| 68   | Comment rules                                                          | v0.2                                                                                                               |
+| 69   | API docs generator                                                     | v0.8                                                                                                               |
+| 70   | Diagram generator                                                      | v0.8                                                                                                               |
+| 71   | Ready-made agents                                                      | v0.3 (reviewer, security, planner, tester, docs); v0.6 (designer); v0.8 (coder)                                    |
+| 72   | Parallel sessions helper                                               | v0.8                                                                                                               |
+| 73   | Agent handoff files                                                    | v0.8                                                                                                               |
+| 74   | GitHub / GitLab / Jira issues to tasks                                 | v0.10                                                                                                              |
+| 75   | Sentry errors to fixes                                                 | v0.10                                                                                                              |
+| 76   | Slack progress updates                                                 | v0.10                                                                                                              |
+| 77   | Safe database schema reading                                           | v0.10 (static schema map in v0.7)                                                                                  |
+| 78   | Weekly report                                                          | v0.9                                                                                                               |
+| 79   | Mistake patterns                                                       | v0.9                                                                                                               |
+| 80   | Time and cost saved estimate                                           | v0.9                                                                                                               |
+| 81   | Monorepo support                                                       | v0.10 (detection flags it from v0.1)                                                                               |
+| 82   | Language packs                                                         | v0.1 (TS/JS, Python detection and format); v0.2 (TS/JS, Python packs); v0.10 (Go, Rust, Java, Swift, Kotlin, Dart) |
+| 83   | Framework packs                                                        | v0.2 (React, Next.js, Django, FastAPI rules); v0.10 (Vue, Rails, Spring)                                           |
+| 84   | Migration mode for old projects                                        | v0.1 (lossless init into existing setups); v0.7 (`init --adopt`); v0.10 (import other tools' rules)                |
+| 85   | Clean uninstall                                                        | v0.1                                                                                                               |
+| 86   | Offline mode where possible                                            | v0.1 (CLI and hooks never use the network, tested); later features degrade gracefully                              |
+| 87   | Module/plugin marketplace                                              | Backlog (needs the v1.0 module API and trust model)                                                                |
+| 88   | Shareable configs                                                      | v1.0                                                                                                               |
+| 89   | Rule voting                                                            | Backlog                                                                                                            |
+| New  | "Prove it works" report before a task is called done                   | v0.2                                                                                                               |
+| New  | Beginner start: plain questions and a guided first task                | v0.2                                                                                                               |
+| New  | Safety check for downloaded projects                                   | v0.3                                                                                                               |
 
 ---
 
@@ -1221,9 +1403,9 @@ The owner approved five additions and their phases on 2026-12-28:
 
 1. Fewer guard prompts for plainly harmless commands, in v0.2 (v0.2 M5). It was approved for 0.1.0 and moved the same day.
 2. A "prove it works" report, the headline of v0.2 beside its quality hooks (v0.2 M4).
-3. Support for every coding agent, not only Claude Code, moved from v0.8 M4 to v0.2 (v0.2 M7).
+3. Support for every coding agent, not only Claude Code, moved from v0.10 M4 to v0.2 (v0.2 M7).
 4. A beginner start, new in v0.2 (v0.2 M8). v1.0 M3's onboarding guide builds on it.
-5. A safety check for downloaded projects, moved from v0.7 to v0.3, before the public launch (v0.3 M5).
+5. A safety check for downloaded projects, moved from v0.9 to v0.3, before the public launch (v0.3 M5).
 
 Why: archkeeper should be useful to everyone who starts with coding agents today, not only to people who already know Claude Code.
 
@@ -1270,9 +1452,9 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 | 7   | `.env.example`   | Reading it via Claude's Read tool stays blocked by `Read(**/.env.*)`. Shell reads of `.env.example` are allowed by the guard.                                                                             |
 | 8   | Plugin scope     | The plugin and agents arrive in v0.3. The plugin never ships hooks and is distributed through the repo marketplace (ADR-0016).                                                                            |
 | 9   | Compose offers   | v0.1 prints the Superpowers and Spec Kit install commands and records the choice. Consented installs follow in v0.2 (Superpowers) and v0.3 (Spec Kit).                                                    |
-| 10  | MCP reachability | Only under the opt-in `doctor --online` (v0.4). Plain `doctor` stays offline.                                                                                                                             |
+| 10  | MCP reachability | Only under the opt-in `doctor --online` (v0.6). Plain `doctor` stays offline.                                                                                                                             |
 | 11  | Authorship       | The maintainer authors every commit. CI may create GitHub Releases (not commits). Dependabot bumps keep `dependabot[bot]` authorship. Human contributors keep their own. AI attribution is never allowed. |
-| 12  | Grouped demos    | Small related items may share one README section and GIF (v0.4 UI rules, v0.6 skill groups, v0.7 stats and doctor checks, v0.8 integrations).                                                             |
+| 12  | Grouped demos    | Small related items may share one README section and GIF (v0.6 UI rules, v0.8 skill groups, v0.9 stats and doctor checks, v0.10 integrations).                                                            |
 | 13  | Agent memory     | `.claude/agent-memory/` and `.claude/agent-memory-local/` are gitignored (ADR-0021); a team may add `!.claude/agent-memory/` below the kit's block.                                                       |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
@@ -1283,7 +1465,7 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 | #   | Question                                                                                                       | Needed by |
 | --- | -------------------------------------------------------------------------------------------------------------- | --------- |
 | B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?       | v0.2 M6   |
-| C   | Announce with v0.3, or wait for live design sync in v0.4? On 2027-01-01: no date, when the owner is satisfied. | v0.3 M6   |
+| C   | Announce with v0.3, or wait for live design sync in v0.6? On 2027-01-01: no date, when the owner is satisfied. | v0.3 M6   |
 
 ### Owner actions (tracked as `owner-action` issues)
 
