@@ -98,7 +98,7 @@ describe('settings that do not run guard-bash', () => {
     });
     expect((await runInit(dir, RELAXED)).code).not.toBe(0);
     choose(dir, 'relaxed', { checkCommands: ['npm run test'] });
-    const updated = await runUpdate(dir, [], { interactive: true, answers: [true, true] });
+    const updated = await runUpdate(dir, [], { interactive: true, answers: [true, 'yes'] });
     expect(updated.code).not.toBe(0);
     expect(allowed(dir)).toBeUndefined();
   });
@@ -176,7 +176,7 @@ describe('a shell that belongs to a coding agent', () => {
     const agreed = await initialised(RELAXED);
     choose(dir, 'relaxed', { checkCommands: ['npm run test'] });
     stubEnv('CLAUDECODE', '1');
-    const { code, stderr } = await runUpdate(dir, [], { interactive: true, answers: [true, true] });
+    const { code, stderr } = await runUpdate(dir, [], { interactive: true, answers: [true, 'yes'] });
     expect(code).not.toBe(0);
     expect(inOneLine(stderr)).toContain('update in your own terminal');
     expect(allowed(dir)).toBeUndefined();

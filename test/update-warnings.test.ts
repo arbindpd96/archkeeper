@@ -71,7 +71,7 @@ describe('update asks about the guards it would take out, defaulting to no (#40)
     expect(result.asked).toEqual(['Continue without safety?']);
     expect(result.defaults).toEqual([false]);
     expect(result.code).toBe(1);
-    expect(result.stdout).toContain('Cancelled. Nothing was written.');
+    expect(result.stdout).toContain('Stopped. Nothing was written.');
     expect(result.stderr).toContain(
       `modules.remove in ${CONFIG} leaves out safety, so update removes the guards and deny rules it installed that you did not change`,
     );
@@ -114,8 +114,11 @@ describe("update checks init's warnings about what the hooks would run (#37, #38
     expect(asked.asked).toEqual(['Continue, letting the hooks run these commands?']);
     expect(asked.defaults).toEqual([false]);
     expect(asked.code).toBe(1);
-    const yes = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [true, true] });
-    expect(yes.asked).toEqual(['Continue, letting the hooks run these commands?', 'Apply this plan?']);
+    const yes = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [true, 'yes'] });
+    expect(yes.asked).toEqual([
+      'Continue, letting the hooks run these commands?',
+      expect.stringContaining('Update these files?'),
+    ]);
     expect(yes.code).toBe(0);
   });
 

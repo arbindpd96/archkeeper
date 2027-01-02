@@ -87,7 +87,8 @@ async function agreesToNeeded(run: UpdateRun, id: string, needed: readonly strin
   const names = needed.join(', ');
   const problem = `${id} needs ${names}, left out until now`;
   if (asking.interactive) {
-    return (await asking.prompter.confirm(`${problem}. Turn on ${names} too?`, false)) === true;
+    const all = needed.length === 1 ? 'both' : 'all';
+    return (await asking.prompter.confirm(`${id} needs ${names}. Turn on ${all}?`, true)) === true;
   }
   if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn on ${names} too`);
   asking.report.say(`${problem}, so this turns on ${names} too.`);

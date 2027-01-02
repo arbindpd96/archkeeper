@@ -1,0 +1,17 @@
+== 40 columns, plain
+   + Up to date. Nothing was written.
+
+== 40 columns, colour
+   ‹bold green›✓ Up to date. Nothing was written.‹/›
+
+== 80 columns, plain
+   + Up to date. Nothing was written.
+
+== 80 columns, colour
+   ‹bold green›✓ Up to date. Nothing was written.‹/›
+
+== 120 columns, plain
+   + Up to date. Nothing was written.
+
+== 120 columns, colour
+   ‹bold green›✓ Up to date. Nothing was written.‹/›

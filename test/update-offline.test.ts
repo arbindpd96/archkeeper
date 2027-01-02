@@ -41,7 +41,7 @@ describe('update, uninstall and doctor stay offline (ADR-0018)', () => {
     const runs = [
       await runUpdate(dir, ['--check'], NEXT),
       await runUpdate(dir, ['--dry-run'], NEXT),
-      await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [true] }),
+      await runUpdate(dir, [], { ...NEXT, interactive: true, answers: ['yes'] }),
       await runUpdate(dir, ['--yes', '--json'], { ...NEXT, version: '1.2.0' }),
     ];
     expect(runs.map((run) => run.code)).toEqual([1, 0, 0, 0]);

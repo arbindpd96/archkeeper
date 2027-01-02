@@ -4,17 +4,22 @@ import { pathSafetyProblem } from '../core/path-safety.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { skillWarnings } from './init-skills.js';
+import { badge } from './look/blocks.js';
+import { fold, page } from './look/lines.js';
+import type { Theme } from './look/theme.js';
 import { newModuleLines } from './module-news.js';
 import { droppedLines, presetLine, stackLine } from './plan-lines.js';
 import type { Reporter } from './reporter.js';
 import { startRun } from './run.js';
+import { agreesToPlan, screenFor } from './screen.js';
 import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
 import type { UpdateFlags, UpdatePlanned, UpdateRun } from './update-run.js';
-import { goAheadUpdate, updateWarnings } from './update-warnings.js';
+import { everyFile, updatePage } from './update-screen.js';
+import { goAheadUpdate, SAFETY, updateWarnings } from './update-warnings.js';
 
 const EXIT_HELP = `
 Where you and the kit both changed a Markdown file or block, update merges the two. A conflict is marked in the
@@ -84,8 +89,8 @@ function asksForYes(run: UpdateRun, planned: UpdatePlanned): boolean {
   return run.asking.interactive && check !== true && dryRun !== true && !restoresNothing(run, planned);
 }
 
-function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
-  const { say, paint, fold, warn } = run.asking.report;
+function sayPlan(run: UpdateRun, planned: UpdatePlanned): void {
+  const { say, paint, fold } = run.asking.report;
   for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
   say(presetLine(planned.next.config.preset));
   say(stackLine(planned.stack));
@@ -94,6 +99,13 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
   say();
   say(paint('bold', 'Plan:'));
   for (const line of updatePlanLines(run, planned)) say(line);
+}
+
+function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
+  const theme = screenFor(run.session);
+  if (theme === undefined) sayPlan(run, planned);
+  else run.session.context.output.stdout(updatePage(theme, run, planned));
+  const { warn } = run.asking.report;
   const warnings = [
     ...updateWarnings(run, planned, agreement),
     ...skillWarnings(planned, run),
@@ -105,14 +117,57 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
 
 /** Ends a run the user cancelled, with its exit code. */
 export function cancelled(run: UpdateRun): number {
-  run.asking.report.say('Cancelled. Nothing was written.');
+  const theme = screenFor(run.session);
+  if (theme === undefined) run.asking.report.say('Cancelled. Nothing was written.');
+  else {
+    const stopped = badge(theme, 'note', 'Stopped. Nothing was written.');
+    run.session.context.output.stdout(page(fold(theme, stopped)));
+  }
   return 1;
+}
+
+const SAFETY_OFF = 'Then nothing stops dangerous commands or leaked passwords here.';
+
+function questionOf({ choice, flags }: UpdateRun): string {
+  const [part = ''] = choice?.ids ?? [];
+  if (choice !== undefined) return `Turn ${part} ${choice.isOn ? 'on' : 'off'}?`;
+  return flags.restore === undefined
+    ? 'Update these files?'
+    : `Put ${escapeUnprintable(flags.restore)} back?`;
+}
+
+// The last yes of a person at a terminal; a script gives it with --yes.
+async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: Theme): Promise<boolean> {
+  const show = (text: string): void => {
+    run.session.context.output.stdout(text);
+  };
+  const isSafetyOff = run.choice?.isOn === false && run.choice.ids.includes(SAFETY);
+  if (isSafetyOff) show(page(fold(theme, badge(theme, 'danger', SAFETY_OFF))));
+  return agreesToPlan(run.asking, show, {
+    command: run.command,
+    question: questionOf(run),
+    careful: isSafetyOff,
+    everyFile: () => everyFile(theme, run, planned),
+  });
+}
+
+async function goAhead(
+  run: UpdateRun,
+  planned: UpdatePlanned,
+  agreement: StopAgreement | undefined,
+): Promise<boolean> {
+  const theme = screenFor(run.session);
+  if (theme === undefined) return goAheadUpdate(run, planned, agreement);
+  return goAheadUpdate(run, planned, agreement, () => agreesOnScreen(run, planned, theme));
 }
 
 /** Plans the run, shows the plan, then checks, prints the diff or asks and applies; returns the exit code. */
 export async function runUpdate(run: UpdateRun): Promise<number> {
   const { say, paint } = run.asking.report;
-  say(paint('bold', `${run.brand.displayName} ${run.command} in ${escapeUnprintable(run.root)}`));
+  // Said before the plan is made, so that an error while planning has its title; a screen has its own.
+  if (screenFor(run.session) === undefined) {
+    say(paint('bold', `${run.brand.displayName} ${run.command} in ${escapeUnprintable(run.root)}`));
+  }
   const planned = planUpdateRun(run);
   const agreement = stopAgreement(run, planned);
   showPlan(run, planned, agreement);
@@ -120,7 +175,7 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
   if (restoresNothing(run, planned)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAheadUpdate(run, planned, agreement))) return cancelled(run);
+  if (writes && !(await goAhead(run, planned, agreement))) return cancelled(run);
   const yes = await agrees(run, agreement, { byFlag: false, byPlan: writes });
   return applyUpdate(run, planned, { agreement, yes });
 }
