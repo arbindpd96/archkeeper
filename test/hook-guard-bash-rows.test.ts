@@ -14,7 +14,9 @@ describe('each row of the deleting commands', () => {
   it.each(DELETE_ROWS)('cannot match without the programs it begins with: %s', (row) => {
     const programs = ROW_PROGRAMS.exec(row)?.[0] ?? '';
     expect(programs).not.toBe('');
-    expect(() => new RegExp(programs)).not.toThrow();
+    // The first look reads the names as they stand, so a `~` among them would be searched for as a sign.
+    expect(programs).not.toContain('~');
+    expect(() => [new RegExp(programs), new RegExp(row)]).not.toThrow();
     expect(new RegExp(`^${programs}$`).test('')).toBe(false);
     expect(row.slice(programs.length)).not.toMatch(/^[?*{|]/);
     expect(outside(row)).not.toContain('|');
