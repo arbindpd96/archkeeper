@@ -1,5 +1,6 @@
 import type { Brand } from '../brand.js';
 import { WORDS } from '../command-words.js';
+import { LOCAL_SETTINGS_FILE } from '../targets.js';
 import { LOST, NOT_CHECKED, NOT_LOADED, NOT_SCORED, UNSAFE } from './check-traits.js';
 import type { DoctorFinding } from './finding.js';
 
@@ -75,14 +76,28 @@ export function nextFix(findings: readonly DoctorFinding[]): NextFix | undefined
   return { finding, value: valueOf(findings.filter((one) => one !== finding)) };
 }
 
-/** The findings by how much they matter: errors, then the warnings that weigh as much as one, then the rest. */
+/** Whether something works against the person unseen: a guard that is missing, hooks switched off, an unsafe text. */
+function isUnguarded({ id, file }: DoctorFinding): boolean {
+  return id === 'INS-10' || (id === 'INS-08' && file === LOCAL_SETTINGS_FILE) || UNSAFE.has(id);
+}
+
+function rankOf(finding: DoctorFinding): number {
+  const { severity } = finding;
+  if (severity === 'info') return 4;
+  if (isUnguarded(finding)) return 0;
+  if (severity === 'error') return 1;
+  return shareLeft(finding) === HEAVY ? 2 : 3;
+}
+
+/** The findings by how much they matter: what leaves the person unguarded, errors, what weighs as much, the rest. */
 export function weightiestFirst(findings: readonly DoctorFinding[]): DoctorFinding[] {
-  const rank = (finding: DoctorFinding): number => {
-    if (finding.severity === 'error') return 0;
-    if (finding.severity === 'info') return 3;
-    return shareLeft(finding) === HEAVY ? 1 : 2;
-  };
-  return [...findings].sort((left, right) => rank(left) - rank(right));
+  return [...findings].sort((left, right) => rankOf(left) - rankOf(right));
+}
+
+/** The `most` findings to show of a sorted list: one of each check, and more of one only where there is room left. */
+export function weightiest(sorted: readonly DoctorFinding[], most: number): DoctorFinding[] {
+  const firstOfEach = sorted.filter(({ id }, at) => sorted.findIndex((one) => one.id === id) === at);
+  return weightiestFirst([...new Set([...firstOfEach, ...sorted])].slice(0, most));
 }
 
 function badgeColour(value: number, partial: boolean): string {
