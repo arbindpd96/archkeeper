@@ -127,6 +127,10 @@ export interface InitSetup {
   readonly columns?: number;
   /** Gets each text as it is printed on stdout, so a test can look at the project at that moment. */
   readonly onOutput?: (text: string) => void;
+  /** Gets each text as it is printed on stderr. */
+  readonly onWarning?: (text: string) => void;
+  /** Answers in place of `answers`, for a test that needs the questions themselves. */
+  readonly prompter?: Prompter;
   /** False where a terminal shows the output and a pipe or a file is the input. */
   readonly keyboard?: false;
   /** The height of the terminal's window; unknown by default. */
@@ -186,6 +190,7 @@ function inWords(given: unknown): unknown {
 }
 
 function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
+  if (setup.prompter !== undefined) return setup.prompter;
   const answers = [...(setup.answers ?? [])];
   const answer = (question: string, initial: unknown): unknown => {
     log(question, initial);
@@ -250,6 +255,7 @@ export async function runCommand(
       },
       stderr: (text) => {
         written.stderr += text;
+        setup.onWarning?.(text);
       },
     },
     readInfo: () => ({ ...INFO, version: setup.version ?? INFO.version }),
