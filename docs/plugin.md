@@ -1,8 +1,8 @@
 # The Claude Code plugin
 
-The plugin has two things: the command `/archkeeper:setup`, which [sets a project up inside Claude Code](features.md#set-up-inside-claude-code), and [five agents](features.md#agents). You don't need it: `npx archkeeper init` sets up the same project, without the agents.
+The plugin has two things: the command `/archkeeper:setup`, which [sets a project up inside Claude Code](features.md#set-up-inside-claude-code), and [five agents](features.md#agents). You don't need it: `npx archkeeper` sets up the same project, without the agents.
 
-- **The commands are not in the plugin.** `/why`, `/new-feature` and the others are files in your project, whichever way you set it up. Your team gets them with the repository.
+- **The commands are not in the plugin.** `/why`, `/start` and the others are files in your project, whichever way you set it up. Your team gets them with the repository.
 - **The plugin alone protects nothing.** It has no guards, hooks, rules or settings. Those are files in your project too.
 - **Each person installs it for themselves,** if they want the agents. Nothing in the project asks them to.
 - **Other coding agents** [can't load it](other-agents.md#known-limits).
@@ -11,7 +11,7 @@ The plugin has two things: the command `/archkeeper:setup`, which [sets a projec
 
 The plugin comes from the main branch of our GitHub repository. Whoever controls that repository decides what you install or update to, and a plugin can run programs on your computer. You get the last released version, and it stays until you update the plugin, unless you turn on automatic updates for it in `/plugin`.
 
-Someone who can change `.claude/settings.json` in your project can give the name `archkeeper` to another source. `init`, `update` and `doctor` warn about that. Don't install the plugin there before you know who keeps that source.
+Someone who can change `.claude/settings.json` in your project can give the name `archkeeper` to another source. `setup`, `update` and `check` warn about that. Don't install the plugin there before you know who keeps that source.
 
 ## If your project had its commands from the plugin
 
@@ -21,4 +21,4 @@ Up to version 0.3, a project could take its commands from the plugin and offer t
 - **The offer leaves `.claude/settings.json`.** An entry you changed stays, and `update` names it. For everyone who installed the plugin with `--scope project`, it goes off, and the five agents with it. To have them again, each person runs the two commands that `update` prints.
 - **`--skills` and `--offer-plugin` are unknown options now.** Take them out of your scripts.
 
-If you still have an older plugin, you see each command twice. `doctor` says so and names the two commands that update it.
+If you still have an older plugin, you see each command twice. `check` says so and names the two commands that update it.

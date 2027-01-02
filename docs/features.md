@@ -62,9 +62,9 @@ You can also start from our [Claude Code plugin](plugin.md). Type these two line
 /archkeeper:setup
 ```
 
-Claude shows what would be new, asks which [size](../README.md#pick-a-preset) you want, and writes only after your yes. Then restart Claude Code, since the guards work only after that. You need Node.js, as for `init`.
+Claude shows what would be new, asks which [size](../README.md#pick-a-size) you want, and writes only after your yes. Then restart Claude Code, since the guards work only after that. You need Node.js, as for `npx archkeeper`.
 
-Then commit the new files. In a team, the others only pull: they get everything, the commands too, such as `/new-feature`, and need nothing but Node.js.
+Then commit the new files. In a team, the others only pull: they get everything, the commands too, such as `/start`, and need nothing but Node.js.
 
 Keep the plugin for its [five agents](#agents) and for setting up other projects, or take it out again: the project works without it.
 

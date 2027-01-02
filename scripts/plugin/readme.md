@@ -11,7 +11,7 @@ It shows what it would add, asks which size you want, and writes only after your
 
 **In a team, one person does this and commits the new files.** The others only pull. They get everything, the commands too, with short names such as `/new-feature`. They need Node.js, but not this plugin.
 
-**The plugin alone protects nothing.** The guards, the rules and the settings are files in your project, and only the setup writes them. To take them out again, run `npx {{brand.npmName}} uninstall` in a terminal. It keeps what you changed.
+**The plugin alone protects nothing.** The guards, the rules and the settings are files in your project, and only the setup writes them. To take them out again, run `npx {{brand.npmName}} remove` in a terminal. It keeps what you changed.
 
 ## What is in the plugin
 
