@@ -75,7 +75,7 @@ guard-secrets runs before every Write, Edit, MultiEdit and NotebookEdit. It deni
 
 The assignment rule needs at least 20 characters (32 for a hex value) with letters, digits and enough entropy. It skips values that hold a placeholder word such as `example`, `test`, `your` or `here`, and names such as `key`, `integrity` or `checksum`, so placeholders and lockfile hashes pass.
 
-An edit is judged by the lines it leaves in the file: guard-secrets replays it on the file, so changing only the token on a line is caught. A test fixture that needs a token-like value takes `archkeeper:allow-secret` on its line; you confirm each new marked line once, and later edits that keep the line pass.
+An edit is judged by the lines it leaves in the file: guard-secrets replays it on the file, so changing only the token on a line is caught. When the text to replace is not in the file, there is no question, since Claude Code refuses such an edit itself; a secret in the new text is still denied. A test fixture that needs a token-like value takes `archkeeper:allow-secret` on its line; you confirm each new marked line once, and later edits that keep the line pass.
 
 ## The deny rules
 

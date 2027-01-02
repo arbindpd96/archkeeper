@@ -1,16 +1,16 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { editedText } from '../src/hooks/runtime/secrets/edits.js';
+import { replayed } from '../src/hooks/runtime/secrets/edits.js';
 
-/** What JavaScript's own search makes of an edit, or undefined when `search` is not in the text. */
-function expected(text: string, search: string, replacement: string, isAll: boolean): string | undefined {
-  if (!text.includes(search)) return undefined;
+/** What JavaScript's own search makes of an edit; the text stays as it is when `search` is not in it. */
+function expected(text: string, search: string, replacement: string, isAll: boolean): string {
   return isAll ? text.split(search).join(replacement) : text.replace(search, () => replacement);
 }
 
 function edited(text: string, search: string, replacement: string, isAll: boolean): string | undefined {
-  const result = editedText(text, [{ old_string: search, new_string: replacement, replace_all: isAll }]);
-  return 'text' in result ? result.text : undefined;
+  const edit = { old_string: search, new_string: replacement, replace_all: isAll };
+  const { after } = replayed(text, [edit]);
+  return 'text' in after ? after.text : undefined;
 }
 
 const words = (minLength: number, maxLength: number): fc.Arbitrary<string> =>

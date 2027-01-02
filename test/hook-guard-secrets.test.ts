@@ -211,11 +211,14 @@ describe('guard-secrets allow pragma (ADR-0015)', () => {
     );
   });
 
-  it('asks when the old_string of an edit is not in the file', () => {
+  it('lets an edit pass whose old_string is not in the file, since Claude Code refuses it', () => {
     const toolInput = { old_string: 'not there', new_string: 'x' };
-    expect(verdictIn(`${fixtureLine('a')}\n`, toolInput).reason).toContain(
-      'because an old_string is not in the file',
-    );
+    expect(verdictIn(`${fixtureLine('a')}\n`, toolInput).outcome).toBe('allow');
+  });
+
+  it('denies a secret in such an edit all the same', () => {
+    const toolInput = { old_string: 'not there', new_string: `const live = 'ghp_${'c'.repeat(36)}';` };
+    expect(verdictIn('x = 1\n', toolInput).outcome).toBe('deny');
   });
 
   it('still denies an unmarked secret next to a marked line already in the file', () => {
