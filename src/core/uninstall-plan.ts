@@ -196,6 +196,7 @@ function planned(job: Job): Map<string, Uninstalled> {
 
 // The backups stay, and so does the ignore file that keeps them out of git.
 // The lock is left to the apply, which deletes it last (ADR-0014).
+// Names count in any case, as macOS and Windows open them.
 function stateOutcomes(job: Job): [string, Uninstalled][] {
   const { stateDir } = job.brand;
   const stays = new Set([lockFilePath(job.brand), `${stateDir}/local/.gitignore`].map(foldedPath));

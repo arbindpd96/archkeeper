@@ -41,7 +41,7 @@ function rewriteOp(path: string): PlanOp {
 }
 
 // A rewrite the plan leaves as it is still has to be written.
-// A move only takes its source away when the plan itself writes or deletes the target, or the target is the lock.
+// Where the plan itself writes or deletes the target, or the target is the lock, a move only deletes its source.
 function merged(plan: Plan, migration: LegacyMigration, brand: Brand): Merged {
   const writes = new Map(plan.writes);
   const ops = [...plan.ops];

@@ -68,7 +68,7 @@ function reservedBlock(manifest: ModuleManifest): Clash {
 
 /**
  * The first retired entry that a module still writes, or that is in a file no module may write.
- * Update removes retired entries, so a module that still wrote one would lose it on every run.
+ * Update may remove a retired entry, so no module may still write one.
  */
 export function retiredEntryClash(manifests: readonly ModuleManifest[]): Clash {
   const written = new Map(manifests.map((manifest) => [manifest, writtenBy(manifest)]));
