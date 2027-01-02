@@ -5,10 +5,24 @@ const SEQUENCE = new RegExp(
 );
 /** What changes no sign on the screen: colours, questions to the terminal, the cursor, and two modes Windows sets. */
 const HARMLESS = new RegExp(`^${ESC}(?:\\[[0-9;?<=>]*[mtcnq]|\\[\\?(?:25|1004|9001)[hl]|\\]|[()=>])`);
-/** What ends a colour: everything off, or the colour of the signs or of what is behind them. */
-const ENDS_COLOUR = /^(?:0?|[34]9)$/;
-/** What ends only bold, underlined and the like, and leaves a colour as it is. */
-const ENDS_STYLE = /^2[2-9]$/;
+/** A colour by its number or its parts, whose numbers mean nothing by themselves. */
+const MIXED_COLOUR = /\b([34])8;(?:5;\d+|2;\d+;\d+;\d+)/g;
+
+interface Look {
+  readonly hasColour: boolean;
+  /** Bold, underlined and the like. */
+  readonly hasStyle: boolean;
+}
+
+const PLAIN: Look = { hasColour: false, hasStyle: false };
+/** What each code of a colour sequence changes; it leaves the rest of the look as it is. */
+const CHANGES: readonly (readonly [code: RegExp, change: Partial<Look>])[] = [
+  [/^0*$/, PLAIN],
+  [/^[1-9]$/, { hasStyle: true }],
+  [/^2[2-9]$/, { hasStyle: false }],
+  [/^[34]9$/, { hasColour: false }],
+  [/^(?:[34]|9|10)[0-8]$/, { hasColour: true }],
+];
 
 type Row = string[];
 
@@ -31,7 +45,7 @@ export class TerminalScreen {
   #saved: readonly [row: number, column: number] = [0, 0];
   #rest = '';
   #isCursorShown = true;
-  #isPlain = true;
+  #look = PLAIN;
 
   constructor(columns: number, rows: number) {
     this.#columns = columns;
@@ -43,9 +57,9 @@ export class TerminalScreen {
     return this.#isCursorShown;
   }
 
-  /** Whether the last colour was ended again, so that what comes next looks as the person set it. */
+  /** Whether every colour and style was ended again, so that what comes next looks as the person set it. */
   get isPlain(): boolean {
-    return this.#isPlain;
+    return !this.#look.hasColour && !this.#look.hasStyle;
   }
 
   /**
@@ -114,7 +128,10 @@ export class TerminalScreen {
 
   #noteLook(parameters: string, command: string): void {
     if (parameters === '?25') this.#isCursorShown = command === 'h';
-    if (command === 'm' && !ENDS_STYLE.test(parameters)) this.#isPlain = ENDS_COLOUR.test(parameters);
+    if (command !== 'm') return;
+    for (const code of parameters.replace(MIXED_COLOUR, '$10').split(';')) {
+      this.#look = { ...this.#look, ...CHANGES.find(([pattern]) => pattern.test(code))?.[1] };
+    }
   }
 
   #obey(whole: string, parameters: string, command: string): void {

@@ -67,7 +67,16 @@ describe('the screen of a terminal', () => {
     ['31 39 22', true],
     ['1;31 0', true],
     ['31 ', true],
-  ])('knows whether a colour is still on after %j', (codes, isPlain) => {
+    ['1', false],
+    ['1 22', true],
+    ['31 39 1 22', true],
+    ['31 1 22', false],
+    ['1 31 39', false],
+    ['0;31', false],
+    ['38;5;1 39', true],
+    ['48;2;1;2;3 22', false],
+    ['97', false],
+  ])('knows whether a colour or a style is still on after %j', (codes, isPlain) => {
     const screen = new TerminalScreen(10, 3);
     for (const code of codes.split(' ')) screen.write(`${ESC}[${code}m`);
     expect(screen.isPlain).toBe(isPlain);
