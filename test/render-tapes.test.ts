@@ -64,9 +64,9 @@ describe.skipIf(process.platform === 'win32')('render-tapes', () => {
     expect(env.HOME).toMatch(/render-tapes-[^/\\]+[/\\]home$/);
     expect(env.HOME).not.toBe(process.env.HOME);
     expect(env.XDG_DATA_HOME).toBeDefined();
-    expect(
-      Object.keys(env).filter((name) => name.startsWith('npm_') && name !== 'npm_config_prefix'),
-    ).toEqual([]);
+    const fromNpm = Object.keys(env).filter((name) => name.startsWith('npm_'));
+    expect(fromNpm.sort()).toEqual(['npm_config_prefix', 'npm_config_update_notifier']);
+    expect(env.npm_config_update_notifier).toBe('false');
   });
 
   it('keeps the real HOME for a live tape, which needs the Claude Code login, but no other variable', () => {

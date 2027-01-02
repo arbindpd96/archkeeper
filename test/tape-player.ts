@@ -200,17 +200,17 @@ function seconds(duration: string): number {
 const NPX_SECONDS = 0.5;
 
 /**
- * The seconds a tape types, sleeps and waits for npx. render-tapes puts the shared settings first, so a speed it sets
- * wins.
+ * The seconds a tape types, sleeps and waits for npx. The tape's own speed wins over the shared one, which render-tapes
+ * puts first. The speed of a single line wins over both.
  */
 export function typedAndSlept(tape: string): number {
-  const commands = tapeCommands(tape);
   const rendered = `${tapeText('_settings')}\n${tapeText(tape)}`;
-  const speed = [...rendered.matchAll(/^Set TypingSpeed (\S+)$/gmu)].at(-1)?.[1] ?? '';
-  const typed = commands.filter(([name]) => name === 'Type').map(([, argument]) => argument.slice(1, -1));
-  const slept = commands.filter(([name]) => name === 'Sleep').map(([, argument]) => seconds(argument));
-  const text = filled(typed.join('\n'));
-  const starts = text.split(npxLine()).length - 1;
-  const sleeps = slept.reduce((sum, time) => sum + time, 0);
-  return text.length * seconds(speed) + sleeps + starts * NPX_SECONDS;
+  const shared = [...rendered.matchAll(/^Set TypingSpeed (\S+)$/gmu)].at(-1)?.[1] ?? '';
+  const typed = [...rendered.matchAll(/^Type(?:@(\S+))? "(.*)"$/gmu)].map(([, own, text = '']) => {
+    const line = filled(text);
+    const starts = line.split('npx ').length - 1;
+    return line.length * seconds(own ?? shared) + starts * NPX_SECONDS;
+  });
+  const slept = [...rendered.matchAll(/^Sleep (\S+)$/gmu)].map(([, time = '']) => seconds(time));
+  return [...typed, ...slept].reduce((sum, time) => sum + time, 0);
 }
