@@ -47,6 +47,8 @@ const plan =
   (theme: Theme): string =>
     page(...planPage(theme, files, { ...WORDS, ...words }, BRAND));
 const NO_GIT = 'not used here yet; type git init to be able to undo later changes';
+const HOOKS =
+  'yours in .claude/settings.json (PreToolUse, Stop) stay, and ours run beside them. Remove any of yours that do the same.';
 const ended =
   (written: Written, ready: Ready) =>
   (theme: Theme): string =>
@@ -83,6 +85,7 @@ checkScreens({
   'setup-plan': plan(FRESH),
   'setup-plan-no-git': plan(FRESH, { isNamed: true, git: NO_GIT }),
   'setup-plan-mixed': plan(MIXED),
+  'setup-plan-hooks': plan(FRESH, { hooks: HOOKS }),
   'setup-writing': (theme) =>
     page(
       writingGate(
