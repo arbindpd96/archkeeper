@@ -66,7 +66,7 @@ Claude shows what would be new, asks which [size](../README.md#pick-a-preset) yo
 
 Then commit the new files. In a team, the others only pull: they get everything, the commands too, such as `/new-feature`, and need nothing but Node.js.
 
-You yourself now have the commands twice, in the project and from the plugin. To have them once, run `npx archkeeper doctor`: it names the line that takes the plugin out. Or keep the plugin for its five agents and for setting up other projects.
+Keep the plugin for its [five agents](#agents) and for setting up other projects, or take it out again: the project works without it.
 
 ## Choose parts in a script
 
@@ -97,24 +97,6 @@ claude --agent archkeeper:reviewer
 
 - **Give the reviewer the goal and the change.** It cannot run git, so it knows only what it is given and the files as they are now.
 - **Some limits are only instructions.** `tester` is told to change only tests, and `docs` only documents. Nothing stops them.
-
-## Team settings
-
-If your project takes its skills from the plugin, you can offer the plugin to everyone who works on it:
-
-```bash
-npx archkeeper init --skills plugin --offer-plugin
-```
-
-This writes the offer into `.claude/settings.json`; commit that file. **Claude Code shows your teammates no question.** Once they trust the folder, it adds the plugin's marketplace, and each of them still runs one command:
-
-```bash
-claude plugin install archkeeper@archkeeper --scope project
-```
-
-`init --no-offer-plugin` takes the offer back. The plugin alone has no guards, hooks, rules or settings: [more about it](plugin.md).
-
-<p align="center"><img src="media/team-settings.gif" alt="archkeeper setup --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>
 
 ## Design tokens
 
