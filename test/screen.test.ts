@@ -75,6 +75,16 @@ describe('the question under a plan', () => {
     expect(asked).toEqual([['No', 'Yes', 'Show every file', 'no']]);
   });
 
+  it('gives the two answers in words of their own, also after every file', async () => {
+    const { asking, asked } = askingWith(['every', 'no']);
+    const words = { no: 'No, keep it', yes: 'Yes, drop it' };
+    expect(await agreesToPlan(asking, silent, { ...question, careful: true, words })).toBe(false);
+    expect(asked).toEqual([
+      ['No, keep it', 'Yes, drop it', 'Show every file', 'no'],
+      ['No, keep it', 'Yes, drop it', 'no'],
+    ]);
+  });
+
   it('shows every file and then asks again', async () => {
     const shown: string[] = [];
     const { asking, asked } = askingWith(['every', 'yes']);

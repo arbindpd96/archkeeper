@@ -1,4 +1,4 @@
-import { type Asking, confirmApply } from './asking.js';
+import { type Asking, confirmApply, type YesOrNo } from './asking.js';
 import type { Session } from './context.js';
 import { badge } from './look/blocks.js';
 import { fold, page, shortened, toned } from './look/lines.js';
@@ -82,6 +82,8 @@ export interface PlanQuestion {
   readonly question: string;
   /** Whether No stands first and is picked, as before something is removed. */
   readonly careful?: boolean;
+  /** The two answers where they say what they do, each with its Yes or No in front. */
+  readonly words?: YesOrNo;
   /** Every file of the plan, in lines made by the blocks, for the answer that asks for them. */
   readonly everyFile: () => readonly string[];
 }
@@ -92,7 +94,7 @@ type PlanAnswer = 'yes' | 'no' | 'every';
 export async function agreesToPlan(
   asking: Asking,
   show: (text: string) => void,
-  { command, question, careful = false, everyFile }: PlanQuestion,
+  { command, question, careful = false, words = { no: 'No', yes: 'Yes' }, everyFile }: PlanQuestion,
 ): Promise<boolean> {
   if (!asking.interactive) {
     const isYes = await confirmApply(asking, command);
@@ -100,8 +102,8 @@ export async function agreesToPlan(
     show('\n');
     return isYes;
   }
-  const yes: Choice<PlanAnswer> = { value: 'yes', label: 'Yes' };
-  const no: Choice<PlanAnswer> = { value: 'no', label: 'No' };
+  const yes: Choice<PlanAnswer> = { value: 'yes', label: words.yes };
+  const no: Choice<PlanAnswer> = { value: 'no', label: words.no };
   const both = careful ? [no, yes] : [yes, no];
   const first = careful ? 'no' : 'yes';
   const every: Choice<PlanAnswer> = { value: 'every', label: 'Show every file' };
