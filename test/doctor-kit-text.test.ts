@@ -123,7 +123,7 @@ describe('MEM-18, a git conflict left in a memory file', () => {
 
   it('says when it is in a kit block, and quotes none of its text', () => {
     const [found] = findingsIn({ 'CLAUDE.md': `${OPEN}\n${conflict('private a\n', 'b\n')}\n${CLOSE}` });
-    expect(found?.problem).toContain('our block "commands"');
+    expect(found?.problem).toContain(`${BRAND.displayName}'s block "commands"`);
     expect(JSON.stringify(found)).not.toContain('private');
   });
 

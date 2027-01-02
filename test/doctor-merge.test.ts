@@ -66,7 +66,9 @@ describe('doctor after an update merged', () => {
     const at = read(dir, 'AGENTS.md').split('\n').indexOf('<<<<<<< yours') + 1;
     const found = findingsAt(dir, installAt(dir, AFTER).lock).filter(({ id }) => id === 'MEM-18');
     expect(found.map(({ file, line }) => [file, line])).toEqual([['AGENTS.md', at]]);
-    expect(found[0]?.problem).toContain('an unresolved conflict is left in our block "agent-rules"');
+    expect(found[0]?.problem).toContain(
+      `an unresolved conflict is left in ${BRAND.displayName}'s block "agent-rules"`,
+    );
     expect(found[0]?.fix).toContain(`delete the ||||||| line with the old text (line ${String(at + 3)})`);
   });
 
@@ -84,7 +86,9 @@ describe('doctor after an update merged', () => {
       expect(waits(dir)).toEqual([`INS-06 warn ${WHY}:-`]);
       const found = findingsAt(dir, installAt(dir, AFTER).lock).filter(({ id }) => id === 'MEM-18');
       expect(found.map(({ file }) => file)).toEqual(['AGENTS.md']);
-      expect(found[0]?.problem).toContain('of a conflict that update wrote is left in our block');
+      expect(found[0]?.problem).toContain(
+        `of a conflict that update wrote is left in ${BRAND.displayName}'s block`,
+      );
     },
   );
 

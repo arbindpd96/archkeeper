@@ -1,4 +1,4 @@
-import type { Brand } from '../core/brand.js';
+import { BRAND, type Brand } from '../core/brand.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import type { MemoryView } from '../core/doctor/view.js';
 import { GITIGNORE_FILE } from '../core/manifest-schema.js';
@@ -53,15 +53,15 @@ type Words = Pick<DoctorFinding, 'problem' | 'why' | 'fix'>;
 
 function voidLineWords(folder: string): Words {
   return {
-    problem: `!${folder}/ in .gitignore does nothing above our block, which ignores this folder.`,
+    problem: `!${folder}/ in .gitignore does nothing above ${BRAND.displayName}'s block, which ignores this folder.`,
     why: 'git goes by the last line that matches, so new notes of your agents never reach your team.',
-    fix: `move !${folder}/ below our block; above it, git ignores the notes.`,
+    fix: `move !${folder}/ below ${BRAND.displayName}'s block; above it, git ignores the notes.`,
   };
 }
 
 function sharedWords(folder: string, tracked: boolean): Words {
   const ignore = tracked ? untrackAdvice(folder) : `add ${folder}/ to .gitignore`;
-  const share = `; or, to share them, review them like instructions and add !${folder}/ below our block in .gitignore`;
+  const share = `; or, to share them, review them like instructions and add !${folder}/ below ${BRAND.displayName}'s block in .gitignore`;
   return {
     problem: tracked
       ? 'git tracks notes that your agents wrote in this folder, and may ignore new ones.'
