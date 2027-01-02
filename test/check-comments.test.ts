@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runScript, tempDir } from './helpers.js';
+import { runScript, tempDir, tempRepo } from './helpers.js';
 
 function check(
   source: string,
@@ -13,8 +13,8 @@ function check(
   return runScript('scripts/check-comments.mjs', { args: [...flags, file] });
 }
 
-const checkLengths = (comment: string): { status: number | null; stderr: string } =>
-  check(`${comment}\nexport const a = 1;\n`, '.ts', ['--lengths']);
+const checkComment = (comment: string): { status: number | null; stderr: string } =>
+  check(`${comment}\nexport const a = 1;\n`);
 
 const words = (count: number): string => Array.from({ length: count }, () => 'word').join(' ');
 
@@ -103,7 +103,7 @@ describe('check-comments', () => {
   );
 });
 
-describe('check-comments --lengths', () => {
+describe('the lengths check-comments holds', () => {
   it.each([
     ['a JSDoc of four lines', '/**\n * One.\n * Two.\n *\n * Three.\n * Four.\n */', 'comment of 4 lines'],
     ['a block of four // lines', '// One.\n// Two.\n// Three.\n// Four.', 'comment of 4 lines'],
@@ -111,11 +111,10 @@ describe('check-comments --lengths', () => {
     ['a sentence over two lines', `// ${words(13)}\n// ${words(13)}.`, 'sentence of 26 words'],
     ['an issue number', '/** Plans an update (#41). */', 'issue number'],
     ['a date', '// Measured on 2026-12-29.', 'date in a comment'],
-  ])('rejects %s, which passes without the flag', (_, comment, problem) => {
-    const result = checkLengths(comment);
+  ])('rejects %s', (_, comment, problem) => {
+    const result = checkComment(comment);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(problem);
-    expect(check(`${comment}\nexport const a = 1;\n`)).toMatchObject({ status: 0, stderr: '' });
   });
 
   it.each([
@@ -137,23 +136,29 @@ describe('check-comments --lengths', () => {
     ['a sentence that starts with a digit', `// ${words(20)}. 3 ${words(19)}.`],
     ['a tool directive', `// eslint-disable-next-line no-console -- ${words(30)}`],
   ])('accepts %s', (_, comment) => {
-    expect(checkLengths(comment)).toMatchObject({ status: 0, stderr: '' });
+    expect(checkComment(comment)).toMatchObject({ status: 0, stderr: '' });
   });
 
-  it('refuses a flag it does not know, so a mistyped one never passes for a clean file', () => {
-    const result = check('// See #1.\nexport const a = 1;\n', '.ts', ['--length']);
-    expect(result).toMatchObject({ status: 1, stderr: expect.stringContaining('--length.') as string });
+  it('refuses a flag, so one it does not know never passes for a clean file', () => {
+    const result = check('export const a = 1;\n', '.ts', ['--lengths']);
+    expect(result).toMatchObject({ status: 1, stderr: expect.stringContaining('--lengths.') as string });
   });
 
   it('prints every finding when they fill more than one pipe buffer', () => {
     const count = 2000;
     const source = Array.from({ length: count }, (_, i) => `// See #1.\nexport const a${String(i)} = 1;`);
-    const { stderr } = check(source.join('\n'), '.ts', ['--lengths']);
+    const { stderr } = check(source.join('\n'));
     expect(stderr).toContain(`sample.ts:${String(count * 2 - 1)}  issue number`);
   });
 
+  it('leaves out what a run of Claude wrote, which is kept as it was', () => {
+    const file = 'benchmarks/scenarios/reuse/recorded/with/project/src/a.js';
+    const repo = tempRepo({ [file]: '// See #1.\nexport const a = 1;\n' });
+    expect(runScript('scripts/check-comments.mjs', { cwd: repo })).toMatchObject({ status: 0, stderr: '' });
+  });
+
   it('names the first line of the comment', () => {
-    expect(checkLengths('\n\n// One.\n// Two.\n// Three.\n// Four.').stderr).toMatch(
+    expect(checkComment('\n\n// One.\n// Two.\n// Three.\n// Four.').stderr).toMatch(
       /sample\.ts:3 {2}comment/,
     );
   });

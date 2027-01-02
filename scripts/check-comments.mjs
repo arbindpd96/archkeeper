@@ -4,12 +4,12 @@ import path from 'node:path';
 import { lengthProblems } from './comment-lengths.mjs';
 import { exitWith, repositoryFiles } from './lib.mjs';
 
-const LENGTHS_FLAG = '--lengths';
 const MAX_COMMENT_RATIO = 0.15;
 const MIN_CODE_LINES_FOR_RATIO = 20;
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+// What a run of Claude wrote is kept as it was, in `recorded/`.
 const EXCLUDED =
-  /(^|\/)(node_modules|dist|coverage|fixtures)\/|^(plugin|examples|\.claude\/hooks\/archkeeper)\//;
+  /(^|\/)(node_modules|dist|coverage|fixtures|recorded)\/|^(plugin|examples|\.claude\/hooks\/archkeeper)\//;
 
 const DIRECTIVE = /^\s*(eslint-|@ts-|prettier-ignore|archkeeper:|global\s|c8\s|v8\s|istanbul\s|<reference\s)/;
 const CODE_PUNCTUATION = /[;{}()=]/;
@@ -108,7 +108,7 @@ function codeLineCount(text, comments) {
 }
 
 /** Checks one file against the comment policy and returns `path:line message` findings. */
-function checkFile(file, withLengths) {
+function checkFile(file) {
   const text = readFileSync(file, 'utf8');
   const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKindFor(file));
   const { comments, jsDocStarts } = scanComments(sourceFile);
@@ -126,9 +126,7 @@ function checkFile(file, withLengths) {
     if (!isJsDoc) commentLines += body.length;
     measured.push({ line, isLine: raw.startsWith('//'), body });
   }
-  if (withLengths) {
-    findings.push(...lengthProblems(measured).map(({ line, problem }) => `${file}:${line}  ${problem}`));
-  }
+  findings.push(...lengthProblems(measured).map(({ line, problem }) => `${file}:${line}  ${problem}`));
 
   const codeLines = codeLineCount(text, comments);
   if (codeLines >= MIN_CODE_LINES_FOR_RATIO && commentLines / codeLines > MAX_COMMENT_RATIO) {
@@ -179,12 +177,9 @@ const CODE_STATEMENT_KINDS = new Set([
 ]);
 
 const args = process.argv.slice(2);
-const unknownFlag = args.find((arg) => arg.startsWith('-') && arg !== LENGTHS_FLAG);
-if (unknownFlag) exitWith(`check-comments: unknown flag ${unknownFlag}. The only one is ${LENGTHS_FLAG}.`, 1);
-const withLengths = args.includes(LENGTHS_FLAG);
-const findings = targetFiles(args.filter((arg) => arg !== LENGTHS_FLAG)).flatMap((file) =>
-  checkFile(file, withLengths),
-);
+const flag = args.find((arg) => arg.startsWith('-'));
+if (flag) exitWith(`check-comments: unknown flag ${flag}. It takes only files to check.`, 1);
+const findings = targetFiles(args).flatMap(checkFile);
 if (findings.length > 0) {
   // process.exit would cut a long list off at the pipe's buffer.
   process.stderr.write(`Comment policy violations (see CONTRIBUTING.md#comments):\n${findings.join('\n')}\n`);
