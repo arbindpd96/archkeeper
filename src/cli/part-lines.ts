@@ -1,6 +1,5 @@
 /** What each part does, in one line of at most 49 characters; a list of parts has no room for a manifest's description. */
 export const PART_LINES: Readonly<Record<string, string>> = {
-  agents: 'five helpers for Claude, only with the plugin',
   'architecture-map': 'a map of your project, and /map',
   base: 'CLAUDE.md, AGENTS.md and the basic rules',
   'design-system': 'colours and sizes in one file, /sync-design',

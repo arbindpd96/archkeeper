@@ -60,8 +60,9 @@ function offerGoneWarnings({ plan }: MovedPlan, place: Place): string[] {
     ({ kind, path, entry }) => kind === 'delete' && path === SETTINGS_FILE && entry === plugin,
   );
   // After a merge the lock can still own an entry that the settings lost before.
-  const isThere = textAt(place.rootReal, SETTINGS_FILE)?.includes(skillsPluginId(place.brand)) === true;
-  if (!goes || !isThere) return [];
+  const isThere = (): boolean =>
+    textAt(place.rootReal, SETTINGS_FILE)?.includes(skillsPluginId(place.brand)) === true;
+  if (!goes || !isThere()) return [];
   return [
     `${place.brand.displayName} no longer offers its plugin in ${SETTINGS_FILE}. Claude Code switches ` +
       `${skillsPluginId(place.brand)} off for everybody who installed it with --scope project, and its five ` +
