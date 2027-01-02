@@ -19,6 +19,8 @@ import time
 ROWS, COLUMNS = 50, 100
 QUIET_SECONDS, LIMIT_SECONDS = 15, 40
 SLOW_BYTES, SLOW_PAUSE = 300, 0.02
+# A line of the person's own, which no program may wipe.
+BEFORE = "$ a line from before"
 ESCAPES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[()][A-Z0-9]|\x1b[=>78]")
 
 
@@ -30,6 +32,7 @@ def start(command):
         sys.exit(f"No pseudo-terminal here ({error}). A sandbox may refuse it: run this test outside of it.")
     if child == 0:
         fcntl.ioctl(1, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLUMNS, 0, 0))
+        os.write(1, f"{BEFORE}\n".encode())
         os.execv(command[0], command)
     return child, terminal
 
@@ -76,6 +79,7 @@ def main():
         "stalled": stop == "stalled",
         "endless": stop == "endless",
         "unanswered": [step[0] for step in left],
+        "before": BEFORE,
         "raw": output.decode("utf-8", "replace"),
     }
     print(json.dumps(report))

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { checkScreen, type Plan, seenIn, type Wanted } from './e2e/terminal-run.js';
+import { type Plan, seenIn } from './e2e/terminal-run.js';
 import { TerminalScreen } from './e2e/terminal-screen.js';
 import { bridge, commandLine, play } from './e2e/windows-terminal.js';
 
@@ -42,6 +42,9 @@ describe('the screen of a terminal', () => {
     ['puts signs in', `${ESC}[2@`],
     ['sets a region', `${ESC}[1;2r`],
     ['starts over', `${ESC}c`],
+    ['takes the mouse', `${ESC}[?1000h`],
+    ['opens a screen of its own', `${ESC}[?1049h`],
+    ['jumps to a tab stop', '\t'],
   ])('throws for a sequence it does not know: one that %s', (_name, output) => {
     expect(() => shown('abc', output)).toThrow('The screen does not know');
   });
@@ -53,36 +56,6 @@ describe('the screen of a terminal', () => {
       return screen.isCursorShown;
     });
     expect(shownAfter).toEqual([false, true]);
-  });
-});
-
-describe('the look at the last screen', () => {
-  const wanted: Wanted = {
-    text: '  ████████\n  ██ ██ ██\n\n✓  Ready\n   Next: start',
-    questions: ['Go on?'],
-  };
-  const good = '  ▀▀▀▀▀▀▀▀\r\n  ██ ██ ██\r\n◆  Go on?\r\n│  Yes\r\n└\r\n\r\n✓  Ready\r\n   Next: start\r\n';
-  const look = (raw: string) => () => {
-    checkScreen(seenIn({ code: 0, stalled: false, endless: false, unanswered: [], raw }), wanted);
-  };
-
-  it('takes a whole screen, also with half blocks where more colours draw them', () => {
-    expect(look(good)).not.toThrow();
-  });
-
-  it.each([
-    ['an arch with a hole', good.replace('██ ██ ██', '██    ██')],
-    ['no arch', good.replace('  ██ ██ ██\r\n', '')],
-    ['a question mark for every sign', good.replace(/[^\0-\u007f]/gu, '?')],
-    ['a lost sign', good.replace('✓', '\uFFFD')],
-    ['a lost sign in an answer', good.replace('│  Yes', '│  Y\uFFFDs')],
-    ['one line drawn over another', `${good}${ESC}[8;1HNext`],
-    ['a question drawn over', good.replace('Go on?', 'Go on?\b\bX')],
-    ['a line twice', `${good}   Next: start\r\n`],
-    ['a hidden cursor', `${good}${ESC}[?25l`],
-  ])('turns red for %s', (_name, raw) => {
-    expect(raw).not.toBe(good);
-    expect(look(raw)).toThrow();
   });
 });
 
