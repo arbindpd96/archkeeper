@@ -17,7 +17,8 @@ describe('the corpus workflow', () => {
   it('may only read, holds no secret and pins every action', () => {
     expect(WORKFLOW.match(/permissions:\n(?: +.*\n)+/g)).toEqual(['permissions:\n  contents: read\n']);
     expect(WORKFLOW).not.toMatch(/secrets\.|github\.token/);
-    expect(WORKFLOW).toContain('persist-credentials: false');
+    const checkouts = WORKFLOW.match(/uses: actions\/checkout@/g) ?? [];
+    expect(WORKFLOW.match(/persist-credentials: false/g)).toHaveLength(checkouts.length);
     const actions = [...WORKFLOW.matchAll(/uses: (\S+)/g)].map(([, action = '']) => action);
     expect(actions.length).toBeGreaterThan(0);
     for (const action of actions) expect(action).toMatch(/@[\da-f]{40}$/);
