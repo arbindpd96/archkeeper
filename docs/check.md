@@ -28,8 +28,8 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - A stop check in the config has [your yes](format-and-tests.md#tests-before-done) in this folder. Until then it runs nothing, and a note says so.
 - No skill of archkeeper has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
-- No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
-- No settings file of the project has another marketplace under the kit's name, and an [offer of the plugin](plugin.md#offer-it-to-everyone-on-the-project) is not switched off there.
+- No older plugin of archkeeper still brings the commands a second time. The fix is to update the plugin.
+- No settings file of the project has another marketplace under the name `archkeeper`.
 - Summaries of compacted conversations kept the next step of the active feature. If some lost it on this computer, a note says how many (`MEM-41`).
 - Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). `check` never opens them. It takes only the line `!.claude/agent-memory/` below archkeeper's block as your yes to sharing, not another pattern that does the same.
 - The notes Claude is sent to are short enough to read: the architecture map, `docs/decisions.md`, `docs/glossary.md`, `docs/mistakes.md` and the memory of each feature in progress. Over 16,000 characters, about 4,000 tokens, `check` leaves a note. Over 100,000 it warns, since one read no longer shows all of the file.
@@ -126,7 +126,7 @@ npx archkeeper check --strict
 
 - It makes no network calls.
 - It looks for memory files in your project and in the folders above it, up to the root of the git repository. It never reads your own settings and memory files in `~/.claude`, nor memory files directly in your home folder or above it.
-- Where the project has archkeeper's skills, or takes them from the plugin, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it, and in which scope and version. A list it cannot read counts as "not installed", and a plugin you turned off counts as installed.
+- Where the project has archkeeper's skills, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it, and in which scope and version. A list it cannot read counts as "not installed", and a plugin you turned off counts as installed.
 - It never opens a file whose name suggests secrets, such as `.env` or `id_rsa`.
 - It may run `git`, `node --version`, `claude --version` and the self-test of each of archkeeper's hooks. It does not run a hook that differs from archkeeper's.
 

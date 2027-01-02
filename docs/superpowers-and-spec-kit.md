@@ -7,17 +7,17 @@ archkeeper works alongside both tools and replaces neither. None of its skills s
 
 <p align="center"><img src="media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
 
-You need neither of them: archkeeper works without. After the size, `setup` asks whether you want either or both. The default is no. In a script, answer with a flag:
+You need neither of them: archkeeper works without. The setup asks nothing about them and only names them once at the end. To add one or both:
 
 ```bash
-npx archkeeper setup --yes --with superpowers,speckit
+npx archkeeper setup --with superpowers,speckit
 ```
 
-If you say yes, `setup` records your choice in `.archkeeper/config.json`. On a terminal it then asks before it installs each one. Say no, and it prints the exact commands for later.
+`setup` records your choice in `.archkeeper/config.json`. On a terminal it then asks before it installs each one. Say no, or add `--yes` in a script, and it prints the exact commands for later.
 
 ## Installing Superpowers
 
-If you chose Superpowers on a terminal, `setup` asks once more after it has written its files, and names the command it would run:
+With `--with superpowers` on a terminal, `setup` asks after it has written its files, and names the command it would run:
 
 ```bash
 claude plugin install superpowers@claude-plugins-official --scope project
@@ -45,7 +45,7 @@ On a machine where Claude Code has never been opened, open `claude` once first, 
 
 Commit your work first: Spec Kit may replace files. `setup` warns you when git could not bring them back.
 
-You need [uv](https://docs.astral.sh/uv/), a program that installs Python tools. If you chose Spec Kit on a terminal, `setup` asks before it plans its own files, and names both commands it would run:
+You need [uv](https://docs.astral.sh/uv/), a program that installs Python tools. With `--with speckit` on a terminal, `setup` asks before it plans its own files, and names both commands it would run:
 
 ```bash
 uv tool install specify-cli==1.2.1

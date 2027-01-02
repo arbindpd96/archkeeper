@@ -12,6 +12,7 @@
 | **Managed block**    | A marked region inside a user file that the kit owns and may update. Content outside it belongs to the user.                                        |
 | **Lockfile**         | The kit's record of what it generated (hashes and versions). It is what lets `update` merge safely.                                                 |
 | **Sidecar**          | The kit's version of a file, next to the user's and ending in `.archkeeper-new`. Screens and pages call it "a file that waits for your decision".   |
+| **Start screen**     | What `npx archkeeper` alone shows in a terminal: what it found in the folder, and a question what to do.                                            |
 | **Check**            | The command that finds problems in a setup and in the files Claude reads at every start. Called `doctor` before 0.4.0, and still so in the code.    |
 | **Scan**             | The command that lists what a downloaded project would run, allow or send. Called `inspect` before 0.4.0, and still so in the code.                 |
 | **Feature memory**   | `docs/features/<name>/MEMORY.md`: a per-feature working memory that survives sessions and compaction.                                               |

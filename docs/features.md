@@ -2,27 +2,38 @@
 
 You can leave most parts out: `npx archkeeper parts` lists them. The [size](../README.md#pick-a-size) decides which ones you start with.
 
+## The start screen
+
+`npx archkeeper` looks at the folder you are in and asks what you would like to do. It never writes before your yes.
+
+| Your project              | You see                                                                   | You choose from                                                                  |
+| ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| is not set up yet         | The languages and tools it found, and whether git could undo the setup    | Set up this project · Look first, change nothing · Scan a project you downloaded |
+| is set up with archkeeper | The version, the size, how many parts are on, and files that wait for you | Check · Update · Turn parts on or off · Remove                                   |
+
+`npx archkeeper help` lists the commands, and `npx archkeeper help all` says everything.
+
 ## Your project's memory
 
-| Part              | What it does                                                                                | Details                                            |
-| ----------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Shared rules      | `AGENTS.md` holds your project's rules and commands                                         | [Files](#files)                                    |
-| Feature memory    | `/start` and `/save` keep the goal, decisions and next step                                 | [Memory](memory-and-decisions.md#feature-memory)   |
-| Decision records  | `/decide` records a decision, and `/why` finds the reason later                             | [Decisions](memory-and-decisions.md#decisions)     |
-| Architecture map  | `/map` keeps a list of what exists and where                                                | [Map](memory-and-decisions.md#architecture-map)    |
-| Stale-file alerts | Says at the start of a session when the map or the active memory no longer matches the code | [Stale files](memory-and-decisions.md#stale-files) |
+| Part              | What it does                                                                                                                                      | Details                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Shared rules      | `AGENTS.md` holds your project's rules and commands                                                                                               | [Files](#files)                                    |
+| Feature memory    | `/start` and `/save` keep the goal, decisions and next step; when Claude Code shortens a long conversation, its summary is asked to keep them too | [Memory](memory-and-decisions.md#feature-memory)   |
+| Decision records  | `/decide` records a decision, and `/why` finds the reason later                                                                                   | [Decisions](memory-and-decisions.md#decisions)     |
+| Architecture map  | `/map` keeps a list of what exists and where                                                                                                      | [Map](memory-and-decisions.md#architecture-map)    |
+| Stale-file alerts | Says at the start of a session when the map or the active memory no longer matches the code                                                       | [Stale files](memory-and-decisions.md#stale-files) |
 
 ## Safety and quality
 
-| Part               | What it does                                                                                                                  | Details                                           |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Safety guards      | Block or ask before dangerous commands and leaked secrets                                                                     | [Guards](guards.md)                               |
-| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                          | [Presets](guards.md#permission-presets)           |
-| Proof report       | Asks what changed, what was run and what you can check yourself                                                               | [Proof](proof.md)                                 |
-| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                 | [Formatting](format-and-tests.md#format-on-edit)  |
-| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](standards.md)                         |
-| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](format-and-tests.md#tests-before-done)    |
-| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only   | [Duplicates](format-and-tests.md#duplicate-check) |
+| Part               | What it does                                                                                                                           | Details                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Safety guards      | Block or ask before dangerous commands and leaked secrets, and ask before a database, cloud resources or a container's data is deleted | [Guards](guards.md)                               |
+| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                                   | [Presets](guards.md#permission-presets)           |
+| Proof report       | Asks what changed, what was run and what you can check yourself                                                                        | [Proof](proof.md)                                 |
+| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                          | [Formatting](format-and-tests.md#format-on-edit)  |
+| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                                     | [Standards](standards.md)                         |
+| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes          | [Tests](format-and-tests.md#tests-before-done)    |
+| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only            | [Duplicates](format-and-tests.md#duplicate-check) |
 
 ## Commands and other tools
 
@@ -38,7 +49,7 @@ You can leave most parts out: `npx archkeeper parts` lists them. The [size](../R
 
 `npx archkeeper setup --guided` is for people new to coding agents. It asks what you are building, how much the agent should keep track of and, only where it finds files of another coding agent, whether you use that one too. It uses the usual defaults for the rest.
 
-When you then say `start` in Claude Code, Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`.
+When you then type the plain word `start` in Claude Code, without a slash, Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`.
 
 <p align="center"><img src="media/guided.gif" alt="archkeeper init --guided sets the project up and says to open Claude Code and say start; then the four steps Claude will follow" width="100%"></p>
 
