@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '../src/cli/look/theme.js';
-import { staysOffLines } from '../src/cli/module-news.js';
 import type { Waiting } from '../src/cli/update-conflicts.js';
 import type { UpdatedFacts, UpdatePlanned, UpdateRun } from '../src/cli/update-run.js';
 import { updatePage } from '../src/cli/update-screen.js';
@@ -144,10 +143,7 @@ checkScreens({
   'part-off': end({ choice: { ids: ['knowledge'], isOn: false } }),
   'part-stays-off': end({
     choice: { ids: ['format-on-edit'], isOn: true },
-    staysOff: staysOffLines(
-      { choice: { ids: ['format-on-edit'], isOn: true }, flags: {} } as unknown as UpdateRun,
-      { dropped: [{ id: 'format-on-edit', reason: 'needs a formatter' }] } as unknown as UpdatePlanned,
-    ),
+    staysOff: [{ id: 'format-on-edit', reason: 'needs a formatter' }],
   }),
 });
 
@@ -164,7 +160,7 @@ checkHostile({
   updated: end({
     waiting: { ...WAITS, sidecars: [NASTY], conflicts: [NASTY], gitConflicts: [NASTY] },
     steps: [NASTY, RESTART_STEP],
-    staysOff: [NASTY],
+    staysOff: [{ id: 'a', reason: NASTY }],
   }),
 });
 

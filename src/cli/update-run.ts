@@ -1,5 +1,6 @@
 import type { ConflictStyle } from '../core/merge3/merge-step.js';
 import type { ResolvedOptions } from '../core/options.js';
+import type { DroppedModule } from '../core/resolve.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { Planned, Run } from './run.js';
 import type { Waiting } from './update-conflicts.js';
@@ -42,8 +43,8 @@ export interface UpdatedFacts {
   readonly waiting: Waiting;
   /** The steps for the person, without those about files that wait; none where nothing changed. */
   readonly steps: readonly string[];
-  /** Lines about a part that stays off although it was turned on. */
-  readonly staysOff: readonly string[];
+  /** The parts that stay off although they were turned on. */
+  readonly staysOff: readonly DroppedModule[];
   readonly choice?: ModuleChoice | undefined;
   /** Whether the folder is in no git repository, so that nothing can be committed; only a page asks git. */
   readonly noGit?: boolean;

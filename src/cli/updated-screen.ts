@@ -6,10 +6,10 @@ import { counted } from '../core/text.js';
 import { badge, type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { keepsOff } from './module-news.js';
+import { choiceSaved, staysOff } from './module-news.js';
 import { RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
-import { backupLine, commandLines } from './screen.js';
+import { backupLine, commandLines, type Said } from './screen.js';
 import { isReject, type Waiting } from './update-conflicts.js';
 import type { UpdatedFacts } from './update-run.js';
 
@@ -17,18 +17,18 @@ import type { UpdatedFacts } from './update-run.js';
 export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): string {
   const { backup, waiting, steps } = facts;
   const files = waiting.sidecars.length + waiting.conflicts.length;
-  const off = facts.staysOff.filter((line) => line !== '');
-  const [why] = files === 0 && facts.changed ? off : [];
+  const [first] = files === 0 && facts.changed ? facts.staysOff : [];
   const end =
-    why === undefined
-      ? endOf(theme, facts, files)
-      : badge(theme, 'look', why.replace(' stays off', ' stays off for now'));
+    first === undefined ? endOf(theme, facts, files) : badge(theme, 'look', staysOff(first, ' for now'));
+  const off: Said[] = facts.staysOff
+    .filter((part) => part !== first)
+    .map((part) => ({ text: staysOff(part) }));
   return page(
     [...fold(theme, end), ...backupLine(theme, backup)],
     ...howToSettle(theme, waiting, brand),
-    off
-      .slice(why === undefined ? 0 : 1)
-      .flatMap((text) => commandLines(theme, { text, run: [keepsOff(facts.choice)] })),
+    (facts.staysOff.length === 0 ? [] : [...off, choiceSaved(facts.choice)]).flatMap((said) =>
+      commandLines(theme, said),
+    ),
     stepRows(theme, steps, waiting, facts.noGit),
   );
 }
