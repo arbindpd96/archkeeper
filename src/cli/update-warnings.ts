@@ -50,12 +50,12 @@ export function gapWords(
       ];
     case 'changed':
       return [
-        `${settings} registers ${what} otherwise than the kit writes it, so it may never run`,
+        `${settings} registers ${what} otherwise than we write it, so it may never run`,
         `undo that change, or delete that registration and run ${update} --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`,
       ];
     case 'vouched':
       return [
-        `${settings} registers ${what} as only the lock says the kit wrote it, not as this version writes it, so it may never run`,
+        `${settings} registers ${what} as only the lock says we wrote it, not as this version writes it, so it may never run`,
         `see in git who changed it and the lock, then run ${update}, which writes it anew`,
       ];
     case 'shared':

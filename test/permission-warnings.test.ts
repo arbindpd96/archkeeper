@@ -8,7 +8,7 @@ import { configure, read, SETTINGS } from './update-helpers.js';
 
 const TEAM = 'strict applies to everyone who uses this project: each person needs Node.js';
 const KEPT = 'the ask rules of the strict preset stay in .claude/settings.json until you run update';
-const IGNORED = 'options.permissions.preset is strict, but modules.remove leaves out the permissions module';
+const IGNORED = 'options.permissions.preset is strict, but the permissions part is off';
 const STRICT = { options: { permissions: { preset: 'strict' } } };
 const IGNORED_CONFIG = { ...STRICT, modules: { add: [], remove: ['permissions'] } };
 

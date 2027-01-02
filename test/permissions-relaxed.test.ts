@@ -263,7 +263,7 @@ describe('doctor on a relaxed project', () => {
     expect((await runDoctor(dir, [], setup)).code).toBe((await runDoctor(plain, [], setup)).code);
     configure(dir, { modules: { add: [], remove: ['permissions'] } });
     const said = inOneLine((await runDoctor(dir, [], setup)).stdout);
-    expect(said).toContain('options.permissions.preset is relaxed, but modules.remove leaves out');
+    expect(said).toContain('options.permissions.preset is relaxed, but the permissions part is off');
     expect(said).toContain('fewer questions than Claude Code asks');
   });
 });

@@ -65,7 +65,7 @@ describe('INS-11: project settings', () => {
   it('reports a kit hook run through a shell, and no hook of the user’s', () => {
     const shell = { command: `node "$CLAUDE_PROJECT_DIR/${SCRIPT}"` };
     expect(ofSettings(settingsWith('PreToolUse', shell))).toEqual([
-      expect.stringMatching(/^INS-11 warn \d+ this runs a kit hook through a shell/),
+      expect.stringMatching(/^INS-11 warn \d+ this runs a hook of ours through a shell/),
     ]);
     expect(ofSettings(settingsWith('PreToolUse', { command: 'make lint' }))).toEqual([]);
     const exec = { command: 'node', args: [hookArgument(SCRIPT)] };

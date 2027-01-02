@@ -42,7 +42,7 @@ function tested({ selfTest }: Install, path: string): Told | undefined {
     const problem = 'this hook did not finish its self-test.';
     return { severity: 'info', problem, why: 'a hook that hangs holds up each call it checks.', fix };
   }
-  const why = 'it is as the kit wrote it, so something on this machine stops it.';
+  const why = 'it is as we wrote it, so something on this machine stops it.';
   return { severity: 'error', problem: 'this hook fails its self-test.', why, fix };
 }
 
@@ -50,7 +50,7 @@ function dropped({ held }: Install, path: string): Told {
   const kept = held.get(path);
   return {
     severity: 'warn',
-    problem: `the kit does not write this hook for the project any more, but ${kept ?? 'the settings still run it'}.`,
+    problem: `we do not write this hook for the project any more, but ${kept ?? 'the settings still run it'}.`,
     why: `no update changes it again, and ${WORDS.check} cannot tell what it does.`,
     fix:
       kept === undefined
@@ -100,10 +100,10 @@ function otherVersion({ lock, running, hookDir }: Install, paths: readonly strin
 // The lock is committed, so a change that moves the lock's hash along with a script must be reported too (ADR-0014).
 function changed(install: Install, path: string, hash: string | undefined): Told {
   const isBase = isAsLocked(install, path, hash);
-  const problem = `this hook is not as this kit (${install.running}) writes it, so ${WORDS.check} did not run it.`;
+  const problem = `this hook is not as this version (${install.running}) writes it, so ${WORDS.check} did not run it.`;
   const why = 'Claude Code runs it on every matching call, and a changed guard may let anything through.';
   const fix = isBase
-    ? `the lock says the kit wrote it: see in git who changed both, then run ${UPDATE}.`
+    ? `the lock says that we wrote it: see in git who changed both, then run ${UPDATE}.`
     : `delete it and run ${UPDATE} --restore ${shown(path)}.`;
   return { severity: 'error', problem, why, fix };
 }
@@ -129,7 +129,7 @@ function personalFinding({ view }: Install): Told | undefined {
     return {
       severity: 'info',
       problem: `${WORDS.check} could not read these personal settings.`,
-      why: 'a kit hook that only they run is not checked.',
+      why: 'a hook of ours that only they run is not checked.',
       fix: 'make it a regular file that you can read.',
     };
   }
@@ -137,8 +137,8 @@ function personalFinding({ view }: Install): Told | undefined {
   if (root === undefined || findNodeAtLocation(root, ['disableAllHooks'])?.value !== true) return undefined;
   return {
     severity: 'warn',
-    problem: 'these personal settings set disableAllHooks, so no kit hook runs on this machine.',
-    why: 'the kit’s guards are off for you.',
+    problem: 'these personal settings set disableAllHooks, so no hook of ours runs on this machine.',
+    why: 'our guards are off for you.',
     fix: 'delete disableAllHooks, unless it is there on purpose.',
   };
 }

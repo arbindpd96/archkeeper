@@ -53,15 +53,15 @@ type Words = Pick<DoctorFinding, 'problem' | 'why' | 'fix'>;
 
 function voidLineWords(folder: string): Words {
   return {
-    problem: `!${folder}/ in .gitignore does nothing above the kit's block, which ignores this folder.`,
+    problem: `!${folder}/ in .gitignore does nothing above our block, which ignores this folder.`,
     why: 'git goes by the last line that matches, so new notes of your agents never reach your team.',
-    fix: `move !${folder}/ below the kit's block; above it, git ignores the notes.`,
+    fix: `move !${folder}/ below our block; above it, git ignores the notes.`,
   };
 }
 
 function sharedWords(folder: string, tracked: boolean): Words {
   const ignore = tracked ? untrackAdvice(folder) : `add ${folder}/ to .gitignore`;
-  const share = `; or, to share them, review them like instructions and add !${folder}/ below the kit's block in .gitignore`;
+  const share = `; or, to share them, review them like instructions and add !${folder}/ below our block in .gitignore`;
   return {
     problem: tracked
       ? 'git tracks notes that your agents wrote in this folder, and may ignore new ones.'

@@ -32,7 +32,7 @@ export function sidecarFindings(planned: UpdatePlanned, { state }: Install, run:
       severity: 'warn',
       file,
       line: null,
-      problem: 'this sidecar is the kit’s version, saved beside yours.',
+      problem: 'this file is our version, saved beside yours.',
       why: 'it waits for your review.',
       fix: 'merge what you want into the file beside it, then delete this one.',
     }));
@@ -48,7 +48,7 @@ export function mergeFindings({ plan }: UpdatePlanned, { tree }: Install): Found
     .map((file) => {
       const [problem, fix] = isReject(file)
         ? [
-            'this file holds kit changes that update could not merge into your edits.',
+            'this file holds changes of ours that update could not merge into your edits.',
             'take what you want into the file beside it, then delete this one.',
           ]
         : [
@@ -61,7 +61,7 @@ export function mergeFindings({ plan }: UpdatePlanned, { tree }: Install): Found
         file,
         line: null,
         problem,
-        why: 'you and the kit changed the same lines.',
+        why: 'you and we changed the same lines.',
         fix,
       };
     });
@@ -74,7 +74,7 @@ export function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Foun
   const bad = [...blobHashes(lock)].filter((hash) => !valid.has(hash));
   const broken = bad.find((hash) => lstatOrUndefined(path.join(rootReal, folder, hash)) !== undefined);
   if (bad.length === 0) return [];
-  const count = `${String(bad.length)} of the kit's base copies`;
+  const count = `${String(bad.length)} of our base copies`;
   return [
     {
       id: 'INS-07',
@@ -82,7 +82,7 @@ export function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Foun
       file: broken === undefined ? folder : `${folder}/${broken}`,
       line: null,
       problem: `${count} ${bad.length === 1 ? 'is' : 'are'} missing or not what the name says.`,
-      why: 'the kit tells your changes from its own by these copies.',
+      why: 'we tell your changes from ours by these copies.',
       fix: `restore it from git, or ${broken === undefined ? '' : 'delete it and '}run ${UPDATE}.`,
     },
   ];
@@ -93,9 +93,8 @@ export function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: U
   const why = 'a protection that is off for the whole team should be off on purpose.';
   if (!planned.modules.includes(GUARDS)) {
     const file = configPath(run.brand);
-    const problem =
-      'the config leaves out the safety module, so no kit guard or deny rule protects the project.';
-    const fix = 'nothing is required if that is on purpose; else take safety out of modules.remove.';
+    const problem = 'the guards are off in this project, as its config says.';
+    const fix = `run ${npxLine('parts', 'on', GUARDS)} to turn them on.`;
     return [{ id: 'INS-10', severity: 'info', file, line: null, problem, why, fix }];
   }
   const found = gaps.map((gap): Found => {
@@ -103,7 +102,7 @@ export function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: U
     const isShared = gap.why === 'shared';
     const words = {
       problem: `${problem}.`,
-      why: isShared ? 'a later fix to how the kit registers the guard would not reach that group.' : why,
+      why: isShared ? 'a later fix to how we register the guard would not reach that group.' : why,
       fix: `${fix}.`,
     };
     const severity = isShared ? 'info' : 'warn';
@@ -147,7 +146,7 @@ export function outdatedConfigFindings(planned: UpdatePlanned, brand: Brand): Fo
         severity: 'info' as const,
         file,
         line: null,
-        problem: `modules.${list} names ${id}, which is no module any more and does nothing.`,
+        problem: `modules.${list} names ${id}, a part that is gone, so it does nothing.`,
         why: `${RETIRED_HINT}.`,
         fix: `run ${npxLine('parts', 'off', id)}, which takes the name out.`,
       })),

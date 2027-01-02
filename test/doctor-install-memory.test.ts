@@ -107,7 +107,7 @@ describe('a user’s text in and beside a kit block', () => {
     expect(found.map(rowOf)).toEqual(
       [inside, beside].map((text) => `MEM-28 warn AGENTS.md:${String(lineOf(dir, 'AGENTS.md', text))}`),
     );
-    expect(found[0]?.fix).toMatch(/^correct the name, .+; or, for the kit's own text, delete the block /u);
+    expect(found[0]?.fix).toMatch(/^correct the name, .+; or, for our own text, delete the block /u);
     expect(found[1]?.fix).toMatch(/^correct the name, or add the target; the file has build\.$/u);
   });
 

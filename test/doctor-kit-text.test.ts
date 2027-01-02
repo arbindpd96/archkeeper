@@ -62,9 +62,7 @@ describe('the fix for text the kit wrote (#42, rule 5)', () => {
     const words = { problem: 'p', why: 'w', fix: 'take it out.' };
     const draft = { id, severity: 'warn', file: 'CLAUDE.md', line: 5, ...words } as const;
     for (const lock of [undefined, blockLock(BODY), blockLock('other')]) {
-      expect(withKitFix(context, draft, lock).fix).toMatch(
-        /^take it out; .*for the kit's own text, .*run npx /u,
-      );
+      expect(withKitFix(context, draft, lock).fix).toMatch(/^take it out; .*for our own text, .*run npx /u);
     }
   });
 
@@ -81,7 +79,7 @@ describe('the fix for text the kit wrote (#42, rule 5)', () => {
     writeFileSync(path.join(dir, 'package.json'), '{ "scripts": {} }');
     const fixes = findingsAt(dir, read.lock).filter(({ id }) => id === 'MEM-16');
     expect(fixes.length).toBeGreaterThan(0);
-    for (const { fix } of fixes) expect(fix).toMatch(/the kit wrote this text: run npx \S+ update, [^;]*$/);
+    for (const { fix } of fixes) expect(fix).toMatch(/we wrote this text: run npx \S+ update, [^;]*$/);
   });
 });
 
@@ -125,7 +123,7 @@ describe('MEM-18, a git conflict left in a memory file', () => {
 
   it('says when it is in a kit block, and quotes none of its text', () => {
     const [found] = findingsIn({ 'CLAUDE.md': `${OPEN}\n${conflict('private a\n', 'b\n')}\n${CLOSE}` });
-    expect(found?.problem).toContain('the kit\'s block "commands"');
+    expect(found?.problem).toContain('our block "commands"');
     expect(JSON.stringify(found)).not.toContain('private');
   });
 
