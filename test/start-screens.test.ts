@@ -5,6 +5,7 @@ import type { Theme } from '../src/cli/look/theme.js';
 import { startPage } from '../src/cli/start.js';
 import type { KnownProject, StartFacts } from '../src/cli/start-facts.js';
 import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { colourTheme, plainTheme, shownLines } from './look-helpers.js';
 import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
 
@@ -41,6 +42,19 @@ const SCREENS: Readonly<Record<string, (theme: Theme) => string>> = {
 };
 
 checkScreens(SCREENS);
+
+describe('the command that opens the start screen', () => {
+  it.each(['help', 'start-home'] as const)(
+    'works without an install, and is whole on a line, in %s',
+    (name) => {
+      for (const columns of [24, 32, 40, 80, 120]) {
+        const text = SCREENS[name]?.(plainTheme(columns)) ?? '';
+        expect(text).toMatch(new RegExp(`(?:^|\\s)${npxLine()}(?:\\.| in|\\n)`, 'u'));
+        expect(text).not.toMatch(new RegExp(`(?:type|start)\\s+${BRAND.binName}\\b`, 'u'));
+      }
+    },
+  );
+});
 
 const LONG_VERSION = `0.1.0-${'x'.repeat(300)}`;
 const HOSTILE: KnownProject = {

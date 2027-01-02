@@ -1,6 +1,6 @@
 == 40 columns, plain
-   Just type ‹name›. It shows you
-   the rest.
+   Just type npx ‹name›. It shows
+   you the rest.
 
    setup          set up this project
    check          find what is wrong
@@ -39,8 +39,8 @@
    npx ‹name› help all
 
 == 40 columns, colour
-   Just type ‹name›. It shows you
-   the rest.
+   Just type ‹bold teal›npx ‹name›‹/›. It shows
+   you the rest.
 
    ‹bold teal›setup‹/›          set up this project
    ‹bold teal›check‹/›          find what is wrong
@@ -79,7 +79,7 @@
    ‹bold teal›npx ‹name› help all‹/›
 
 == 80 columns, plain
-   Just type ‹name›. It shows you the rest.
+   Just type npx ‹name›. It shows you the rest.
 
    setup          set up this project
    check          find what is wrong or out of date
@@ -103,7 +103,7 @@
    npx ‹name› help all
 
 == 80 columns, colour
-   Just type ‹name›. It shows you the rest.
+   Just type ‹bold teal›npx ‹name›‹/›. It shows you the rest.
 
    ‹bold teal›setup‹/›          set up this project
    ‹bold teal›check‹/›          find what is wrong or out of date
@@ -127,7 +127,7 @@
    ‹bold teal›npx ‹name› help all‹/›
 
 == 120 columns, plain
-   Just type ‹name›. It shows you the rest.
+   Just type npx ‹name›. It shows you the rest.
 
    setup          set up this project
    check          find what is wrong or out of date
@@ -151,7 +151,7 @@
    npx ‹name› help all
 
 == 120 columns, colour
-   Just type ‹name›. It shows you the rest.
+   Just type ‹bold teal›npx ‹name›‹/›. It shows you the rest.
 
    ‹bold teal›setup‹/›          set up this project
    ‹bold teal›check‹/›          find what is wrong or out of date

@@ -40,7 +40,7 @@ export function shortHelp(theme: Theme, brand: Brand): string {
     );
   const heading = (text: string): string[] => fold(theme, toned('strong', text));
   return page(
-    fold(theme, `Just type ${brand.binName}. It shows you the rest.`),
+    fold(theme, ['Just type ', toned('command', npxLine()), '. It shows you the rest.']),
     list(commands),
     [...heading('Inside Claude Code'), ...list(SLASH_LINES)],
     [...heading('Good to know'), ...list(FLAG_LINES)],
