@@ -32,9 +32,9 @@
    .claude/settings.json.‹name›-new
    Our new version. We could not add
    to .claude/settings.json: it is a
-   link or a folder here. Make it a
-   plain file and delete ours, or
-   keep both.
+   link, a folder or not plain text.
+   Make it a plain file and delete
+   ours, or keep both.
 
    Then run this once, commit, and
    start Claude Code again:
@@ -74,9 +74,9 @@
    ‹bold›.claude/settings.json.‹name›-new‹/›
    Our new version. We could not add
    to .claude/settings.json: it is a
-   link or a folder here. Make it a
-   plain file and delete ours, or
-   keep both.
+   link, a folder or not plain text.
+   Make it a plain file and delete
+   ours, or keep both.
 
    Then run this once, commit, and
    start Claude Code again:
@@ -105,8 +105,9 @@
    then delete ours.
 
    .claude/settings.json.‹name›-new
-   Our new version. We could not add to .claude/settings.json: it is a link
-   or a folder here. Make it a plain file and delete ours, or keep both.
+   Our new version. We could not add to .claude/settings.json: it is a link,
+   a folder or not plain text. Make it a plain file and delete ours, or keep
+   both.
 
    Then run this once, commit, and start Claude Code again:
    npx ‹name› update
@@ -134,8 +135,9 @@
    then delete ours.
 
    ‹bold›.claude/settings.json.‹name›-new‹/›
-   Our new version. We could not add to .claude/settings.json: it is a link
-   or a folder here. Make it a plain file and delete ours, or keep both.
+   Our new version. We could not add to .claude/settings.json: it is a link,
+   a folder or not plain text. Make it a plain file and delete ours, or keep
+   both.
 
    Then run this once, commit, and start Claude Code again:
    ‹bold teal›npx ‹name› update‹/›
@@ -161,8 +163,8 @@
    Our new version, beside yours. Take what you want of it into your file, then delete ours.
 
    .claude/settings.json.‹name›-new
-   Our new version. We could not add to .claude/settings.json: it is a link or a folder here.
-   Make it a plain file and delete ours, or keep both.
+   Our new version. We could not add to .claude/settings.json: it is a link, a folder or not
+   plain text. Make it a plain file and delete ours, or keep both.
 
    Then run this once, commit, and start Claude Code again:
    npx ‹name› update
@@ -188,8 +190,8 @@
    Our new version, beside yours. Take what you want of it into your file, then delete ours.
 
    ‹bold›.claude/settings.json.‹name›-new‹/›
-   Our new version. We could not add to .claude/settings.json: it is a link or a folder here.
-   Make it a plain file and delete ours, or keep both.
+   Our new version. We could not add to .claude/settings.json: it is a link, a folder or not
+   plain text. Make it a plain file and delete ours, or keep both.
 
    Then run this once, commit, and start Claude Code again:
    ‹bold teal›npx ‹name› update‹/›
