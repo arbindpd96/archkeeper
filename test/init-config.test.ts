@@ -6,12 +6,11 @@ import {
   nextConfig,
   readExistingConfig,
 } from '../src/cli/project-config.js';
-import { configVersionFor } from '../src/core/config-schema.js';
+import { WRITTEN_CONFIG_VERSION as VERSION } from '../src/core/config-schema.js';
 import { tempDir, writeFiles } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
-const VERSION = configVersionFor('local');
 const WRITTEN = {
   $schema: 'https://example.com/old.schema.json',
   version: VERSION,

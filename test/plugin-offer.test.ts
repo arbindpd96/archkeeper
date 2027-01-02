@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { catalogOwnership } from '../src/core/ownable.js';
-import { offerClashes } from '../src/core/plugin-offer.js';
+import { namesForeignSource } from '../src/core/plugin-offer.js';
 import { pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
 import { installAt, installed } from './doctor-install-helpers.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
@@ -47,23 +47,23 @@ describe('another source under the name of the kit’s marketplace', () => {
   });
 });
 
-describe('offerClashes', () => {
-  const foreign = (text: string): boolean[] =>
-    offerClashes(SETTINGS, text, TEST_BRAND).map(({ isForeign }) => isForeign);
+describe('namesForeignSource', () => {
+  const isForeign = (text: string | undefined): boolean => namesForeignSource(text, TEST_BRAND);
 
-  it('finds nothing in the settings the kit wrote, or in none', () => {
+  it('is a no for the settings the kit wrote, for none, and for a plugin that is switched off', () => {
     const own = { extraKnownMarketplaces: { [NAME]: { ...OWN, autoUpdate: true } } };
-    expect(foreign(JSON.stringify({ ...own, enabledPlugins: { [PLUGIN]: true } }))).toEqual([]);
-    expect(offerClashes(SETTINGS, undefined, TEST_BRAND)).toEqual([]);
+    expect(isForeign(JSON.stringify({ ...own, enabledPlugins: { [PLUGIN]: true } }))).toBe(false);
+    expect(isForeign(JSON.stringify({ ...own, enabledPlugins: { [PLUGIN]: false } }))).toBe(false);
+    expect(isForeign(undefined)).toBe(false);
   });
 
   it.each(['[]', '"x"', '{', '{"extraKnownMarketplaces":[1],"enabledPlugins":7}'])('survives %s', (text) => {
-    expect(foreign(text)).toEqual([]);
+    expect(isForeign(text)).toBe(false);
   });
 
   it('reads the last of a key written twice', () => {
     const entry = (value: unknown): string => `"${NAME}":${JSON.stringify(value)}`;
-    expect(foreign(`{"extraKnownMarketplaces":{${entry(OWN)},${entry(FOREIGN)}}}`)).toEqual([true]);
+    expect(isForeign(`{"extraKnownMarketplaces":{${entry(OWN)},${entry(FOREIGN)}}}`)).toBe(true);
   });
 });
 

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RESTART_STEP } from '../src/cli/plan-lines.js';
 import { BRAND } from '../src/core/brand.js';
-import { configVersionFor } from '../src/core/config-schema.js';
+import { WRITTEN_CONFIG_VERSION } from '../src/core/config-schema.js';
 import { fixtureCopy, git, read, runCliProcess, stubEnv, tempDir, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
@@ -36,7 +36,7 @@ describe('init, scripted', () => {
     expect(read(dir, 'AGENTS.md')).toMatch(/^\| `npm run test` +\| Run the tests +\|$/m);
     expect(JSON.parse(read(dir, CONFIG))).toEqual({
       $schema: 'https://cdn.jsdelivr.net/npm/acmekit@1.0.0/schema/config.schema.json',
-      version: configVersionFor('local'),
+      version: WRITTEN_CONFIG_VERSION,
       preset: 'medium',
       options: { 'format-on-edit': { formatters: ['prettier'], linters: ['eslint'] } },
     });

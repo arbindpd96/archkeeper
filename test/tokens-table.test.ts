@@ -108,8 +108,7 @@ describe('the token table', () => {
 });
 
 describe('the first steps in an empty table', () => {
-  const linesOf = (text: string, skills?: 'local' | 'plugin'): string =>
-    JSON.stringify(designValues(text, TEST_BRAND, skills));
+  const linesOf = (text: string): string => JSON.stringify(designValues(text, TEST_BRAND));
 
   it('show a token that passes the check, and is in the table once it is in the file', () => {
     const example = /such as `(\{.*\})`/.exec(blockOf('{}'))?.[1] ?? '';
@@ -117,9 +116,8 @@ describe('the first steps in an empty table', () => {
     expect(cellsOf(example)).toEqual([['`space.small`', 'dimension', '`8px`']]);
   });
 
-  it('name the skill as Claude Code knows it, from the project or from the plugin', () => {
+  it('name the command', () => {
     expect(linesOf('{}')).toContain('run `/sync-design`');
-    expect(linesOf('{}', 'plugin')).toContain(`run \`/${TEST_BRAND.pluginName}:sync-design\``);
   });
 
   it('are gone once the file holds a token, also one that does not pass', () => {

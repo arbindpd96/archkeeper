@@ -81,8 +81,7 @@ export function detectedAgents(rootReal: string): Agent[] {
   return AGENTS.filter((agent) => FACTS[agent].footprints.some(holds));
 }
 
-/** The names of agents as a sentence lists them, all of them by default. */
-export function agentNames(agents: readonly Agent[] = AGENTS): string {
+function agentNames(agents: readonly Agent[]): string {
   const names = agents.map((agent) => FACTS[agent].name);
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 }
@@ -200,8 +199,6 @@ export function agentNotes(run: InitRun, planned: Planned): AgentNote[] {
 function leftoverLines(run: InitRun, planned: Planned): string[] {
   const { plan, tree } = planned;
   const block = `${run.brand.markerPrefix}:begin agents-import`;
-  const isLocal = planned.next.config.skills === 'local';
-  // Once the plugin brings the skills, init takes the copies out itself and warns of each that stays.
   const skills = plan.ops.some(
     ({ path }) =>
       path.startsWith(SHARED_SKILLS) && !tree.has(path) && textAfter(run, planned, path) !== undefined,
@@ -210,7 +207,7 @@ function leftoverLines(run: InitRun, planned: Planned): string[] {
     ...(!tree.has(GEMINI_FILE) && textAfter(run, planned, GEMINI_FILE)?.includes(block) === true
       ? [`${GEMINI_FILE} keeps the kit's block`]
       : []),
-    ...(isLocal && skills ? [`${SHARED_SKILLS} keeps the kit's skills`] : []),
+    ...(skills ? [`${SHARED_SKILLS} keeps the kit's skills`] : []),
   ];
   return left.map((what) => `  ${what} until ${run.brand.binName} update takes out what you did not change.`);
 }
@@ -224,9 +221,6 @@ export function agentLines(run: InitRun, planned: Planned): string[] {
     'Other agents, by their own documentation:',
     ...notes.map(({ agent, note }) => `  ${FACTS[agent].name.padEnd(NAME_WIDTH)}  ${note}`),
     ...leftoverLines(run, planned),
-    ...(planned.next.config.skills === 'plugin'
-      ? ['  The skills come from the Claude Code plugin, which no other agent can load.']
-      : []),
     '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
     ...(namesCopilot ? [`  ${COPILOT_WARNING}`] : []),
   ];

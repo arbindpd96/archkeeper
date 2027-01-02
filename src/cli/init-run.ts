@@ -1,4 +1,3 @@
-import type { SkillSource } from '../core/config-schema.js';
 import type { Agent } from './init-agents.js';
 import type { LintLeft } from './init-lint.js';
 import type { ConfigAnswers } from './project-config.js';
@@ -19,10 +18,6 @@ export interface InitFlags {
   readonly installSuperpowers?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
   readonly agents?: readonly Agent[];
-  /** Where Claude Code gets the kit's skills, read from `--skills` as the flags are parsed. */
-  readonly skills?: SkillSource;
-  /** Whether to offer the plugin to everyone who works on the project: the answer to init's question, from a script too. */
-  readonly offerPlugin?: boolean;
   /** The permission preset, `strict`, `normal` or `relaxed`, which the config records (ADR-0023). */
   readonly permissions?: string;
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */

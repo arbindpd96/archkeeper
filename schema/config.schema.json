@@ -7,12 +7,9 @@
 "type": "string"
 },
 "version": {
-"description": "The config format version, which the kit sets: 2 where the skills come from the plugin, else 1.",
+"description": "The config format version, which the kit sets.",
 "type": "number",
-"enum": [
-1,
-2
-]
+"const": 1
 },
 "preset": {
 "type": "string",
@@ -101,19 +98,6 @@
 ]
 }
 }
-},
-"skills": {
-"default": "local",
-"description": "Where the kit's skills come from: local, files in the project, or plugin, the kit's Claude Code plugin, which each person installs.",
-"type": "string",
-"enum": [
-"local",
-"plugin"
-]
-},
-"offerPlugin": {
-"description": "Whether .claude/settings.json offers the plugin to everyone, where skills is plugin.",
-"type": "boolean"
 },
 "compose": {
 "default": {

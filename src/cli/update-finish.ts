@@ -1,9 +1,7 @@
-import { removedCopies } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { doneLine, RESTART_STEP } from './plan-lines.js';
 import { sayDiffs } from './reporter.js';
 import type { ApplyResult } from './apply.js';
-import { pluginSteps } from './init-skills.js';
 import { install } from './install.js';
 import { staysOffLines } from './module-news.js';
 import { autoModeSteps } from './permission-warnings.js';
@@ -74,9 +72,7 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   const loaded = planned.written.some(
     (path) => !path.startsWith(`${run.brand.stateDir}/`) && !beside.has(path),
   );
-  const moved = removedCopies(planned.plan.ops, planned.next.config.skills).length > 0;
   return [
-    ...(moved ? pluginSteps(planned, run) : []),
     ...(loaded ? [RESTART_STEP] : []),
     ...sharedSteps(run, planned, true),
     ...(run.flags.restore === undefined ? autoModeSteps(run, planned) : []),

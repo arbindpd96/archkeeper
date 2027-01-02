@@ -1,11 +1,7 @@
 import path from 'node:path';
-import type { Brand } from '../core/brand.js';
 import { withoutImportedBlocks, withoutRefusedImports } from '../core/import-blocks.js';
 import type { Lock } from '../core/lock.js';
-import type { SkillSource } from '../core/config-schema.js';
-import type { KitModule } from '../core/loader.js';
-import { render, type RenderContext, type RenderTree } from '../core/render.js';
-import { deliveredTree } from '../core/skill-delivery.js';
+import type { RenderTree } from '../core/render.js';
 import { isInside, realOrUndefined } from '../system/project.js';
 import { lstatOrUndefined, textAt } from './project-files.js';
 import type { Run } from './run.js';
@@ -75,14 +71,4 @@ export function treeToWrite(
     run.asking.report.warn(`${file}: the kit leaves out its @${target} import, since ${reason}`);
   }
   return tree;
-}
-
-/** The modules rendered for a project that takes the skills from `skills`: without them where the plugin brings them. */
-export function renderedTree(
-  kits: readonly KitModule[],
-  context: RenderContext,
-  skills: SkillSource,
-  brand: Brand,
-): RenderTree {
-  return deliveredTree(render(kits, context, brand), skills);
 }
