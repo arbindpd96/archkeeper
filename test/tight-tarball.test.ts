@@ -128,7 +128,9 @@ describe('placedTar', () => {
 
   it('has a line for every hook, schema and license file of the package', () => {
     const files = readFileSync(path.join(REPO_ROOT, 'scripts/package-files.txt'), 'utf8').split('\n');
-    const sharing = files.filter((file) => /^(?:dist\/hooks|schema)\/|LICENSE/.test(file));
+    const sharing = files.filter(
+      (file) => file.startsWith('dist/hooks/') || file.startsWith('schema/') || file.includes('LICENSE'),
+    );
     expect(ORDER.filter((line) => line !== '*').toSorted()).toEqual(sharing.toSorted());
     const hooks = readdirSync(path.join(REPO_ROOT, 'src/hooks')).filter((name) => name.endsWith('.ts'));
     expect(ORDER).toEqual(
