@@ -575,7 +575,7 @@ function skipLeadingOptions(args, roots) {
 	for (; index < args.length; index += 1) {
 		const arg = args[index] ?? "";
 		if (arg === "-f") roots.push(args[index + 1] ?? "");
-		else if (arg !== "-D" && !LEADING_FLAG.test(arg)) return index;
+		else if (arg !== "-D" && !/^-(?:[HLPEXdsx]+|O\d*)$/.test(arg)) return index;
 		if (arg === "-f" || arg === "-D") index += 1;
 	}
 	return index;
@@ -1100,14 +1100,14 @@ function isSafeProgram(name, value) {
 }
 function mayRunProgram({ key, value }) {
 	const lower = key.toLowerCase();
-	return !SAFE_KEYS.has(lower) && !SAFE_SECTION.test(lower) && !isSafeProgram(lower, value);
+	return !SAFE_KEYS.has(lower) && !/^(?:color|advice)\./.test(lower) && !isSafeProgram(lower, value);
 }
 function configVerdict(entries, subcommand, context) {
 	const keys = entries.map(({ key }) => key);
 	if (context.options.blockNoVerify && keys.some((key) => HOOKS_PATH_KEY.test(key))) return HOOKS_PATH;
-	if (keys.some((key) => ALIAS_KEY.test(key))) return GIT_ALIAS;
+	if (keys.some((key) => /^alias\./i.test(key))) return GIT_ALIAS;
 	if (keys.some(hasExpansion)) return UNCHECKED;
-	if ((subcommand === "clean" || subcommand === "config") && keys.some((key) => CLEAN_UNGUARDED.test(key))) return DISCARDS_WORK;
+	if ((subcommand === "clean" || subcommand === "config") && keys.some((key) => /^clean\.requireforce$/i.test(key))) return DISCARDS_WORK;
 	return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
 }
 function setsProgramVariable(setting) {
@@ -1328,7 +1328,7 @@ function destinationOf(refspec) {
 function leasedPushVerdict(options, refspecs) {
 	if (!(hasLong(options, "--force-with-lease", 9) || hasLong(options, "--force-if-includes", 9))) return null;
 	const leasedRefs = options.values.filter(([name]) => name.startsWith("--force-with")).map(([, value]) => value.split(":")[0] ?? "");
-	if ([...refspecs, ...leasedRefs].some(targetsMainBranch)) return FORCE_MAIN;
+	if ([...refspecs, ...leasedRefs].map(destinationOf).some((branch) => /^(?:main|master)$/.test(branch))) return FORCE_MAIN;
 	const named = refspecs.slice(1);
 	return hasLong(options, "--all", 3) || hasLong(options, "--branches", 3) || named.length === 0 || named.some(targetsCurrentBranch) ? LEASE_UNNAMED : null;
 }
@@ -1419,7 +1419,7 @@ function writtenArgs({ program, args }) {
 	const copier = COPIERS.get(program);
 	if (copier !== void 0) return copyDestination(program, args, copier);
 	if (program === "find") return findWrites(args);
-	return CHANGERS.has(program) || IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE.test(arg)) ? args.map((arg) => arg.replace(/^of=/, "")) : [];
+	return CHANGERS.has(program) || /^(?:g?sed|perl|ruby)$/.test(program) && args.some((arg) => IN_PLACE.test(arg)) ? args.map((arg) => arg.replace(/^of=/, "")) : [];
 }
 function replacedFolders({ program, args }) {
 	if (program === "rsync") return copyDestination(program, args, RSYNC_VALUES);
@@ -1641,7 +1641,7 @@ function verdictFor$1(interpreter, literal, maybe) {
 	return interpreter.kinds.includes("unknown") ? UNCHECKED_CODE : null;
 }
 function interpreterVerdict(commands) {
-	const literal = downloadSources(commands, isLiteralDownload);
+	const literal = downloadSources(commands, ({ program, definesFunction }) => !definesFunction && DOWNLOADERS.has(program));
 	const maybe = downloadSources(commands, maybeDownload(commands));
 	const isDownloadedFile = downloadedFiles(commands);
 	return strictest(commands.map((command) => {
@@ -1666,7 +1666,7 @@ function printfScript(args) {
 	return printed(text, text, /[\\%]/.test(text));
 }
 function echoScript(args) {
-	const firstText = args.findIndex((arg) => !ECHO_OPTION.test(arg));
+	const firstText = args.findIndex((arg) => !/^-[neE]+$/.test(arg));
 	const optionCount = firstText === -1 ? args.length : firstText;
 	const text = args.slice(optionCount).join(" ");
 	return printed(text, text.replace(/\\0([0-7]{1,3})/g, "\\$1"), optionCount > 0 || text.includes("\\"));
@@ -1781,7 +1781,8 @@ function denyCommandsRule(command, { options }) {
 }
 function serviceRule({ program, args, heredocs }) {
 	const words = `${[program, ...args].join(" ").replaceAll("\n", " ")} \n${heredocs.join("\n")} `;
-	return DELETES.test(words) && !/^--?help$/.test(args.at(-1) ?? "") ? DELETES_DATA : null;
+	const has = (source = "") => new RegExp(source, "i").test(words);
+	return DELETE_ROWS.some((row) => has(ROW_PROGRAMS.exec(row)?.[0]) && has(`^${RUNNER}(${row.replaceAll("~", String.raw`(\.exe|@\S*)? (.* )?`)}) `)) && !/^--?help$/.test(args.at(-1) ?? "") ? DELETES_DATA : null;
 }
 function folderChange({ program, args }) {
 	const optionCount = args.findIndex((arg) => !OPTION.test(arg));
@@ -1791,14 +1792,14 @@ function folderChange({ program, args }) {
 	const [target, second] = operands;
 	if (second !== void 0) return "unknown";
 	const keepsFolder = options.some((option) => option.includes("n")) || target === void 0;
-	if (program === "pushd" && (keepsFolder || STACK_ROTATION.test(target))) return "none";
+	if (program === "pushd" && (keepsFolder || /^[+-]\d+$/.test(target))) return "none";
 	if (target === void 0) return { to: "~" };
 	return target === "-" ? "unknown" : { to: target };
 }
 function nextFolders(command, folders, paths) {
 	if (folders === null || onlyDefines(command)) return folders;
 	if (command.dynamicProgram) return null;
-	if (!CHANGES_FOLDER.has(command.program)) return folders;
+	if (!/^(?:cd|chdir|pushd)$/.test(command.program)) return folders;
 	const change = folderChange(command);
 	if (change === "none" || change === "unknown") return change === "none" ? folders : null;
 	const moved = folders.map((folder) => resolveFolder(change.to, folder, paths));
@@ -1926,7 +1927,7 @@ function answer(input, hook) {
 	const verdict = verdictFor(input, hook);
 	return verdict === null ? noAnswer() : permission(verdict.decision, verdict.reason);
 }
-var SAFETY_MODULE, MAX_CONFIG_BYTES, SHELLS, ASSIGNMENT, SHELL_VALUE_OPTIONS, ShellSyntaxError, COMPOUND_ENDS, OPEN, COMMA, CLOSE, MARKERS, MAX_WORDS$1, MAX_WORD_LENGTH, NUMERIC_RANGE, LETTER_RANGE, UV_RUN_VALUES, RUNS_SCRIPT, WRAPPERS, ALL_WRAPPERS, MAX_EXPANSIONS, MAX_WORDS, DEFINITION, REFERENCE, ARGUMENTS, SEVERAL_WORDS, ALL_WORDS, isSet$1, inOrder, Expander, EXEC_ACTIONS, LEADING_FLAG, endsExec, NAME$1, PLAIN, MAX_WRITTEN, OF_THE_SHELL, HIDES_NAMES, HIDES_IN_QUOTES, SETS_NAMES, MENTION, unquoted, namesAt, replaceNames, KnownValues, Statements, ESCAPE_LETTERS, ESCAPED, LITERAL_ESCAPES, NUMERIC_ESCAPE, METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, BRACE_DEPTH, BRACE_SYNTAX, UNQUOTED_IFS, EXPANSION_START, WORD_PARTS, WordReader, MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, EMPTY_PARENS_END, MATH, ARRAY_INDEX, Parser, MAX_SCRIPT_DEPTH$1, MAX_ARGV, MAX_SCRIPT_TEXT, MAX_BRACE_WORK, MAX_ALIAS_ROUNDS, PROGRAM_IN_FOLDER, TOP_LEVEL, SCRIPT_PROGRAMS, HOME_ANCHORS, HOME_PARENTS, SYSTEM_DIRS, HOME_PREFIX, PROJECT_PREFIX, WORKING_FOLDER_PREFIX, ANCHORED_PREFIX, DRIVE, CYGDRIVE, isHomeAnchor, isWildcard, isUpward, segmentMatches, holdsProtected, isRelative, ELSEWHERE, DISCARDS_WORK, UNCHECKED, skipsGates, HOOKS_PATH, RUNS_PROGRAM, GIT_ALIAS, HOOKS_PATH_KEY, ALIAS_KEY, CLEAN_UNGUARDED, SAFE_KEYS, SAFE_SECTION, PAGERS, EDITORS, PROGRAM_VARIABLE, EXPORTERS, LISTED, PATTERN, EXPANDS, SWAPS, textOf, UNCONFIRMED, SETTERS, SETTINGS, ACTIVATES, SETS_FOLDER, NOT_AS_WRITTEN, DANGEROUS_DELETE, UNSEEN_DELETE, NAME_FILTERS, PATH_FILTERS, LOGIC, DELETING_PROGRAMS, FILTER_STRENGTH, stronger, isXargsRm, guardFile, GUARD_FILES, equal, NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, COMMIT_VALUES, targetsMainBranch, targetsCurrentBranch, judgeOutput, judgeGrep, SUBCOMMANDS, GIT_WRITERS, TOP, GUARD_FILES_CHANGED, PROJECT_REPLACED, CHANGERS, RSYNC_VALUES, COPY_VALUES, COPIERS, IN_PLACE_EDITORS, IN_PLACE, TARGET_DIRECTORY, matchesUnlessHidden, CURL, WGET, DOWNLOADERS, baseName, urlName, RUNS_INPUT, KEY, NAME, LOAD, PY_VALUE, PY_STATEMENT, FS, STDIN_ARG, NODE_READ, PERL_REGEX, RUBY_REGEX, whole, SAFE_CODE, DATA_MODULES, REACHES_OUT, IMPORTS, OTHER_SYS, onlyPrints, INTERPRETERS, LETTER_ROLES, WORD_ROLES, ONLY_A_NAME, LEADING_DIGITS, UNKNOWN_PROGRAM$1, isOption, attachedValue, nextValue, PIPE_TO_SHELL, RUN_DOWNLOADED, DOWNLOAD_INTO_CODE, MAYBE_DOWNLOAD, UNCHECKED_CODE, isLiteralDownload, PIPED_SCRIPT, ECHO_OPTION, HIDDEN, producersOf, ENV_FILE, ENV_TEMPLATE, UNKNOWN_PROGRAM, ARRAY_PROGRAM, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, sudoRule, splitEntries, DELETES_DATA, DELETES_TABLE, RUNNER, DELETES, MAX_FOLDERS, CHANGES_FOLDER, OPTION, STACK_ROTATION, onlyDefines, MAX_SCRIPT_DEPTH, PROGRAM_RULES, ANY_PROGRAM_RULES, COMMAND_RULES, MAX_COMMAND_LENGTH, MAX_ENTRIES, MAX_ENTRY_LENGTH, WRITES_AUTHORED_TEXT, AI_ATTRIBUTION, TOO_LONG, AI_AUTHORED, unreadable, sample, guardBash;
+var SAFETY_MODULE, MAX_CONFIG_BYTES, SHELLS, ASSIGNMENT, SHELL_VALUE_OPTIONS, ShellSyntaxError, COMPOUND_ENDS, OPEN, COMMA, CLOSE, MARKERS, MAX_WORDS$1, MAX_WORD_LENGTH, NUMERIC_RANGE, LETTER_RANGE, UV_RUN_VALUES, RUNS_SCRIPT, WRAPPERS, ALL_WRAPPERS, MAX_EXPANSIONS, MAX_WORDS, DEFINITION, REFERENCE, ARGUMENTS, SEVERAL_WORDS, ALL_WORDS, isSet$1, inOrder, Expander, EXEC_ACTIONS, endsExec, NAME$1, PLAIN, MAX_WRITTEN, OF_THE_SHELL, HIDES_NAMES, HIDES_IN_QUOTES, SETS_NAMES, MENTION, unquoted, namesAt, replaceNames, KnownValues, Statements, ESCAPE_LETTERS, ESCAPED, LITERAL_ESCAPES, NUMERIC_ESCAPE, METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, BRACE_DEPTH, EXPANSION_START, WORD_PARTS, WordReader, MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, EMPTY_PARENS_END, MATH, ARRAY_INDEX, Parser, MAX_SCRIPT_DEPTH$1, MAX_ARGV, MAX_SCRIPT_TEXT, MAX_BRACE_WORK, MAX_ALIAS_ROUNDS, PROGRAM_IN_FOLDER, TOP_LEVEL, SCRIPT_PROGRAMS, HOME_ANCHORS, HOME_PARENTS, SYSTEM_DIRS, HOME_PREFIX, PROJECT_PREFIX, WORKING_FOLDER_PREFIX, ANCHORED_PREFIX, DRIVE, CYGDRIVE, isHomeAnchor, isWildcard, isUpward, segmentMatches, holdsProtected, isRelative, ELSEWHERE, DISCARDS_WORK, UNCHECKED, skipsGates, HOOKS_PATH, RUNS_PROGRAM, GIT_ALIAS, HOOKS_PATH_KEY, SAFE_KEYS, PAGERS, EDITORS, PROGRAM_VARIABLE, EXPORTERS, LISTED, PATTERN, EXPANDS, SWAPS, textOf, UNCONFIRMED, SETTERS, SETTINGS, ACTIVATES, SETS_FOLDER, NOT_AS_WRITTEN, DANGEROUS_DELETE, UNSEEN_DELETE, NAME_FILTERS, PATH_FILTERS, LOGIC, DELETING_PROGRAMS, FILTER_STRENGTH, stronger, isXargsRm, guardFile, GUARD_FILES, equal, NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, COMMIT_VALUES, targetsCurrentBranch, judgeOutput, judgeGrep, SUBCOMMANDS, GIT_WRITERS, TOP, GUARD_FILES_CHANGED, PROJECT_REPLACED, CHANGERS, RSYNC_VALUES, COPY_VALUES, COPIERS, IN_PLACE, TARGET_DIRECTORY, matchesUnlessHidden, CURL, WGET, DOWNLOADERS, baseName, urlName, RUNS_INPUT, KEY, NAME, LOAD, PY_VALUE, PY_STATEMENT, FS, STDIN_ARG, NODE_READ, PERL_REGEX, RUBY_REGEX, whole, SAFE_CODE, DATA_MODULES, REACHES_OUT, IMPORTS, OTHER_SYS, onlyPrints, INTERPRETERS, LETTER_ROLES, WORD_ROLES, ONLY_A_NAME, LEADING_DIGITS, UNKNOWN_PROGRAM$1, isOption, attachedValue, nextValue, PIPE_TO_SHELL, RUN_DOWNLOADED, DOWNLOAD_INTO_CODE, MAYBE_DOWNLOAD, UNCHECKED_CODE, PIPED_SCRIPT, HIDDEN, producersOf, ENV_FILE, ENV_TEMPLATE, UNKNOWN_PROGRAM, ARRAY_PROGRAM, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, sudoRule, splitEntries, DELETES_DATA, DELETE_ROWS, RUNNER, ROW_PROGRAMS, MAX_FOLDERS, OPTION, onlyDefines, MAX_SCRIPT_DEPTH, PROGRAM_RULES, ANY_PROGRAM_RULES, COMMAND_RULES, MAX_COMMAND_LENGTH, MAX_ENTRIES, MAX_ENTRY_LENGTH, WRITES_AUTHORED_TEXT, AI_ATTRIBUTION, TOO_LONG, AI_AUTHORED, unreadable, sample, guardBash;
 var init_guard = __esmMin((() => {
 	init_io();
 	init_brand();
@@ -2166,7 +2167,6 @@ var init_guard = __esmMin((() => {
 		}
 	};
 	EXEC_ACTIONS = wordSet("-exec -execdir -ok -okdir");
-	LEADING_FLAG = /^-(?:[HLPEXdsx]+|O\d*)$/;
 	endsExec = (arg, segment) => arg === ";" || arg === "+" && segment.at(-1) === "{}";
 	NAME$1 = /\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})/g;
 	PLAIN = /^(?!=|$)(?:~(?=\/|$))?[\w./:@%+,=-]{0,300}$/;
@@ -2269,8 +2269,6 @@ var init_guard = __esmMin((() => {
 	DOUBLE_QUOTE_ESCAPES = new Set("$`\"\\\n");
 	BACKTICK_ESCAPES = new Set("`\\$");
 	BRACE_DEPTH = new Map([["{", 1], ["}", -1]]);
-	BRACE_SYNTAX = new Set("{,}");
-	UNQUOTED_IFS = /^\$\{?IFS\b/;
 	EXPANSION_START = /^[\w({@*#?$!-]/;
 	WORD_PARTS = new Map([
 		["\\", (reader) => reader.readEscape()],
@@ -2314,7 +2312,7 @@ var init_guard = __esmMin((() => {
 			if (QUOTING_CHARACTERS.has(char) && !this.src.startsWith("\\\n", this.pos)) word.quoted = true;
 			if (char !== "'" && char !== "\"") word.bare = true;
 			if (reader) return reader(this, seq, word);
-			if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);
+			if (/[{,}]/.test(char)) word.braces.push(word.text.length);
 			this.pos += 1;
 			return char;
 		}
@@ -2371,7 +2369,7 @@ var init_guard = __esmMin((() => {
 		}
 		markUnquotedExpansion(word) {
 			word.splits = true;
-			if (!isAssignment(word.text) && UNQUOTED_IFS.test(this.src.slice(this.pos, this.pos + 6))) this.fail("an unquoted $IFS");
+			if (!isAssignment(word.text) && /^\$\{?IFS\b/.test(this.src.slice(this.pos, this.pos + 6))) this.fail("an unquoted $IFS");
 		}
 		readParenthesized(seq) {
 			const end = this.src[this.pos + 2] === "(" ? arithmeticEnd(this.src, this.pos + 3) : void 0;
@@ -2750,15 +2748,12 @@ var init_guard = __esmMin((() => {
 	RUNS_PROGRAM = ask("git can run a program this config or environment names, such as a pager, editor, diff tool or ssh command.");
 	GIT_ALIAS = ask("A git alias can hide what a command runs.");
 	HOOKS_PATH_KEY = /core\.hookspath/i;
-	ALIAS_KEY = /^alias\./i;
-	CLEAN_UNGUARDED = /^clean\.requireforce$/i;
 	SAFE_KEYS = wordSet(`
   user.name user.email author.name author.email committer.name committer.email init.defaultbranch
   core.quotepath core.autocrlf core.safecrlf core.eol core.abbrev commit.gpgsign tag.gpgsign
   pull.rebase pull.ff merge.ff push.default push.autosetupremote fetch.prune log.decorate diff.renames
   status.showuntrackedfiles rebase.autostash gc.auto
 `);
-	SAFE_SECTION = /^(?:color|advice)\./;
 	PAGERS = wordSet("core.pager GIT_PAGER");
 	EDITORS = wordSet("core.editor sequence.editor GIT_EDITOR GIT_SEQUENCE_EDITOR");
 	PROGRAM_VARIABLE = /^GIT_(?:EXTERNAL_DIFF|SSH|(?:SSH|PROXY)_COMMAND|PAGER|(?:SEQUENCE_)?EDITOR|ASKPASS|EXEC_PATH|TEMPLATE_DIR|CONFIG(?:_(?:GLOBAL|SYSTEM|PARAMETERS|COUNT|(?:KEY|VALUE)_\d+))?)$/;
@@ -2811,7 +2806,6 @@ var init_guard = __esmMin((() => {
   message file author date template reuse-message reedit-message fixup squash trailer cleanup
   pathspec-from-file
 `);
-	targetsMainBranch = (refspec) => ["main", "master"].includes(destinationOf(refspec));
 	targetsCurrentBranch = (refspec) => /^(?:HEAD|@)?$/.test(destinationOf(refspec));
 	judgeOutput = ({ long }) => long.has("--output") || long.has("--no-index") ? OUTSIDE_REPO : null;
 	judgeGrep = (options) => isSet(options, "O", "--open-files-in-pager", 4) ? RUNS_ARGUMENT : null;
@@ -2856,7 +2850,6 @@ var init_guard = __esmMin((() => {
 		["install", takes("tSmog", "target-directory suffix mode owner group")],
 		["rsync", RSYNC_VALUES]
 	]);
-	IN_PLACE_EDITORS = wordSet("sed gsed perl ruby");
 	IN_PLACE = /^(?:-[a-z]*i|--in-place(?:=|$))/i;
 	TARGET_DIRECTORY = ["-t", "--target-directory"];
 	matchesUnlessHidden = (actual, protectedSegment) => actual === protectedSegment || isGlob(actual) && (actual.startsWith(".") || !protectedSegment.startsWith(".")) && globMatches(actual, protectedSegment);
@@ -3016,9 +3009,7 @@ var init_guard = __esmMin((() => {
 	DOWNLOAD_INTO_CODE = ask("Downloaded data is piped into inline code that might run it.");
 	MAYBE_DOWNLOAD = ask("A program named by a variable or a function feeds code to an interpreter, and it may download that code.");
 	UNCHECKED_CODE = ask("A variable or command output supplies the code an interpreter runs.");
-	isLiteralDownload = ({ program, definesFunction }) => !definesFunction && DOWNLOADERS.has(program);
 	PIPED_SCRIPT = ask("This pipes generated text into a shell, so it cannot be checked.");
-	ECHO_OPTION = /^-[neE]+$/;
 	HIDDEN = {
 		texts: [],
 		escaped: true
@@ -3044,7 +3035,7 @@ var init_guard = __esmMin((() => {
 	sudoRule = ({ wrappers }) => wrappers.some((wrapper) => PRIVILEGED.has(wrapper)) ? SUDO : null;
 	splitEntries = new Map();
 	DELETES_DATA = ask("This deletes data that git cannot bring back.");
-	DELETES_TABLE = String.raw`
+	DELETE_ROWS = String.raw`
 (terraform|tofu)~(apply .*--?)?destroy(=true)?
 (pulumi|(aws-)?cdk)~destroy
 kubectl~delete (.*[ ,])?((ns|namespaces?|pvc?|persistentvolume(claim)?s?)([,/].*)?|--all(=true)?)
@@ -3070,13 +3061,11 @@ git( -((c|-git-dir|-work-tree|-namespace|-config-env) (?!-))?\S+)* filter-(repo(
 heroku~(apps:destroy|pg:reset)
 gsutil~(rb|rm (.* )?-[af]*r\w*)
 (aws|gcloud|az)~(s3 rb|s3 rm .*--recursive|storage rm (.* )?(-r|--recursive)|(?<! -(?!-quiet |q )[\w-]+ )(delete|destroy|purge|terminate)[\w-]*)
-`;
+`.trim().split("\n");
 	RUNNER = String.raw`(([np]?npx|bunx|p?npm|yarn|bun|bundle|php|python[\d.]*) (\S+ ){0,8}?(\S*\/)?)?`;
-	DELETES = new RegExp(`^${RUNNER}(${DELETES_TABLE.trim().replaceAll("\n", "|").replaceAll("~", String.raw`(\.exe|@\S*)? (.* )?`)}) `, "i");
+	ROW_PROGRAMS = /^([\w-]+|\(([^()]|\([^()]*\))*\))/;
 	MAX_FOLDERS = 16;
-	CHANGES_FOLDER = wordSet("cd chdir pushd");
 	OPTION = /^-[A-Za-z@]+$/;
-	STACK_ROTATION = /^[+-]\d+$/;
 	onlyDefines = ({ definesFunction, arrayProgram, raw }) => definesFunction || arrayProgram && raw.owner !== "";
 	MAX_SCRIPT_DEPTH = 3;
 	PROGRAM_RULES = new Map([
