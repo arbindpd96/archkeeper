@@ -9,12 +9,11 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Brand, slugNames } from '../src/core/brand.js';
 import { canSymlink, exists, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { configure, NEXT, read, SETTINGS } from './update-helpers.js';
+import { configure, read, SETTINGS } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
@@ -120,32 +119,3 @@ describe.runIf(canSymlink())('uninstall through links fails closed (#41, ADR-001
     expect(existsSync(path.join(outside, 'SKILL.md'))).toBe(true);
   });
 });
-
-/** The test brand under its earlier name, as test/update-legacy.test.ts sets it up. */
-const OLDKIT: Brand = Object.freeze({
-  ...TEST_BRAND,
-  ...slugNames('oldkit'),
-  npmName: 'oldkit',
-  legacySlugs: Object.freeze([]),
-});
-
-describe.runIf(canSymlink())(
-  'update of a legacy install with a kit bundle that is a link (#40, ADR-0012)',
-  () => {
-    it('leaves the link in the earlier hook folder, lists it, and finishes the move of everything else', async () => {
-      const { dir } = fixtureCopy('ts-app');
-      expect((await runInit(dir, ['--yes'], { brand: OLDKIT })).code).toBe(0);
-      const bundle = `${OLDKIT.hookDir}/guard-secrets.mjs`;
-      const outside = linkedOut(dir, bundle);
-      const result = await runUpdate(dir, ['--yes'], { ...NEXT, version: '1.2.0' });
-      expect(result.stderr).not.toContain('changed after the plan was made');
-      expect(result.stdout).toContain(
-        `  left      ${bundle}: a symlink or other file the kit never moves, so it stays where it is\n`,
-      );
-      expect(lstatSync(path.join(dir, bundle)).isSymbolicLink()).toBe(true);
-      expect(existsSync(outside)).toBe(true);
-      expect(exists(dir, `${TEST_BRAND.stateDir}/lock.json`)).toBe(true);
-      expect(exists(dir, `${OLDKIT.stateDir}/lock.json`)).toBe(false);
-    });
-  },
-);

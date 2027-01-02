@@ -68,12 +68,10 @@ describe('namesForeignSource', () => {
 });
 
 describe('ownership of the offer', () => {
-  it('covers the entries under a legacy name, and no other marketplace or plugin', () => {
-    const { owns: ownable } = catalogOwnership([], { ...TEST_BRAND, legacySlugs: ['oldkit'] });
-    for (const name of [NAME, 'oldkit']) {
-      expect(ownable(SETTINGS, `extraKnownMarketplaces ${name}`)).toBe(true);
-    }
-    expect(ownable(SETTINGS, 'enabledPlugins oldkit@oldkit')).toBe(true);
+  it("covers the kit's own entries, and no other marketplace or plugin", () => {
+    const { owns: ownable } = catalogOwnership([], TEST_BRAND);
+    expect(ownable(SETTINGS, `extraKnownMarketplaces ${NAME}`)).toBe(true);
+    expect(ownable(SETTINGS, `enabledPlugins ${NAME}@${NAME}`)).toBe(true);
     expect(ownable(SETTINGS, 'extraKnownMarketplaces team')).toBe(false);
     expect(ownable(SETTINGS, `enabledPlugins lint@${NAME}`)).toBe(false);
   });

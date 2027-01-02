@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { pluginNameProblems } from '../scripts/plugin-rules.mjs';
-import { BRAND, slugNames } from '../src/core/brand.js';
+import { BRAND } from '../src/core/brand.js';
 
 describe('BRAND', () => {
-  it('is frozen, including its legacy slugs', () => {
+  it('is frozen', () => {
     expect(Object.isFrozen(BRAND)).toBe(true);
-    expect(Object.isFrozen(BRAND.legacySlugs)).toBe(true);
-    expect(BRAND.legacySlugs).toEqual([]);
   });
 
   it('uses one slug for the package, the bin, the plugin and the marketplace', () => {
@@ -24,11 +22,6 @@ describe('BRAND', () => {
     expect(BRAND.rulesDir).toBe(`.claude/rules/${BRAND.npmName}`);
     expect(BRAND.markerPrefix).toBe(BRAND.npmName);
     expect(BRAND.sidecarSuffix).toBe(`.${BRAND.npmName}-new`);
-  });
-
-  it('spells its own names as slugNames derives the names of a legacy slug, so the two never drift', () => {
-    const { markerPrefix, stateDir, hookDir, rulesDir, sidecarSuffix } = BRAND;
-    expect(slugNames(BRAND.npmName)).toEqual({ markerPrefix, stateDir, hookDir, rulesDir, sidecarSuffix });
   });
 
   it('carries the non-affiliation disclaimer', () => {

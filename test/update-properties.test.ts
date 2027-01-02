@@ -242,7 +242,7 @@ describe('update through a kit change (#40, ADR-0014)', () => {
         const input = { tree: kitTree(change, 2), snapshot: run.after, lock: read.lock, ownership };
         const again = planUpdate(input, CONTEXT);
         expect(again.ops.filter((op) => op.kind !== 'skip')).toEqual([]);
-        expect([again.writes.size, again.moves.length]).toEqual([0, 0]);
+        expect(again.writes.size).toBe(0);
         expect(again.lockText).toBe(run.lockText);
       }),
       { numRuns: 500 },

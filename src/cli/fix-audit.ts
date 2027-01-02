@@ -18,7 +18,6 @@ import { type DoctorMode, todayInUtc } from './doctor.js';
 import { doctorView } from './doctor-view.js';
 import { readProjectLock } from './install.js';
 import { kitOf } from './run.js';
-import { stateFolder } from './update-legacy.js';
 
 /** What `doctor`'s memory checks say of a project now, and what they would say after one change. */
 export interface FixAudit {
@@ -31,8 +30,7 @@ export interface FixAudit {
 /** The project's lock, or both sides of one that git left in conflict; none where there is no install. */
 function locksOf(session: Session, rootReal: string, mode: DoctorMode): readonly Lock[] {
   if (mode === 'audit') return [];
-  const { reading } = stateFolder(rootReal, session.context.brand);
-  return lockSides(readProjectLock(rootReal, kitOf(session), reading).read);
+  return lockSides(readProjectLock(rootReal, kitOf(session), session.context.brand).read);
 }
 
 // A new text changes no name in the project, so the walk, which asks git about every folder, is the first view's.

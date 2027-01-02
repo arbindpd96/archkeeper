@@ -1,6 +1,5 @@
 import type { Brand } from '../core/brand.js';
 import type { ProblemReport } from '../core/errors.js';
-import { currentName } from '../core/legacy.js';
 import { lockFilePath } from '../core/lock.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
@@ -86,10 +85,9 @@ interface DiffRun {
   readonly flags: { readonly verbose?: boolean };
 }
 
-// The kit's bundled hooks and lock, under its current or an earlier name; a plan's writes never hold the base blobs.
+// The kit's bundled hooks and lock; a plan's writes never hold the base blobs.
 function isMachineMade(file: string, brand: Brand): boolean {
-  const name = currentName(file, brand);
-  return name === lockFilePath(brand) || name.startsWith(`${brand.hookDir}/`);
+  return file === lockFilePath(brand) || file.startsWith(`${brand.hookDir}/`);
 }
 
 function leftOutLines(created: number, kit: number): string[] {

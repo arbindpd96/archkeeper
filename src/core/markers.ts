@@ -7,8 +7,8 @@ export type MarkerStyle = 'html' | 'hash';
 /** Which end of a managed block a marker line opens or closes. */
 export type MarkerEdge = 'begin' | 'end';
 
-/** The prefixes, edge and syntax every marker of one brand shares. */
-export type MarkerBrand = Pick<Brand, 'markerPrefix' | 'legacySlugs'>;
+/** What the markers of a brand take from it: their prefix. */
+export type MarkerBrand = Pick<Brand, 'markerPrefix'>;
 
 const MARKDOWN = /\.(?:md|mdx|markdown)$/i;
 
@@ -16,16 +16,12 @@ function escaped(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }
 
-function prefixes(brand: MarkerBrand): string {
-  return [brand.markerPrefix, ...brand.legacySlugs].map(escaped).join('|');
-}
-
 /**
- * Matches `<prefix>:begin` or `<prefix>:end` anywhere in a text, in any case, for the brand and its legacy slugs.
+ * Matches `<prefix>:begin` or `<prefix>:end` anywhere in a text, in any case.
  * Render and the block parser have to share it: render refuses what it matches, so no value can open or close a block.
  */
 export function markerPattern(brand: MarkerBrand): RegExp {
-  return new RegExp(`(?:${prefixes(brand)}):(?:begin|end)`, 'iu');
+  return new RegExp(`${escaped(brand.markerPrefix)}:(?:begin|end)`, 'iu');
 }
 
 /** The marker found in `text`, written in lower case, such as `<prefix>:end`, or undefined when it has none. */
@@ -46,7 +42,6 @@ export function markerLine(style: MarkerStyle, prefix: string, edge: MarkerEdge,
 
 /** A well-formed marker line, read back. */
 export interface Marker {
-  readonly prefix: string;
   readonly edge: MarkerEdge;
   readonly id: string;
 }
@@ -56,10 +51,10 @@ export interface Marker {
  * A marker takes the whole line, in lower case, with one space between its parts.
  */
 export function parseMarker(line: string, style: MarkerStyle, brand: MarkerBrand): Marker | undefined {
-  const body = `(${prefixes(brand)}):(begin|end) (${KEBAB_CASE})`;
+  const body = `${escaped(brand.markerPrefix)}:(begin|end) (${KEBAB_CASE})`;
   const form = style === 'html' ? `<!-- ${body} -->` : `# ${body}`;
   const match = new RegExp(`^${form}[ \\t]*$`).exec(line);
   if (match === null) return undefined;
-  const [, prefix = '', edge = '', id = ''] = match;
-  return { prefix, edge: edge === 'begin' ? 'begin' : 'end', id };
+  const [, edge = '', id = ''] = match;
+  return { edge: edge === 'begin' ? 'begin' : 'end', id };
 }

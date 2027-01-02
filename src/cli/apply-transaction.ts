@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { ApplyError, ArchkeeperError, PathSafetyError } from '../core/errors.js';
 import { quoted } from '../core/text.js';
-import { type Change, movedChanges } from './apply-changes.js';
+import type { Change } from './apply-changes.js';
 import { ensureFolder, removeFile, removeFolders, writeAtomically } from './atomic-files.js';
 import {
   backUp,
@@ -29,12 +29,6 @@ interface ApplyTarget {
   readonly rootReal: string;
   readonly brand: Brand;
   readonly words: ApplyWords;
-}
-
-/** What an apply wrote, and the project-relative folder of the backup it took first. */
-export interface Written {
-  readonly backup: string;
-  readonly changes: readonly Change[];
 }
 
 function refuseUnwritable(paths: readonly SavedPath[], { by, since, retry }: ApplyWords): void {
@@ -106,7 +100,7 @@ function applyChange(absolute: string, change: Change, { saved }: SavedPath, cre
     return;
   }
   ensureFolder(path.dirname(absolute), created);
-  writeAtomically(absolute, change.data, change.mode ?? (saved.type === 'file' ? saved.mode : undefined));
+  writeAtomically(absolute, change.data, saved.type === 'file' ? saved.mode : undefined);
 }
 
 // Leaves a path that the failed write never touched, and refuses one that no longer holds what the run left there.
@@ -183,16 +177,15 @@ function failure(error: unknown, file: string, backup: Backup, unrestored: reado
 }
 
 /**
- * Makes the changes in order, all or nothing: checks every path, backs all up, then writes.
+ * Makes the changes in order, all or nothing, and returns the project-relative folder of the backup it took first.
  * A file that changes meanwhile stops the run. A failure puts back each path but one that changed again since.
  */
 export function writeChanges(
   { rootReal, brand, words }: ApplyTarget,
-  listed: readonly Change[],
+  changes: readonly Change[],
   expected: ReadonlyMap<string, string | null>,
-): Written {
-  const current = checkedPaths(listed, expected, words);
-  const changes = movedChanges(listed, current);
+): string {
+  const current = checkedPaths(changes, expected, words);
   const backup = beforeChanges(brand, () => backUp(rootReal, current, brand));
   const reached: Step[] = [];
   const created: string[] = [];
@@ -208,5 +201,5 @@ export function writeChanges(
       throw failure(error, change.relative, backup, rollBack(rootReal, reached, created));
     }
   }
-  return { backup: backup.folder, changes };
+  return backup.folder;
 }

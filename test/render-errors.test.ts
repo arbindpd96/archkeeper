@@ -268,12 +268,6 @@ describe('render refuses template values that could change the file around them'
     expect(run).toThrow(`template values: detected.test: ${problem}`);
   });
 
-  it("refuses a block marker under one of the brand's legacy slugs", () => {
-    const renamed = { ...BRAND, legacySlugs: ['oldkit'] };
-    const values = { detected: { test: '<!-- oldkit:end base -->' } };
-    expect(() => render([notes()], { stack: [], values }, renamed)).toThrow('holds oldkit:end');
-  });
-
   it('writes a one-line value as is', () => {
     const tree = render([notes()], { stack: [], values: { detected: { test: 'npm run test -- --run' } } });
     expect(tree.get('a.md')?.[0]?.content).toBe('Test with npm run test -- --run\n');

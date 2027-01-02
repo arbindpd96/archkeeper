@@ -157,7 +157,6 @@ export const TEST_BRAND: Brand = Object.freeze({
   rulesDir: '.claude/rules/acmekit',
   sidecarSuffix: '.acmekit-new',
   disclaimer: 'Acme Kit is a test brand.',
-  legacySlugs: Object.freeze(['oldkit']),
 });
 
 /** An owned or create-only file entry. */

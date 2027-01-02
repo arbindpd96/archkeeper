@@ -44,11 +44,6 @@ describe('parseBlocks', () => {
     expect(blockParts(parseBlocks('.gitattributes', text, TEST_BRAND)).has('base')).toBe(true);
   });
 
-  it('reads markers under a legacy slug of the brand', () => {
-    const text = '<!-- oldkit:begin a -->\nold\n<!-- oldkit:end a -->\n';
-    expect(blockParts(parseBlocks('CLAUDE.md', text, TEST_BRAND)).get('a')?.body).toBe('old\n');
-  });
-
   it.each([
     ['plain text with no trailing newline', 'just text'],
     ['CRLF line endings', `a\r\n${BEGIN('x')}\r\nkit\r\n${END('x')}\r\nb\r\n`],
@@ -71,12 +66,6 @@ describe('parseBlocks', () => {
     ['a begin with no end', `x\n${BEGIN('a')}\nkit\n`, 'line 2', 'opens block "a", which is never closed'],
     ['a nested begin', `${BEGIN('a')}\n${BEGIN('b')}\n`, 'line 2', 'inside block "a", opened on line 1'],
     ['a mismatched end', `${BEGIN('a')}\n${END('b')}\n`, 'line 2', 'closes block "b" while block "a"'],
-    [
-      'an end under another prefix',
-      `<!-- oldkit:begin a -->\n${END('a')}\n`,
-      'line 2',
-      'closes block "a" with acmekit:end, but it opens with oldkit:begin on line 1',
-    ],
     [
       'a repeated block',
       `${BEGIN('a')}\n${END('a')}\n${BEGIN('a')}\n${END('a')}\n`,
@@ -105,8 +94,7 @@ describe('tryParseBlocks', () => {
   it('gives undefined for broken markers, and throws every other error on', () => {
     expect(tryParseBlocks('AGENTS.md', `${BEGIN('a')}\nkit\n`, TEST_BRAND)).toBeUndefined();
     const broken = {
-      markerPrefix: 'acmekit',
-      get legacySlugs(): never {
+      get markerPrefix(): never {
         throw new TypeError('not a brand');
       },
     };
@@ -115,7 +103,7 @@ describe('tryParseBlocks', () => {
 });
 
 describe('one marker regex for render and the parser', () => {
-  const fragments = ['acmekit', 'oldkit', ':begin', ':end', ' ', ':', 'ACME', 'kit', 'ſ', 'K', '-->', '<!--'];
+  const fragments = ['acmekit', ':begin', ':end', ' ', ':', 'ACME', 'kit', 'ſ', 'K', '-->', '<!--'];
   const line = fc
     .array(fc.oneof(fc.constantFrom(...fragments), fc.string({ maxLength: 4 })), { maxLength: 8 })
     .map((parts) => parts.join('').replace(/[\r\n]/g, ''));
@@ -140,9 +128,8 @@ describe('one marker regex for render and the parser', () => {
     );
   });
 
-  it('matches the prefix and legacy slugs in any case, and folds Unicode case', () => {
+  it('matches the prefix in any case, and folds Unicode case', () => {
     expect(markerIn('x ACMEKIT:End y', TEST_BRAND)).toBe('acmekit:end');
-    expect(markerIn('oldkit:begin', TEST_BRAND)).toBe('oldkit:begin');
     expect(markerPattern(TEST_BRAND).test('acmeKit:begin')).toBe(true);
     expect(markerIn('acmekit : end', TEST_BRAND)).toBeUndefined();
   });
@@ -229,10 +216,10 @@ describe('editBlocks', () => {
     expect(edit('AGENTS.md', text, { remove: new Set(['x']) })).toBe('a\nb\n');
   });
 
-  it('keeps the marker lines of a block it replaces, legacy prefix included', () => {
-    const text = '<!-- oldkit:begin a -->\nold\n<!-- oldkit:end a -->\n';
+  it('keeps the marker lines of a block it replaces, trailing blanks included', () => {
+    const text = `${BEGIN('a')}  \nold\n${END('a')}\t\n`;
     expect(edit('AGENTS.md', text, { replace: new Map([['a', 'new\n']]) })).toBe(
-      '<!-- oldkit:begin a -->\nnew\n<!-- oldkit:end a -->\n',
+      `${BEGIN('a')}  \nnew\n${END('a')}\t\n`,
     );
   });
 

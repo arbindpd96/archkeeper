@@ -17,14 +17,12 @@ export interface PathSummary {
   readonly ops: readonly PlanOp[];
 }
 
-/** What summarizing reads of a plan: its operations, writes, moves and expected hashes, so uninstall's plan fits too. */
-export type Summarized = Pick<Plan, 'ops' | 'writes' | 'moves' | 'expected'>;
+/** What summarizing reads of a plan: its operations, writes and expected hashes, so uninstall's plan fits too. */
+export type Summarized = Pick<Plan, 'ops' | 'writes' | 'expected'>;
 
-// A move's source is no write of the plan, but the move takes it away (ADR-0012).
 function groupOf(plan: Summarized, path: string, ops: readonly PlanOp[]): PlanGroup {
   if (ops.some((op) => op.kind === 'sidecar' || op.kind === 'conflict')) return 'conflict';
-  const moved = plan.moves.some((move) => move.from === path);
-  if (!plan.writes.has(path) && !moved) return 'skip';
+  if (!plan.writes.has(path)) return 'skip';
   return plan.expected.get(path) === null ? 'create' : 'modify';
 }
 

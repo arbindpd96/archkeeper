@@ -24,7 +24,7 @@ import { rejectPath } from './merge3/reject-text.js';
 import { blocksJob, fileJob, jsonJob, type Planning } from './path-jobs.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
-import type { Move, Ownership, PathOutcome, PathState, PlanOp, ScriptState, Snapshot } from './plan-types.js';
+import type { Ownership, PathOutcome, PathState, PlanOp, ScriptState, Snapshot } from './plan-types.js';
 import type { RenderedBlock, RenderedEntry, RenderTree, Strategy } from './render-tree.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText, quoted } from './text.js';
@@ -52,8 +52,6 @@ export interface Plan {
   readonly ops: readonly PlanOp[];
   /** The new content of each path the plan writes, sidecars included; null deletes the path. */
   readonly writes: ReadonlyMap<string, string | null>;
-  /** Files moved byte for byte from a legacy name to the current one (ADR-0012); none from `planInstall`. */
-  readonly moves: readonly Move[];
   readonly lock: Lock;
   readonly lockText: string;
   /** The LF content of every base and pending blob the new lock references and this run can provide, by hash. */
@@ -201,7 +199,7 @@ function assemble(
   previous: Lock,
   context: PlanContext,
   brand: Brand,
-): Omit<Plan, 'moves' | 'blobs' | 'expected'> {
+): Omit<Plan, 'blobs' | 'expected'> {
   const writes = new Map<string, string | null>();
   const files = new Map<string, FileEntry>();
   const blocks = new Map<string, ReadonlyMap<string, BlockEntry>>();
@@ -277,14 +275,8 @@ export function planInstall(
   const held = context.held === undefined ? {} : { held: context.held };
   const after = { tree: full, snapshot, writes: plan.writes, lock: plan.lock, brand };
   const conflicts = conflictsAfter(after, context.merge);
-  return {
-    ...plan,
-    moves: [],
-    blobs: blobContents([...full.values()].flat(), plan.lock),
-    expected,
-    ...held,
-    ...conflicts,
-  };
+  const blobs = blobContents([...full.values()].flat(), plan.lock);
+  return { ...plan, blobs, expected, ...held, ...conflicts };
 }
 
 /**

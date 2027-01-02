@@ -30,7 +30,6 @@ const ROLES: Readonly<Record<Fate, Role>> = {
 /** The labels a screen has for those of a script's rows. */
 const LABELS: Readonly<Record<string, string>> = {
   renamed: 'Renamed',
-  moves: 'Renamed',
   waits: 'Waits',
   removes: 'Rule out',
   kept: 'Yours',
@@ -71,7 +70,7 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
     (summary) => [summary.path, fateOf(planned.plan, summary)] as const,
   );
   const files = (fate: Fate): string[] => fates.flatMap(([file, one]) => (one === fate ? [file] : []));
-  const notices = updateNotices(run, planned, false);
+  const notices = updateNotices(run, planned);
   const kept = planned.plan.ops.filter((op) => isKept(notices, op.path, op.entry)).map((op) => op.path);
   const yours = [...new Set([...files('Yours'), ...kept])];
   const counted = (fate: Fate, paths: readonly string[], words: string, names = false): Row[] =>
@@ -152,7 +151,7 @@ export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned):
     { label: 'Parts', text: modules.join(', ') },
     ...dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })),
     ...files,
-    ...screenRows(updateNotices(run, planned, true)),
+    ...screenRows(updateNotices(run, planned)),
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ]);

@@ -1,4 +1,4 @@
-import { BRAND, type Brand, slugNames } from './brand.js';
+import { BRAND, type Brand } from './brand.js';
 import { CHECK_RULES, PERMISSIONS } from './check-commands.js';
 import { offerKeys, SCHEMA_KEY } from './json-keys.js';
 import { manifestPath } from './loader.js';
@@ -81,12 +81,8 @@ export function catalogOwnership(manifests: readonly ModuleManifest[], brand: Br
 
 function catalogOwned(manifests: readonly ModuleManifest[], brand: Brand): Owned {
   const owned: Owned = { files: new Set(), createOnly: new Set(), entries: new Map() };
-  const plugin = (slug: string): Partial<Brand> => ({ pluginName: slug, marketplaceName: slug });
-  const legacy = brand.legacySlugs.map((slug) => ({ ...brand, ...slugNames(slug), ...plugin(slug) }));
-  for (const named of [brand, ...legacy]) {
-    for (const manifest of manifests) addModule(owned, manifest, named);
-    for (const key of offerKeys(named)) addEntry(owned, SETTINGS_FILE, key);
-  }
+  for (const manifest of manifests) addModule(owned, manifest, brand);
+  for (const key of offerKeys(brand)) addEntry(owned, SETTINGS_FILE, key);
   addEntry(owned, GITATTRIBUTES_FILE, STATE_BLOCK);
   addEntry(owned, SETTINGS_FILE, SCHEMA_KEY);
   return owned;

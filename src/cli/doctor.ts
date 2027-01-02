@@ -25,7 +25,6 @@ import { reporterFor } from './reporter.js';
 import { jsonLine } from './output.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
-import { stateFolder } from './update-legacy.js';
 
 const EXIT_HELP = `
 In a project that was never set up, ${WORDS.check} audits the memory files Claude Code loads there: CLAUDE.md, AGENTS.md, the
@@ -57,8 +56,7 @@ export type DoctorMode = 'install' | 'audit';
 /** State behind a link, or in a folder no one may read, counts as there: the install checks say what is wrong. */
 function hasState(brand: Brand, rootReal: string): boolean {
   try {
-    const { reading } = stateFolder(rootReal, brand);
-    const files = [configPath(reading), lockFilePath(reading)];
+    const files = [configPath(brand), lockFilePath(brand)];
     return files.some((file) => lstatOrUndefined(path.join(rootReal, file)) !== undefined);
   } catch (error) {
     if (isSystemError(error)) return true;

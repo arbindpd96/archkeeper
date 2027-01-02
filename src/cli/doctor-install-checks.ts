@@ -16,7 +16,6 @@ import { baseTexts } from './install.js';
 import { isOuterGit } from './outer-repository.js';
 import { lstatOrUndefined } from './project-files.js';
 import { isReject } from './update-conflicts.js';
-import { stateFolder } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 import { gapWords, SAFETY } from './update-warnings.js';
 
@@ -66,9 +65,8 @@ export function mergeFindings({ plan }: UpdatePlanned, { tree }: Install): Found
 
 /** INS-07: base copies the lock names that are gone, or hold another text than their name says. */
 export function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Found[] {
-  const { reading } = stateFolder(rootReal, run.brand);
-  const folder = baseFolder(reading);
-  const valid = baseTexts(rootReal, reading, lock);
+  const folder = baseFolder(run.brand);
+  const valid = baseTexts(rootReal, run.brand, lock);
   const bad = [...blobHashes(lock)].filter((hash) => !valid.has(hash));
   const broken = bad.find((hash) => lstatOrUndefined(path.join(rootReal, folder, hash)) !== undefined);
   if (bad.length === 0) return [];

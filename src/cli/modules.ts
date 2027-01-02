@@ -20,7 +20,6 @@ import { projectView } from './project-view.js';
 import { screenFor } from './screen.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
 import { moduleWords } from './update-config.js';
-import { stateFolder } from './update-legacy.js';
 import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
 
 type ModulesReport = Extract<CommandReport, { command: 'modules' }>;
@@ -97,8 +96,8 @@ async function agreesToNeeded(run: UpdateRun, id: string, needed: readonly strin
 
 // The stack as update detects it, so the list agrees with what update would install.
 function profileOf(run: UpdateRun): StackProfile {
-  const { reading } = stateFolder(run.rootReal, run.brand);
-  return detectStack(withoutKitLint(projectView(run.rootReal), previousLock(run.rootReal, run.kit, reading)));
+  const lock = previousLock(run.rootReal, run.kit, run.brand);
+  return detectStack(withoutKitLint(projectView(run.rootReal), lock));
 }
 
 // The stop check runs the project's own commands, so turning its module on asks what init asks.
@@ -117,7 +116,7 @@ async function withStopCheck(
 }
 
 function configOf(run: UpdateRun): ExistingConfig | undefined {
-  return readExistingConfig(run.rootReal, stateFolder(run.rootReal, run.brand).reading);
+  return readExistingConfig(run.rootReal, run.brand);
 }
 
 async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number> {
