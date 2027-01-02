@@ -33,10 +33,10 @@ export function commandName(word: string): string {
 function runnerAt(
   argv: readonly string[],
   index: number,
-  wrappers: typeof ALL_WRAPPERS,
+  specs: typeof ALL_WRAPPERS,
 ): WrapperSpec | undefined {
   // For npx a version can follow the name, such as `cross-env@7`.
-  const spec = wrappers.get(commandName(argv[index] ?? '').replace(/@.*/, ''));
+  const spec = specs.get(commandName(argv[index] ?? '').replace(/@.*/, ''));
   if (spec?.subcommand === undefined) return spec;
   return argv[index + 1] === spec.subcommand ? spec : undefined;
 }
@@ -134,10 +134,10 @@ function readRunner(argv: readonly string[], index: number, spec: WrapperSpec, f
  * Strips `VAR=value` prefixes and runners such as sudo, env and xargs from a command's words.
  * What is left is the `program` that runs, or the `script` that a runner evaluates.
  */
-export function unwrap(argv: readonly string[], wrappers = ALL_WRAPPERS): Unwrapped {
+export function unwrap(argv: readonly string[], specs = ALL_WRAPPERS): Unwrapped {
   const found: Found = { assignments: [], wrappers: [], script: null, xargsReplace: null };
   let index = takeAssignments(argv, 0, found.assignments);
-  let spec = runnerAt(argv, index, wrappers);
+  let spec = runnerAt(argv, index, specs);
   let stdinProgram: string | null = null;
   while (spec !== undefined) {
     const optionsEnd = readRunner(argv, index, spec, found);
@@ -148,7 +148,7 @@ export function unwrap(argv: readonly string[], wrappers = ALL_WRAPPERS): Unwrap
     }
     index = takeAssignments(argv, optionsEnd + (spec.operands ?? 0), found.assignments);
     stdinProgram = spec.stdinProgram ?? null;
-    spec = runnerAt(argv, index, wrappers);
+    spec = runnerAt(argv, index, specs);
   }
   // `uv run -` runs a Python script read from stdin, so it is judged as `python -` with `-` as the first arg.
   const implied = argv[index] === '-' ? stdinProgram : null;
