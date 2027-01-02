@@ -132,10 +132,15 @@ export class Runner {
 
   /** Runs a script with Node.js, without a shell. */
   node(script: string, args: readonly string[], options: RunOptions): Promise<Ran> {
+    return this.program(process.execPath, [script, ...args], options);
+  }
+
+  /** Runs any program, without a shell. */
+  program(file: string, args: readonly string[], options: RunOptions): Promise<Ran> {
     const { cwd, log, stdin, env } = options;
     return new Promise((resolve, reject) => {
       const start = performance.now();
-      const child = spawn(process.execPath, [script, ...args], {
+      const child = spawn(file, args, {
         cwd,
         env: { ...isolatedEnv(this.work, log), ...env },
         stdio: [stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
