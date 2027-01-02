@@ -105,9 +105,11 @@ function isProtectedAbsolute(segments: readonly string[], context: PathContext):
   return holdsProtected(lower, context) || [lower, ...onDrive].some(isRootLevel);
 }
 
-// Home and project prefixes written out, and `$PWD` as `.`: `~/Documents` holds the project when it lives there,
-// which only the absolute form reveals.
-function anchored(word: string, context: PathContext): string {
+/**
+ * A path with its home and project prefixes written out, and `$PWD` as `.`.
+ * `~/Documents` holds the project when it lives there, which only the absolute form reveals.
+ */
+export function anchored(word: string, context: PathContext): string {
   const portable = portablePath(word);
   const file = context.home.startsWith('/') ? portable.replace(HOME_PREFIX, context.home) : portable;
   const inProject = context.project.startsWith('/') ? file.replace(PROJECT_PREFIX, context.project) : file;

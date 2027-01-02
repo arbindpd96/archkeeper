@@ -1,6 +1,7 @@
 import type { Command } from '../shell/commands.js';
 import { hasExpansion } from '../shell/syntax.js';
 import { forces, hasLong, isSet, type ParsedOptions } from './cli-options.js';
+import { anchored } from './dangerous-paths.js';
 import type { JudgeContext } from './judge-context.js';
 
 // The first operand may be a branch, except with `--ours` (`-2`) or `--theirs` (`-3`), which only go with paths.
@@ -25,9 +26,10 @@ export function checkoutDiscards(
   const createsBranch = isSet(options, 'bB', '--orphan');
   const { operands } = options;
   // Without `-C` too, since a variable may name its folder.
+  const start = anchored(folder, paths);
   const isExistingPath = (operand: string): boolean =>
     !hasExpansion(operand) &&
-    (paths.cwds ?? ['']).some((cwd) => exists(cwd, folder, operand) || exists(cwd, operand));
+    (paths.cwds ?? ['']).some((cwd) => exists(cwd, start, operand) || exists(cwd, operand));
   const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
   return forces(options) || operands.includes('.') || namesPaths || listsPaths(options);
 }

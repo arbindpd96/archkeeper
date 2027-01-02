@@ -20,6 +20,10 @@ describe('guard-bash: git checkout of a file in another folder', () => {
     "bash -c 'cd src && git checkout a.ts'",
     'cd "$D" && git checkout src/a.ts',
     'git -C "$D" checkout src/a.ts',
+    'git -C ~/work/project-x/src checkout a.ts',
+    'git -C "$HOME/work/project-x" -C src checkout a.ts',
+    'git -C "$PWD/src" checkout a.ts',
+    'git -C "$CLAUDE_PROJECT_DIR/src" checkout a.ts',
   ])('asks: %s', (command) => {
     expect(bashDecision(command)).toBe('ask');
   });
@@ -31,6 +35,8 @@ describe('guard-bash: git checkout of a file in another folder', () => {
     'cd test && git checkout a.ts',
     'git -C src checkout notes.md',
     'git -C ../other checkout main',
+    'git -C ~/work/project-x checkout main',
+    'git -C ~/work/project-x/src checkout notes.md',
     'cd src && npx cross-env A=1 git checkout main',
     'cd "$D" && git checkout main',
     'git checkout "$BRANCH"',
@@ -52,4 +58,12 @@ describe('guard-bash: git checkout of a file in another folder', () => {
     expect(outcome('git -C web checkout notes.md')).toBe('ask');
     expect(outcome('git checkout notes.md')).toBe('allow');
   });
+
+  it.runIf(process.platform === 'win32').each(['C:/', '/c', '/c/', '/cygdrive/c'])(
+    'finds a folder at the root of the drive %s',
+    (root) => {
+      const payload = { tool_name: 'Bash', tool_input: { command: `cd ${root} && git checkout Windows` } };
+      expect(hookAnswer(guardBash, payload, { projectDir: tempDir() }).outcome).toBe('ask');
+    },
+  );
 });
