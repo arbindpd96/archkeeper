@@ -11,6 +11,7 @@ import { fold, page, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { countOf, someOf } from './plan-rows.js';
 import { shortFolder } from './screen.js';
+import { startAgain } from './updated-screen.js';
 
 const CHANGED: ReadonlySet<string> = new Set([
   UNINSTALL_REASONS.changed,
@@ -82,10 +83,12 @@ export interface RemovedFacts {
   readonly backup: string | undefined;
   /** The command that removes the plugin, while that is still installed. */
   readonly pluginCommand: string | undefined;
+  /** Whether the folder is in no git repository. */
+  readonly noGit?: boolean;
 }
 
 /** The last screen of a removal. */
-export function removedPage(theme: Theme, { plan, backup, pluginCommand }: RemovedFacts): string {
+export function removedPage(theme: Theme, { plan, backup, pluginCommand, noGit }: RemovedFacts): string {
   const kept = keptWords(theme, plan);
   const end =
     kept === undefined
@@ -102,7 +105,7 @@ export function removedPage(theme: Theme, { plan, backup, pluginCommand }: Remov
           ...fold(theme, 'The plugin in Claude Code is still there. Remove it with:'),
           ...fold(theme, toned('command', pluginCommand)),
         ],
-    fold(theme, 'Commit, then start Claude Code again.'),
+    fold(theme, startAgain(noGit)),
     [
       ...fold(theme, 'Thank you for building with us.'),
       ...fold(theme, 'The way back:'),

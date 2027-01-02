@@ -21,6 +21,8 @@ export interface UpdatedFacts {
   /** Lines about a part that stays off although it was turned on. */
   readonly staysOff: readonly string[];
   readonly choice?: ModuleChoice | undefined;
+  /** Whether the folder is in no git repository, so that nothing can be committed. */
+  readonly noGit?: boolean;
 }
 
 /** The last screen of an update: that everything fits, or each file to settle and how. */
@@ -40,7 +42,7 @@ export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): st
     ],
     ...howToSettle(theme, waiting, brand),
     off.slice(why === undefined ? 0 : 1).flatMap((line) => commandLines(theme, line)),
-    stepRows(theme, steps, waiting),
+    stepRows(theme, steps, waiting, facts.noGit),
   );
 }
 
@@ -112,17 +114,24 @@ function runUpdate(theme: Theme, then: string): string[] {
   return [...fold(theme, `Then run this once${then}:`), ...fold(theme, toned('command', npxLine('update')))];
 }
 
-function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting): string[] {
+/** The last step after a change; without git there is nothing to commit to. */
+export function startAgain(noGit = false): string {
+  return noGit ? 'Start Claude Code again.' : 'Commit, then start Claude Code again.';
+}
+
+function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting, noGit = false): string[] {
   const { sidecars, conflicts, gitConflicts } = waiting;
   if (sidecars.length + gitConflicts.length > 0) {
     const others = steps.filter((step) => step !== RESTART_STEP);
-    const then = others.length < steps.length ? ', commit, and start Claude Code again' : ' and commit';
+    const again = others.length < steps.length;
+    const commit = again ? ', commit,' : ' and commit';
+    const then = `${noGit ? '' : commit}${again ? ' and start Claude Code again' : ''}`;
     return [...numbered(theme, others), ...runUpdate(theme, then)];
   }
   const restart =
     conflicts.length === 0
-      ? 'Commit, then start Claude Code again.'
-      : 'Settle the files above and commit, then start Claude Code again.';
+      ? startAgain(noGit)
+      : `Settle the files above${noGit ? '' : ' and commit'}, then start Claude Code again.`;
   return numbered(
     theme,
     steps.map((step) => (step === RESTART_STEP ? restart : step)),
