@@ -185,7 +185,7 @@ describe('the memory hooks (#35, ADR-0015)', () => {
     const words = run('PreCompact', { hook_event_name: 'PreCompact', trigger: 'manual' });
     expect(words).toMatch(/^Keep in the summary, in this order:\n1\. /);
     expect(words).toContain(
-      `The feature in progress is ${name} (${memory}). Its next step, to keep word for word: `,
+      `The project's file ${memory} names the feature in progress, ${name}. Keep its saved next step in the summary`,
     );
     const after = { hook_event_name: 'PostCompact', trigger: 'manual', compact_summary: words };
     expect(run('PostCompact', after)).toBe('');

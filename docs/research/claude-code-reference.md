@@ -336,7 +336,8 @@ To re-inject context, use `SessionStart` with matcher `compact`. Use `PreCompact
 **The two compaction hooks** [src](https://code.claude.com/docs/en/hooks), read on 2027-01-01 and not tried in a live session (§12):
 - `PreCompact` gets `trigger` (`manual` or `auto`) and `custom_instructions`. What it prints on stdout with exit 0 becomes instructions for the summary, up to 10,000 characters for each hook. The page does not say whether they add to the default instructions or replace them.
 - `PostCompact` gets `trigger` and `compact_summary`, the summary itself. Claude never sees what it prints, and it can decide nothing.
-- The page names no version that brought either event.
+- `custom_instructions` holds what the user typed after `/compact`.
+- A subagent's conversation compacts too. Both events then carry `agent_id` and `agent_type`, since 2.1.323; before, nothing in the payload told them apart. `PostCompact` came with 2.1.76 [src](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md), read on 2027-01-02.
 
 ---
 
