@@ -3,10 +3,16 @@ const ESC = '\u001b';
 const SEQUENCE = new RegExp(
   `^${ESC}(?:\\[([0-9;?<=>]*)[ -/]*([@-~])|\\][^\\u0007${ESC}]*(?:\\u0007|${ESC}\\\\)|[()][A-Z0-9]|[^\\[\\]()])`,
 );
-/** What changes no sign on the screen: colours, modes, and questions to the terminal. */
-const HARMLESS = new RegExp(`^${ESC}(?:\\[[0-9;?<=>]*[mhltcnq]|\\]|[()=>])`);
+/** What changes no sign on the screen: colours, questions to the terminal, the cursor, and two modes Windows sets. */
+const HARMLESS = new RegExp(`^${ESC}(?:\\[[0-9;?<=>]*[mtcnq]|\\[\\?(?:25|1004|9001)[hl]|\\]|[()=>])`);
+/** The colours that end others: all of them, or one kind. */
+const ENDS_COLOUR = /^(?:0?|2[2-9]|[3-5]9)$/;
 
 type Row = string[];
+
+function unknown(output: string): Error {
+  return new Error(`The screen does not know ${JSON.stringify(output)}: teach it, or the text is wrong.`);
+}
 
 /**
  * What stands on a terminal after all a program printed, also above the window, on every system.
@@ -23,6 +29,7 @@ export class TerminalScreen {
   #saved: readonly [row: number, column: number] = [0, 0];
   #rest = '';
   #isCursorShown = true;
+  #isPlain = true;
 
   constructor(columns: number, rows: number) {
     this.#columns = columns;
@@ -32,6 +39,11 @@ export class TerminalScreen {
 
   get isCursorShown(): boolean {
     return this.#isCursorShown;
+  }
+
+  /** Whether the last colour was ended again, so that what comes next looks as the person set it. */
+  get isPlain(): boolean {
+    return this.#isPlain;
   }
 
   /**
@@ -69,6 +81,7 @@ export class TerminalScreen {
     else if (sign === '\n') this.#lineFeed();
     else if (sign === '\b') this.#column = Math.max(0, this.#column - 1);
     else if (sign >= ' ') this.#put(sign);
+    else throw unknown(sign);
   }
 
   // A full line wraps only once another sign comes, as on a real terminal.
@@ -99,14 +112,13 @@ export class TerminalScreen {
 
   #obey(whole: string, parameters: string, command: string): void {
     if (parameters === '?25') this.#isCursorShown = command === 'h';
+    if (command === 'm') this.#isPlain = ENDS_COLOUR.test(parameters);
     if (HARMLESS.test(whole)) return;
     const [first = 0, second = 0] = parameters.split(';').map(Number);
     const moved = this.#movedBy(command, Math.max(1, first), Math.max(1, second));
     if (moved !== undefined) this.#moveTo(...moved);
     else if (this.#keepPlace(whole, command) || this.#changeLine(command, first)) return;
-    else if (!this.#changeWindow(command, first)) {
-      throw new Error(`The screen does not know ${JSON.stringify(whole)}: teach it, or the text is wrong.`);
-    }
+    else if (!this.#changeWindow(command, first)) throw unknown(whole);
   }
 
   /** Notes where the cursor is or goes back there; false for a command that does something else. */
