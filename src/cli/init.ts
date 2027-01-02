@@ -24,12 +24,7 @@ import {
   readExistingConfig,
   withConfig,
 } from './project-config.js';
-import {
-  askedCommandWarnings,
-  goOnWithCommands,
-  shownCommandWarnings,
-  toolRisks,
-} from './init-config-commands.js';
+import { shownCommandWarnings, toolRisks } from './init-config-commands.js';
 import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun } from './init-finish.js';
 import { guidedRun } from './init-guided.js';
@@ -62,6 +57,7 @@ import { renderProject } from './render-project.js';
 import { clashWarnings } from './slash-clashes.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
+import { goOnWithCommands, type Unasked, unaskedCommands } from './unasked-commands.js';
 import { kitSchema, movedSchema } from './update-config.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
@@ -142,7 +138,8 @@ async function planInit(
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
   const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept, slashClashes };
-  return { ...planned, ...before, agents: agents ?? [], lintLeft, ...risks, ...composed };
+  const { stopSeen } = settled;
+  return { ...planned, ...before, agents: agents ?? [], lintLeft, stopSeen, ...risks, ...composed };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -159,16 +156,17 @@ function planListing(run: InitRun, planned: InitPlanned): string[] {
 }
 
 // --stop-check is a yes too, to the command init detects.
-function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement | undefined): string[] {
+function hookWarnings(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): string[] {
   const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
-  const asks = (run.asking.interactive || byFlag) && run.flags.dryRun !== true;
+  const { interactive } = run.asking;
+  const asks = (interactive || byFlag) && run.flags.dryRun !== true;
   return [
     ...presetWarnings(run, planned),
     ...rulesKeptWarnings(run, planned),
     ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
     ...ownHooksWarnings(run, planned),
-    ...shownCommandWarnings(planned, run.brand, agreement),
-    ...agreementWarnings(agreement, { asks, brand: run.brand }),
+    ...shownCommandWarnings(planned, run.brand, agreement, interactive && asks && planned.written.length > 0),
+    ...agreementWarnings(agreement, { asks, interactive, seen: planned.stopSeen, brand: run.brand }),
   ];
 }
 
@@ -223,16 +221,15 @@ function detect(run: InitRun): StackProfile {
 }
 
 // Only a plan that writes asks anything.
-async function goAhead(
-  run: InitRun,
-  planned: Planned,
-  agreement: StopAgreement | undefined,
-): Promise<boolean> {
+async function goAhead(run: InitRun, planned: Planned, unasked: Unasked | undefined): Promise<boolean> {
   const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
   if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return false;
-  const commands = askedCommandWarnings(planned, run.brand, agreement);
-  if (!(await goOnWithCommands(run.asking, commands))) return false;
+  const halt = await goOnWithCommands(run, unasked);
+  if (halt !== undefined) {
+    run.asking.report.show(halt);
+    return false;
+  }
   const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
   const guided = run.flags.guided === true;
   return (await goOnWithoutGit(run.asking, git, run.root, guided)) && confirmApply(run.asking);
@@ -262,9 +259,18 @@ async function runInit(started: InitRun): Promise<number> {
   };
   if (run.flags.dryRun === true) return finishDryRun(run, planned, show);
   show();
+  return askAndApply(run, planned, agreement);
+}
+
+async function askAndApply(
+  run: InitRun,
+  planned: InitPlanned,
+  agreement: StopAgreement | undefined,
+): Promise<number> {
   const writes = planned.written.length > 0;
-  if (writes && !(await goAhead(run, planned, agreement))) return cancelled(run, planned.specKit);
-  const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
+  const unasked = writes ? unaskedCommands(run, planned, agreement) : undefined;
+  if (writes && !(await goAhead(run, planned, unasked))) return cancelled(run, planned.specKit);
+  const given = { byFlag: run.flags.stopCheck === true, seen: unasked?.stopId ?? planned.stopSeen };
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
 

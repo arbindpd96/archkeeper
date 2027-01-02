@@ -11,7 +11,7 @@ import { quoted } from '../core/text.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
 import { withoutKitLint } from './init-lint.js';
-import { stopCheckOptions } from './init-stop-check.js';
+import { chooseStopCheck } from './init-stop-check.js';
 import { settle } from './init-tools.js';
 import { previousLock } from './install.js';
 import { fold } from './look/lines.js';
@@ -112,14 +112,15 @@ async function withStopCheck(
   run: UpdateRun,
   existing: ExistingConfig,
   choice: ModuleChoice,
-): Promise<ModuleChoice | Cancelled> {
+): Promise<Pick<UpdateRun, 'choice' | 'stopSeen'> | Cancelled> {
   const { config } = existing;
   const profile = profileOf(run);
   const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
   const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
-  const options = await stopCheckOptions({ ...run, flags: {} }, settled, profile);
-  if (options === CANCELLED) return CANCELLED;
-  return options === undefined ? choice : { ...choice, options };
+  const stopCheck = await chooseStopCheck({ ...run, flags: {} }, settled, profile);
+  if (stopCheck === CANCELLED) return CANCELLED;
+  const { options, seen } = stopCheck;
+  return options === undefined ? { choice } : { choice: { ...choice, options }, stopSeen: seen };
 }
 
 function configOf(run: UpdateRun): ExistingConfig | undefined {
@@ -134,8 +135,8 @@ async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number
   const { remove } = existing.config.modules;
   const needed = [...needsOf(id, run.session.catalog)].filter((need) => remove.includes(need));
   if (!(await agreesToNeeded(run, id, needed))) return cancelled(run);
-  const choice = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
-  return choice === CANCELLED ? cancelled(run) : runUpdate({ ...run, choice });
+  const answered = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
+  return answered === CANCELLED ? cancelled(run) : runUpdate({ ...run, ...answered });
 }
 
 // Each module, on while the config and the detected tools keep it, with the resolver's reason where it leaves one out.

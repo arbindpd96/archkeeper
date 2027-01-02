@@ -25,6 +25,28 @@ export function askingOf({ context, flags }: Session): Asking {
   return { interactive, yes, json, prompter: context.prompter, report: reporterFor(context, { json }) };
 }
 
+/** The words of the two answers to a question. */
+export interface YesOrNo {
+  readonly yes: string;
+  readonly no: string;
+}
+
+/** Asks a question with two answers in words of its own, the one that is picked first; undefined after a cancel. */
+export async function chosen(
+  { prompter }: Pick<Asking, 'prompter'>,
+  question: string,
+  words: YesOrNo,
+  picked: keyof YesOrNo = 'no',
+): Promise<boolean | undefined> {
+  const order = picked === 'no' ? (['no', 'yes'] as const) : (['yes', 'no'] as const);
+  const answer = await prompter.select(
+    question,
+    order.map((value) => ({ value, label: words[value] })),
+    picked,
+  );
+  return answer === undefined ? undefined : answer === 'yes';
+}
+
 const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [problem: string, fix: string]>> = {
   dirty: [
     `has uncommitted changes, so git cannot tell them apart from what ${WORDS.setup} changes`,

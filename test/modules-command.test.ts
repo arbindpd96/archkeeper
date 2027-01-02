@@ -282,7 +282,7 @@ describe('modules enable stop-check', () => {
   ])('asks what init asks, and records the answer %s', async (answer, command) => {
     const dir = await project('medium');
     const ran = await runModules(dir, ['enable', 'stop-check'], onTerminal(answer, 'yes'));
-    expect(ran.asked[0]).toContain('Turn on the stop check?');
+    expect(ran.asked[0]).toBe('Run npm run test each time Claude wants to stop?');
     expect(ran.defaults[0]).toBe(false);
     expect(configOf(dir).options['stop-check']).toEqual({ 'checks.stop': command });
     expect(existsSync(path.join(dir, STOP_HOOK))).toBe(true);

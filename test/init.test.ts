@@ -219,7 +219,7 @@ describe('init, interactive', () => {
       'Detected: TypeScript (npm)',
       '[? Choose a preset',
       '[? Add Superpowers or Spec Kit?',
-      '[? Turn on the stop check?',
+      '[? Run npm run test each time Claude wants to stop?',
       'Plan:',
       '[? Apply this plan?]',
       'Next steps:',
