@@ -39,6 +39,16 @@ describe('a select question', () => {
     await expect(answer).resolves.toBe('full');
   });
 
+  it('leaves an empty line between the answer and what comes next', async () => {
+    const { ask, press, written, drawn } = asked();
+    const answer = ask.select('How much?', SIZES, 'medium');
+    await drawn();
+    press(ENTER);
+    await answer;
+
+    expect(tagged(written())).toMatch(/‹grey›medium‹\/›\n\n[^\n]*$/);
+  });
+
   it('gives nothing after Ctrl+C', async () => {
     const { ask, press, drawn } = asked();
     const answer = ask.select('How much?', SIZES, 'medium');

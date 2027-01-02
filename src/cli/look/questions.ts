@@ -121,7 +121,8 @@ function drawn({ theme, message }: Question, state: State, open: readonly string
     quietBar,
     ...beside(inRole(theme, 'accent', signs.step), MARGIN, [first]),
     ...[...rest, ...(isOpen ? open : answer)].flatMap((line) => beside(bar, MARGIN, [line])),
-    ...(isOpen ? [inRole(theme, 'accent', signs.end), ''] : []),
+    ...(isOpen ? [inRole(theme, 'accent', signs.end)] : []),
+    '',
   ].join('\n');
 }
 
