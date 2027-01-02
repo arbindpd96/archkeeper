@@ -59,12 +59,17 @@ export function startPage(theme: Theme, facts: StartFacts, running: string, bran
   const inside = (room: Theme): string[] => rows(room, rowsOf(room, facts, running));
   return page(
     gate(theme, { title, inside }, folder === undefined ? UNBUILT : BUILT, brand),
-    linesBelow(theme, facts),
+    linesBelow(theme, facts, brand),
   );
 }
 
-function linesBelow(theme: Theme, facts: StartFacts): string[] {
-  if (facts.kind === 'shared') return fold(theme, `This ${facts.problem}.`);
+function linesBelow(theme: Theme, facts: StartFacts, { binName }: Brand): string[] {
+  if (facts.kind === 'shared') {
+    return [
+      ...fold(theme, `This ${facts.problem}.`),
+      ...fold(theme, `To set up a project, start ${binName} in its folder.`),
+    ];
+  }
   if (facts.kind !== 'newer') return [];
   const version = shortened(theme, facts.version, LONGEST_VALUE);
   return [
@@ -121,7 +126,8 @@ function answersTo(facts: StartFacts, running: string): readonly Choice<Answer>[
     ...(isCurrent
       ? [check, { value: 'update', label: 'Update' } as const]
       : [{ value: 'update', label: `Update to ${running}` } as const, check]),
-    { value: 'parts', label: 'Turn parts on or off' },
+    // Without the record nobody can say which parts are on.
+    ...(facts.written === undefined ? [] : [{ value: 'parts', label: 'Turn parts on or off' } as const]),
     { value: 'remove', label: 'Remove' },
   ];
 }
@@ -153,17 +159,28 @@ async function commandLine(
     : [...debugging, ...(cwd === undefined ? [] : ['--cwd', cwd]), ...line];
 }
 
+// A folder dragged into the window arrives as a shell would want it: in quotes, or with a backslash before each space.
+// The name as typed comes first, since a real name may hold either.
+function namesIn(typed: string): string[] {
+  const bare = typed.replace(/^(['"])(.*)\1$/, '$2');
+  return process.platform === 'win32' ? [typed, bare] : [typed, bare, bare.replace(/\\(.)/g, '$1')];
+}
+
 // No shell reads this answer, so the `~` of the home folder is ours to resolve.
 async function downloadedFolder({ context, flags }: Session, theme: Theme): Promise<string | undefined> {
   const from = path.resolve(context.cwd, flags().cwd ?? '.');
   for (;;) {
     const typed = (await context.prompter.text('Which folder?'))?.trim();
     if (typed === undefined) return undefined;
-    const folder = path.resolve(
-      from,
-      typed.replace(/^~(?=$|[\\/])/, () => context.home),
-    );
-    if (typed !== '' && isFolder(folder)) return folder;
+    const folder = namesIn(typed)      .filter((name) => name !== '')
+      .map((name) =>
+        path.resolve(
+          from,
+          name.replace(/^~(?=$|[\\/])/, () => context.home),
+        ),
+      )
+      .find(isFolder);
+    if (folder !== undefined) return folder;
     context.output.stdout(page(fold(theme, 'There is no folder with this name. Try again.')));
   }
 }

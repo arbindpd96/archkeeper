@@ -1,10 +1,12 @@
-import { mkdirSync, realpathSync } from 'node:fs';
+import { mkdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NEWEST_LINE } from '../src/core/command-words.js';
+import { shownPath } from '../src/core/inspect/shown.js';
 import { calmPrograms, treeOf } from './doctor-install-helpers.js';
 import { fixtureCopy, realTemp, runCliProcess, tempDir, withEnv, writeFiles } from './helpers.js';
 import { existingClaudeSetup, runInit, runStart } from './init-helpers.js';
+import { TEST_BRAND } from './kit-fixtures.js';
 import { ESCAPE } from './look-helpers.js';
 
 const ASKS = 'What would you like to do?';
@@ -84,6 +86,16 @@ describe('the start screen in a project that is set up', () => {
     expect(ran.defaults).toEqual(['update']);
   });
 
+  it('says nothing of its parts while the record of them is gone', async () => {
+    const dir = await setUp();
+    rmSync(path.join(dir, TEST_BRAND.stateDir, 'lock.json'));
+    const ran = await runStart(dir, [], { ...PERSON, answers: [undefined] });
+
+    expect(ran.stdout).toMatch(/Size {2}medium/);
+    expect(ran.stdout).not.toContain('Parts');
+    expect(labels(ran.asked[0])).toEqual(['Update to 1.0.0', 'Check', 'Remove']);
+  });
+
   it('asks nothing when a newer version set it up, and names the line that helps', async () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, ['--yes'], { version: '2.0.0' });
@@ -133,6 +145,10 @@ describe('the start screen in a project that is set up', () => {
   });
 });
 
+// The report marks a name with a space or a backslash, which every path on Windows has.
+const scanned = (...names: readonly string[]): string =>
+  `inspect of ${shownPath(path.join(...names), 1000)}\n`;
+
 describe('scanning from the start screen', () => {
   it('asks for the folder until there is one, and looks into that one', async () => {
     const home = realTemp();
@@ -146,15 +162,37 @@ describe('scanning from the start screen', () => {
     });
 
     expect(ran.stdout.split('There is no folder with this name. Try again.')).toHaveLength(3);
-    expect(ran.stdout).toContain(path.join(home, 'Downloads', 'app'));
+    expect(ran.stdout).toContain(scanned(home, 'Downloads', 'app'));
     expect(ran.code).toBe(0);
   });
+
+  const QUOTED = [
+    ['in single quotes', "'~/my app'", 'my app'],
+    ['in double quotes', '"~/my app"', 'my app'],
+    ['that really has quotes around it', "'my app'", "'my app'"],
+  ] as const;
+  // On Windows a backslash stands between folders.
+  const BACKSLASHED = [
+    ['with a backslash before its space', '~/my\\ app ', 'my app'],
+    ['that really has a backslash in it', '~/my\\ app', 'my\\ app'],
+  ] as const;
+  it.each([...QUOTED, ...(process.platform === 'win32' ? [] : BACKSLASHED)])(
+    'finds a folder dragged into the window %s',
+    async (_, typed, name) => {
+      const home = realTemp({ 'my app/README.md': 'Hello.\n', [`${name}/README.md`]: 'Hello.\n' });
+      const ran = await runStart(home, [], { ...PERSON, home, answers: ['scan', typed] });
+
+      expect(ran.stdout).not.toContain('There is no folder');
+      expect(ran.stdout).toContain(scanned(home, name));
+    },
+  );
 
   it('is all that the home folder offers, with the reason', async () => {
     const home = realpathSync.native(tempDir());
     const ran = await runStart(home, [], { ...PERSON, home, answers: [undefined] });
 
     expect(ran.stdout).toContain('This is your home folder, above every project of yours.');
+    expect(ran.stdout).toMatch(/To set up a project, start \S+ in its folder\./);
     expect(labels(ran.asked[0])).toEqual(['Scan a project you downloaded']);
   });
 });
