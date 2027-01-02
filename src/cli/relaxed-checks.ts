@@ -161,6 +161,7 @@ function refuseAgent({ brand }: ChecksRun, checks: readonly string[], byName: bo
     location: `options.${PERMISSIONS}.preset`,
     problem: `would let ${checks.map(quoted).join(', ')} run without asking, and this shell belongs to a coding agent; nothing was changed`,
     hint: `run ${line} in your own terminal`,
+    run: [line],
   });
 }
 
@@ -177,6 +178,7 @@ function refuseUnguarded({ session, brand }: ChecksRun, { plan }: Planned): void
     location: '',
     problem: `does not run ${BASH_GUARD} as the kit registers it, and relaxed needs it; nothing was changed`,
     hint: `run ${npxLine('check')}, which says how to turn it on again, or choose normal`,
+    run: [npxLine('check')],
   });
 }
 
@@ -194,10 +196,12 @@ export async function goOnWithChecks(run: ChecksRun, planned: Planned, byName: b
   const these = checks.length === 1 ? 'this command' : `these ${String(checks.length)} commands`;
   if (interactive) return (await prompter.confirm(`Let Claude run ${these} without asking?`, false)) === true;
   if (byName) return true;
+  const inScript = npxLine('setup', '--yes', '--permissions', RELAXED);
   throw new UsageError({
     file: configPath(run.brand),
     location: `options.${PERMISSIONS}.preset`,
     problem: `is relaxed, which would let ${checks.map(quoted).join(', ')} run without asking, and nobody has said yes to that here`,
-    hint: `run ${npxLine('update')} in a terminal, or ${npxLine('setup', '--yes', '--permissions', RELAXED)}`,
+    hint: `run ${npxLine('update')} in a terminal, or ${inScript}`,
+    run: [npxLine('update'), inScript],
   });
 }

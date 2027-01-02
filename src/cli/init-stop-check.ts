@@ -58,8 +58,8 @@ export function proposedStopCommand(
   return owner && [...TEST_COMMANDS[owner].words];
 }
 
-function refuseFlag(problem: string, hint: string): never {
-  throw new UsageError({ file: '--stop-check', location: '', problem, hint });
+function refuseFlag(problem: string, hint: string, ...run: readonly string[]): never {
+  throw new UsageError({ file: '--stop-check', location: '', problem, hint, run });
 }
 
 function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], where: string): never {
@@ -81,6 +81,7 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
     refuseFlag(
       "found no test command: Yarn Plug'n'Play installs no node_modules for npm to run the test script from, and no pytest",
       `set nodeLinker: node-modules in .yarnrc.yml and run yarn install, then run ${npxLine('setup', '--stop-check')} again`,
+      npxLine('setup', '--stop-check'),
     );
   }
   refuseFlag(

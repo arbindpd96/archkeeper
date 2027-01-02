@@ -10,6 +10,7 @@ import { type InstallOutcome, startProgram } from './compose-program.js';
 import type { InitRun } from './init-run.js';
 import { readFileBytes, settingsTextThroughLinks } from './project-files.js';
 import type { Planned, Run } from './run.js';
+import type { Said } from './screen.js';
 
 const PLUGIN = 'superpowers@claude-plugins-official';
 /** What a yes runs, fixed here: test/compose-install.test.ts holds it equal to the command init shows. */
@@ -118,19 +119,17 @@ export function installPlanLine({ name, knownGood }: ComposeTool): string {
  * The line in uninstall's plan about a Superpowers entry in the settings, which is Claude Code's and stays.
  * It names `disable`, since `claude plugin uninstall` fails for a teammate who never installed the plugin.
  */
-export function superpowersStaysLine({
-  rootReal,
-  brand,
-}: Pick<Run, 'rootReal' | 'brand'>): string | undefined {
+export function superpowersStays({ rootReal, brand }: Pick<Run, 'rootReal' | 'brand'>): Said | undefined {
   const holds = (file: string, ...keys: readonly string[]): boolean =>
     isTrueAt(settingsTextThroughLinks(path.join(rootReal, file)), ...keys);
   const isOn =
     holds(configPath(brand), 'compose', 'superpowers') && holds(SETTINGS_FILE, 'enabledPlugins', PLUGIN);
   if (!isOn) return undefined;
-  return (
+  const disable = `claude plugin disable ${PLUGIN} --scope project`;
+  const text =
     `Superpowers stays on in ${SETTINGS_FILE}. To turn it off for everyone in this project, run ` +
-    `"claude plugin disable ${PLUGIN} --scope project", then commit that file.`
-  );
+    `"${disable}", then commit that file.`;
+  return { text, run: [disable] };
 }
 
 function question({ name, repository, commands, knownGood }: ComposeTool): string {

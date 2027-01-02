@@ -142,7 +142,7 @@ function arrowed(theme: Theme, text: Content): string[] {
 }
 
 /** A sentence and, on a line of its own below it, the command it speaks of. */
-export function withCommand(theme: Theme, said: string, command: string): string[] {
+export function withCommand(theme: Theme, said: Content, command: string): string[] {
   return [...fold(theme, said), ...fold(theme, toned('command', command))];
 }
 

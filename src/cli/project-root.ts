@@ -1,6 +1,6 @@
 import { realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { UsageError } from '../core/errors.js';
+import { UsageError, type WayOut } from '../core/errors.js';
 import { quoted } from '../core/text.js';
 import type { CliContext } from './context.js';
 import { codeOf } from './thrown.js';
@@ -32,24 +32,24 @@ export function sharedRootProblem(rootReal: string, home: string): string | unde
     : undefined;
 }
 
-function refuseRoot(root: string, problem: string, hint: string): never {
-  throw new UsageError({ file: quoted(root), location: '', problem, hint });
+function refuseRoot(root: string, problem: string, wayOut: WayOut): never {
+  throw new UsageError({ file: quoted(root), location: '', problem, ...wayOut });
 }
 
 /**
  * The project folder that `command` runs in, and its real path.
- * A folder no project can be in, such as the home folder, is refused with UsageError and `hint`.
+ * A folder no project can be in, such as the home folder, is refused with UsageError and `wayOut`.
  */
 export function projectRoot(
   context: Pick<CliContext, 'cwd' | 'home'>,
   cwd: string | undefined,
   command: string,
-  hint = `pass --cwd an existing project folder, or run ${command} inside one`,
+  wayOut: WayOut = { hint: `pass --cwd an existing project folder, or run ${command} inside one` },
 ): [root: string, rootReal: string] {
   const root = path.resolve(context.cwd, cwd ?? '.');
-  if (!isFolder(root)) refuseRoot(root, 'is not a folder', hint);
+  if (!isFolder(root)) refuseRoot(root, 'is not a folder', wayOut);
   const rootReal = realpathSync.native(root);
   const problem = sharedRootProblem(rootReal, context.home);
-  if (problem !== undefined) refuseRoot(root, problem, hint);
+  if (problem !== undefined) refuseRoot(root, problem, wayOut);
   return [root, rootReal];
 }

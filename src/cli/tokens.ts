@@ -19,8 +19,9 @@ function runValidate(session: Session): number {
   const [root, rootReal] = projectRoot(context, flags().cwd, `${WORDS.design} check`);
   const text = projectTokens(rootReal);
   if (text === undefined) {
-    const hint = `write it, or run ${npxLine('design', 'import', '<file>')} with an export of your design tool`;
-    return refuseFile(TOKENS_FILE, 'is not there', hint);
+    const fill = npxLine('design', 'import', '<file>');
+    const hint = `write it, or run ${fill} with an export of your design tool`;
+    return refuseFile(TOKENS_FILE, 'is not there', hint, fill);
   }
   const checked = checkedTokens(text);
   const report = reporterFor(context, flags());

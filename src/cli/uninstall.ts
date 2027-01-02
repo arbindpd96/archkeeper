@@ -10,7 +10,7 @@ import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
 import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
-import { superpowersStaysLine } from './compose-install.js';
+import { superpowersStays } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Asking, askingOf, confirmApply } from './asking.js';
 import { badge, rows } from './look/blocks.js';
@@ -19,7 +19,7 @@ import type { Theme } from './look/theme.js';
 import { nothingToRemovePage, type RemoveFacts, removedPage, removePage } from './remove-screen.js';
 import { sayDiffs } from './reporter.js';
 import { startRun } from './run.js';
-import { agreesToPlan, screenFor } from './screen.js';
+import { agreesToPlan, type Said, screenFor } from './screen.js';
 import {
   doneLines,
   everyRemoval,
@@ -104,8 +104,13 @@ function showPlain(run: UninstallRun, planned: Planned): void {
   tell(run, (theme) => planPage(run, theme, planned, planned.plain));
 }
 
-function staysLines(run: UninstallRun, { ops }: UninstallPlan): string[] {
-  return [agentNotesLine(run.rootReal, ops), superpowersStaysLine(run)].filter((line) => line !== undefined);
+function whatStays(run: UninstallRun, { ops }: UninstallPlan): Said[] {
+  const notes = agentNotesLine(run.rootReal, ops);
+  const superpowers = superpowersStays(run);
+  return [
+    ...(notes === undefined ? [] : [{ text: notes }]),
+    ...(superpowers === undefined ? [] : [superpowers]),
+  ];
 }
 
 function planPage(run: UninstallRun, theme: Theme, planned: Planned, plan: UninstallPlan): string {
@@ -116,7 +121,7 @@ function planPage(run: UninstallRun, theme: Theme, planned: Planned, plan: Unins
     named: namedRemovals(plan),
     forcible: run.flags.force === true ? 0 : forcible(planned),
     next,
-    stays: staysLines(run, plan),
+    stays: whatStays(run, plan),
     ...(run.flags.verbose === true ? { every: everyRemoval(run, plan, planned.state.input.lock) } : {}),
   };
   return removePage(theme, facts, run.brand);
@@ -126,7 +131,8 @@ function showPlan(run: UninstallRun, planned: Planned, plan: UninstallPlan): voi
   const unforced = run.flags.force === true ? 0 : forcible(planned);
   const lines = uninstallPlanLines(run, plan, planned.state.input.lock, unforced);
   const title = run.asking.report.paint('bold', 'Plan:');
-  tell(run, (theme) => planPage(run, theme, planned, plan), ['', title, ...lines, ...staysLines(run, plan)]);
+  const stays = whatStays(run, plan).map(({ text }) => text);
+  tell(run, (theme) => planPage(run, theme, planned, plan), ['', title, ...lines, ...stays]);
 }
 
 function isSetUp(run: UninstallRun): boolean {

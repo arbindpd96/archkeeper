@@ -8,7 +8,7 @@ import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
 import { type MemoryReport, memoryReport } from '../core/doctor/shared-memory.js';
-import { UsageError } from '../core/errors.js';
+import { UsageError, type WayOut } from '../core/errors.js';
 import { DRAFTING_MODULE, takesDraft } from '../core/fix/by-hand.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
@@ -114,12 +114,17 @@ export function modeFor(
     if (isInUserFolder(rootReal, home)) refuseUserFolder(rootReal, command);
     return 'audit';
   }
-  const init = `run ${npxLine('setup')} to set the project up, or restore ${brand.stateDir}/ from git`;
+  const setUpHere: WayOut = {
+    hint: `run ${npxLine('setup')} to set the project up, or restore ${brand.stateDir}/ from git`,
+    run: [npxLine('setup')],
+  };
   throw new UsageError({
     file: configPath(brand),
     location: '',
     problem: 'is missing, and so is the lock, so there is no install to check',
-    hint: above === undefined ? init : `run ${command} in ${path.relative(rootReal, above)}, which is set up`,
+    ...(above === undefined
+      ? setUpHere
+      : { hint: `run ${command} in ${path.relative(rootReal, above)}, which is set up` }),
   });
 }
 

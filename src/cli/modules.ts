@@ -41,8 +41,8 @@ modules.remove in the config, then do what update does: show the plan, ask, back
 other updates along. off keeps what you changed and the documents you write in, such as decisions and memories.
 base stays on; ${WORDS.remove} takes the whole setup out. The exit codes are update's.`;
 
-function refuse(problem: string, hint: string): never {
-  throw new UsageError({ file: COMMAND, location: '', problem, hint });
+function refuse(problem: string, hint: string, ...run: readonly string[]): never {
+  throw new UsageError({ file: COMMAND, location: '', problem, hint, run });
 }
 
 // The fewest letters to add, take out or change to turn one word into the other.
@@ -71,7 +71,8 @@ function checkId(id: string, catalog: Catalog, isOn: boolean): void {
     .sort(([left], [right]) => left - right)
     .slice(0, 3);
   const names = near.map(([, name]) => name).join(', ');
-  refuse(`${quoted(id)} is not a part`, `the closest are ${names}; to see them all, run ${npxLine('parts')}`);
+  const all = npxLine('parts');
+  refuse(`${quoted(id)} is not a part`, `the closest are ${names}; to see them all, run ${all}`, all);
 }
 
 // Every module `id` needs, through others too.
@@ -191,12 +192,14 @@ async function runModules(session: Session, flags: UpdateFlags, words: readonly 
   if (action === undefined) return list(startUpdate(session, flags, COMMAND));
   const isOn = ACTIONS.get(action);
   if (isOn === undefined || id === undefined) {
-    refuse('takes on or off, and the name of one part', `to see the parts, run ${npxLine('parts')}`);
+    const all = npxLine('parts');
+    refuse('takes on or off, and the name of one part', `to see the parts, run ${all}`, all);
   }
   checkId(id, session.catalog, isOn);
   if (!isOn && id === BASE) {
-    const hint = `to take the whole setup out, run ${npxLine('remove')}`;
-    refuse(`${BASE} stays on, since every other part needs it`, hint);
+    const remove = npxLine('remove');
+    const problem = `${BASE} stays on, since every other part needs it`;
+    refuse(problem, `to take the whole setup out, run ${remove}`, remove);
   }
   return change(startUpdate(session, flags, COMMAND), id, isOn);
 }

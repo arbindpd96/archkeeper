@@ -6,7 +6,7 @@ import {
   modulesShape,
   type ProjectConfig,
 } from './config-schema.js';
-import { UPGRADE_HINT } from './command-words.js';
+import { UPGRADE } from './command-words.js';
 import { ConfigError, type ProblemReport } from './errors.js';
 import { checkSchema, jsonPath } from './issues.js';
 import { isRecord, parseJson } from './json.js';
@@ -81,7 +81,7 @@ function refuseNewerVersion(raw: Record<string, unknown>, file: string, brand: B
     file,
     location: 'version',
     problem: `${String(version)} is newer than this ${brand.displayName} understands (${String(CONFIG_VERSION)})`,
-    hint: UPGRADE_HINT,
+    ...UPGRADE,
   });
 }
 

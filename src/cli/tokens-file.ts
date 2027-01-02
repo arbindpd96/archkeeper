@@ -14,8 +14,8 @@ export const TOKENS_FILE = 'docs/design/design.tokens.json';
 export type Checked = Pick<Printed<TokensReport>, 'understood' | 'problems'>;
 
 /** Refuses a file with its problem and what to do about it. */
-export function refuseFile(file: string, problem: string, hint: string): never {
-  throw new UsageError({ file, location: '', problem, hint });
+export function refuseFile(file: string, problem: string, hint: string, ...run: readonly string[]): never {
+  throw new UsageError({ file, location: '', problem, hint, run });
 }
 
 /** The project's token file, or undefined when there is none; anything but a text file there is refused. */

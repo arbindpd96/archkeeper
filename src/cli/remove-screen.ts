@@ -4,13 +4,12 @@ import { npxLine } from '../core/command-words.js';
 import { UNINSTALL_REASONS } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import { backupsFolder } from './backup.js';
-import { commandLines } from './command-lines.js';
 import { mark } from './look/banner.js';
 import { badge, type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { countOf, someOf } from './plan-rows.js';
-import { backupLine, shortFolder } from './screen.js';
+import { backupLine, commandLines, type Said, shortFolder } from './screen.js';
 import { startAgain } from './updated-screen.js';
 
 const CHANGED: ReadonlySet<string> = new Set([
@@ -31,7 +30,7 @@ export interface RemoveFacts {
   /** What follows the plan: a question, nothing after a dry run, or the removal itself with `--yes`. */
   readonly next: 'asks' | 'ends' | 'removes';
   /** Sentences about what stays beside the plan, such as the notes of the person's own agents. */
-  readonly stays: readonly string[];
+  readonly stays: readonly Said[];
   /** Every row of the plan, for `--verbose`. */
   readonly every?: readonly Row[];
 }
@@ -42,7 +41,7 @@ export function removePage(theme: Theme, facts: RemoveFacts, brand: Brand): stri
   return page(
     mark(theme, 'remove', shortFolder(theme, path.basename(root)), brand),
     rows(theme, every ?? planRows(theme, facts, brand)),
-    stays.flatMap((sentence) => commandLines(theme, sentence)),
+    stays.flatMap((said) => commandLines(theme, said)),
     forcible === 0 ? [] : forceLines(theme, next),
   );
 }

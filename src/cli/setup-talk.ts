@@ -16,8 +16,8 @@ import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { GitState } from './git-state.js';
 import type { InitPlanned, InitRun } from './init-run.js';
 import { leftBySpecKit, type SpecKitCancelled } from './init-spec-kit.js';
-import { badge } from './look/blocks.js';
-import { fold, toned } from './look/lines.js';
+import { badge, withCommand } from './look/blocks.js';
+import { fold, type Toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { goOnWithChecks } from './relaxed-checks.js';
 import type { Planned } from './run.js';
@@ -152,13 +152,14 @@ export function sayStopped(
 ): void {
   const { theme, show } = asking.report;
   const left = leftBySpecKit(specKit);
-  const wrote = left === undefined ? 'Nothing was written.' : `${brand.displayName} wrote nothing. ${left}`;
-  const [said = '', command] = wrote.split(/(?<= run:) /);
+  const [command] = left?.run ?? [];
+  const wrote =
+    left === undefined ? 'Nothing was written.' : `${brand.displayName} wrote nothing. ${left.text}`;
+  const said = (words: string): Toned => badge(theme, 'note', `Stopped. ${words}`);
   show(
-    [
-      ...fold(theme, badge(theme, 'note', `Stopped. ${said}`)),
-      ...(command === undefined ? [] : fold(theme, toned('command', command))),
-    ],
+    command === undefined
+      ? fold(theme, said(wrote))
+      : withCommand(theme, said(wrote.replace(` ${command}`, '')), command),
     instead,
   );
 }
