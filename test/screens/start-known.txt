@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    webshop is set up
 
    Version  0.4.0
@@ -15,22 +15,12 @@
    ‹grey›Parts‹/›    11 on, 10 off
 
 == 80 columns, plain
+   ‹name›
+   webshop is set up
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                    webshop is set up                     #######
-   #####                                                              #####
-   #####   Version  0.4.0                                             #####
-   #####   Size     medium                                            #####
-   #####   Parts    11 on, 10 off                                     #####
-   #####                                                              #####
-   #####                                                              #####
-   ########################################################################
+   Version  0.4.0
+   Size     medium
+   Parts    11 on, 10 off
 
 == 80 columns, colour
 
@@ -51,22 +41,12 @@
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
 == 120 columns, plain
+   ‹name›
+   webshop is set up
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                    webshop is set up                     #######
-   #####                                                              #####
-   #####   Version  0.4.0                                             #####
-   #####   Size     medium                                            #####
-   #####   Parts    11 on, 10 off                                     #####
-   #####                                                              #####
-   #####                                                              #####
-   ########################################################################
+   Version  0.4.0
+   Size     medium
+   Parts    11 on, 10 off
 
 == 120 columns, colour
 

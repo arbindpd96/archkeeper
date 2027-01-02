@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    webshop is set up
 
    This project was set up with the
@@ -15,19 +15,8 @@
    ‹bold teal›npx ‹name›@latest‹/›
 
 == 80 columns, plain
-
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                    webshop is set up                     #######
-   #####                                                              #####
-   #####                                                              #####
-   #####                                                              #####
-   ########################################################################
+   ‹name›
+   webshop is set up
 
    This project was set up with the newer 0.5.0. Run:
    npx ‹name›@latest
@@ -51,19 +40,8 @@
    ‹bold teal›npx ‹name›@latest‹/›
 
 == 120 columns, plain
-
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                    webshop is set up                     #######
-   #####                                                              #####
-   #####                                                              #####
-   #####                                                              #####
-   ########################################################################
+   ‹name›
+   webshop is set up
 
    This project was set up with the newer 0.5.0. Run:
    npx ‹name›@latest

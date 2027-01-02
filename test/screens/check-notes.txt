@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 100 of 100 points
 
@@ -17,7 +17,7 @@
    ‹bold teal›npx ‹name› check --verbose‹/›
 
 == 80 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 100 of 100 points
 
@@ -33,7 +33,7 @@
    ‹bold teal›npx ‹name› check --verbose‹/›
 
 == 120 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 100 of 100 points
 

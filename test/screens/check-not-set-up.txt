@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    ‹name› is not set up here, so
    only your notes were checked. Set
@@ -21,7 +21,7 @@
    here when it starts.
 
 == 80 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    ‹name› is not set up here, so only your notes were checked. Set it up:
    npx ‹name› setup
@@ -37,7 +37,7 @@
    No score: Claude finds no notes here when it starts.
 
 == 120 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    ‹name› is not set up here, so only your notes were checked. Set it up:
    npx ‹name› setup

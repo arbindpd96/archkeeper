@@ -123,6 +123,8 @@ export interface InitSetup {
   readonly interactive?: boolean;
   /** The environment that decides how the terminal looks; empty by default. */
   readonly env?: NodeJS.ProcessEnv;
+  /** The terminal's bits of colour; none by default, so that texts match. */
+  readonly depth?: number;
   /** The width of the terminal; without it stdout is a pipe or a file. */
   readonly columns?: number;
   /** Gets each text as it is printed on stdout, so a test can look at the project at that moment. */
@@ -243,7 +245,11 @@ export async function runCommand(
   const written = { stdout: '', stderr: '', transcript: '' };
   const asked: string[] = [];
   const defaults: unknown[] = [];
-  const screen = { isTTY: setup.interactive === true, rows: setup.rows ?? 0 };
+  const screen = {
+    isTTY: setup.interactive === true,
+    rows: setup.rows ?? 0,
+    getColorDepth: () => setup.depth ?? 1,
+  };
   const terminal = { ...terminalOf(screen, setup.env ?? {}), ...setup.terminal };
   const context: Partial<CliContext> = {
     output: {

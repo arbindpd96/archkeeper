@@ -1,6 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› update
-        0.3.2 -> 0.4.0
+   ‹name› update  0.3.2 -> 0.4.0
 
    Size      medium
    Found     TypeScript and
@@ -63,7 +62,7 @@
              wrote down
 
 == 80 columns, plain
-   /^\  ‹name› update  0.3.2 -> 0.4.0
+   ‹name› update  0.3.2 -> 0.4.0
 
    Size      medium
    Found     TypeScript and JavaScript
@@ -103,7 +102,7 @@
    ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, plain
-   /^\  ‹name› update  0.3.2 -> 0.4.0
+   ‹name› update  0.3.2 -> 0.4.0
 
    Size      medium
    Found     TypeScript and JavaScript

@@ -15,6 +15,8 @@ In the older Windows console, the arch and the signs are drawn with plain charac
 
 `npx archkeeper help` lists the commands, and `npx archkeeper help all` says everything.
 
+If you use a screen reader, set `NO_COLOR=1`. The pages are then text only, and nothing moves.
+
 ## Your project's memory
 
 | Part              | What it does                                                                                                                                              | Details                                            |

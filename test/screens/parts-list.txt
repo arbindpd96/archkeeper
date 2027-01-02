@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
    On: 5 parts
    on   base
@@ -131,7 +131,7 @@
    ‹bold teal›npx ‹name› parts off feature-memory‹/›
 
 == 80 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
    On: 5 parts
    on  base              CLAUDE.md, AGENTS.md and the basic rules
@@ -193,7 +193,7 @@
    ‹bold teal›npx ‹name› parts off feature-memory‹/›
 
 == 120 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
    On: 5 parts
    on  base              CLAUDE.md, AGENTS.md and the basic rules

@@ -4,6 +4,7 @@ import { BRAND, type Brand } from '../src/core/brand.js';
 import { npxLine } from '../src/core/command-words.js';
 import { commitFiles, fixtureCopy, git, REPO_ROOT, writeFiles } from './helpers.js';
 import { type InitSetup, runCommand as runCli } from './init-helpers.js';
+import { shownLines } from './look-helpers.js';
 
 const TAPES = path.join(REPO_ROOT, 'docs/media/tapes');
 /**
@@ -84,7 +85,7 @@ function tapeCommands(tape: string): (readonly [name: string, argument: string])
 }
 
 function linesOf(text: string): string[] {
-  return text === '' ? [] : text.replace(/\n$/u, '').split('\n');
+  return text === '' ? [] : shownLines(text);
 }
 
 /** What a command did: by default it printed nothing and exited 0. */
@@ -92,8 +93,11 @@ export function ranOf(command: string, lines: readonly string[] = [], more: Part
   return { command, code: 0, lines, named: false, clears: false, ...more };
 }
 
-/** What a command sees on the renderer: a terminal, which is not CI to it, here without colour so that texts match. */
-export const ON_SCREEN: InitSetup = { interactive: true, env: { NO_COLOR: '1' } };
+/**
+ * What a command sees on the renderer: a terminal with colour, which is not CI to it. Here it has only ASCII signs, so
+ * that texts match and nothing moves.
+ */
+export const ON_SCREEN = { interactive: true, depth: 4, env: { TERM: 'linux' } } satisfies InitSetup;
 
 async function runKit(
   dir: string,

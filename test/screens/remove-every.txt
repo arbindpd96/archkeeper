@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› remove  webshop
+   ‹name› remove  webshop
 
    Gone   .claude/skills/why/SKILL.md
    Rules  No longer refused here:
@@ -45,7 +45,7 @@
    ‹bold teal›npx ‹name› remove --force‹/›
 
 == 80 columns, plain
-   /^\  ‹name› remove  webshop
+   ‹name› remove  webshop
 
    Gone   .claude/skills/why/SKILL.md
    Rules  No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules
@@ -77,7 +77,7 @@
    ‹bold teal›npx ‹name› remove --force‹/›
 
 == 120 columns, plain
-   /^\  ‹name› remove  webshop
+   ‹name› remove  webshop
 
    Gone   .claude/skills/why/SKILL.md
    Rules  No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules leave

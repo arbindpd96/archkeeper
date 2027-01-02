@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    setup in webshop
 
    Medium suits most projects. You
@@ -19,19 +19,11 @@
    later too.
 
 == 80 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::                     setup in webshop                     :::::::
-   #####                                                              #####
-   #####   Medium suits most projects. You can change it later.       #####
-   #####   Tokens count what Claude reads when a session starts.      #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   setup in webshop
+
+   Medium suits most projects. You can change it later.
+   Tokens count what Claude reads when a session starts.
 
    You can turn single parts off later too.
 
@@ -53,19 +45,11 @@
    You can turn single parts off later too.
 
 == 120 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::                     setup in webshop                     :::::::
-   #####                                                              #####
-   #####   Medium suits most projects. You can change it later.       #####
-   #####   Tokens count what Claude reads when a session starts.      #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   setup in webshop
+
+   Medium suits most projects. You can change it later.
+   Tokens count what Claude reads when a session starts.
 
    You can turn single parts off later too.
 

@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    Notes, rules and safety for Claude
    Code.
 
@@ -19,19 +19,8 @@
    ‹bold teal›npx ‹name›‹/› in its folder.
 
 == 80 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::         Notes, rules and safety for Claude Code.         :::::::
-   #####                                                              #####
-   #####                                                              #####
-   #####                                                              #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   Notes, rules and safety for Claude Code.
 
    This is your home folder, above every project of yours.
    To set up a project, type npx ‹name› in its folder.
@@ -55,19 +44,8 @@
    To set up a project, type ‹bold teal›npx ‹name›‹/› in its folder.
 
 == 120 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::         Notes, rules and safety for Claude Code.         :::::::
-   #####                                                              #####
-   #####                                                              #####
-   #####                                                              #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   Notes, rules and safety for Claude Code.
 
    This is your home folder, above every project of yours.
    To set up a project, type npx ‹name› in its folder.

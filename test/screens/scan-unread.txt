@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
    ! Don't trust it yet: 1 place
    could not be read.
@@ -33,7 +33,7 @@
    sent.
 
 == 80 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
    ! Don't trust it yet: 1 place could not be read.
 
@@ -57,7 +57,7 @@
    Nothing was started, changed or sent.
 
 == 120 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
    ! Don't trust it yet: 1 place could not be read.
 
