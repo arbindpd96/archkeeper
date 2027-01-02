@@ -1,7 +1,7 @@
 == 40 columns, plain
    /^\  ‹name› parts  webshop
 
-   Off (3)
+   Off: 3 parts
    off  architecture-map
         a map of your project, and
         /map
@@ -18,7 +18,7 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›Off (3)‹/›
+   ‹bold›Off: 3 parts‹/›
    ‹grey›off‹/›  architecture-map
         ‹grey›a map of your project, and‹/›
         ‹grey›/map‹/›
@@ -35,7 +35,7 @@
 == 80 columns, plain
    /^\  ‹name› parts  webshop
 
-   Off (3)
+   Off: 3 parts
    off  architecture-map  a map of your project, and /map
    off  base              CLAUDE.md, AGENTS.md and the basic rules
    off  design-system     colours and sizes in one file, /sync-design
@@ -46,7 +46,7 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›Off (3)‹/›
+   ‹bold›Off: 3 parts‹/›
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
@@ -57,7 +57,7 @@
 == 120 columns, plain
    /^\  ‹name› parts  webshop
 
-   Off (3)
+   Off: 3 parts
    off  architecture-map  a map of your project, and /map
    off  base              CLAUDE.md, AGENTS.md and the basic rules
    off  design-system     colours and sizes in one file, /sync-design
@@ -68,7 +68,7 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›Off (3)‹/›
+   ‹bold›Off: 3 parts‹/›
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design

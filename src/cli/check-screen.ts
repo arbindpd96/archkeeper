@@ -68,13 +68,9 @@ function findingBlock(theme: Theme, found: DoctorFinding, isVerbose: boolean): s
 function scoreLines(theme: Theme, { score, findings }: CheckFacts): string[] {
   const { value, partial } = score;
   if (value !== null) {
-    const bar = meter(within(theme, theme.width - SCORE_LABEL.length), value, '');
+    const points = meter(within(theme, theme.width - SCORE_LABEL.length), value);
     return [
-      ...beside(
-        SCORE_LABEL,
-        SCORE_LABEL.length,
-        bar.map((line) => line.trimEnd()),
-      ),
+      ...beside(SCORE_LABEL, SCORE_LABEL.length, points),
       ...(partial ? fold(theme, 'The score may be too high: a part could not be read.') : []),
     ];
   }

@@ -1,8 +1,8 @@
 == 40 columns, plain
    /^\  ‹name› scan  webshop
 
-   x Read 7 places before you open
-   it.
+   x Look at these 7 places before
+   you open it.
    ! Don't trust it yet: 1 place
    could not be read.
 
@@ -123,8 +123,8 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Read 7 places before you open‹/›
-   ‹bold red›it.‹/›
+   ‹bold red›✗ Look at these 7 places before‹/›
+   ‹bold red›you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place‹/›
    ‹bold amber›could not be read.‹/›
 
@@ -245,7 +245,7 @@
 == 80 columns, plain
    /^\  ‹name› scan  webshop
 
-   x Read 7 places before you open it.
+   x Look at these 7 places before you open it.
    ! Don't trust it yet: 1 place could not be read.
 
    x runs    .claude/settings.json:9
@@ -312,7 +312,7 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Read 7 places before you open it.‹/›
+   ‹bold red›✗ Look at these 7 places before you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
@@ -379,7 +379,7 @@
 == 120 columns, plain
    /^\  ‹name› scan  webshop
 
-   x Read 7 places before you open it.
+   x Look at these 7 places before you open it.
    ! Don't trust it yet: 1 place could not be read.
 
    x runs    .claude/settings.json:9
@@ -442,7 +442,7 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Read 7 places before you open it.‹/›
+   ‹bold red›✗ Look at these 7 places before you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›

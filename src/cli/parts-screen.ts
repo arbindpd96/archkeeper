@@ -60,10 +60,8 @@ function group(theme: Theme, title: string, parts: readonly ListedPart[], verbos
       ...rows(theme, [{ label: state.text, role: state.role, text: id }], STATE_COLUMNS),
       ...rows(theme, [{ label: '', text: toned('quiet', about) }], STATE_COLUMNS),
     ]);
-  return [
-    ...fold(theme, toned('strong', `${title} (${String(parts.length)})`)),
-    ...(theme.width < ROOMY ? narrow() : wide),
-  ];
+  const count = `${String(parts.length)} ${parts.length === 1 ? 'part' : 'parts'}`;
+  return [...fold(theme, toned('strong', `${title}: ${count}`)), ...(theme.width < ROOMY ? narrow() : wide)];
 }
 
 // The commands name a real part each, so that a copied line works as it stands.
