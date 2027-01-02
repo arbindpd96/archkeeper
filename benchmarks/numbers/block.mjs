@@ -19,17 +19,19 @@ function lookup({ rows }) {
 }
 
 function accidents({ has, value }) {
-  const ids = ['total', 'refused', 'asks', 'passes', 'first'].map((name) => `accidents.${name}`);
+  const ids = ['total', 'refused', 'asks', 'passes', 'first', 'unseen'].map((name) => `accidents.${name}`);
   // Left out, not shown empty, until the list is public.
   if (!has(...ids)) return undefined;
-  const [total, refused, asks, passes, first] = ids.map(value);
+  const [total, refused, asks, passes, first, unseen] = ids.map(value);
   return {
     what: 'Commands from public reports of accidents, stopped',
     measured: `${number(refused + asks)} of ${number(total)}`,
     means: sentences(
       'Other people reported them, after they lost work or nearly did. We chose which ones to count.',
       `${number(refused)} are blocked, before ${number(asks)} you are asked, and ${number(passes)} pass.`,
-      `On our first count ${number(first)} were stopped.`,
+      `On our first count ${number(first)} were stopped. Then we read the list and changed the guard.`,
+      `We count texts: in at least ${number(unseen)} the damage happened where the guard cannot look, inside a program or in PowerShell.`,
+      '[Where they come from](benchmarks/accidents/README.md).',
     ),
   };
 }

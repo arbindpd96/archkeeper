@@ -20,6 +20,8 @@ modules/doctor-fix/files/skill-fix.md
 modules/feature-memory/files/skill-save.md
 modules/feature-memory/files/skill-start.md
 modules/knowledge/files/skill-decide.md
+# Its SHA-256 is public, so it keeps every byte.
+benchmarks/accidents/accidents-rule.md
 
 # archkeeper:begin kit-files
 .archkeeper/
