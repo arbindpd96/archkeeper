@@ -11,7 +11,7 @@ import {
   readStoredDraft,
   type StoredDraft,
 } from '../core/fix/draft-format.js';
-import { withLf } from '../core/fix/fix-blocks.js';
+import { crlfToLf } from '../core/fix/fix-blocks.js';
 import { compareText, quoted } from '../core/text.js';
 import { ensureFolder, removeFile, writeAtomically } from './atomic-files.js';
 import { fixFolder, PRIVATE_FILE, PRIVATE_FOLDER, runId } from './backup.js';
@@ -77,7 +77,7 @@ export function removeProposal(rootReal: string, brand: Brand): void {
 
 /** What makes two drafts one question: the same lines of the same file, whatever they become. */
 export function placeOf({ file, old }: Draft): string {
-  return JSON.stringify([file, withLf(old)]);
+  return JSON.stringify([file, crlfToLf(old)]);
 }
 
 // Each draft of a run takes the next millisecond, so the last run's names may be a little ahead of the clock. A name

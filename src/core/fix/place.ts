@@ -1,6 +1,6 @@
 import { withEol } from '../text.js';
 import type { Draft } from './draft-format.js';
-import { type Placed, withLf } from './fix-blocks.js';
+import { crlfToLf, type Placed } from './fix-blocks.js';
 
 // Where an index of the text with LF line ends is in the text itself.
 function offsetAt(text: string, index: number): number {
@@ -13,9 +13,9 @@ function offsetAt(text: string, index: number): number {
 
 /** Where a draft's `old` is in the text, and the text with `new` there; or why not, worded to follow "the draft". */
 export function place(text: string, { old, new: added }: Draft): Placed | string {
-  const wanted = withLf(old);
+  const wanted = crlfToLf(old);
   if (wanted === '' && text !== '') return 'has an empty "old", which only an empty file takes';
-  const lines = withLf(text);
+  const lines = crlfToLf(text);
   const first = lines.indexOf(wanted);
   if (first === -1) return 'has an "old" that is not in the file';
   if (wanted !== '' && lines.includes(wanted, first + 1)) {
@@ -27,7 +27,7 @@ export function place(text: string, { old, new: added }: Draft): Placed | string
   const isCrlf = (replaced.includes('\n') ? replaced : text).includes('\r\n');
   // A diff shows no line ends, so the person would not see one of the two forms change.
   if (isCrlf && /(?<!\r)\n/.test(replaced)) return 'changes lines that mix CRLF and LF line ends';
-  const written = withEol(withLf(added), isCrlf ? '\r\n' : '\n');
+  const written = withEol(crlfToLf(added), isCrlf ? '\r\n' : '\n');
   return { start, end, after: text.slice(0, start) + written + text.slice(end) };
 }
 

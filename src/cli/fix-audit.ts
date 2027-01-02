@@ -8,7 +8,7 @@ import type { MemoryView } from '../core/doctor/view.js';
 import { draftProblem } from '../core/fix/draft-checks.js';
 import type { Draft } from '../core/fix/draft-format.js';
 import { editable, type FixProject } from '../core/fix/editable.js';
-import { withLf } from '../core/fix/fix-blocks.js';
+import { crlfToLf } from '../core/fix/fix-blocks.js';
 import { goneFindings } from '../core/fix/gone-findings.js';
 import { applied } from '../core/fix/place.js';
 import { type Lock, lockSides } from '../core/lock.js';
@@ -94,7 +94,7 @@ export interface GoodDraft {
 
 /** The findings with the text of their lines, by which a line that only moved is known again. */
 function linesFound(findings: readonly DoctorFinding[], text: string): string[] {
-  const lines = withLf(text).split('\n');
+  const lines = crlfToLf(text).split('\n');
   return findings.map(({ problem, line }) => `${problem}\n${lines[(line ?? 0) - 1] ?? ''}`);
 }
 
