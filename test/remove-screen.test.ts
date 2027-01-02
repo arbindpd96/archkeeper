@@ -16,7 +16,8 @@ import type { Kept } from '../src/core/uninstall-outcome.js';
 import { UNINSTALL_REASONS } from '../src/core/uninstall-outcome.js';
 import type { UninstallPlan } from '../src/core/uninstall-plan.js';
 import { fixtureCopy } from './helpers.js';
-import { initialisedProject, runUninstall } from './init-helpers.js';
+import { initialisedProject, runCommand, runUninstall } from './init-helpers.js';
+import { TEST_BRAND } from './kit-fixtures.js';
 import { projectText } from './install-helpers.js';
 import { plainTheme } from './look-helpers.js';
 import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
@@ -101,6 +102,29 @@ describe('remove at a terminal', () => {
       expect(ran.code).toBe(1);
     }
     expect(projectText(dir)).toBe(before);
+  });
+
+  it('counts the files as setup did, so that those gone and those kept make up what was set up', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const person = { interactive: true };
+    const setUp = await runCommand('setup', dir, ['--yes', '--preset', 'small'], person);
+    const all = Number(/is ready\. (\d+) files in place/u.exec(setUp.stdout)?.[1]);
+    const goneOf = async (): Promise<number> => {
+      const ran = await runUninstall(dir, [], { ...person, answers: ['no'] });
+      expect(ran.stdout).toContain(`its records in ${TEST_BRAND.stateDir}/\n`);
+      return Number(/Gone +(\d+) files of /u.exec(ran.stdout)?.[1]);
+    };
+    expect(await goneOf()).toBe(all);
+    edit(dir, 'AGENTS.md', (text) => text.replace('Never duplicate it', 'Never copy it'));
+    expect(await goneOf()).toBe(all - 1);
+  });
+
+  it.each([
+    ['only the records', new Map([[`${BRAND.stateDir}/config.json`, null]]), 'records in'],
+    ['only lines and the records', new Map([['CLAUDE.md', 'a']]), 'lines in CLAUDE.md\n *its records in'],
+  ])('names whose they are where no file goes: %s', (_, writes, words) => {
+    const shown = removePage(plainTheme(80), { ...FACTS, plan: plan([], writes), named: [] }, BRAND);
+    expect(shown).toMatch(new RegExp(`Gone +${BRAND.displayName}'s ${words} ${BRAND.stateDir}/\n`, 'u'));
   });
 
   it('removes after a yes and says where the copies are', async () => {

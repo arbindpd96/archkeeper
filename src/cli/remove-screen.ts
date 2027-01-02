@@ -57,12 +57,19 @@ function forceLines(theme: Theme, next: RemoveFacts['next']): string[] {
 }
 
 function planRows(theme: Theme, { plan, named }: RemoveFacts, brand: Brand): Row[] {
-  const edited = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [file]));
-  // The lock goes too, and no write of the plan says so.
-  const gone = plan.writes.size - edited.length + 1;
+  const { displayName, stateDir } = brand;
+  // Setup counts without our records too, so that the two numbers agree.
+  const files = [...plan.writes].filter(([file]) => !file.startsWith(`${stateDir}/`));
+  const edited = files.flatMap(([file, text]) => (text === null ? [] : [file]));
+  const gone = files.length - edited.length;
+  const [first, ...more] = [
+    ...(gone === 0 ? [] : [`${countOf(gone)} of ${displayName}`]),
+    ...(edited.length === 0 ? [] : [`its lines in ${someOf(theme, edited)}`]),
+    `its records in ${stateDir}/`,
+  ];
   return [
-    { label: 'Gone', role: 'danger', text: `${countOf(gone)} of ${brand.displayName}` },
-    ...(edited.length === 0 ? [] : [{ label: '', text: `its lines in ${someOf(theme, edited)}` }]),
+    { label: 'Gone', role: 'danger', text: first.replace(/^its/, `${displayName}'s`) },
+    ...more.map((text) => ({ label: '', text })),
     ...named,
     { label: 'Kept', role: 'done', text: keptWords(theme, plan)?.join(' ') ?? 'everything you wrote' },
     { label: 'Backup', text: `${backupsFolder(brand)}/` },
