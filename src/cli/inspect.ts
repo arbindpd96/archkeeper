@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { npxLine, WORDS } from '../core/command-words.js';
-import { UsageError } from '../core/errors.js';
+import { UsageError, type WayOut } from '../core/errors.js';
 import { DOCS_DATE, inspectFolder } from '../core/inspect/inspect.js';
 import { kitHooksOf } from '../core/inspect/kit-hooks.js';
 import { folderSandbox } from '../core/inspect/settings-findings.js';
@@ -18,7 +18,7 @@ import { jsonLine } from './output.js';
 import { isAtOrBelow } from './project-files.js';
 import { projectRoot } from './project-root.js';
 import { scanPage } from './scan-screen.js';
-import { screenFor } from './screen.js';
+import { tell } from './screen.js';
 
 const HELP = `
 Start it from outside the folder, since npx can run code of the folder it starts in:
@@ -28,17 +28,21 @@ Start it from outside the folder, since npx can run code of the folder it starts
 It runs, changes and sends nothing. It exits 0 only when it read everything it looks at in full and found nothing;
 anything else, a note too, exits 1. No finding is no promise: the report ends with what was not looked at.`;
 
-function refuse(file: string, problem: string, hint: string): never {
-  throw new UsageError({ file, location: '', problem, hint });
+const WHICH_FOLDER: WayOut = {
+  hint: `name the downloaded folder: ${npxLine('scan', '<folder>')}`,
+  run: [npxLine('scan', '<folder>')],
+};
+
+function refuse(file: string, problem: string): never {
+  throw new UsageError({ file, location: '', problem, ...WHICH_FOLDER });
 }
 
 function folderOf(session: Session, folder: string): [root: string, rootReal: string] {
   const { cwd, home } = session.context;
-  const hint = `name the downloaded folder: ${npxLine('scan', '<folder>')}`;
-  if (session.flags().cwd !== undefined) refuse('--cwd', `cannot be used with ${WORDS.scan}`, hint);
-  if (folder === '') refuse('<folder>', 'is empty', hint);
-  const [root, rootReal] = projectRoot({ cwd, home }, folder, WORDS.scan, hint);
-  if (isInUserFolder(rootReal, home)) refuse(quoted(root), 'is in your Claude Code user folder', hint);
+  if (session.flags().cwd !== undefined) refuse('--cwd', `cannot be used with ${WORDS.scan}`);
+  if (folder === '') refuse('<folder>', 'is empty');
+  const [root, rootReal] = projectRoot({ cwd, home }, folder, WORDS.scan, WHICH_FOLDER);
+  if (isInUserFolder(rootReal, home)) refuse(quoted(root), 'is in your Claude Code user folder');
   return [root, rootReal];
 }
 
@@ -71,14 +75,11 @@ function runInspect(session: Session, folder: string, verbose: boolean): number 
     dataNotice: DATA_NOTICE,
     exitCode: isClean ? 0 : 1,
   };
-  const theme = screenFor(session);
-  if (theme !== undefined) {
-    const screen = { folder: path.basename(rootReal), verbose, brand: context.brand };
-    context.output.stdout(scanPage(theme, report, screen));
-    return report.exitCode;
-  }
-  const reporter = reporterFor(context, session.flags());
-  for (const line of inspectLines(report, context.brand, reporter)) reporter.say(line);
+  const screen = { folder: path.basename(rootReal), verbose, brand: context.brand };
+  tell(session, {
+    lines: inspectLines(report, context.brand, reporterFor(context, session.flags())),
+    page: (theme) => scanPage(theme, report, screen),
+  });
   if (session.flags().json === true) context.output.stdout(jsonLine(report));
   return report.exitCode;
 }

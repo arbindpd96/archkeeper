@@ -8,14 +8,13 @@ import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
 import { type MemoryReport, memoryReport } from '../core/doctor/shared-memory.js';
-import { UsageError } from '../core/errors.js';
+import { UsageError, type WayOut } from '../core/errors.js';
 import { DRAFTING_MODULE, takesDraft } from '../core/fix/by-hand.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
-import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { SLASH } from '../core/slash-names.js';
-import { escapeUnprintable, quoted } from '../core/text.js';
+import { quoted } from '../core/text.js';
 import { skillCommand } from '../hooks/runtime/skill-command.js';
 import { repositoryRoot } from '../system/git.js';
 import { baseFolder } from './blob-store.js';
@@ -23,13 +22,20 @@ import { type CheckFacts, checkPage } from './check-screen.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
-import { findingReport, reportedFindings, scoreText, whyNoScore } from './doctor-report.js';
+import {
+  doctorLines,
+  type DoctorReport,
+  hasUncounted,
+  reportedFindings,
+  scoreText,
+  whyNoScore,
+} from './doctor-report.js';
 import { doctorView, isInUserFolder } from './doctor-view.js';
 import { reporterFor } from './reporter.js';
 import { jsonLine } from './output.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
-import { screenFor } from './screen.js';
+import { tell } from './screen.js';
 
 const EXIT_HELP = `
 In a project that was never set up, ${WORDS.check} audits the memory files Claude Code loads there: CLAUDE.md, AGENTS.md, the
@@ -114,12 +120,17 @@ export function modeFor(
     if (isInUserFolder(rootReal, home)) refuseUserFolder(rootReal, command);
     return 'audit';
   }
-  const init = `run ${npxLine('setup')} to set the project up, or restore ${brand.stateDir}/ from git`;
+  const setUpHere: WayOut = {
+    hint: `run ${npxLine('setup')} to set the project up, or restore ${brand.stateDir}/ from git`,
+    run: [npxLine('setup')],
+  };
   throw new UsageError({
     file: configPath(brand),
     location: '',
     problem: 'is missing, and so is the lock, so there is no install to check',
-    hint: above === undefined ? init : `run ${command} in ${path.relative(rootReal, above)}, which is set up`,
+    ...(above === undefined
+      ? setUpHere
+      : { hint: `run ${command} in ${path.relative(rootReal, above)}, which is set up` }),
   });
 }
 
@@ -200,28 +211,16 @@ function factsOf(checked: Checked, brand: Brand, isVerbose: boolean): CheckFacts
     score: memoryScore(scored),
     findings: reportedFindings(findings),
     problems: findings.filter(({ severity }) => severity !== 'info').length,
+    hasUncounted: hasUncounted(scored, findings),
     drafts: draftCommand(checked, brand),
     isVerbose,
   };
 }
 
-function runDoctor(session: Session, strict: boolean, isVerbose: boolean): number {
-  const theme = screenFor(session);
-  const { output, brand } = session.context;
-  const checked = checkedProject(session);
-  if (theme === undefined) return reportDoctor(session, strict, checked);
-  output.stdout(checkPage(theme, factsOf(checked, brand, isVerbose), brand));
-  return doctorExitCode(checked.findings, strict);
-}
-
-function reportDoctor(session: Session, strict: boolean, checked: Checked): number {
-  const { context, info } = session;
-  const json = session.flags().json === true;
-  const reporter = reporterFor(context, session.flags());
-  const { say, paint } = reporter;
+function reportOf({ info }: Session, strict: boolean, checked: Checked): DoctorReport {
   const { findings: found, scored, lock, root, mode } = checked;
   const findings = reportedFindings(found);
-  const report: CommandReport = {
+  return {
     reportVersion: REPORT_VERSION,
     command: 'doctor',
     root,
@@ -233,12 +232,19 @@ function reportDoctor(session: Session, strict: boolean, checked: Checked): numb
     findings,
     exitCode: doctorExitCode(findings, strict),
   };
-  say(paint('bold', `${context.brand.displayName} ${WORDS.check} in ${escapeUnprintable(root)}`));
-  if (mode === 'audit') say('No install here, so this checks only the memory files. Nothing is changed.');
-  say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
-  say();
-  for (const line of findingReport(findings, reporter, scoreText(scored, found))) say(line);
-  if (json) context.output.stdout(jsonLine(report));
+}
+
+function runDoctor(session: Session, strict: boolean, isVerbose: boolean): number {
+  const { context, flags } = session;
+  const { brand, output } = context;
+  const checked = checkedProject(session);
+  const report = reportOf(session, strict, checked);
+  const score = scoreText(checked.scored, checked.findings);
+  tell(session, {
+    lines: doctorLines(report, brand, reporterFor(context, flags()), score),
+    page: (theme) => checkPage(theme, factsOf(checked, brand, isVerbose), brand),
+  });
+  if (flags().json === true) output.stdout(jsonLine(report));
   return report.exitCode;
 }
 

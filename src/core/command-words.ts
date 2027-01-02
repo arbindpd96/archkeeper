@@ -1,4 +1,5 @@
 import { BRAND } from './brand.js';
+import type { WayOut } from './errors.js';
 
 /** What a person types for each command in a terminal. Every text takes the word from here, so a new name is one line. */
 export const WORDS = {
@@ -22,4 +23,4 @@ export function npxLine(command?: keyof typeof WORDS, ...rest: readonly string[]
 export const NEWEST_LINE = `npx ${BRAND.npmName}@latest`;
 
 /** The way out for a version older than the one that set the project up. */
-export const UPGRADE_HINT = `to upgrade, run ${NEWEST_LINE}`;
+export const UPGRADE: WayOut = { hint: `to upgrade, run ${NEWEST_LINE}`, run: [NEWEST_LINE] };

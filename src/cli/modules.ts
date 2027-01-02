@@ -14,12 +14,13 @@ import { withoutKitLint } from './init-lint.js';
 import { chooseStopCheck } from './init-stop-check.js';
 import { settle } from './init-tools.js';
 import { previousLock } from './install.js';
-import { fold } from './look/lines.js';
+import { fold, page } from './look/lines.js';
 import { jsonLine } from './output.js';
-import { partsPage } from './parts-screen.js';
+import { type PartsFacts, partsPage } from './parts-screen.js';
 import { type ExistingConfig, moduleChanges, readExistingConfig } from './project-config.js';
 import { projectView } from './project-view.js';
-import { screenFor } from './screen.js';
+import type { Reporter } from './reporter.js';
+import { screenFor, tell } from './screen.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
 import { moduleWords } from './update-config.js';
 import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
@@ -41,8 +42,8 @@ modules.remove in the config, then do what update does: show the plan, ask, back
 other updates along. off keeps what you changed and the documents you write in, such as decisions and memories.
 base stays on; ${WORDS.remove} takes the whole setup out. The exit codes are update's.`;
 
-function refuse(problem: string, hint: string): never {
-  throw new UsageError({ file: COMMAND, location: '', problem, hint });
+function refuse(problem: string, hint: string, ...run: readonly string[]): never {
+  throw new UsageError({ file: COMMAND, location: '', problem, hint, run });
 }
 
 // The fewest letters to add, take out or change to turn one word into the other.
@@ -71,7 +72,8 @@ function checkId(id: string, catalog: Catalog, isOn: boolean): void {
     .sort(([left], [right]) => left - right)
     .slice(0, 3);
   const names = near.map(([, name]) => name).join(', ');
-  refuse(`${quoted(id)} is not a part`, `the closest are ${names}; to see them all, run ${npxLine('parts')}`);
+  const all = npxLine('parts');
+  refuse(`${quoted(id)} is not a part`, `the closest are ${names}; to see them all, run ${all}`, all);
 }
 
 // Every module `id` needs, through others too.
@@ -95,9 +97,7 @@ async function agreesToNeeded(run: UpdateRun, id: string, needed: readonly strin
   }
   if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn on ${names} too`);
   const said = `${problem}, so this turns on ${names} too.`;
-  const theme = screenFor(run.session);
-  if (theme === undefined) asking.report.say(said);
-  else asking.report.show(fold(theme, said));
+  tell(run.session, { lines: [said], page: (theme) => page(fold(theme, said)) });
   return true;
 }
 
@@ -157,25 +157,29 @@ function moduleRows(run: UpdateRun, existing: ExistingConfig | undefined): Modul
   });
 }
 
-function list(run: UpdateRun): number {
-  const { say, paint } = run.asking.report;
-  const existing = configOf(run);
-  const modules = moduleRows(run, existing);
-  const theme = screenFor(run.session);
-  if (theme !== undefined) {
-    const isSetUp = existing !== undefined;
-    const verbose = run.flags.verbose === true;
-    const facts = { folder: path.basename(run.root), isSetUp, parts: modules, verbose };
-    run.session.context.output.stdout(partsPage(theme, facts, run.brand));
-    return 0;
-  }
-  const width = Math.max(...modules.map(({ id }) => id.length));
-  for (const { id, on, description, reason } of modules) {
+function partsLines({ parts, isSetUp }: PartsFacts, { paint }: Reporter): string[] {
+  const width = Math.max(...parts.map(({ id }) => id.length));
+  const lines = parts.map(({ id, on, description, reason }) => {
     const state = on ? paint('green', 'on ') : paint('yellow', 'off');
     const leftOut = reason === undefined ? '' : ` Left out: ${reason}.`;
-    say(`  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`);
-  }
-  if (existing === undefined) say(`Not set up here yet: run ${npxLine('setup')}.`);
+    return `  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`;
+  });
+  return isSetUp ? lines : [...lines, `Not set up here yet: run ${npxLine('setup')}.`];
+}
+
+function list(run: UpdateRun): number {
+  const existing = configOf(run);
+  const modules = moduleRows(run, existing);
+  const facts: PartsFacts = {
+    folder: path.basename(run.root),
+    isSetUp: existing !== undefined,
+    parts: modules,
+    verbose: run.flags.verbose === true,
+  };
+  tell(run.session, {
+    lines: partsLines(facts, run.asking.report),
+    page: (theme) => partsPage(theme, facts, run.brand),
+  });
   const report: ModulesReport = {
     reportVersion: REPORT_VERSION,
     command: 'modules',
@@ -191,12 +195,14 @@ async function runModules(session: Session, flags: UpdateFlags, words: readonly 
   if (action === undefined) return list(startUpdate(session, flags, COMMAND));
   const isOn = ACTIONS.get(action);
   if (isOn === undefined || id === undefined) {
-    refuse('takes on or off, and the name of one part', `to see the parts, run ${npxLine('parts')}`);
+    const all = npxLine('parts');
+    refuse('takes on or off, and the name of one part', `to see the parts, run ${all}`, all);
   }
   checkId(id, session.catalog, isOn);
   if (!isOn && id === BASE) {
-    const hint = `to take the whole setup out, run ${npxLine('remove')}`;
-    refuse(`${BASE} stays on, since every other part needs it`, hint);
+    const remove = npxLine('remove');
+    const problem = `${BASE} stays on, since every other part needs it`;
+    refuse(problem, `to take the whole setup out, run ${remove}`, remove);
   }
   return change(startUpdate(session, flags, COMMAND), id, isOn);
 }

@@ -6,11 +6,11 @@ import {
   COLOUR_SEQUENCE,
   colourTheme,
   ESCAPE,
-  linesWithoutBar,
   plainTheme,
   shownLines,
   tagged,
   widthOf,
+  wordsOf,
 } from './look-helpers.js';
 
 const COLUMNS = [40, 80, 120];
@@ -42,7 +42,8 @@ export function checkScreens(screens: Readonly<Record<string, Draw>>): void {
 
     it.each(COLUMNS)('says the same in plain ASCII without its colours at %i columns', (columns) => {
       const plain = draw(plainTheme(columns));
-      expect(linesWithoutBar(draw(asciiColourTheme(columns)))).toEqual(shownLines(plain));
+      expect(wordsOf(plain)).toBe(wordsOf(draw(asciiColourTheme(columns))));
+      expect(plain).not.toMatch(/[#V:]{3}|\/\^\\/);
       expect(plain).toMatch(/^[\x20-\x7e\n]+$/);
     });
   });

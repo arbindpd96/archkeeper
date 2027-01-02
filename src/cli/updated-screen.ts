@@ -2,53 +2,40 @@ import type { Brand } from '../core/brand.js';
 import { npxLine } from '../core/command-words.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
-import { commandLines } from './command-lines.js';
-import { badge, type Row, rows } from './look/blocks.js';
+import { counted } from '../core/text.js';
+import { badge, type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
+import { choiceSaved, staysOff } from './module-news.js';
 import { RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
+import { backupLine, commandLines, type Said } from './screen.js';
 import { isReject, type Waiting } from './update-conflicts.js';
-import type { ModuleChoice } from './update-run.js';
-
-/** How an update ended. */
-export interface UpdatedFacts {
-  readonly changed: boolean;
-  readonly backup?: string | undefined;
-  readonly waiting: Waiting;
-  /** The steps for the person, without those about files that wait. */
-  readonly steps: readonly string[];
-  /** Lines about a part that stays off although it was turned on. */
-  readonly staysOff: readonly string[];
-  readonly choice?: ModuleChoice | undefined;
-  /** Whether the folder is in no git repository, so that nothing can be committed. */
-  readonly noGit?: boolean;
-}
+import type { UpdatedFacts } from './update-run.js';
 
 /** The last screen of an update: that everything fits, or each file to settle and how. */
 export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): string {
   const { backup, waiting, steps } = facts;
   const files = waiting.sidecars.length + waiting.conflicts.length;
-  const off = facts.staysOff.filter((line) => line !== '');
-  const [why] = files === 0 && facts.changed ? off : [];
+  const [first] = files === 0 && facts.changed ? facts.staysOff : [];
   const end =
-    why === undefined
-      ? endOf(theme, facts, files)
-      : badge(theme, 'look', why.replace(' stays off', ' stays off for now'));
+    first === undefined ? endOf(theme, facts, files) : badge(theme, 'look', staysOff(first, ' for now'));
+  const off: Said[] = facts.staysOff
+    .filter((part) => part !== first)
+    .map((part) => ({ text: staysOff(part) }));
   return page(
-    [
-      ...fold(theme, end),
-      ...(backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)])),
-    ],
+    [...fold(theme, end), ...backupLine(theme, backup)],
     ...howToSettle(theme, waiting, brand),
-    off.slice(why === undefined ? 0 : 1).flatMap((line) => commandLines(theme, line)),
+    (facts.staysOff.length === 0 ? [] : [...off, choiceSaved(facts.choice)]).flatMap((said) =>
+      commandLines(theme, said),
+    ),
     stepRows(theme, steps, waiting, facts.noGit),
   );
 }
 
 function endOf(theme: Theme, { changed, choice }: UpdatedFacts, waiting: number): Toned {
   if (waiting > 0) {
-    const open = `${countOf(waiting)} ${waiting === 1 ? 'waits' : 'wait'} for your decision.`;
+    const open = `${counted(waiting, 'file waits', 'files wait')} for your decision.`;
     return badge(theme, 'look', `${changed ? 'Updated' : 'Nothing new'}. ${open}`);
   }
   if (!changed) return badge(theme, 'done', 'Up to date. Nothing was written.');
@@ -89,9 +76,7 @@ function howToSettle(theme: Theme, waiting: Waiting, brand: Brand): string[][] {
       ours.filter(isReject),
       `${SAME} Yours stands, and the .rej file holds ours.${byHand(TAKE_REJECT)}`,
     ),
-    resolve === undefined || ours.length === 0
-      ? []
-      : [...fold(theme, help), ...fold(theme, toned('command', resolve))],
+    resolve === undefined || ours.length === 0 ? [] : withCommand(theme, help, resolve),
     ...block(besides, TAKE),
     ...sidecars.flatMap((file) => {
       const target = json.get(file);
@@ -111,7 +96,7 @@ export function besideYours(theme: Theme, sidecars: readonly string[], brand: Br
 }
 
 function runUpdate(theme: Theme, then: string): string[] {
-  return [...fold(theme, `Then run this once${then}:`), ...fold(theme, toned('command', npxLine('update')))];
+  return withCommand(theme, `Then run this once${then}:`, npxLine('update'));
 }
 
 /** The last step after a change; without git there is nothing to commit to. */

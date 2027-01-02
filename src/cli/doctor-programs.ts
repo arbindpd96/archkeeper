@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { BRAND } from '../core/brand.js';
 import { WORDS } from '../core/command-words.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { compareVersions, SEMVER } from '../core/version.js';
@@ -118,7 +119,7 @@ const WITHOUT: Record<NoVersion['without'], string> = {
   silent: 'on PATH gave no version',
 };
 
-const NODE_RUNS = 'Claude Code starts each kit hook with the node on PATH';
+const NODE_RUNS = 'Claude Code starts each of our hooks with the node on PATH';
 const NODE_WHY = `${NODE_RUNS}, and goes on without a hook that fails.`;
 const STRICT_NODE_WHY = `${NODE_RUNS}. This project uses the strict permission preset, so without it Claude Code 2.1.295 or later refuses every shell command and every edit.`;
 
@@ -154,7 +155,7 @@ function strictFindings(version: string): DoctorFinding[] {
 export function claudeFindings(version: string | NoVersion, strict = false): DoctorFinding[] {
   if (typeof version !== 'string') {
     const problem = `claude ${WITHOUT[version.without]}; its version is not checked.`;
-    const why = strict ? STRICT_NEEDS : `the kit needs ${OLDEST_CLAUDE} or later.`;
+    const why = strict ? STRICT_NEEDS : `${BRAND.displayName} needs ${OLDEST_CLAUDE} or later.`;
     return machine('INS-02', 'info', { problem, why, fix: 'run claude --version yourself.' });
   }
   const isTooOld = compareVersions(version, OLDEST_CLAUDE) < 0;
@@ -162,7 +163,7 @@ export function claudeFindings(version: string | NoVersion, strict = false): Doc
   if (compareVersions(version, CURRENT_CLAUDE) >= 0) return [];
   const wanted = isTooOld ? `needs ${OLDEST_CLAUDE}` : `is made for ${CURRENT_CLAUDE}`;
   return machine('INS-02', isTooOld ? 'error' : 'warn', {
-    problem: `this is Claude Code ${version}, but the kit ${wanted} or later${andStrict(strict)}`,
+    problem: `this is Claude Code ${version}, but ${BRAND.displayName} ${wanted} or later${andStrict(strict)}`,
     why: isTooOld ? 'it never reads AGENTS.md by itself.' : 'settings and hooks may work otherwise there.',
     fix: 'run claude update.',
   });

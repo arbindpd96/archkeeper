@@ -1,3 +1,4 @@
+import { HELD } from '../held-cause.js';
 import { toLf, withoutBom } from '../text.js';
 import { exampleTest } from './conflict-example.js';
 import { GIT_BASE, GIT_END, GIT_OURS, GIT_THEIRS } from './conflict-markers.js';
@@ -36,12 +37,9 @@ export function linesBetween(first: number, last: number): string {
   return last - first === 2 ? `line ${String(first + 1)}` : `lines ${String(first + 1)}-${String(last - 1)}`;
 }
 
-/** How {@link conflictProblem} starts, by which a report finds it among a plan's reasons. */
-export const CONFLICT_LEFT = 'an unresolved conflict is left in';
-
 /** Says where a conflict is left and which lines are whose, in the words update and doctor share. */
 export function conflictProblem({ first, base, theirs, last }: MarkedConflict, where: string): string {
-  return `${CONFLICT_LEFT} ${where} (yours: ${linesBetween(first, base ?? theirs)}, theirs: ${linesBetween(theirs, last)})`;
+  return `${HELD.git} ${where} (yours: ${linesBetween(first, base ?? theirs)}, theirs: ${linesBetween(theirs, last)})`;
 }
 
 /** The first conflict in a text that git left, neither one that update wrote nor an example in a code block. */

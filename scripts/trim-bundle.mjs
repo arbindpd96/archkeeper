@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
-const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+/** The fingerprint of a library's file, by which a build knows the text that its cuts were read in. */
+export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const linesOf = (text) => text.split('\n').length - 1;
 
 /**
@@ -8,7 +9,7 @@ const linesOf = (text) => text.split('\n').length - 1;
  * `instead` stands in its place, and empty lines fill the gap, so a source map of the bundle stays right.
  * Undefined when one of the lines is not there.
  */
-function withoutStretches(code, cuts) {
+export function withoutStretches(code, cuts) {
   return cuts.reduce((text, [from, upTo, instead = '']) => {
     const start = (text?.indexOf(`\n${from}`) ?? -1) + 1;
     const end = (text?.indexOf(`\n${upTo}`, start) ?? -1) + 1;
@@ -24,15 +25,15 @@ const LEXER_EXPORTS = 'export { _Lexer as Lexer, _Tokenizer as Tokenizer };\n';
 const MARKED_READ = '9bc7455aa8792dd60fb9f2b7b5fe97acd2ad6ad808747b12992c441738549d0a';
 const MARKED_CHANGED =
   "marked's lib/marked.esm.js has changed: read it again, then fix the cuts and its sha256 in scripts/trim-bundle.mjs";
-const ONLY_PLAIN_RULES = `        const { gfm, pedantic } = this.options;
-        if (gfm !== false || pedantic) {
-            throw new Error('this build of marked lexes only with gfm: false and without pedantic');
+const ONLY_PLAIN_RULES = `        const { gfm, pedantic, extensions } = this.options;
+        if (gfm !== false || pedantic || extensions) {
+            throw new Error('this build of marked lexes only with gfm: false and without pedantic or extensions');
         }
 `;
 
 /**
  * The rule sets of marked that the kit never picks, since it lexes with `gfm: false` as Claude Code does.
- * They are those for GFM, for pedantic and for line breaks, with the three tokenizers only GFM has.
+ * They are those for GFM, for pedantic, for line breaks and for extensions, with the three tokenizers only GFM has.
  * The first six rows are the small patterns that only these and the HTML half read.
  */
 const MARKED_CUTS = [
@@ -55,6 +56,14 @@ const MARKED_CUTS = [
   ['    del(src) {', '    autolink(src) {', '    del() { }\n'],
   ['    url(src) {', '    inlineText(src) {', '    url() { }\n'],
   ['        if (this.options.pedantic) {', '        this.tokenizer.rules = rules;', ONLY_PLAIN_RULES],
+  ['    static get rules() {', '    lex(src) {'],
+  ['            if (this.options.extensions?.block?.some(', '            // newline'],
+  ['            if (this.options.extensions?.startBlock) {', '            if (this.state.top && '],
+  ['            if (this.options.extensions?.inline?.some(', '            // escape'],
+  [
+    '            if (this.options.extensions?.startInline) {',
+    '            if (token = this.tokenizer.inlineText(',
+  ],
 ];
 
 /**
@@ -71,7 +80,7 @@ export function onlyMarkedLexer() {
         const lexer = code.slice(0, code.indexOf(MARKED_HTML)) + LEXER_EXPORTS;
         const plain = withoutStretches(lexer, MARKED_CUTS);
         if (sha256(code) !== MARKED_READ || plain === undefined) this.error(MARKED_CHANGED);
-        return { code: plain.replaceAll(/this\.options\.(?:pedantic|gfm)\b/g, 'false'), map: null };
+        return { code: plain.replaceAll(/this\.options\.(?:pedantic|gfm|silent)\b/g, 'false'), map: null };
       },
     },
   };
@@ -107,6 +116,21 @@ const NO_OWN_PROGRAMS = `  _executeSubCommand(subcommand) {
   }
 
 `;
+const ONE_PARSE = `  saveStateBeforeParse() {
+    this._savedState = true;
+  }
+
+  restoreStateBeforeParse() {
+    throw new Error('this build of commander parses only once with each program');
+  }
+
+`;
+const NEVER_MANDATORY = `  makeOptionMandatory(mandatory = true) {
+    if (mandatory) throw new Error('this build of commander has no mandatory options');
+    return this;
+  }
+
+`;
 const NO_HOOKS = `  _chainOrCallHooks(promise) {
     return promise;
   }
@@ -118,27 +142,28 @@ const NO_HOOKS = `  _chainOrCallHooks(promise) {
 `;
 
 /**
- * What the kit never reaches in each file of commander: the lines from one method's first up to another's.
- * A third text stands in their place. A method that is gone cannot be called, so what only it could set is never read.
- * That holds for hooks, and for options that conflict, imply another or come from the environment.
+ * What the kit never reaches in each file of commander, from one method's first line up to another's; a third text stands
+ * in its place. A method that is gone cannot be called, so what only it could set is never read. That holds for hooks,
+ * and for options that conflict, imply another, must be given, repeat or come from the environment.
  */
 const COMMANDER_CUTS = {
   command: [
-    ['  addCommand(cmd, opts) {', '  createArgument(name, description) {'],
+    ['  showSuggestionAfterError(displaySuggestion = true) {', '  createArgument(name, description) {'],
     ['  addHelpCommand(helpCommand, deprecatedDescription) {', '  _getHelpCommand() {'],
     ['  hook(event, listener) {', '  exitOverride(fn) {'],
     ['  requiredOption(flags, description, parseArg, defaultValue) {', '  getOptionValue(key) {'],
-    ['  getOptionValueSourceWithGlobals(key) {', '  parse(argv, parseOptions) {', ONLY_USER_ARGS],
+    ['  setOptionValue(key, value) {', '  setOptionValueWithSource(key, value, source) {'],
+    ['  getOptionValueSource(key) {', '  async parseAsync(argv, parseOptions) {', ONLY_USER_ARGS],
     [
-      '  _checkForMissingExecutable(executableFile, executableDir, subcommandName) {',
+      '  saveStateBeforeParse() {',
       '  _dispatchSubcommand(commandName, operands, unknown) {',
-      NO_OWN_PROGRAMS,
+      ONE_PARSE + NO_OWN_PROGRAMS,
     ],
     ['  _chainOrCallHooks(promise, event) {', '  _parseCommand(operands, unknown) {', NO_HOOKS],
     [
-      '  _checkForConflictingLocalOptions() {',
+      '  _checkForMissingMandatoryOptions() {',
       '  parseOptions(args) {',
-      '  _checkForConflictingOptions() {}\n\n',
+      '  _checkForMissingMandatoryOptions() {}\n\n  _checkForConflictingOptions() {}\n\n',
     ],
     ['  optsWithGlobals() {', '  error(message, errorOptions) {'],
     [
@@ -146,15 +171,20 @@ const COMMANDER_CUTS = {
       '  missingArgument(name) {',
       '  _parseOptionsEnv() {}\n\n  _parseOptionsImplied() {}\n\n',
     ],
-    ['  _conflictingOption(option, conflictingOption) {', '  unknownOption(flag) {'],
+    ['  missingMandatoryOptionValue(option) {', '  unknownOption(flag) {'],
     ['  commandsGroup(heading) {', '  _initOptionGroup(option) {'],
     ['  nameFromFilename(filename) {', '  helpInformation(contextOptions) {'],
+    ['  addHelpOption(option) {', '  help(contextOptions) {'],
   ],
   option: [
     ['  preset(arg) {', '  argParser(fn) {'],
-    ['  choices(values) {', '  name() {'],
+    ['  makeOptionMandatory(mandatory = true) {', '  hideHelp(hide = true) {', NEVER_MANDATORY],
+    ['  _collectValue(value, previous) {', '  name() {'],
   ],
-  argument: [['  choices(values) {', '  argRequired() {']],
+  argument: [
+    ['  _collectValue(value, previous) {', '  default(value, description) {'],
+    ['  choices(values) {', '}'],
+  ],
 };
 
 const COMMANDER_CHANGED =

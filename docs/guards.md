@@ -126,7 +126,7 @@ While an option has the wrong type, or `denyCommands` has an empty entry, one of
 
 In auto mode, strict's rules still ask about the plain forms. A run that turns strict on prints a rule for your own `~/.claude/settings.json` that tells auto mode to be careful with the other forms. It is no guarantee: pushes to the project's own repository may still go through. archkeeper never writes that file.
 
-<p align="center"><img src="media/permissions.gif" alt="archkeeper setup --permissions strict warns that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>
+<p align="center"><img src="media/permissions.gif" alt="archkeeper setup --permissions strict says in its plan that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>
 
 ### Relaxed
 

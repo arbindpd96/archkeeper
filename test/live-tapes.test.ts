@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 import { playTape, ranOf, rowLimit, rowsOf } from './tape-player.js';
 
@@ -15,7 +15,7 @@ const live = readdirSync(path.join(REPO_ROOT, TAPES)).flatMap((file) => {
   return name !== undefined && !NOT_PLAYED.has(name) && /^# live$/mu.test(text) ? [name] : [];
 });
 // All but clear and the kit's own commands goes to Claude Code or prints nothing; fix asks about drafts not stored here.
-const SILENT = new RegExp(`^(?!clear$|${BRAND.binName} (?!fix$)).*$`, 'u');
+const SILENT = new RegExp(`^(?!clear$|${npxLine()} (?!fix$)).*$`, 'u');
 
 describe('live tapes, recorded in the maintainer’s own home folder', () => {
   it.each(live)('%s holds init’s screen, with the warning about a sandbox that is on', async (tape) => {

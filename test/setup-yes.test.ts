@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fixtureCopy, stubEnv } from './helpers.js';
+import { fixtureCopy, stubEnv, writeFiles } from './helpers.js';
 import { type InitRan, type InitSetup, runCommand, runInit, unfolded } from './init-helpers.js';
 import { projectText, withoutFolder } from './install-helpers.js';
 import { choose } from './relaxed-helpers.js';
@@ -54,7 +54,7 @@ describe('setup --yes at a terminal', () => {
   });
 
   it.each([
-    ['the guards left out', ['--parts=-safety'], 'dirty'],
+    ['the guards left out', ['--parts=-safety'], 'clean'],
     ['relaxed by name', ['--permissions', 'relaxed'], 'filters'],
   ] as const)('warns as a script does and writes the same, with %s', async (_, args, git) => {
     const { person, script, here, there } = await both(args, { git });
@@ -81,11 +81,31 @@ describe('setup --yes at a terminal', () => {
   it.each([
     ['not-a-repo', 'not used here yet; type git init to be able to undo later changes'],
     ['ignored', 'ignores this folder, so it keeps no record of it'],
-  ] as const)('says in the plan that git is %s, as it does to whoever is asked', async (git, row) => {
+    ['dirty', 'has changes that are not committed, and cannot tell them from ours'],
+    ['unknown', 'could not be checked; our own remove can undo this either way'],
+  ] as const)('says in a row of the plan that git is %s, where a script gets a warning', async (git, row) => {
     const { person, script } = await both([], { git });
     expect(script.stderr).toContain('Warning:');
-    expect(unfolded(person.stdout)).toContain(row);
+    expect(unfolded(person.stdout)).toContain(`Git ${row}`);
     expect([person.code, person.stderr]).toEqual([0, '']);
+  });
+
+  it('says in a row of the plan what strict asks of everyone, where a script gets a warning', async () => {
+    const { person, script } = await both(['--permissions', 'strict']);
+    expect(script.stderr).toContain('Warning: strict applies to everyone who uses this project');
+    expect([person.code, person.stderr]).toEqual([0, '']);
+    expect(unfolded(person.stdout)).toContain('Strict for everyone who uses this project: each person needs');
+    expect(person.stdout).toMatch(/\b2\.1\.295\b/u);
+  });
+
+  it('does not promise that git can undo what happens to a file that is there', async () => {
+    const own = (dir: string): Promise<void> => {
+      writeFiles(dir, { 'CLAUDE.md': '# Ours\n' });
+      return Promise.resolve();
+    };
+    const { person } = await both([], { git: 'not-a-repo' }, own);
+    expect(unfolded(person.stdout)).toContain('Git not used here yet, so only our own remove can undo this');
+    expect(person.stderr).toBe('');
   });
 
   it('says without git that it takes git init and a commit to undo things', async () => {

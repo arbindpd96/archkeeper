@@ -22,9 +22,6 @@ interface Source {
 
 type IsSource = (command: Command) => boolean;
 
-const isLiteralDownload: IsSource = ({ program, definesFunction }) =>
-  !definesFunction && DOWNLOADERS.has(program);
-
 // A program named by a variable (`"$D" url`) or a function defined in the same command could be a downloader.
 function maybeDownload(commands: readonly Command[]): IsSource {
   const functions = new Set(
@@ -75,7 +72,10 @@ function verdictFor(interpreter: InterpreterRun, literal: Source, maybe: Source)
  * Inline code built from an expansion asks even without a download.
  */
 export function interpreterVerdict(commands: readonly Command[]): Verdict | null {
-  const literal = downloadSources(commands, isLiteralDownload);
+  const literal = downloadSources(
+    commands,
+    ({ program, definesFunction }) => !definesFunction && DOWNLOADERS.has(program),
+  );
   const maybe = downloadSources(commands, maybeDownload(commands));
   const isDownloadedFile = downloadedFiles(commands);
   return strictest(

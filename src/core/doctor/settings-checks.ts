@@ -44,7 +44,7 @@ function unread(id: string, file: string): Found {
 /** The shared settings register the guards, so nobody may take a report without them for a clean one. */
 const UNREAD_SETTINGS = {
   severity: 'warn',
-  why: `they register the kit’s guards, so ${WORDS.check} cannot tell whether those run.`,
+  why: `they register our guards, so ${WORDS.check} cannot tell whether those run.`,
 } as const;
 
 function checkedJson(view: MemoryView, file: string, id: string, check: (root: Node) => Mark[]): Found[] {
@@ -89,7 +89,7 @@ function handlerFindings({ event, node }: Handler, hookDir: string): Mark[] {
       fix: 'delete the if key.',
     }),
     ...marked(isShell ? command : undefined, {
-      problem: 'this runs a kit hook through a shell, not in exec form.',
+      problem: 'this runs a hook of ours through a shell, not in exec form.',
       why: 'without a shell, or with a space in the path, the hook does not run.',
       fix: 'set command to node and args to a list with the script’s path.',
     }),
@@ -145,7 +145,7 @@ export function lengthFindings(view: MemoryView): Found[] {
       severity: 'warn',
       file: CLAUDE_MD,
       line: null,
-      problem: `this file loads ${String(lines)} lines in every session; the kit aims for ${String(MOST_LINES)} or fewer.`,
+      problem: `this file loads ${String(lines)} lines in every session; we aim for ${String(MOST_LINES)} or fewer.`,
       why: 'Claude follows a short CLAUDE.md more closely, and every line costs context.',
       fix: SHORTEN,
     },

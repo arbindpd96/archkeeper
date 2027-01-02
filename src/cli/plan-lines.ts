@@ -6,12 +6,11 @@ import { lockFilePath } from '../core/lock.js';
 import { LOCKFILE_VERSION } from '../core/lock-schema.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { OpKind } from '../core/plan-types.js';
-import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
+import { fateOf, type PathSummary, type PlanGroup, type PlanRow } from '../core/plan-summary.js';
 import type { DroppedModule } from '../core/resolve.js';
 import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
-import type { ApplyResult } from './apply.js';
 import { baseFolder } from './blob-store.js';
 import type { Planned } from './run.js';
 import type { StyleFormat } from './output.js';
@@ -25,7 +24,7 @@ export function presetBudget(preset: string): string {
     : 'no context budget';
 }
 
-/** The line init prints for the chosen preset, with its always-on token budget. */
+/** The line a script gets for the chosen preset, with its always-on token budget. */
 export function presetLine(preset: string): string {
   return `Preset: ${preset} (${presetBudget(preset)})`;
 }
@@ -35,7 +34,7 @@ export function droppedLines(dropped: readonly DroppedModule[]): string[] {
   return dropped.map(({ id, reason }) => escapeUnprintable(`Left out: ${id} (${reason})`));
 }
 
-/** The stack in effect, by the names of its languages, as init and update print it. */
+/** The line a script gets for the stack in effect, by the names of its languages. */
 export function stackLine(stack: readonly Stack[]): string {
   return `Stack: ${stack.map((name) => STACK_NAMES[name]).join(', ') || 'none'}`;
 }
@@ -84,16 +83,13 @@ function planLine(group: PlanGroup, text: string, paint: Reporter['paint'], labe
 }
 
 function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
-  const goes = summary.ops.some((op) => op.kind === 'delete' && op.entry === undefined);
-  if (summary.group === 'modify' && goes) {
-    return `  ${paint('red', 'removes'.padEnd(8))}  ${escapeUnprintable(summary.path)}`;
-  }
-  const stays = summary.group === 'conflict' && !summary.ops.some((op) => op.kind === 'conflict');
-  const label = stays ? STAYS_LABEL : summary.group;
+  const fate = fateOf(summary);
+  if (fate === 'gone') return `  ${paint('red', 'removes'.padEnd(8))}  ${escapeUnprintable(summary.path)}`;
+  const label = fate === 'beside' ? STAYS_LABEL : summary.group;
   return planLine(summary.group, `${summary.path}${detail(summary)}`, paint, label);
 }
 
-/** The plan init prints with --verbose: every path on its own line, grouped by what happens to it, escaped. */
+/** The plan a script gets with --verbose: every path on its own line, grouped by what happens to it, escaped. */
 export function planLines(summaries: readonly PathSummary[], paint: Reporter['paint']): string[] {
   if (summaries.length === 0) return [NOTHING_PLANNED];
   return summaries.map((summary) => pathLine(summary, paint));
@@ -105,7 +101,7 @@ function rowLine(row: PlanRow, paint: Reporter['paint']): string {
   return planLine(row.group, text, paint);
 }
 
-/** init's default plan: `condensePlan`'s rows in the columns and colours of `planLines`, every name escaped. */
+/** The plan a script gets without --verbose: `condensePlan`'s rows in the columns and colours of `planLines`, every name escaped. */
 export function condensedPlanLines(rows: readonly PlanRow[], paint: Reporter['paint']): string[] {
   if (rows.length === 0) return [NOTHING_PLANNED];
   return rows.map((row) => rowLine(row, paint));
@@ -154,7 +150,7 @@ export function withAdvice(files: readonly string[], advice: readonly string[]):
 }
 
 /** The line that ends an apply, with the folder of its backup. */
-export function doneLine({ backup }: Pick<ApplyResult, 'backup'>): string {
+export function doneLine({ backup }: { readonly backup?: string | undefined }): string {
   const kept = backup === undefined ? '' : ` A backup of what changed is in ${backup}.`;
   return escapeUnprintable(`Done.${kept}`);
 }
@@ -190,12 +186,12 @@ export function sidecarLines(sidecars: readonly string[], brand: Brand): string[
 /** The step after an apply that changed what Claude Code loads when it starts. */
 export const RESTART_STEP = 'Restart Claude Code so it reads the new instructions.';
 
-/** Steps as init prints them: numbered from 1, indented and escaped. */
+/** Steps to do one after the other: numbered from 1, indented and escaped. */
 export function numberedSteps(steps: readonly string[]): string[] {
   return steps.map((step, index) => `  ${String(index + 1)}. ${escapeUnprintable(step)}`);
 }
 
-/** Next steps as init and update print them: any sidecars to review, then `steps`, numbered. */
+/** The next steps a script gets: any sidecars to review, then `steps`, numbered. */
 export function stepLines(sidecars: readonly string[], steps: readonly string[], brand: Brand): string[] {
   const review = sidecars.length === 0 ? [] : [`  Review each sidecar, ${SIDECAR_MEANING}:`];
   return ['Next steps:', ...review, ...sidecarLines(sidecars, brand), ...numberedSteps(steps)];

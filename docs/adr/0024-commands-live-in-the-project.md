@@ -50,7 +50,7 @@ The owner decided the first two points. The third follows from them and was deci
 
 A config that still has `skills` or `offerPlugin` is read without an error, and `update` takes both keys out.
 
-This is planned for 0.4.0. Until it ships, `--skills` and `--offer-plugin` work as `docs/plugin.md` says.
+Shipped with 0.4.0.
 
 ## Consequences
 

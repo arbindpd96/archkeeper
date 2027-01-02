@@ -5,7 +5,7 @@ import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
 import { kitReader, readPacks } from '../src/cli/kit.js';
-import { canAsk, terminalOf } from '../src/cli/look/terminal.js';
+import { canAsk, type Terminal, terminalOf } from '../src/cli/look/terminal.js';
 import { main } from '../src/cli/main.js';
 import type { Choice, Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
@@ -123,14 +123,22 @@ export interface InitSetup {
   readonly interactive?: boolean;
   /** The environment that decides how the terminal looks; empty by default. */
   readonly env?: NodeJS.ProcessEnv;
+  /** The terminal's bits of colour; none by default, so that texts match. */
+  readonly depth?: number;
   /** The width of the terminal; without it stdout is a pipe or a file. */
   readonly columns?: number;
   /** Gets each text as it is printed on stdout, so a test can look at the project at that moment. */
   readonly onOutput?: (text: string) => void;
+  /** Gets each text as it is printed on stderr. */
+  readonly onWarning?: (text: string) => void;
+  /** Answers in place of `answers`, for a test that needs the questions themselves. */
+  readonly prompter?: Prompter;
   /** False where a terminal shows the output and a pipe or a file is the input. */
   readonly keyboard?: false;
   /** The height of the terminal's window; unknown by default. */
   readonly rows?: number;
+  /** What else the window is, such as its colours; by default it has none. */
+  readonly terminal?: Partial<Terminal>;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /** What git says of the project, which ignores no file then, or `real` to ask it. */
@@ -184,6 +192,7 @@ function inWords(given: unknown): unknown {
 }
 
 function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
+  if (setup.prompter !== undefined) return setup.prompter;
   const answers = [...(setup.answers ?? [])];
   const answer = (question: string, initial: unknown): unknown => {
     log(question, initial);
@@ -236,8 +245,12 @@ export async function runCommand(
   const written = { stdout: '', stderr: '', transcript: '' };
   const asked: string[] = [];
   const defaults: unknown[] = [];
-  const screen = { isTTY: setup.interactive === true, rows: setup.rows ?? 0 };
-  const terminal = terminalOf(screen, setup.env ?? {});
+  const screen = {
+    isTTY: setup.interactive === true,
+    rows: setup.rows ?? 0,
+    getColorDepth: () => setup.depth ?? 1,
+  };
+  const terminal = { ...terminalOf(screen, setup.env ?? {}), ...setup.terminal };
   const context: Partial<CliContext> = {
     output: {
       columns: setup.columns,
@@ -248,6 +261,7 @@ export async function runCommand(
       },
       stderr: (text) => {
         written.stderr += text;
+        setup.onWarning?.(text);
       },
     },
     readInfo: () => ({ ...INFO, version: setup.version ?? INFO.version }),

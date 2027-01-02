@@ -10,7 +10,7 @@ import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
 import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
-import { superpowersStaysLine } from './compose-install.js';
+import { superpowersStays } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Asking, askingOf, confirmApply } from './asking.js';
 import { badge, rows } from './look/blocks.js';
@@ -19,7 +19,7 @@ import type { Theme } from './look/theme.js';
 import { nothingToRemovePage, type RemoveFacts, removedPage, removePage } from './remove-screen.js';
 import { sayDiffs } from './reporter.js';
 import { startRun } from './run.js';
-import { agreesToPlan, screenFor } from './screen.js';
+import { agreesToPlan, type Said, screenFor, tell } from './screen.js';
 import {
   doneLines,
   everyRemoval,
@@ -85,38 +85,38 @@ function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): n
   const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
   sayDiffs(run, new Map(kept));
   const end = 'Dry run: nothing was written.';
-  tell(run, ['', end], (theme) => `\n${page(fold(theme, end))}`);
+  tell(run.session, { lines: ['', end], page: (theme) => `\n${page(fold(theme, end))}` });
   printUninstallJson(run, plan, { applied: null, exitCode: 0, force });
   return 0;
-}
-
-// A script gets the lines of the report, a person at a terminal the screen.
-function tell(run: UninstallRun, lines: readonly string[], screen: (theme: Theme) => string): void {
-  const theme = screenFor(run.session);
-  if (theme !== undefined) run.session.context.output.stdout(screen(theme));
-  else for (const line of lines) run.asking.report.say(line);
 }
 
 // The plan without --force may differ beyond the forced rows, so it is shown before the yes.
 // A block that the larger set had to keep, so as not to change a file's imports, may go in the smaller one.
 // Only a no to the question leads here, and only a screen asks, so a script has no lines for it.
 function showPlain(run: UninstallRun, planned: Planned): void {
-  tell(run, [], (theme) => planPage(run, theme, planned, planned.plain));
+  tell(run.session, { page: (theme) => planPage(run, theme, planned, planned.plain) });
 }
 
-function staysLines(run: UninstallRun, { ops }: UninstallPlan): string[] {
-  return [agentNotesLine(run.rootReal, ops), superpowersStaysLine(run)].filter((line) => line !== undefined);
+function whatStays(run: UninstallRun, { ops }: UninstallPlan): Said[] {
+  const notes = agentNotesLine(run.rootReal, ops);
+  const superpowers = superpowersStays(run);
+  return [
+    ...(notes === undefined ? [] : [{ text: notes }]),
+    ...(superpowers === undefined ? [] : [superpowers]),
+  ];
 }
 
 function planPage(run: UninstallRun, theme: Theme, planned: Planned, plan: UninstallPlan): string {
   const next = run.flags.dryRun === true ? 'ends' : run.asking.yes ? 'removes' : 'asks';
+  const git = run.session.context.gitState(run.rootReal);
   const facts: RemoveFacts = {
     root: run.root,
     plan,
+    isShared: git !== 'not-a-repo' && git !== 'ignored',
     named: namedRemovals(plan),
     forcible: run.flags.force === true ? 0 : forcible(planned),
     next,
-    stays: staysLines(run, plan),
+    stays: whatStays(run, plan),
     ...(run.flags.verbose === true ? { every: everyRemoval(run, plan, planned.state.input.lock) } : {}),
   };
   return removePage(theme, facts, run.brand);
@@ -126,7 +126,11 @@ function showPlan(run: UninstallRun, planned: Planned, plan: UninstallPlan): voi
   const unforced = run.flags.force === true ? 0 : forcible(planned);
   const lines = uninstallPlanLines(run, plan, planned.state.input.lock, unforced);
   const title = run.asking.report.paint('bold', 'Plan:');
-  tell(run, ['', title, ...lines, ...staysLines(run, plan)], (theme) => planPage(run, theme, planned, plan));
+  const stays = whatStays(run, plan).map(({ text }) => text);
+  tell(run.session, {
+    lines: ['', title, ...lines, ...stays],
+    page: (theme) => planPage(run, theme, planned, plan),
+  });
 }
 
 function isSetUp(run: UninstallRun): boolean {
@@ -175,9 +179,12 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
   const command = pluginCommand(run);
   const plugin =
     command === undefined ? [] : [`The Claude Code plugin stays installed. To remove it, run: ${command}`];
-  tell(run, ['', ...doneLines(plan, result), ...plugin], (theme) => {
-    const noGit = run.session.context.gitState(run.rootReal) === 'not-a-repo';
-    return removedPage(theme, { plan, backup: result.backup, pluginCommand: command, noGit });
+  tell(run.session, {
+    lines: ['', ...doneLines(plan, result), ...plugin],
+    page: (theme) => {
+      const noGit = run.session.context.gitState(run.rootReal) === 'not-a-repo';
+      return removedPage(theme, { plan, backup: result.backup, pluginCommand: command, noGit });
+    },
   });
   const exitCode = plan.kept.length > 0 ? 2 : 0;
   printUninstallJson(run, plan, { applied: result, exitCode, force });
@@ -201,7 +208,8 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   const plan = await chosenPlan(run, planned);
   if (plan === CANCELLED || !(await agreesToRemoval(run, plan, planned))) {
     // Only an answer stops the run here, and only a screen asks.
-    tell(run, [], (shownIn) => page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))));
+    const words = 'Stopped. Nothing was removed.';
+    tell(run.session, { page: (shownIn) => page(fold(shownIn, badge(shownIn, 'note', words))) });
     return 1;
   }
   return applyUninstall(run, plan, planned);

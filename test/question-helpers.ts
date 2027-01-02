@@ -25,8 +25,13 @@ export interface Asked {
 /** Long enough for the keyboard to count as quiet. */
 export const pause = (): Promise<void> => sleep(80);
 
-/** Asks in a window of a test. */
-export function asked({ columns = 80, rows = 24, theme = colourTheme(columns) } = {}): Asked {
+/** Asks in a window of a test; `questions` is another build of the kit's own. */
+export function asked({
+  columns = 80,
+  rows = 24,
+  theme = colourTheme(columns),
+  questions = questionsIn,
+} = {}): Asked {
   let raw = false;
   const setRawMode = (on: boolean): void => {
     raw = on;
@@ -38,7 +43,7 @@ export function asked({ columns = 80, rows = 24, theme = colourTheme(columns) } 
   const streams = { input: input as unknown as ReadStream, output: output as unknown as WriteStream };
   const written = (): string => chunks.join('');
   return {
-    ask: questionsIn(theme, streams),
+    ask: questions(theme, streams),
     press: (...keys) => {
       for (const key of keys) input.write(key);
     },

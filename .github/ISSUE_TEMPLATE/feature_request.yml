@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a module, command, pack or improvement
+description: Suggest a new command or an improvement
 labels: ['type:feature', 'status:triage']
 body:
   - type: textarea
@@ -13,7 +13,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: What should archkeeper do? Which module or preset would it belong to?
+      description: What should archkeeper do?
     validations:
       required: true
   - type: textarea

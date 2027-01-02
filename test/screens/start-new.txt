@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    Notes, rules and safety for Claude
    Code.
 
@@ -17,22 +17,12 @@
    ‹grey›Git‹/›    clean
 
 == 80 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::         Notes, rules and safety for Claude Code.         :::::::
-   #####                                                              #####
-   #####   Found  TypeScript - npm                                    #####
-   #####   Tools  prettier - eslint - vitest                          #####
-   #####   Git    clean                                               #####
-   #####                                                              #####
-   #####                                                              #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   Notes, rules and safety for Claude Code.
+
+   Found  TypeScript - npm
+   Tools  prettier - eslint - vitest
+   Git    clean
 
 == 80 columns, colour
                                   ‹amber›██████████‹/›
@@ -53,22 +43,12 @@
    ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
 == 120 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::         Notes, rules and safety for Claude Code.         :::::::
-   #####                                                              #####
-   #####   Found  TypeScript - npm                                    #####
-   #####   Tools  prettier - eslint - vitest                          #####
-   #####   Git    clean                                               #####
-   #####                                                              #####
-   #####                                                              #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   Notes, rules and safety for Claude Code.
+
+   Found  TypeScript - npm
+   Tools  prettier - eslint - vitest
+   Git    clean
 
 == 120 columns, colour
                                   ‹amber›██████████‹/›

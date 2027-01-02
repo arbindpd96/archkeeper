@@ -6,28 +6,31 @@
 # tape may not hide what it types, and perl edits in place alike on macOS and the ubuntu renderer, unlike sed -i. The
 # frame is taller than the shared one, so that setup's plan and its end fit it, and clear comes before each run.
 # test/update-merge-tape.test.ts plays these lines in-process and holds each screen to its frame and each Wait+Screen
-# to one line its command prints; typing at 20 ms keeps the GIF within its 20 s.
+# to one line its command prints; typing at 15 ms keeps the GIF within its 20 s.
 # fixture: ts-app
 Set Height 860
-Set TypingSpeed 20ms
-Type "{{brand.binName}} setup --yes --preset small"
+Set TypingSpeed 15ms
+Type "npx {{brand.npmName}} setup --yes --preset small"
 Enter
 Wait+Screen /Extras for later/
 Sleep 500ms
 Type "perl -pi -e 's/Never duplicate it/Never copy it/;s/(Format .*)/$1\n\nAsk Ada first./' AGENTS.md"
 Enter
 Sleep 300ms
-Type "echo '# ts-app' > README.md && clear && {{brand.binName}} update --yes"
+Type "echo '# ts-app' > README.md && clear && npx {{brand.npmName}} update --yes"
+Sleep 300ms
 Enter
 Wait+Screen /1 file waits for your decision/
-Sleep 5s
+Sleep 4500ms
 Type "clear && grep -A 9 '<<<<<<<' AGENTS.md"
+Sleep 300ms
 Enter
-Sleep 3500ms
+Sleep 3100ms
 Type "perl -ni -e 'print unless /^[<|=>]{7}/' AGENTS.md"
 Enter
 Sleep 300ms
-Type "clear && {{brand.binName}} update --check"
+Type "clear && npx {{brand.npmName}} update --check"
+Sleep 300ms
 Enter
 Wait+Screen /Check: nothing to change/
-Sleep 2s
+Sleep 1800ms

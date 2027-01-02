@@ -2,16 +2,18 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { type CheckFacts, checkPage } from '../src/cli/check-screen.js';
 import { errorPage } from '../src/cli/error-screen.js';
 import { kitSchema } from '../src/cli/update-config.js';
 import { BRAND } from '../src/core/brand.js';
 import { NEWEST_LINE, npxLine, WORDS } from '../src/core/command-words.js';
 import { configSchemaUrl, parseConfig } from '../src/core/config.js';
+import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { UPDATE } from '../src/core/doctor/kit-fix.js';
 import { UsageError } from '../src/core/errors.js';
 import { readLock } from '../src/core/lock.js';
 import { REPO_ROOT } from './helpers.js';
-import { plainTheme, shownLines } from './look-helpers.js';
+import { COLOUR_SEQUENCE, colourTheme, plainTheme, shownLines } from './look-helpers.js';
 
 const NAMED: Readonly<Record<string, string>> = {
   NEWEST_LINE,
@@ -19,8 +21,8 @@ const NAMED: Readonly<Record<string, string>> = {
   RELAXED: 'relaxed',
   PERMISSIONS: 'permissions',
 };
-/** The pattern that finds the commands, which is no text that names one. */
-const PATTERN_FILE = 'command-lines.ts';
+/** It has the pattern that finds the commands in a remedy, which is no text that names one. */
+const PATTERN_FILE = 'check-screen.ts';
 
 /** A text of ours as a person could get it, and the commands in it, each in full. */
 interface Text {
@@ -65,8 +67,68 @@ function textOf(template: ts.TemplateExpression): Text {
   return { words, commands };
 }
 
+const parsed = (file: string): ts.SourceFile =>
+  ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+
+/** Every node of a file of ours that `pick` makes something of. */
+function picked<Found>(file: string, pick: (node: ts.Node) => Found | undefined): Found[] {
+  const found: Found[] = [];
+  const visit = (node: ts.Node): void => {
+    const one = pick(node);
+    if (one !== undefined) found.push(one);
+    ts.forEachChild(node, visit);
+  };
+  visit(parsed(file));
+  return found;
+}
+
+const BY_HAND = /\b(?:npx|git restore|claude plugin) /;
+const isCommand = (code: string): boolean => /npxLine\(|NEWEST_LINE/.test(code) || BY_HAND.test(code);
+
+/** A hint that names commands: how the code writes each of them, and what it gives beside the hint to be run. */
+interface Hint {
+  readonly code: string;
+  readonly commands: readonly string[];
+  readonly beside: string;
+}
+
+// The sentence and what stands beside it: `hint` and `run` of one object, or the arguments of a function that refuses.
+function hintParts(node: ts.Node): readonly [hint: ts.Node, beside: readonly ts.Node[]] | undefined {
+  if (ts.isPropertyAssignment(node) && node.name.getText() === 'hint') {
+    const run = node.parent.properties.filter((one) => one.name?.getText() === 'run');
+    return [node.initializer, run];
+  }
+  if (!ts.isCallExpression(node) || !node.expression.getText().startsWith('refuse')) return undefined;
+  const at = node.arguments.findIndex((one) => /\brun |^hint$/.test(one.getText()));
+  const hint = node.arguments[at];
+  return hint && [hint, node.arguments.slice(at + 1)];
+}
+
+function hintsIn(file: string): Hint[] {
+  const constants = new Map(
+    picked(file, (node) =>
+      ts.isVariableDeclaration(node) && node.initializer !== undefined
+        ? ([node.name.getText(), node.initializer.getText()] as const)
+        : undefined,
+    ),
+  );
+  return picked(file, (node) => {
+    const parts = hintParts(node);
+    if (parts === undefined) return undefined;
+    const [hint, beside] = parts;
+    const code = constants.get(hint.getText()) ?? hint.getText();
+    const values = [...code.matchAll(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/gu)].map(([, value = '']) => value);
+    const commands = values.filter((value) => isCommand(constants.get(value) ?? value));
+    const words = code.replaceAll(/\$\{(?:[^{}]|\{[^{}]*\})*\}/gu, '');
+    if (BY_HAND.test(words)) commands.push(words);
+    return commands.length === 0
+      ? undefined
+      : { code, commands, beside: beside.map((one) => one.getText()).join(', ') };
+  });
+}
+
 function textsIn(file: string): Text[] {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = parsed(file);
   const found: Text[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isTemplateExpression(node)) found.push(textOf(node));
@@ -89,6 +151,19 @@ function sources(): string[] {
 const linesOf = (error: unknown): string[] =>
   shownLines(errorPage(plainTheme(200), error, 'update', BRAND)).map((line) => line.trim());
 
+// The remedy of a finding, cut where its colour changes, as a command has one of its own.
+function remedyPieces(fix: string): string[] {
+  const finding: DoctorFinding = {
+    ...{ id: 'MEM-01', severity: 'warn', file: null, line: null, local: false },
+    ...{ problem: 'a', why: 'b', fix },
+  };
+  const facts: CheckFacts = {
+    ...{ folder: 'a', isSetUp: true, findings: [finding], problems: 1, isVerbose: false },
+    ...{ score: { value: 90, partial: false }, hasUncounted: false },
+  };
+  return checkPage(colourTheme(400), facts, BRAND).split(COLOUR_SEQUENCE);
+}
+
 const TEXTS = sources().flatMap(textsIn);
 
 describe('every command that a text of ours names', () => {
@@ -107,13 +182,29 @@ describe('every command that a text of ours names', () => {
 
   it('has a line of its own, whole, where the text is the way out of an error', () => {
     const broken = TEXTS.flatMap(({ words, commands }) => {
-      const lines = linesOf(new UsageError({ file: 'a', location: '', problem: 'b', hint: words }));
+      const report = { file: 'a', location: '', problem: 'b', hint: words, run: commands };
+      const lines = linesOf(new UsageError(report));
       return commands.filter((command) => !lines.includes(command)).map((command) => [command, words]);
     });
     expect(broken).toEqual([]);
   });
 
-  it('is written with npxLine in a hint or a fix, so that the two tests above see it', () => {
+  it('stands beside each hint that names it, so that no screen has to look for it', () => {
+    const hints = sources().flatMap(hintsIn);
+    expect(hints.length).toBeGreaterThan(12);
+    const missing = hints.filter(({ commands, beside }) => !commands.every((one) => beside.includes(one)));
+    expect(missing).toEqual([]);
+  });
+
+  it('is found whole in the remedy of a finding, whose sentence is all there is', () => {
+    const broken = TEXTS.flatMap(({ words, commands }) => {
+      const pieces = remedyPieces(words);
+      return commands.filter((command) => !pieces.includes(command)).map((command) => [command, words]);
+    });
+    expect(broken).toEqual([]);
+  });
+
+  it('is written with npxLine in a hint or a fix, so that the tests above see it', () => {
     const byHand = sources().filter((file) =>
       /\b(?:hint|fix)(?:: | = )[^\n]*npx \$\{/.test(readFileSync(file, 'utf8')),
     );

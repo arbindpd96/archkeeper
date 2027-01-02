@@ -80,11 +80,13 @@ function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }:
       (one) => !known.has(one.id) && catalogOwnership([{ ...one, retired: [] }], run.brand).owns(restore),
     );
   if (owner === undefined) return;
+  const turnOn = npxLine('parts', 'on', owner.id);
   throw new UsageError({
     file: '--restore',
     location: quoted(restore),
     problem: `belongs to ${owner.id}, a part that is off`,
-    hint: `to turn it on, run ${npxLine('parts', 'on', owner.id)}`,
+    hint: `to turn it on, run ${turnOn}`,
+    run: [turnOn],
   });
 }
 

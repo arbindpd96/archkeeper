@@ -13,7 +13,7 @@
 # session is for, which session-start asks while none is active.
 # fixture: ts-app
 Set Height 960
-Type@10ms "{{brand.binName}} setup --yes"
+Type@10ms "npx {{brand.npmName}} setup --yes"
 Enter
 Wait+Screen /Extras for later/
 Sleep 300ms

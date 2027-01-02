@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
    Off: 3 parts
    off  architecture-map
@@ -33,7 +33,7 @@
    ‹bold teal›npx ‹name›‹/›
 
 == 80 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
    Off: 3 parts
    off  architecture-map  a map of your project, and /map
@@ -55,7 +55,7 @@
    ‹bold teal›npx ‹name›‹/›
 
 == 120 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
    Off: 3 parts
    off  architecture-map  a map of your project, and /map

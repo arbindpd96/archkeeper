@@ -3,16 +3,19 @@ import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { detectedTools } from '../core/format-tools.js';
+import { isRecord, parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { HELD_REASONS } from '../core/held-scripts.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
+import { quotedCommand } from '../core/shown.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
 import { commandMeaning } from '../hooks/runtime/stop/agreement.js';
-import { chosen, gitFix } from './asking.js';
+import { chosen } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
-import type { ConfigAnswers } from './project-config.js';
+import { GIT_WORDS } from './git-words.js';
+import type { ConfigAnswers, NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import { fold, toned } from './look/lines.js';
@@ -31,38 +34,45 @@ function exitingTestScript(profile: StackProfile): boolean {
   );
 }
 
+/** The test command that the stop check can run for a stack, and whether a project has it. */
+interface TestCommand {
+  readonly words: readonly string[];
+  readonly isIn: (profile: StackProfile, tools: readonly string[]) => boolean;
+}
+
+const TEST_COMMANDS: Readonly<Record<Stack, TestCommand>> = {
+  ts: {
+    words: ['npm', 'run', 'test'],
+    // Under Yarn Plug'n'Play there is no node_modules/.bin, so npm finds none of the script's tools.
+    isIn: (profile) => profile.pnp !== true && exitingTestScript(profile),
+  },
+  python: { words: ['pytest'], isIn: (_, tools) => tools.includes('pytest') },
+};
+
 /**
- * The test command init proposes for the stop check: the npm test script, else pytest.
+ * The test command setup proposes for the stop check: the npm test script, else pytest.
  * It is npm under every package manager, since npm ships with Node.js.
  */
 export function proposedStopCommand(
   profile: StackProfile,
-  settled: Pick<Settled, 'stack' | 'tools'>,
+  { stack, tools }: Pick<Settled, 'stack' | 'tools'>,
 ): string[] | undefined {
-  // Under Yarn Plug'n'Play there is no node_modules/.bin, so npm finds none of the script's tools.
-  const npmRuns = profile.pnp !== true && exitingTestScript(profile);
-  if (npmRuns && settled.stack.includes('ts')) return ['npm', 'run', 'test'];
-  return settled.tools.includes('pytest') ? ['pytest'] : undefined;
+  const owner = STACKS.find((name) => stack.includes(name) && TEST_COMMANDS[name].isIn(profile, tools));
+  return owner && [...TEST_COMMANDS[owner].words];
 }
 
-function refuseFlag(problem: string, hint: string): never {
-  throw new UsageError({ file: '--stop-check', location: '', problem, hint });
-}
-
-// The test commands detection found for a stack that --stack or the config's stack leaves out, each with its stack.
-function leftOutCommands(profile: StackProfile, stack: readonly Stack[]): [command: string, owner: Stack][] {
-  const found: [string, Stack][] = [];
-  if (profile.pnp !== true && exitingTestScript(profile)) found.push(['npm run test', 'ts']);
-  if (detectedTools(profile, ['python']).includes('pytest')) found.push(['pytest', 'python']);
-  return found.filter(([, owner]) => !stack.includes(owner));
+function refuseFlag(problem: string, hint: string, ...run: readonly string[]): never {
+  throw new UsageError({ file: '--stop-check', location: '', problem, hint, run });
 }
 
 function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], where: string): never {
-  const leftOut = leftOutCommands(profile, stack);
-  if (leftOut.length > 0) {
-    const commands = leftOut.map(([command]) => quoted(command)).join(' and ');
-    const owners = leftOut.map(([, owner]) => owner);
-    const is = leftOut.length === 1 ? 'is' : 'are';
+  // Detection found a test command for each of these, and --stack or the config's stack leaves them out.
+  const owners = STACKS.filter(
+    (name) => !stack.includes(name) && TEST_COMMANDS[name].isIn(profile, detectedTools(profile, [name])),
+  );
+  if (owners.length > 0) {
+    const commands = owners.map((owner) => quoted(TEST_COMMANDS[owner].words.join(' '))).join(' and ');
+    const is = owners.length === 1 ? 'is' : 'are';
     const languages = owners.map((owner) => STACK_NAMES[owner]).join(' and ');
     const flag = STACKS.filter((name) => stack.includes(name) || owners.includes(name)).join(',');
     refuseFlag(
@@ -74,6 +84,7 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
     refuseFlag(
       "found no test command: Yarn Plug'n'Play installs no node_modules for npm to run the test script from, and no pytest",
       `set nodeLinker: node-modules in .yarnrc.yml and run yarn install, then run ${npxLine('setup', '--stop-check')} again`,
+      npxLine('setup', '--stop-check'),
     );
   }
   refuseFlag(
@@ -84,7 +95,7 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
 
 function warnKept(run: InitRun, kept: readonly string[], detected: readonly string[] | undefined): void {
   if (detected === undefined || JSON.stringify(kept) === JSON.stringify(detected)) return;
-  const [keptText, detectedText] = [quoted(kept.join(' ')), quoted(detected.join(' '))];
+  const [keptText, detectedText] = [quotedCommand(kept), quotedCommand(detected)];
   run.asking.report.warn(
     `--stop-check keeps ${keptText} from ${STOP_OPTION} in ${configPath(run.brand)}, not the detected ${detectedText}`,
   );
@@ -115,7 +126,7 @@ function warnOfUnlisted(run: InitRun): void {
   if (state === 'clean' || state === 'dirty') return;
   run.asking.report.warn(
     `the stop check runs only on changes git lists, and git cannot list them in ${run.root}, so it runs nothing ` +
-      `there; ${gitFix(state)}.`,
+      `there; ${GIT_WORDS[state].fix}.`,
   );
 }
 
@@ -188,11 +199,27 @@ export function detectedStopCommand({ profile, stack }: Planned): string[] | und
   return proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
 }
 
-// The step for a check with no command offers --stop-check only where init finds one for the flag to set.
-function offStep(planned: Planned, where: string): string {
-  const flag =
-    detectedStopCommand(planned) === undefined ? '' : `, or run ${npxLine('setup', '--stop-check')}`;
-  return `The stop check is off: set ${where}${flag}.`;
+// What to paste, and where. A key the config has already is not named again, since of two the same the last one counts.
+function lineToPaste({ text }: NextConfig): readonly [place: string, line: string] {
+  const read = parseJson(text);
+  const options = read.ok && isRecord(read.value) ? read.value.options : undefined;
+  const command = `"${STOP_OPTION}": ["cargo", "test"]`;
+  const whole = `"${STOP_CHECK}": { ${command} }`;
+  if (!isRecord(options)) return ['', `"options": { ${whole} }`];
+  return isRecord(options[STOP_CHECK]) ? [` under "${STOP_CHECK}"`, command] : [' under "options"', whole];
+}
+
+// The flag helps only where init finds a command for it to set. Elsewhere the step shows what to paste.
+function offStep(planned: Planned, brand: Brand): string {
+  if (detectedStopCommand(planned) !== undefined) {
+    return `The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.`;
+  }
+  const [place, line] = lineToPaste(planned.next);
+  return (
+    'The stop check is off, since no test command that ends by itself was found. ' +
+    `Add this${place} in ${configPath(brand)}, with your command: ${line} ` +
+    `Then run ${npxLine('update')}, which asks for your yes.`
+  );
 }
 
 // Why the hook of a left-out stop check stays: init removes nothing, and update has a reason to keep it.
@@ -232,10 +259,10 @@ export function stopCheckSteps(planned: Planned, brand: Brand, updating = false)
   const command = stopCommand(planned.next.config);
   const where = optionPlace(brand);
   if (!hookRuns(planned, STOP_CHECK, brand)) return [];
-  if (selected && command === undefined) return [offStep(planned, where)];
+  if (selected && command === undefined) return [offStep(planned, brand)];
   if (command === undefined || command.length === 0) return [];
   if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
-  const runs = quoted(command.join(' '));
+  const runs = quotedCommand(command);
   // The short name of the option keeps this line within the 100 columns of the recorded demo.
   return selected
     ? [`The stop check runs ${runs} before Claude stops (${STOP_OPTION} in ${configPath(brand)}).`]

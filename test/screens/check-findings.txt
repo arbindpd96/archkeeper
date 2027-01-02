@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 76 of 100 points
    4 findings
@@ -63,7 +63,7 @@
    ‹bold teal›/fix‹/›
 
 == 80 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 76 of 100 points
    4 findings
@@ -109,7 +109,7 @@
    ‹bold teal›/fix‹/›
 
 == 120 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 76 of 100 points
    4 findings

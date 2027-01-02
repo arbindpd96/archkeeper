@@ -27,15 +27,14 @@ const PULL_REQUEST_JOBS = NEEDED.filter((job) =>
   JOBS.get(job)?.includes("\n    if: github.event_name == 'pull_request'\n"),
 );
 const INTEL = 'macos-26-intel';
-const INTEL_PARTS = `      test-targets: >-
-        [{ "os": "${INTEL}", "node": 24, "part": "1/3" }, { "os": "${INTEL}", "node": 24, "part": "2/3" },
-        { "os": "${INTEL}", "node": 24, "part": "3/3" }]
-`;
-const macosCall = (machine: string, parts = ''): string => `
+const macosCall = (machine: string): string => `
     uses: ./.github/workflows/platforms.yml
     with:
       targets: '[{ "os": "${machine}", "node": 24 }]'
-${parts}      smoke-os: '["${machine}"]'
+      test-targets: >-
+        [{ "os": "${machine}", "node": 24, "part": "1/3" }, { "os": "${machine}", "node": 24, "part": "2/3" },
+        { "os": "${machine}", "node": 24, "part": "3/3" }]
+      smoke-os: '["${machine}"]'
 `;
 
 /** Runs the gate's own script, as `shell: node {0}` does, on each needed job's result: success unless given. */
@@ -182,6 +181,7 @@ interface Target {
   os: string;
   node: number;
   part?: string;
+  ripgrep?: boolean;
 }
 
 /** A list of machines that a job of ci.yml passes to platforms.yml, on one line or several. */
@@ -232,7 +232,22 @@ describe('the tests in parts', () => {
       const whole = listed.map((_, index) => `${String(index + 1)}/${String(listed.length)}`);
       expect(listed, machine).toEqual(whole);
     }
-    expect(parts.get('windows-latest, Node 24')).toHaveLength(3);
+    expect(Object.fromEntries([...parts].map(([machine, listed]) => [machine, listed.length]))).toEqual({
+      'ubuntu-latest, Node 22': 2,
+      'ubuntu-latest, Node 24': 2,
+      'ubuntu-latest, Node 26': 2,
+      'windows-latest, Node 24': 5,
+    });
+  });
+
+  it('run nowhere else in ci.yml, and with ripgrep in every part on Ubuntu with the Node.js of .nvmrc', () => {
+    expect([...JOBS].filter(([, job]) => /\bnpm (?:run )?test\b/.test(job))).toEqual([]);
+    const node = Number(readFileSync(path.join(REPO_ROOT, '.nvmrc'), 'utf8'));
+    for (const { os, node: version, ripgrep } of targetsOf('platforms', 'test-targets')) {
+      expect(ripgrep === true, `${os} ${String(version)}`).toBe(os === 'ubuntu-latest' && version === node);
+    }
+    expect(test).toContain('\n        if: matrix.ripgrep\n        run: sudo apt-get update && ');
+    expect(test).toContain("\n          REQUIRE_RIPGREP: ${{ matrix.ripgrep && '1' || '' }}\n");
   });
 
   it('are told apart by name, and fall back to the whole for a caller that names no parts', () => {
@@ -255,12 +270,12 @@ describe('the tests in parts', () => {
 
 describe('the macOS jobs', () => {
   it('run the full set on Intel in CI and a release, with the tests in three parts', () => {
-    expect(JOBS.get('macos')).toContain(macosCall(INTEL, INTEL_PARTS));
-    expect(JOBS.get('macos-when-available')).toContain(macosCall(INTEL, INTEL_PARTS));
-    expect(jobsOf(readWorkflow('release.yml')).get('macos')).toContain(macosCall(INTEL, INTEL_PARTS));
+    expect(JOBS.get('macos')).toContain(macosCall(INTEL));
+    expect(JOBS.get('macos-when-available')).toContain(macosCall(INTEL));
+    expect(jobsOf(readWorkflow('release.yml')).get('macos')).toContain(macosCall(INTEL));
   });
 
-  it('run the full set on Apple chips in the nightly run, the only one that does, with the tests whole', () => {
+  it('run the full set on Apple chips in the nightly run, the only one that does, in three parts too', () => {
     expect(jobsOf(NIGHTLY).get('macos')).toContain(macosCall('macos-latest'));
   });
 
@@ -298,7 +313,11 @@ describe('the macOS jobs', () => {
   it('leave the update from 0.1.0 to a Linux job of the nightly run', () => {
     const job = jobsOf(NIGHTLY).get('update-from-first') ?? '';
     expect(job).toContain('\n    uses: ./.github/workflows/platforms.yml\n');
-    expect(job).toContain(`\n      targets: '[{ "os": "ubuntu-latest", "node": 24 }]'\n`);
+    expect(job).toContain(`
+      targets: '[{ "os": "ubuntu-latest", "node": 24 }]'
+      test-targets: >-
+        [{ "os": "ubuntu-latest", "node": 24, "part": "1/2" }, { "os": "ubuntu-latest", "node": 24, "part": "2/2" }]
+`);
     expect(job).toContain('\n      update-from: 0.1.0\n');
   });
 

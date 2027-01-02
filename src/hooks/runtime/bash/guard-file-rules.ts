@@ -40,7 +40,6 @@ const COPIERS: ReadonlyMap<string, ValueOptions> = new Map([
   ['install', takes('tSmog', 'target-directory suffix mode owner group')],
   ['rsync', RSYNC_VALUES],
 ]);
-const IN_PLACE_EDITORS: ReadonlySet<string> = wordSet('sed gsed perl ruby');
 const IN_PLACE = /^(?:-[a-z]*i|--in-place(?:=|$))/i;
 const TARGET_DIRECTORY: readonly string[] = ['-t', '--target-directory'];
 
@@ -73,7 +72,8 @@ function writtenArgs({ program, args }: Command): string[] {
   if (copier !== undefined) return copyDestination(program, args, copier);
   if (program === 'find') return findWrites(args);
   const named =
-    CHANGERS.has(program) || (IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE.test(arg)));
+    CHANGERS.has(program) ||
+    (/^(?:g?sed|perl|ruby)$/.test(program) && args.some((arg) => IN_PLACE.test(arg)));
   return named ? args.map((arg) => arg.replace(/^of=/, '')) : [];
 }
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '../src/cli/look/theme.js';
-import { staysOffLines } from '../src/cli/module-news.js';
 import type { Waiting } from '../src/cli/update-conflicts.js';
-import type { UpdatePlanned, UpdateRun } from '../src/cli/update-run.js';
+import type { UpdatedFacts, UpdatePlanned, UpdateRun } from '../src/cli/update-run.js';
 import { updatePage } from '../src/cli/update-screen.js';
-import { type UpdatedFacts, updatedPage } from '../src/cli/updated-screen.js';
+import { updatedPage } from '../src/cli/updated-screen.js';
 import { BRAND } from '../src/core/brand.js';
+import { HELD } from '../src/core/held-cause.js';
 import type { PlanOp } from '../src/core/plan-types.js';
 import { RESTART_STEP } from '../src/cli/plan-lines.js';
 import { fixtureCopy } from './helpers.js';
@@ -50,11 +50,11 @@ function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from =
       modules,
       from,
       dropped: [],
-      stack: ['typescript'],
+      stack: ['ts'],
       lockFormat: undefined,
       existing: undefined,
     },
-    next: { config: { preset: 'medium', skills: 'files' } },
+    next: { config: { preset: 'medium', skills: 'files', options: {} } },
     previousLock: { modules: ['base', 'safety'] },
     written: Object.keys(writes),
     tree: new Map(),
@@ -103,6 +103,9 @@ const draw =
   (theme: Theme): string =>
     updatePage(theme, runWith(flags), plannedWith(parts));
 
+const everyKept = (reason: string) =>
+  draw({ ops: [op('skip', SETTINGS, reason, 'hooks.Stop a.mjs')] }, { verbose: true });
+
 const NOTHING_WAITS: Waiting = { sidecars: [], conflicts: [], gitConflicts: [], resolveCommand: '/resolve' };
 const DONE: UpdatedFacts = {
   changed: true,
@@ -126,6 +129,8 @@ const end =
 checkScreens({
   'update-plan': draw(EVERYDAY),
   'update-every': draw(EVERYDAY, { verbose: true }),
+  'update-kept-several': everyKept(HELD.ambiguous),
+  'update-kept-comment': everyKept(HELD.commented),
   'update-nothing': draw({ from: '0.4.0' }),
   'update-done': end({}),
   'update-same': end({ changed: false, backup: undefined, steps: [] }),
@@ -138,10 +143,7 @@ checkScreens({
   'part-off': end({ choice: { ids: ['knowledge'], isOn: false } }),
   'part-stays-off': end({
     choice: { ids: ['format-on-edit'], isOn: true },
-    staysOff: staysOffLines(
-      { choice: { ids: ['format-on-edit'], isOn: true }, flags: {} } as unknown as UpdateRun,
-      { dropped: [{ id: 'format-on-edit', reason: 'needs a formatter' }] } as unknown as UpdatePlanned,
-    ),
+    staysOff: [{ id: 'format-on-edit', reason: 'needs a formatter' }],
   }),
 });
 
@@ -158,7 +160,7 @@ checkHostile({
   updated: end({
     waiting: { ...WAITS, sidecars: [NASTY], conflicts: [NASTY], gitConflicts: [NASTY] },
     steps: [NASTY, RESTART_STEP],
-    staysOff: [NASTY],
+    staysOff: [{ id: 'a', reason: NASTY }],
   }),
 });
 
@@ -194,6 +196,7 @@ describe('update at a terminal', () => {
     const ran = await runUpdate(dir, [], { ...NEXT, ...answers('every', 'yes') });
     expect(ran.code).toBe(0);
     expect(ran.stdout).toContain(WHY);
+    expect(ran.stdout).toMatch(/^ +Found +TypeScript and JavaScript$/mu);
     expect(ran.stdout).toContain('Updated. Everything fits.');
     const again = await runUpdate(dir, [], { ...NEXT, ...answers() });
     expect([again.code, again.asked]).toEqual([0, []]);
@@ -218,7 +221,7 @@ describe('update at a terminal', () => {
 
   it('names every deny and ask rule that goes', async () => {
     const dir = await project('medium');
-    const ran = await runModules(dir, ['off', 'safety'], answers(true, 'no'));
+    const ran = await runModules(dir, ['off', 'safety'], answers('no'));
     const script = await runModules(dir, ['off', 'safety', '--dry-run', '--json']);
     const rules = [...script.stdout.matchAll(/"entry":"permissions\.(?:deny|ask) ([^"]+)"/gu)];
     const shown = ran.stdout.replaceAll(/\s+/gu, '');
@@ -264,11 +267,11 @@ describe('parts on and off at a terminal', () => {
     expect(update.stdout.match(/No longer needs your yes here:/gu)).toHaveLength(1);
   });
 
-  it('turns off the guards only after a warning, with No picked', async () => {
+  it('turns off the guards after one question with No picked, below what that means', async () => {
     const dir = await project('medium');
     const before = read(dir, SETTINGS);
-    const ran = await runModules(dir, ['off', 'safety'], answers(true, 'no'));
-    expect(ran.defaults).toEqual([false, 'no']);
+    const ran = await runModules(dir, ['off', 'safety'], answers('no'));
+    expect(ran.defaults).toEqual(['no']);
     expect(ran.stdout).toContain('Then nothing stops dangerous commands or leaked passwords here.');
     expect(read(dir, SETTINGS)).toBe(before);
   });

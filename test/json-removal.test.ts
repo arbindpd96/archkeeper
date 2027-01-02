@@ -1,8 +1,8 @@
 import { findNodeAtLocation, parse, parseTree } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { contentHash } from '../src/core/hash.js';
+import { HELD } from '../src/core/held-cause.js';
 import { type JsonJob, planJson } from '../src/core/json-plan.js';
-import { AMBIGUOUS } from '../src/core/json-step.js';
 import type { PathState } from '../src/core/plan-types.js';
 import type { RenderedJson } from '../src/core/render-tree.js';
 import { compareText } from '../src/core/text.js';
@@ -245,7 +245,7 @@ describe("a user's own group ahead of a kit group the user changed or deleted (#
     expect(outcome.json?.get(GUARD_KEY)).toBe(lock[GUARD_KEY]);
     expect(outcome.ops.find((op) => op.entry === GUARD_KEY)).toMatchObject({
       kind: 'skip',
-      reason: AMBIGUOUS,
+      reason: HELD.ambiguous,
     });
   });
 

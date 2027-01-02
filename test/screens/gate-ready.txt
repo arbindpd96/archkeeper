@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    setup
 
    + Ready. 29 files are in place.
@@ -29,17 +29,7 @@
       ‹bold teal›/start‹/›
 
 == 60 columns, plain
-
-
-                  VVVVVVVVVV
-           ### ### VVVVVVVV ### ###
-       ### ### ### VVVVVVVV ### ### ###
-       ### ### ###  VVVVVV  ### ### ###
-   ### ### ###                  ### ### ###
-   ### ###   a r c h k e e p e r    ### ###
-   ###                                  ###
-   ####                                ####
-   ########################################
+   ‹name›
    setup
 
    + Ready. 29 files are in place.
@@ -79,19 +69,10 @@
       ‹bold teal›/start‹/›
 
 == 80 columns, plain
+   ‹name›
+   setup
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                          setup                           #######
-   #####                                                              #####
-   #####   + Ready. 29 files are in place.                            #####
-   #####                                                              #####
-   ########################################################################
+   + Ready. 29 files are in place.
 
    1  Commit
       git add -A && git commit -m "Add the kit"
@@ -127,19 +108,10 @@
       ‹bold teal›/start‹/›
 
 == 120 columns, plain
+   ‹name›
+   setup
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                          setup                           #######
-   #####                                                              #####
-   #####   + Ready. 29 files are in place.                            #####
-   #####                                                              #####
-   ########################################################################
+   + Ready. 29 files are in place.
 
    1  Commit
       git add -A && git commit -m "Add the kit"

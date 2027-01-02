@@ -13,6 +13,7 @@ import { crlfToLf } from '../core/fix/fix-blocks.js';
 import { goneFindings } from '../core/fix/gone-findings.js';
 import { applied } from '../core/fix/place.js';
 import { type Lock, lockSides } from '../core/lock.js';
+import { counted } from '../core/text.js';
 import type { Session } from './context.js';
 import { type DoctorMode, todayInUtc } from './doctor.js';
 import { doctorView } from './doctor-view.js';
@@ -114,7 +115,7 @@ function unanswered(
 ): string | undefined {
   const isByLine = BY_LINE.has(finding);
   if (left.length >= before.length) {
-    const lines = `, for ${String(left.length)} ${left.length === 1 ? 'line' : 'lines'}`;
+    const lines = `, for ${counted(left.length, 'line')}`;
     return `${WORDS.check} would still report ${finding} there${isByLine ? lines : ''}`;
   }
   return isByLine && hasNewLine(linesFound(before, text), linesFound(left, after))

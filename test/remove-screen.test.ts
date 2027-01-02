@@ -51,13 +51,17 @@ const FACTS: RemoveFacts = {
   forcible: 0,
   next: 'asks',
   stays: [],
+  isShared: true,
 };
 const KEPT: RemoveFacts = {
   ...FACTS,
   plan: plan([changed(WHY), changed('docs/decisions.md', UNINSTALL_REASONS.added)]),
   forcible: 1,
   stays: [
-    'Superpowers stays on. To turn it off, run "claude plugin disable a@b --scope project", then commit.',
+    {
+      text: 'Superpowers stays on. To turn it off, run "claude plugin disable a@b --scope project", then commit.',
+      run: ['claude plugin disable a@b --scope project'],
+    },
   ],
 };
 const DONE: RemovedFacts = {
@@ -125,6 +129,19 @@ describe('remove at a terminal', () => {
   ])('names whose they are where no file goes: %s', (_, writes, words) => {
     const shown = removePage(plainTheme(80), { ...FACTS, plan: plan([], writes), named: [] }, BRAND);
     expect(shown).toMatch(new RegExp(`Gone +${BRAND.displayName}'s ${words} ${BRAND.stateDir}/\n`, 'u'));
+  });
+
+  it.each([
+    ['clean', true],
+    ['dirty', true],
+    ['filters', true],
+    ['unknown', true],
+    ['ignored', false],
+    ['not-a-repo', false],
+  ] as const)('says that it goes for the whole team where git shares it: %s', async (git, says) => {
+    const dir = await initialisedProject();
+    const ran = await runUninstall(dir, [], { interactive: true, answers: ['no'], git });
+    expect(/Team +gone for everybody once you commit/u.test(ran.stdout)).toBe(says);
   });
 
   it('removes after a yes and says where the copies are', async () => {

@@ -10,6 +10,7 @@ import {
   onlyMarkedLexer,
   onlyReachedCommander,
 } from './scripts/trim-bundle.mjs';
+import { onlyAskedPrompts } from './scripts/trim-prompts.mjs';
 
 const ROOT = import.meta.dirname;
 const HOOK_SOURCES = path.join(ROOT, 'src/hooks');
@@ -107,6 +108,7 @@ const cliBuild = {
     ...shared.plugins,
     onlyMarkedLexer(),
     onlyReachedCommander(),
+    onlyAskedPrompts(),
     noSchemaDescriptions(),
     noDemoFields(),
     noBudgetComments(),

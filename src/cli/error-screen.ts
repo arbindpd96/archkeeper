@@ -1,19 +1,17 @@
 import type { Brand } from '../core/brand.js';
-import { ArchkeeperError, UsageError } from '../core/errors.js';
+import { ArchkeeperError, problemLine, UsageError } from '../core/errors.js';
 import { pluginRepository } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
-import { commandLines, sentence } from './command-lines.js';
 import { COMMANDS } from './commands.js';
 import type { Session } from './context.js';
 import { mark } from './look/banner.js';
-import { badge, rows } from './look/blocks.js';
-import { fold, page, toned } from './look/lines.js';
+import { badge, rows, withCommand } from './look/blocks.js';
+import { fold, page } from './look/lines.js';
 import { type Theme, themeFor } from './look/theme.js';
 import { printError } from './output.js';
-import { screenFor } from './screen.js';
+import { commandLines, screenFor, sentence } from './screen.js';
 import { reasonOf } from './thrown.js';
 
-const TRY = '\nTry: ';
 const LINE = /^line (\d+)/;
 
 /** An error as a screen: what stopped, where, the way out, and that nothing was written where that is sure. */
@@ -25,10 +23,11 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
       head,
       stopped('Something went wrong that we did not expect.'),
       rows(theme, [{ label: 'Why', text: reasonOf(error) }]),
-      [
-        ...fold(theme, 'Run it again with --debug, and open an issue with what it says:'),
-        ...fold(theme, toned('command', `https://github.com/${pluginRepository(brand)}/issues`)),
-      ],
+      withCommand(
+        theme,
+        'Run it again with --debug, and open an issue with what it says:',
+        `https://github.com/${pluginRepository(brand)}/issues`,
+      ),
     );
   }
   const [, line] = LINE.exec(error.location) ?? [];
@@ -36,19 +35,16 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
     head,
     stopped(sentence(reasonIn(error))),
     line === undefined ? [] : rows(theme, [{ label: 'Where', text: `${error.file}:${line}` }]),
-    commandLines(theme, error.hint),
+    commandLines(theme, { text: error.hint, run: error.run }),
     // A command refuses what it was given before it writes anything.
     error instanceof UsageError ? fold(theme, 'Nothing was written.') : [],
   );
 }
 
 // A problem is mostly worded as what the file does or is, so the file's name makes it a sentence.
-function reasonIn({ message, file, location }: ArchkeeperError): string {
-  const split = message.indexOf(TRY);
-  const whole = split === -1 ? message : message.slice(0, split);
-  const lead = `${file}: ${LINE.test(location) ? `${location}: ` : ''}`;
-  if (!whole.startsWith(lead) || (location !== '' && !LINE.test(location))) return whole;
-  const problem = whole.slice(lead.length);
+function reasonIn(error: ArchkeeperError): string {
+  const { file, location, problem } = error;
+  if (location !== '' && !LINE.test(location)) return problemLine(error);
   return `${file}${location === '' || /^(?:is|has|holds) /.test(problem) ? '' : ':'} ${problem}`;
 }
 

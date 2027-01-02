@@ -8,23 +8,34 @@ export interface Finding {
 /** A finding together with the file it is in. */
 export interface ProblemReport extends Finding {
   readonly file: string;
+  /** The commands that the hint names, each whole as it is typed, so that a screen gives it a line of its own. */
+  readonly run?: readonly string[];
 }
 
-/** Base of every error the kit raises on purpose; the CLI prints its message, which ends with a `Try:` line. */
+/** The way out of a problem: the sentence, and the commands in it. */
+export type WayOut = Pick<ProblemReport, 'hint' | 'run'>;
+
+/** What is wrong and where, in one line. */
+export function problemLine({ file, location, problem }: Omit<ProblemReport, 'hint'>): string {
+  return `${location === '' ? file : `${file}: ${location}`}: ${problem}`;
+}
+
+/** Base of every error the kit raises on purpose: its message is the {@link problemLine} and a `Try:` line. */
 export class ArchkeeperError extends Error {
   override readonly name: string = 'ArchkeeperError';
   readonly file: string;
   readonly location: string;
   readonly problem: string;
   readonly hint: string;
+  readonly run: readonly string[];
 
-  constructor({ file, location, problem, hint }: ProblemReport) {
-    const where = location === '' ? file : `${file}: ${location}`;
-    super(`${where}: ${problem}\nTry: ${hint}`);
+  constructor({ file, location, problem, hint, run = [] }: ProblemReport) {
+    super(`${problemLine({ file, location, problem })}\nTry: ${hint}`);
     this.file = file;
     this.location = location;
     this.problem = problem;
     this.hint = hint;
+    this.run = run;
   }
 }
 

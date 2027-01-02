@@ -25,7 +25,7 @@ const USER_SETTINGS = [
 ].join('\n');
 
 // The files that hold `text`, ignored, hidden and binary ones included, or undefined where ripgrep is not installed.
-// CI's quality job sets REQUIRE_RIPGREP, so the search never goes missing there.
+// CI sets REQUIRE_RIPGREP on one of its machines, so the search never goes missing there.
 function ripgrepMatches(dir: string, text: string): string[] | undefined {
   const run = spawnSync('rg', ['-uuu', '--files-with-matches', '--fixed-strings', text, '.'], {
     cwd: dir,

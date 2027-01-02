@@ -22,7 +22,7 @@ function withTestScript(test: string): string {
 const step = (command: string): string =>
   `The stop check runs "${command}" before Claude stops (checks.stop in ${CONFIG}).`;
 
-const OFF = `The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.`;
+const OFF = 'The stop check is off, since no test command that ends by itself was found.';
 
 interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];
@@ -140,7 +140,7 @@ describe('init sets the stop check in a scripted run only with --stop-check (#38
     expect(stopCheckOf(dir)).toBeUndefined();
     expect(result.stdout).not.toContain('The stop check runs');
     expect(result.stdout).toContain(
-      `\n  3. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}, or run ${npxLine('setup', '--stop-check')}.\n`,
+      `\n  3. The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.\n`,
     );
   });
 

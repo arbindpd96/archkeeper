@@ -5,7 +5,8 @@ const DELETES_DATA = ask('This deletes data that git cannot bring back.');
 
 // One kind of program a line, as text so that the bundle stays small. `~` is an ending or a version and any words
 // between. `.` stops at the line break before the here-documents, so only the SQL line reads those.
-const DELETES_TABLE = String.raw`
+/** Each kind of program whose command deletes data, as the source of a pattern that begins with the program's names. */
+export const DELETE_ROWS = String.raw`
 (terraform|tofu)~(apply .*--?)?destroy(=true)?
 (pulumi|(aws-)?cdk)~destroy
 kubectl~delete (.*[ ,])?((ns|namespaces?|pvc?|persistentvolume(claim)?s?)([,/].*)?|--all(=true)?)
@@ -31,17 +32,22 @@ git( -((c|-git-dir|-work-tree|-namespace|-config-env) (?!-))?\S+)* filter-(repo(
 heroku~(apps:destroy|pg:reset)
 gsutil~(rb|rm (.* )?-[af]*r\w*)
 (aws|gcloud|az)~(s3 rb|s3 rm .*--recursive|storage rm (.* )?(-r|--recursive)|(?<! -(?!-quiet |q )[\w-]+ )(delete|destroy|purge|terminate)[\w-]*)
-`;
+`
+  .trim()
+  .split('\n');
 const RUNNER = String.raw`(([np]?npx|bunx|p?npm|yarn|bun|bundle|php|python[\d.]*) (\S+ ){0,8}?(\S*\/)?)?`;
-const DELETES = new RegExp(
-  `^${RUNNER}(${DELETES_TABLE.trim()
-    .replaceAll('\n', '|')
-    .replaceAll('~', String.raw`(\.exe|@\S*)? (.* )?`)}) `,
-  'i',
-);
+/** The programs a row begins with: one name, or a group of them that may hold a group. */
+export const ROW_PROGRAMS = /^([\w-]+|\(([^()]|\([^()]*\))*\))/;
 
 /** Asks before a command whose text deletes a database, a cloud resource or a container's data. */
 export function serviceRule({ program, args, heredocs }: Command): Verdict | null {
   const words = `${[program, ...args].join(' ').replaceAll('\n', ' ')} \n${heredocs.join('\n')} `;
-  return DELETES.test(words) && !/^--?help$/.test(args.at(-1) ?? '') ? DELETES_DATA : null;
+  const has = (source = ''): boolean => new RegExp(source, 'i').test(words);
+  // Node.js takes 5 ms to build all rows as one pattern. A row cannot match a text that names none of its programs.
+  const isDelete = DELETE_ROWS.some(
+    (row) =>
+      has(ROW_PROGRAMS.exec(row)?.[0]) &&
+      has(`^${RUNNER}(${row.replaceAll('~', String.raw`(\.exe|@\S*)? (.* )?`)}) `),
+  );
+  return isDelete && !/^--?help$/.test(args.at(-1) ?? '') ? DELETES_DATA : null;
 }

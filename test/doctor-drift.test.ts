@@ -20,7 +20,7 @@ describe('INS-05: the way back to the kit’s version', () => {
     const dir = await installed();
     edit(dir, 'AGENTS.md', (text) => `Mine.\n\n${text.replace('## Principles', '## Rules')}`);
     expect(onlyFinding(dir, 'INS-05').fix).toBe(
-      `nothing is required; to take the kit's version, delete only the block agent-rules, markers included, and run ${UPDATE} --restore AGENTS.md.`,
+      `nothing is required; to take our version, delete only the block agent-rules, markers included, and run ${UPDATE} --restore AGENTS.md.`,
     );
     edit(dir, 'AGENTS.md', (text) => text.replace(/<!-- [^\n]*agent-rules[\s\S]*agent-rules[^\n]*-->\n/, ''));
     expect(read(dir, 'AGENTS.md')).not.toContain('## Rules');
@@ -35,9 +35,9 @@ describe('INS-05: the way back to the kit’s version', () => {
       text.replace('## Principles', '## Rules').replace('## Decisions', '## Choices'),
     );
     const { problem, fix } = onlyFinding(dir, 'INS-05');
-    expect(problem).toBe('the blocks agent-rules, knowledge are not as the kit wrote them.');
+    expect(problem).toBe('the blocks agent-rules, knowledge are not as we wrote them.');
     expect(fix).toBe(
-      `nothing is required; to take the kit's version of one, delete only that block, markers included, and run ${UPDATE} --restore AGENTS.md.`,
+      `nothing is required; to take our version of one, delete only that block, markers included, and run ${UPDATE} --restore AGENTS.md.`,
     );
   });
 
@@ -121,6 +121,6 @@ describe('INS-06: a sidecar', () => {
     expect(waits()).toEqual([]);
     writeFiles(dir, { [sidecar]: SKILL_TEXT });
     expect(waits()).toEqual([`INS-06 warn ${sidecar}:-`]);
-    expect(onlyFinding(dir, 'INS-06').problem).toContain('the kit’s version, saved beside yours');
+    expect(onlyFinding(dir, 'INS-06').problem).toContain('our version, saved beside yours');
   });
 });

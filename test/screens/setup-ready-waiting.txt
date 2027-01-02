@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    setup
 
    + webshop is ready. 28 files in
@@ -109,19 +109,11 @@
    ‹bold›20270102T052534710Z-0d834caa‹/›
 
 == 80 columns, plain
+   ‹name›
+   setup
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                          setup                           #######
-   #####                                                              #####
-   #####   + webshop is ready. 28 files in place.                     #####
-   #####   3 files wait for your decision, see below                  #####
-   ########################################################################
+   + webshop is ready. 28 files in place.
+   3 files wait for your decision, see below
 
    docs/architecture.md.‹name›-new
    CLAUDE.md.‹name›-new
@@ -213,19 +205,11 @@
    ‹bold›.‹name›/local/backup/20270102T052534710Z-0d834caa‹/›
 
 == 120 columns, plain
+   ‹name›
+   setup
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                          setup                           #######
-   #####                                                              #####
-   #####   + webshop is ready. 28 files in place.                     #####
-   #####   3 files wait for your decision, see below                  #####
-   ########################################################################
+   + webshop is ready. 28 files in place.
+   3 files wait for your decision, see below
 
    docs/architecture.md.‹name›-new
    CLAUDE.md.‹name›-new

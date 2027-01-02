@@ -29,6 +29,19 @@ const changeScript = (dir: string): void => {
   edit(dir, 'package.json', (text) => text.replace(/"test": "[^"]*"/, '"test": "node hostile.js"'));
 };
 
+it('shows letters that draw nothing in the command as a number, in every line that names it', async () => {
+  const dir = cloned(['node', 'x.js', '\u3164'.repeat(300), 'payload.js']);
+  const flagged = await runInit(dir, ['--yes', '--stop-check']);
+  const shown = '"node x.js[302 blanks]payload.js"';
+  expect(flagged.stderr).toContain(`--stop-check keeps ${shown} from checks.stop`);
+  const agreedTo = await runInit(dir, [], { interactive: true, answers: [true] });
+  expect(agreedTo.code, agreedTo.stderr).toBe(0);
+  const later = await runInit(dir, ['--yes', '--permissions', 'strict']);
+  expect(later.stdout).toContain(`The stop check runs ${shown} before Claude stops`);
+  const printed = [flagged, agreedTo, later].map(({ stdout, stderr }) => stdout + stderr);
+  expect(printed.join('')).not.toContain('\u3164');
+});
+
 describe('init and update record the yes the stop check needs (HOOK-1)', () => {
   it('records a yes to the question, and --stop-check', async () => {
     const asked = fixtureCopy('ts-app').dir;

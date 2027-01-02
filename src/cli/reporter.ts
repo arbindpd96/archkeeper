@@ -1,7 +1,7 @@
 import type { Brand } from '../core/brand.js';
 import type { ProblemReport } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
-import { escapeUnprintable } from '../core/text.js';
+import { counted, escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import type { CliContext } from './context.js';
 import { page } from './look/lines.js';
@@ -9,7 +9,7 @@ import { type Theme, themeFor } from './look/theme.js';
 import { folded, type StyleFormat, styled } from './output.js';
 import { textAt } from './project-files.js';
 
-/** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
+/** How a command prints: lines on stdout unless --json is set, warnings on stderr always. */
 export interface Reporter {
   readonly say: (text?: string) => void;
   readonly warn: (text: string) => void;
@@ -94,7 +94,7 @@ function isMachineMade(file: string, brand: Brand): boolean {
 
 function leftOutLines(created: number, kit: number): string[] {
   if (created + kit === 0) return [];
-  const files = created === 0 ? [] : [`${String(created)} new ${created === 1 ? 'file' : 'files'}`];
+  const files = created === 0 ? [] : [counted(created, 'new file')];
   const own = kit === 0 ? [] : [`${String(kit)} of the kit's own${created === 0 ? ' files' : ''}`];
   const [are, them] = created + kit === 1 ? ['is', 'it'] : ['are', 'them'];
   return ['', `${[...files, ...own].join(' and ')} ${are} not shown. Add --verbose to read ${them}.`];

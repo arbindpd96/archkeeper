@@ -2,11 +2,11 @@ import type { Brand } from '../core/brand.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { quotedCommand } from '../core/shown.js';
-import { isCommandList } from '../core/text.js';
+import { counted, isCommandList } from '../core/text.js';
 import { chosen } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import { isInstalled, onDisk, toolHooks } from './init-config-commands.js';
-import { rows } from './look/blocks.js';
+import { rows, withCommand } from './look/blocks.js';
 import { fold, indented, page, toned } from './look/lines.js';
 import { type Theme, within } from './look/theme.js';
 import type { Reporter } from './reporter.js';
@@ -169,8 +169,7 @@ export function showBeforeAsking(
   blocks: readonly (readonly string[])[],
 ): void {
   const lines = page(...blocks).split('\n').length - 1;
-  const what = `${String(commands)} ${commands === 1 ? 'command' : 'commands'}`;
-  const words = `That was ${what} on ${String(lines)} lines. Scroll up and read ${itOrThem(commands)} all first.`;
+  const words = `That was ${counted(commands, 'command')} on ${String(lines)} lines. Scroll up and read ${itOrThem(commands)} all first.`;
   const isTall = height > 0 && lines + QUESTION_LINES > height;
   show(...blocks, isTall ? fold(theme, toned('look', words)) : []);
 }
@@ -203,11 +202,14 @@ function sandboxLines(theme: Theme, settings: string | undefined): string[] {
   ];
 }
 
-/** Why a run stops: the lines that say what to do instead, none when there is nothing to say. */
+/**
+ * Why a run stops: the lines that say what to do instead, none when there is nothing to say.
+ * What is called `haltBefore…` gives this, or undefined to go on; what is called `goOn…` gives true to go on.
+ */
 export type Halt = readonly string[];
 
 /** Asks on a terminal whether to let the hooks run these commands; any other run goes on, and agrees to nothing. */
-export async function goOnWithCommands(
+export async function haltBeforeCommands(
   { asking }: Pick<UnaskedRun, 'asking'>,
   unasked: Unasked | undefined,
 ): Promise<Halt | undefined> {
@@ -225,7 +227,7 @@ export async function goOnWithCommands(
   if ((await chosen(asking, questionFor(count), words)) === true) return undefined;
   if (unasked.parts.length === 0) return [];
   const without = npxLine('setup', '--parts', unasked.parts.map((id) => `-${id}`).join(','));
-  return [...fold(theme, `To set up without ${them}, run:`), ...fold(theme, toned('command', without))];
+  return withCommand(theme, `To set up without ${them}, run:`, without);
 }
 
 /** Asks about a stop check nobody has agreed to where nothing else is to be done; a no leaves it off. */
@@ -241,9 +243,6 @@ export async function agreesToStop(
   const answer = await chosen(asking, questionFor(1), { no: 'No', yes: 'Yes' });
   if (answer === undefined) return CANCELLED;
   if (answer) return true;
-  show([
-    ...fold(theme, 'It does not run. To agree later, run:'),
-    ...fold(theme, toned('command', npxLine(WORDS.update))),
-  ]);
+  show(withCommand(theme, 'It does not run. To agree later, run:', npxLine(WORDS.update)));
   return false;
 }

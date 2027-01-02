@@ -11,12 +11,12 @@
 # fixture: ts-app
 Set Height 960
 Set TypingSpeed 20ms
-Type "{{brand.binName}} setup --yes"
+Type "npx {{brand.npmName}} setup --yes"
 Enter
 Wait+Screen /Extras for later/
 Type "perl -pi -e 's/(Format .*)/$1\n\nAsk Ada first./' AGENTS.md && echo '# ts-app' > README.md"
 Enter
-Type "clear && {{brand.binName}} update --yes"
+Type "clear && npx {{brand.npmName}} update --yes"
 Enter
 Wait+Screen /1 file waits for your decision/
 Sleep 1500ms
@@ -36,7 +36,7 @@ Wait+Screen@60s /commit/
 Sleep 2s
 Type "/exit"
 Enter
-Type "clear && {{brand.binName}} update --check"
+Type "clear && npx {{brand.npmName}} update --check"
 Enter
 Wait+Screen /Check: nothing to change/
 Sleep 2s

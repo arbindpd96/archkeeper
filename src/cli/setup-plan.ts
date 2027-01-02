@@ -2,7 +2,7 @@ import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { RELAXED } from '../core/relaxed-rules.js';
-import { STACK_NAMES } from '../core/schema-parts.js';
+import { stackNames } from '../core/schema-parts.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { guardsLeftOut } from './asking.js';
 import { commandsMovedWarnings, offerKeptWarnings } from './commands-moved.js';
@@ -10,11 +10,11 @@ import { installPlanLine } from './compose-install.js';
 import { guardsOffWarning } from './init-answers.js';
 import { shownCommandWarnings } from './init-config-commands.js';
 import { lintHint, lintLines } from './init-lint.js';
-import { ownHooksWarnings } from './init-own-hooks.js';
+import { ownHooksRow, ownHooksWarnings } from './init-own-hooks.js';
 import type { InitPlanned, InitRun } from './init-run.js';
 import { rows } from './look/blocks.js';
 import { fold } from './look/lines.js';
-import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
+import { presetWarnings, rulesKeptWarnings, strictRows } from './permission-warnings.js';
 import {
   condensedPlanLines,
   droppedLines,
@@ -25,6 +25,7 @@ import {
   stateLines,
   verboseHintLines,
 } from './plan-lines.js';
+import { noticeRows } from './plan-rows.js';
 import { foreignWarnings } from './plugin-offer.js';
 import { newCheckWarnings } from './relaxed-checks.js';
 import type { ExistingConfig } from './project-config.js';
@@ -34,7 +35,10 @@ import { agreementWarnings, type StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { stopLines } from './unasked-commands.js';
 import { leftConflictWarnings } from './update-conflicts.js';
+import { waitingNotices } from './update-report.js';
 import { fileRows, stateRows } from './update-screen.js';
+
+const FORMAT_ON_EDIT = 'format-on-edit';
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
   const { paint } = run.asking.report;
@@ -65,10 +69,10 @@ function hookWarnings(run: InitRun, planned: InitPlanned, agreement: StopAgreeme
   const writes = planned.written.length > 0;
   const chance = { asks, interactive, seen: planned.stopSeen, brand: run.brand };
   return [
-    ...presetWarnings(run, planned),
+    ...presetWarnings(run, planned, run.inPerson),
     ...rulesKeptWarnings(run, planned),
     ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
-    ...ownHooksWarnings(run, planned),
+    ...(run.inPerson || interactive ? [] : ownHooksWarnings(run, planned)),
     ...shownCommandWarnings(planned, run.brand, agreement, interactive && asks && writes),
     ...(flaggedStop(run, agreement) === undefined ? agreementWarnings(agreement, chance) : []),
   ];
@@ -135,6 +139,7 @@ export function sayPlan(run: InitRun, planned: InitPlanned): void {
 export function everyFileLines(run: InitRun, planned: InitPlanned): string[] {
   return rows(run.asking.report.theme, [
     ...fileRows(planned, run.brand),
+    ...noticeRows(waitingNotices(planned, run.brand)),
     ...planned.lintLeft.map(({ file }) => ({ label: 'Kept', text: `${file} stays as it is` })),
     ...stateRows(run, planned),
   ]);
@@ -154,14 +159,16 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
   ];
   const { stack, dropped, written, next } = planned;
-  const found =
-    stack.map((name) => STACK_NAMES[name].replace('/', ' and ')).join(', ') || 'no language we know';
-  const without = dropped.length === 0 ? '' : `, without ${dropped.map(({ id }) => id).join(', ')}`;
+  const found = stackNames(stack) || 'no language we know';
+  const named = dropped.map(({ id }) => (id === FORMAT_ON_EDIT ? `${id} (no formatter found)` : id));
+  const without = named.length === 0 ? '' : `, without ${named.join(', ')}`;
   const { stateDir } = run.brand;
   const words = {
     isNamed: !asksForSize(run, planned.existing),
     found: `${found}, ${next.config.preset}${without}`,
     records: written.some((file) => file.startsWith(`${stateDir}/`)) ? stateDir : undefined,
+    hooks: ownHooksRow(run, planned),
+    strict: strictRows(run, planned),
     git,
   };
   show(

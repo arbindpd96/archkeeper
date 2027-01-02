@@ -13,7 +13,7 @@ import {
   onlyFinding,
   SETTINGS,
 } from './doctor-install-helpers.js';
-import { runUpdate } from './init-helpers.js';
+import { runModules, runUpdate } from './init-helpers.js';
 import { disarmGuardBash, edit } from './update-helpers.js';
 
 describe('INS-10 and INS-14: protections', () => {
@@ -87,12 +87,19 @@ describe('INS-10 and INS-14: protections', () => {
     expect(rows).toHaveLength(2);
   });
 
-  it('says that the config leaves the safety module out', async () => {
+  it('says that the guards and the deny rules are off by the config, with a command that turns them on', async () => {
     const dir = await installed();
     edit(dir, CONFIG, (text) =>
       JSON.stringify({ ...(JSON.parse(text) as object), modules: { remove: ['safety'] } }),
     );
-    expect(onlyFinding(dir, 'INS-10')).toMatchObject({ severity: 'info', file: CONFIG });
+    expect(onlyFinding(dir, 'INS-10')).toMatchObject({
+      severity: 'info',
+      file: CONFIG,
+      problem: 'the guards and the deny rules are off in this project, as its config says.',
+      fix: `if you want them, run npx ${BRAND.npmName} parts on safety.`,
+    });
+    expect((await runModules(dir, ['on', 'safety', '--yes'], { brand: BRAND })).code).toBe(0);
+    expect(installRows(dir).filter((row) => row.startsWith('INS-10'))).toEqual([]);
   });
 
   it('names what optOut leaves out, which update stays silent about', async () => {

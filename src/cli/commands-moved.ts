@@ -1,5 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import { heldCause } from '../core/held-cause.js';
 import { offerKeys, PLUGINS } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pluginCommands, projectSkillName, skillsPluginId } from '../core/skill-delivery.js';
@@ -79,7 +80,7 @@ function offerGoneWarnings({ plan }: MovedPlan, place: Place): string[] {
 export function offerKeptWarnings({ existing, plan }: MovedPlan, brand: Brand): string[] {
   if (existing?.fromPlugin !== true) return [];
   return plan.ops
-    .filter(({ entry = '', reason }) => offerKeys(brand).includes(entry) && reason.endsWith('kept'))
+    .filter((op) => offerKeys(brand).includes(op.entry ?? '') && heldCause(op) === 'dropped')
     .map(({ path, entry = '', reason }) => `${path} ${entry}: ${reason}`);
 }
 

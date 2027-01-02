@@ -70,9 +70,17 @@ The commit hook formats and checks your files. Open a pull request on GitHub, an
 
 - `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it, unless it failed in an earlier attempt of the same run and has not passed since. One that somebody cancelled while it waited is not excused: re-run the failed jobs.
 - An excused job can still get its machine later. Before you merge, look at the `macOS when available` jobs too: a red one is a real failure, even beside a green `CI passed`. Don't use auto-merge on such a PR: it would merge before anyone sees the red job.
-- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs`, `scripts/lib.mjs`, `scripts/pull-request.mjs`, or the scripts that check, pack and update-test a release (`check-release`, `pack-release`, `tight-tarball` and `previous-release`). The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
+- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs`, `scripts/lib.mjs`, `scripts/pull-request.mjs`, how the tests are divided (`vitest.config.ts`, `test/parts-by-time.ts`), or the scripts that check, pack and update-test a release (`check-release`, `pack-release`, `tight-tarball` and `previous-release`). The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
 - A draft PR runs no macOS tests, so its `CI passed` is always red: mark it as ready for review, which starts a new run with them.
 - `macOS nightly` tests `main` every night, on Apple chips; every other macOS job runs on Intel. It is red when a job failed or got no machine. It also tests the update from 0.1.0, on Linux. CI updates only from the version npm tags `latest`, and a release tests both.
+
+**Tests in parts.** CI divides the test files into parts that take about the same time, by the seconds in `test/file-times.json`. A new test file needs no entry: it counts as an average small one. When one part takes much longer than the others, save the logs of all the parts of that system from one green run, and measure again:
+
+```bash
+node scripts/test-times.mjs win32 part-1.log part-2.log part-3.log part-4.log part-5.log
+```
+
+The system is `linux`, `darwin` or `win32`.
 
 The pre-commit hook runs Prettier, ESLint and the comment check on staged files, and commit-msg runs commitlint. Types and tests run in CI (and in `npm run check`), not in the hook, to keep commits fast.
 
@@ -153,7 +161,7 @@ Shell writes are not checked for secrets, so review fixtures that a command adds
 
 Every user-facing feature ships a section, in the README or on a page under `docs/` that the README links to, and a GIF recorded with [VHS](https://github.com/charmbracelet/vhs) from `docs/media/tapes/<feature>.tape`.
 
-- **Brand placeholders.** Write commands as `Type "{{brand.binName}} setup"`, never with the product name. `scripts/render-tapes.mjs` fills `{{brand.*}}` from `src/core/brand.ts` into a temp copy, so a tape never runs through `vhs` directly and GIFs always show the current command.
+- **Brand placeholders.** Write commands as `Type "npx {{brand.npmName}} setup"`, never with the product name. `npx` stays in it, since somebody may copy the line from the GIF. Where a pipe follows, write `npx --yes`: otherwise the question npx asks before a first download goes into the pipe unseen. `scripts/render-tapes.mjs` fills `{{brand.*}}` from `src/core/brand.ts` into a temp copy, so a tape never runs through `vhs` directly and GIFs always show the current command.
 - **Tape header.** A `# fixture: <name>` line names the `examples/` project the tape runs in. A `# repo` line makes the fixture copy a git repository with one commit, as a real project is: made without your `GIT_*` variables, git config or templates, and with an empty `core.hooksPath` folder of its own, so none of your global git hooks run in it. Font, size and theme come from `docs/media/tapes/_settings.tape`, and the script adds the output path, so tapes contain no `Output`, `Source` or settings other than `Set TypingSpeed` and, where a command prints more than 22 rows, `Set Height`.
 - **Tapes are shell scripts.** The script refuses `Env`, `Hide`, `Screenshot`, `Copy` and `Paste` anywhere on a line. It gives the tape's shell only `PATH`, terminal and locale variables, and, except for live tapes, a throwaway `HOME`.
 - **CI tapes.** The `demo-gifs` workflow renders every tape not marked `# live` against the packed CLI and uploads the GIFs as the `demo-gifs` artifact. It never commits: the maintainer runs `npm run gifs:pull -- <run-id>` and commits the GIFs. `gifs:pull` accepts only a successful run of this repository that neither a fork nor Dependabot started, and prints the run's commit and branch.

@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    webshop is set up
 
    Version  set up with 0.3.2, this
@@ -21,22 +21,13 @@
             ‹bold amber›decision‹/›
 
 == 80 columns, plain
+   ‹name›
+   webshop is set up
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                    webshop is set up                     #######
-   #####                                                              #####
-   #####   Version  set up with 0.3.2, this is 0.4.0                  #####
-   #####   Size     medium                                            #####
-   #####   Parts    11 on, 10 off                                     #####
-   #####   Open     1 file waits for your decision                    #####
-   #####                                                              #####
-   ########################################################################
+   Version  set up with 0.3.2, this is 0.4.0
+   Size     medium
+   Parts    11 on, 10 off
+   Open     1 file waits for your decision
 
 == 80 columns, colour
 
@@ -57,22 +48,13 @@
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
 == 120 columns, plain
+   ‹name›
+   webshop is set up
 
-
-                                  VVVVVVVVVV
-                           ####### VVVVVVVV #######
-                   ####### ####### VVVVVVVV ####### #######
-           ####### ####### #######  VVVVVV  ####### ####### #######
-           ####### #######                          ####### #######
-   ####### #######           a r c h k e e p e r            ####### #######
-   #######                    webshop is set up                     #######
-   #####                                                              #####
-   #####   Version  set up with 0.3.2, this is 0.4.0                  #####
-   #####   Size     medium                                            #####
-   #####   Parts    11 on, 10 off                                     #####
-   #####   Open     1 file waits for your decision                    #####
-   #####                                                              #####
-   ########################################################################
+   Version  set up with 0.3.2, this is 0.4.0
+   Size     medium
+   Parts    11 on, 10 off
+   Open     1 file waits for your decision
 
 == 120 columns, colour
 

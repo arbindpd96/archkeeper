@@ -10,11 +10,13 @@ import { agentNoteWarnings } from './agent-notes.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './asking.js';
 import { shownCommandWarnings } from './init-config-commands.js';
 import { presetWarnings } from './permission-warnings.js';
+import { takesGuards } from './plan-rows.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
+import { screenFor } from './screen.js';
 import type { StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
-import { goOnWithCommands, type Unasked } from './unasked-commands.js';
-import type { UpdatePlanned, UpdateRun } from './update-run.js';
+import { haltBeforeCommands, type Unasked } from './unasked-commands.js';
+import { turnsGuardsOff, type UpdatePlanned, type UpdateRun } from './update-run.js';
 
 /** What {@link gapWords} calls the settings file at the start of a problem, and the command that a fix runs. */
 export interface GapNames {
@@ -48,12 +50,12 @@ export function gapWords(
       ];
     case 'changed':
       return [
-        `${settings} registers ${what} otherwise than the kit writes it, so it may never run`,
+        `${settings} registers ${what} otherwise than we write it, so it may never run`,
         `undo that change, or delete that registration and run ${update} --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`,
       ];
     case 'vouched':
       return [
-        `${settings} registers ${what} as only the lock says the kit wrote it, not as this version writes it, so it may never run`,
+        `${settings} registers ${what} as only the lock says we wrote it, not as this version writes it, so it may never run`,
         `see in git who changed it and the lock, then run ${update}, which writes it anew`,
       ];
     case 'shared':
@@ -100,22 +102,26 @@ function gapWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
   return gaps.map((gap) => gapWords(gap, run.brand, names).join('; '));
 }
 
-// What the config leaves out, which update removes; --restore removes nothing, so it has no such warning or question.
+// What the config leaves out and this run takes out; guards that are gone already are no news. --restore removes nothing.
 function leftOut(run: UpdateRun, planned: UpdatePlanned): readonly [guards: string[], optedOut: string[]] {
   if (run.flags.restore !== undefined) return [[], []];
-  return [guardsLeftOut(planned.next.config), [...planned.optedOut]];
+  const guards = takesGuards(planned.plan.ops) ? guardsLeftOut(planned.next.config) : [];
+  return [guards, [...planned.optedOut]];
 }
 
-function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
+// The question of `parts off safety` names the guards itself, below what leaves with them.
+const saysItself = (run: UpdateRun, asks: boolean): boolean => asks && turnsGuardsOff(run);
+
+function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned, asks: boolean): string[] {
   const config = configPath(run.brand);
-  const [guards, optedOut] = leftOut(run, planned);
+  const [lost, optedOut] = leftOut(run, planned);
+  const guards = saysItself(run, asks) ? [] : lost;
   const what = run.choice === undefined ? 'update' : 'this run';
+  const why = turnsGuardsOff(run)
+    ? 'this turns off the guards and deny rules for everybody who uses this project, once you commit it'
+    : `modules.remove in ${config} leaves out ${guards.join(', ')}, so ${what} removes the guards and deny rules it installed that you did not change, for everyone who runs update with this config`;
   return [
-    ...(guards.length === 0
-      ? []
-      : [
-          `modules.remove in ${config} leaves out ${guards.join(', ')}, so ${what} removes the guards and deny rules it installed that you did not change, for everyone who runs update with this config`,
-        ]),
+    ...(guards.length === 0 ? [] : [why]),
     ...(optedOut.length === 0
       ? []
       : [
@@ -132,8 +138,10 @@ export function updateWarnings(
   asks: boolean,
 ): string[] {
   return [
-    ...leftOutWarnings(run, planned),
-    ...(run.flags.restore === undefined ? presetWarnings(run, planned) : []),
+    ...leftOutWarnings(run, planned, asks),
+    ...(run.flags.restore === undefined
+      ? presetWarnings(run, planned, screenFor(run.session) !== undefined)
+      : []),
     ...newCheckWarnings(run, planned, false),
     ...gapWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement, asks),
@@ -153,8 +161,10 @@ export async function goAheadUpdate(
   unasked: Unasked | undefined,
   confirm = () => confirmApply(run.asking, run.command),
 ): Promise<boolean> {
-  if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
+  const [guards, optedOut] = leftOut(run, planned);
+  const unnamed = saysItself(run, run.asking.interactive) ? optedOut : [...guards, ...optedOut];
+  if (!(await goOnWithoutGuards(run.asking, unnamed))) return false;
   if (!(await goOnWithChecks(run, planned, false))) return false;
-  if ((await goOnWithCommands(run, unasked)) !== undefined) return false;
+  if ((await haltBeforeCommands(run, unasked)) !== undefined) return false;
   return confirm();
 }

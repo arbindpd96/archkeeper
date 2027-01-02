@@ -1,6 +1,7 @@
 import type { Brand } from '../core/brand.js';
 import { WORDS } from '../core/command-words.js';
-import { type PathSummary, type PlanRow, rowsByFolder } from '../core/plan-summary.js';
+import { type Fate, fateOf, type PathSummary, type PlanRow, rowsByFolder } from '../core/plan-summary.js';
+import { counted } from '../core/text.js';
 import { BUILT, gate, mark, UNBUILT } from './look/banner.js';
 import { badge, type Row, rows } from './look/blocks.js';
 import { columnsOf, fold, shortened, toned } from './look/lines.js';
@@ -23,14 +24,15 @@ export function showsTokens(theme: Theme): boolean {
   return theme.width >= ROOMY;
 }
 
-/** The gate above the question about the size, with the folder that setup is about to write to. */
+/** What stands above the question about the size: the gate with the folder setup writes to, and that parts can go. */
 export function sizeGate(theme: Theme, folder: string, brand: Brand): string[] {
   const inside = (room: Theme): string[] => [
     ...fold(room, 'Medium suits most projects. You can change it later.'),
     ...(showsTokens(theme) ? fold(room, 'Tokens count what Claude reads when a session starts.') : []),
   ];
   const where = folder === '' ? '' : ` in ${shortFolder(theme, folder)}`;
-  return gate(theme, { title: `${WORDS.setup}${where}`, inside }, UNBUILT, brand);
+  const above = gate(theme, { title: `${WORDS.setup}${where}`, inside }, UNBUILT, brand);
+  return [...above, '', ...fold(theme, 'You can turn single parts off later too.')];
 }
 
 /** What a plan does to the project's files, each path in one list. */
@@ -42,19 +44,14 @@ interface PlanFiles {
   readonly removed: readonly PathSummary[];
 }
 
-function removes({ ops }: PathSummary): boolean {
-  return ops.some((op) => op.kind === 'delete' && op.entry === undefined);
-}
-
 function filesOf(summaries: readonly PathSummary[]): PlanFiles {
-  const inGroup = (group: PathSummary['group']): PathSummary[] =>
-    summaries.filter((summary) => summary.group === group);
-  const changed = inGroup('modify');
+  const files = (...fates: readonly Fate[]): PathSummary[] =>
+    summaries.filter((summary) => fates.includes(fateOf(summary)));
   return {
-    created: inGroup('create'),
-    extended: changed.filter((summary) => !removes(summary)),
-    beside: inGroup('conflict'),
-    removed: changed.filter(removes),
+    created: files('new'),
+    extended: files('changed', 'both'),
+    beside: files('beside', 'conflict'),
+    removed: files('gone'),
   };
 }
 
@@ -116,7 +113,8 @@ function rowsOfYours(theme: Theme, { removed, extended, beside }: PlanFiles): Co
   ];
 }
 
-function planRows(theme: Theme, files: PlanFiles, { found, records, git }: PlanWords): Row[] {
+function planRows(theme: Theme, files: PlanFiles, words: PlanWords): Row[] {
+  const { found, records, hooks, strict = [], git } = words;
   const fresh = rowsByFolder('create', files.created).map((row) => newRow(theme, row, files.created));
   const yours = rowsOfYours(theme, files);
   const roomForNew = Math.max(MOST_NEW, MOST_ROWS - yours.length);
@@ -129,6 +127,8 @@ function planRows(theme: Theme, files: PlanFiles, { found, records, git }: PlanW
     ...(left === 0 ? [] : [{ label: '', text: `and ${countOf(left, 'more ')}` }]),
     ...(records === undefined ? [] : [{ label: 'Ours', text: `our records in ${records}/` }]),
     { label: 'Yours', text: 'your own lines stay as they are' },
+    ...(hooks === undefined ? [] : [{ label: 'Hooks', role: 'look' as const, text: hooks }]),
+    ...strict,
     { label: 'Undo', text: 'one command takes it out again' },
     ...(git === undefined ? [] : [{ label: 'Git', text: git }]),
   ];
@@ -142,6 +142,10 @@ export interface PlanWords {
   readonly found: string;
   /** The folder of the kit's own records, where the plan writes any. */
   readonly records: string | undefined;
+  /** What happens beside hooks of the person's own, where both are on the same events. */
+  readonly hooks?: string | undefined;
+  /** What the strict preset asks of everyone in the project, where this run turns it on. */
+  readonly strict?: readonly Row[];
   /** What a person should know of git, where there is no question about it. */
   readonly git?: string | undefined;
 }
@@ -190,7 +194,7 @@ function writingLines(theme: Theme, { done, label }: Scene, { files, replaced }:
 function readyLines(theme: Theme, { folder, files, waiting }: Written): string[] {
   const project = folder === '' ? 'Your project' : shortFolder(theme, folder);
   const { role, text } = badge(theme, 'done', `${project} is ready.`);
-  const wait = waiting === 1 ? '1 file waits' : `${String(waiting)} files wait`;
+  const wait = counted(waiting, 'file waits', 'files wait');
   const wrote = files === 0 ? 'Only our own records changed.' : `${countOf(files)} in place.`;
   return [
     ...fold(theme, [toned(role, text), ` ${wrote}`]),

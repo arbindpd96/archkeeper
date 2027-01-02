@@ -1,7 +1,6 @@
 == 40 columns, plain
-   /^\  ‹name› setup
-        27 new files, 2 of yours get
-        lines
+   ‹name› setup
+   27 new files, 2 of yours get lines
 
    For      TypeScript and
             JavaScript, medium
@@ -57,7 +56,7 @@
             again
 
 == 80 columns, plain
-   /^\  ‹name› setup  27 new files, 2 of yours get lines
+   ‹name› setup  27 new files, 2 of yours get lines
 
    For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
@@ -87,7 +86,7 @@
    ‹grey›Undo‹/›     one command takes it out again
 
 == 120 columns, plain
-   /^\  ‹name› setup  27 new files, 2 of yours get lines
+   ‹name› setup  27 new files, 2 of yours get lines
 
    For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know

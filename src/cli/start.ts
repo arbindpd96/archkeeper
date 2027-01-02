@@ -1,16 +1,18 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { NEWEST_LINE, npxLine, WORDS } from '../core/command-words.js';
+import { NO_LANGUAGE } from '../core/stack-profile.js';
+import { counted } from '../core/text.js';
 import type { Session } from './context.js';
-import type { GitState } from './git-state.js';
+import { GIT_WORDS } from './git-words.js';
 import { BUILT, gate, UNBUILT } from './look/banner.js';
-import { badge, type Row, rows } from './look/blocks.js';
+import { type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page, shortened, toned } from './look/lines.js';
 import { type Theme, themeFor } from './look/theme.js';
 import { PART_LINES } from './part-lines.js';
 import { isFolder } from './project-root.js';
 import type { Choice } from './prompts.js';
-import { shortFolder } from './screen.js';
+import { shortFolder, stoppedPage } from './screen.js';
 import { type KnownProject, type NewProject, type StartFacts, startFacts } from './start-facts.js';
 
 type Answer = 'setup' | 'look' | 'scan' | 'update' | 'check' | 'parts' | 'remove';
@@ -18,15 +20,6 @@ type Answer = 'setup' | 'look' | 'scan' | 'update' | 'check' | 'parts' | 'remove
 const LONGEST_VALUE = 20;
 const STOPPED = 1;
 const BASE = 'base';
-
-const GIT_WORDS: Readonly<Record<GitState, string>> = {
-  clean: 'clean',
-  dirty: 'changes that are not committed yet',
-  'not-a-repo': 'not used here yet',
-  ignored: 'this folder is ignored by git',
-  unknown: 'could not be checked',
-  filters: 'could not be checked',
-};
 
 const SCAN: Choice<Answer> = { value: 'scan', label: 'Scan a project you downloaded' };
 
@@ -48,7 +41,7 @@ export async function startScreen(session: Session): Promise<readonly string[] |
   );
   const line = answer === undefined ? undefined : await commandLine(session, theme, facts, answer);
   if (line !== undefined) return line;
-  context.output.stdout(page(fold(theme, badge(theme, 'note', 'Stopped. Nothing was written.'))));
+  context.output.stdout(stoppedPage(theme));
   return STOPPED;
 }
 
@@ -72,10 +65,7 @@ function linesBelow(theme: Theme, facts: StartFacts): string[] {
   }
   if (facts.kind !== 'newer') return [];
   const version = shortened(theme, facts.version, LONGEST_VALUE);
-  return [
-    ...fold(theme, `This project was set up with the newer ${version}. Run:`),
-    ...fold(theme, toned('command', NEWEST_LINE)),
-  ];
+  return withCommand(theme, `This project was set up with the newer ${version}. Run:`, NEWEST_LINE);
 }
 
 function rowsOf(theme: Theme, facts: StartFacts, running: string): Row[] {
@@ -86,9 +76,9 @@ function rowsOf(theme: Theme, facts: StartFacts, running: string): Row[] {
 function newRows(theme: Theme, { stack, tools, git }: NewProject): Row[] {
   const list = (names: readonly string[]): string => names.join(` ${theme.signs.note} `);
   return [
-    { label: 'Found', text: list(stack) || 'no TypeScript, JavaScript or Python yet' },
+    { label: 'Found', text: list(stack) || NO_LANGUAGE },
     ...(tools.length === 0 ? [] : [{ label: 'Tools', text: list(tools) }]),
-    { label: 'Git', text: GIT_WORDS[git] },
+    { label: 'Git', text: git === 'clean' ? 'clean' : GIT_WORDS[git].row },
   ];
 }
 
@@ -106,8 +96,7 @@ function knownRows(theme: Theme, { size, written }: KnownProject, running: strin
 }
 
 function openRow(waiting: number): Row {
-  const text =
-    waiting === 1 ? '1 file waits for your decision' : `${String(waiting)} files wait for your decision`;
+  const text = `${counted(waiting, 'file waits', 'files wait')} for your decision`;
   return { label: 'Open', role: 'look', text: toned('look', text) };
 }
 

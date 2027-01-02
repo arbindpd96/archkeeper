@@ -115,7 +115,7 @@ describe('fix.tape', () => {
     const order = [
       'Type "/fix"',
       'Type "/exit"',
-      'Type "clear && {{brand.binName}} fix"',
+      'Type "clear && npx {{brand.npmName}} fix"',
       '/Write this change/',
       '/takes this back/',
     ].map((line) => tape.indexOf(line));

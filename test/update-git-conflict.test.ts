@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initialisedProject, runInit, runUpdate } from './init-helpers.js';
-import { configure, edit, NEXT, read, reportOf } from './update-helpers.js';
+import { configure, edit, kitWith, NEXT, read, reportOf } from './update-helpers.js';
 import { WHY } from './update-merge-paths.js';
 
 const AGENTS = 'AGENTS.md';
@@ -8,6 +8,11 @@ const BY_HAND = '1 file holds a conflict that git left, for you to resolve by ha
 const OWN_TEXT = '<<<<<<< HEAD\nUse tabs.\n=======\nUse spaces.\n>>>>>>> origin/main\n';
 const MAP_BEGIN = '<!-- acmekit:begin architecture-map -->\n';
 const MAP_END = '<!-- acmekit:end architecture-map -->\n';
+/** A later kit that changes one skill and nothing in AGENTS.md. */
+const ONLY_WHY = {
+  version: '1.1.0',
+  catalog: kitWith({ 'modules/knowledge/files/skill-why.md': (text) => `${text}\nCite the newest first.\n` }),
+};
 const EXAMPLE = `\n\`\`\`text\n${OWN_TEXT}\`\`\`\n`;
 
 // The conflict's marker lines around the kit's map block, as a merge of two branches leaves them.
@@ -78,6 +83,20 @@ describe("update while git's own conflict waits in a file with a kit block", () 
     const { stdout } = await runInit(dir, ['--yes']);
     expect(stdout).toContain(`Nothing to change, but ${BY_HAND}\n  ${AGENTS}\n`);
     expect(stdout).not.toContain('/resolve');
+  });
+
+  it.each([
+    ['that setup adds nothing to', ONLY_WHY, ['Waits']],
+    ['that setup adds to as well', NEXT, ['Changed', 'Waits']],
+  ])("has a row among every file of setup's plan, for a file %s", async (_, kit, labels) => {
+    const dir = await initialisedProject();
+    edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
+    const before = read(dir, AGENTS);
+    const { stdout } = await runInit(dir, [], { ...kit, interactive: true, answers: ['every', false] });
+    const every = stdout.slice(stdout.lastIndexOf('.claude/skills/why/SKILL.md'));
+    const rows = every.split('\n').filter((line) => line.includes(AGENTS));
+    expect(rows.map((row) => row.trim().split(' ')[0])).toEqual(labels);
+    expect(read(dir, AGENTS)).toBe(before);
   });
 
   it('changes nothing in it for a newer kit, updates the other files, and takes it up once it is resolved', async () => {

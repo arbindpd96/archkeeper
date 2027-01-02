@@ -1,11 +1,12 @@
 import type { ComposeTool } from '../core/compose-schema.js';
 import type { InstallOutcome } from './compose-program.js';
 import type { GitState } from './git-state.js';
-import { gitProblem } from './asking.js';
+import { GIT_WORDS } from './git-words.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { ExistingConfig, NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Planned } from './run.js';
+import type { Said } from './screen.js';
 import type { SetUpProblem, SpecKit } from './spec-kit.js';
 
 /** How the offer ended, and what git said before Spec Kit wrote anything, once a program was started. */
@@ -24,13 +25,17 @@ interface Failed {
 /** How the two commands went. */
 type Attempt = 'set-up' | 'declined' | 'cancelled-late' | Failed;
 
-const SPECIFY_STAYS = 'The specify program stays installed. To remove it, run: uv tool uninstall specify-cli';
+const REMOVE_SPECIFY = 'uv tool uninstall specify-cli';
+const SPECIFY_STAYS: Said = {
+  text: `The specify program stays installed. To remove it, run: ${REMOVE_SPECIFY}`,
+  run: [REMOVE_SPECIFY],
+};
 const LEFT_FILES =
   ' It may have left files in .specify/ and .claude/skills/speckit-*: look at them before you try again.';
 
 /** What the offer leaves on the machine when the user cancels init; undefined when it started nothing. */
-export function leftBySpecKit(outcome: Planned['specKit'] | SpecKitCancelled): string | undefined {
-  if (outcome === 'installed' || outcome === 'failed') return 'What Spec Kit wrote stays.';
+export function leftBySpecKit(outcome: Planned['specKit'] | SpecKitCancelled): Said | undefined {
+  if (outcome === 'installed' || outcome === 'failed') return { text: 'What Spec Kit wrote stays.' };
   return outcome === 'declined' || outcome === 'cancelled-late' ? SPECIFY_STAYS : undefined;
 }
 
@@ -55,7 +60,9 @@ function forceQuestion({ name, commands }: ComposeTool): string {
 function warnOfGit(run: InitRun, { name }: ComposeTool): GitState {
   const state = run.session.context.gitState(run.rootReal);
   if (state !== 'clean') {
-    run.asking.report.warn(`Commit first: ${name} may replace files, and ${run.root} ${gitProblem(state)}.`);
+    run.asking.report.warn(
+      `Commit first: ${name} may replace files, and ${run.root} ${GIT_WORDS[state].problem}.`,
+    );
   }
   return state;
 }
@@ -113,7 +120,7 @@ async function installAndReport(
   }
   if (attempt === 'declined') {
     say(`${name} is not set up here. To do it later, run: ${commands.at(-1) ?? ''}`);
-    say(SPECIFY_STAYS);
+    say(SPECIFY_STAYS.text);
     return 'declined';
   }
   const files = attempt.ran ? LEFT_FILES : '';

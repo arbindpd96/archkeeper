@@ -63,7 +63,7 @@ function textProblems(label, text) {
   const problems = [];
   const slug = SLUGS.find((candidate) => text.includes(candidate));
   if (slug !== undefined) {
-    problems.push(`${label}: write {{brand.binName}} or another {{brand.*}}, not "${slug}".`);
+    problems.push(`${label}: write {{brand.npmName}} or another {{brand.*}}, not "${slug}".`);
   }
   const unknown = [];
   fillPlaceholders(text, unknown);

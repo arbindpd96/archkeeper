@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
 import {
   appendFileSync,
   copyFileSync,
@@ -133,6 +133,15 @@ export class Runner {
   /** Runs a script with Node.js, without a shell. */
   node(script: string, args: readonly string[], options: RunOptions): Promise<Ran> {
     return this.program(process.execPath, [script, ...args], options);
+  }
+
+  /** Starts any program without a shell, for a caller that answers it while it runs. */
+  start(
+    file: string,
+    args: readonly string[],
+    { cwd, log, env }: RunOptions,
+  ): ChildProcessWithoutNullStreams {
+    return spawn(file, args, { cwd, env: { ...isolatedEnv(this.work, log), ...env } });
   }
 
   /** Runs any program, without a shell. */

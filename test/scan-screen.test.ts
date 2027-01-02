@@ -166,7 +166,7 @@ describe('what the screen of a scan says', () => {
 
 /** How a line at the margin may begin; what comes from the folder never stands there. */
 const AT_THE_MARGIN =
-  /^ {3}(?:\/\^\\ |[x!-] (?:Read \d|Don't trust|runs |allows |sends |unknown |note |unread )|Found nothing that|and \d+ more\. |See what could|npx |Not shown |Sandbox |Based on |Quotes |Not read |A short list |Nothing was )/;
+  /^ {3}(?:\S+ scan(?: |$)|[x!-] (?:Read \d|Don't trust|runs |allows |sends |unknown |note |unread )|Found nothing that|and \d+ more\. |See what could|npx |Not shown |Sandbox |Based on |Quotes |Not read |A short list |Nothing was )/;
 
 describe('every attack there is a recipe for, on a terminal', () => {
   it.each(RECIPES.filter((name) => cannotBuild(recipe(name)) === undefined))(

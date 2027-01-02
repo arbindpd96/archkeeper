@@ -1,43 +1,34 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
-import type { PathSummary } from '../core/plan-summary.js';
+import { type Fate, fateOf } from '../core/plan-summary.js';
+import { stackNames } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
+import { NO_LANGUAGE } from '../core/stack-profile.js';
 import { mark } from './look/banner.js';
 import { type Row, rows } from './look/blocks.js';
 import { fold, page, shortened } from './look/lines.js';
 import type { Role, Theme } from './look/theme.js';
 import { newModules } from './module-news.js';
 import { PART_LINES } from './part-lines.js';
+import { strictRows } from './permission-warnings.js';
 import { formatLines } from './plan-lines.js';
 import { countOf, noticeRows, ruleRows, someOf } from './plan-rows.js';
 import type { Planned } from './run.js';
 import { type Notice, plannedPaths, updateNotices } from './update-report.js';
-import type { UpdatePlanned, UpdateRun } from './update-run.js';
+import { turnsGuardsOff, type UpdatePlanned, type UpdateRun } from './update-run.js';
 
 const LONGEST_VERSION = 20;
 
-type Fate = 'New' | 'Changed' | 'Both' | 'Kept' | 'Gone' | 'Conflict' | 'As it is';
-
-const ROLES: Readonly<Record<Fate, Role>> = {
-  New: 'done',
-  Changed: 'done',
-  Both: 'look',
-  Kept: 'look',
-  Gone: 'danger',
-  Conflict: 'danger',
-  'As it is': 'quiet',
+const HEADS: Readonly<Record<Fate, { readonly label: string; readonly role: Role }>> = {
+  new: { label: 'New', role: 'done' },
+  changed: { label: 'Changed', role: 'done' },
+  both: { label: 'Both', role: 'look' },
+  beside: { label: 'Kept', role: 'look' },
+  gone: { label: 'Gone', role: 'danger' },
+  conflict: { label: 'Conflict', role: 'danger' },
+  same: { label: 'As it is', role: 'quiet' },
 };
-
-function fateOf({ writes }: UpdatePlanned['plan'], { path, group, ops }: PathSummary): Fate {
-  const has = (kind: PathSummary['ops'][number]['kind']): boolean => ops.some((op) => op.kind === kind);
-  if (has('conflict')) return 'Conflict';
-  if (has('sidecar')) return 'Kept';
-  if (group === 'skip') return 'As it is';
-  if (writes.get(path) === null) return 'Gone';
-  if (has('merge')) return 'Both';
-  return group === 'create' ? 'New' : 'Changed';
-}
 
 /** The plan of an update: how many files are new, changed or gone, and by name all that concerns the person's own. */
 export function updatePage(theme: Theme, run: UpdateRun, planned: UpdatePlanned): string {
@@ -57,47 +48,53 @@ function head(theme: Theme, run: UpdateRun, { from }: UpdatePlanned): string[] {
 }
 
 function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] {
-  const fates = plannedPaths(planned).map(
-    (summary) => [summary.path, fateOf(planned.plan, summary)] as const,
-  );
-  const files = (fate: Fate): string[] => fates.flatMap(([file, one]) => (one === fate ? [file] : []));
+  const paths = plannedPaths(planned);
+  const files = (fate: Fate): string[] =>
+    paths.filter((summary) => fateOf(summary) === fate).map(({ path }) => path);
   const notices = updateNotices(run, planned);
-  const kept = planned.plan.ops.filter((op) => isKept(notices, op.path, op.entry)).map((op) => op.path);
-  const yours = [...new Set([...files('Kept'), ...kept])];
-  const counted = (fate: Fate, paths: readonly string[], words: string, names = false): Row[] =>
-    paths.length === 0
-      ? []
-      : [
-          {
-            label: fate,
-            role: ROLES[fate],
-            text: `${countOf(paths.length)}${words}${names ? `: ${someOf(theme, paths)}` : ''}`,
-          },
-        ];
+  const kept = notices.flatMap(([label, , , op]) => (label === 'kept' && op !== undefined ? [op.path] : []));
+  const yours = [...new Set([...files('beside'), ...kept])];
+  const counted = (fate: Fate, words: string, named?: readonly string[]): Row[] => {
+    const count = (named ?? files(fate)).length;
+    const names = named === undefined ? '' : `: ${someOf(theme, named)}`;
+    return count === 0 ? [] : [{ ...HEADS[fate], text: `${countOf(count)}${words}${names}` }];
+  };
   return [
-    ...counted('New', files('New'), ''),
-    ...counted('Changed', files('Changed'), ''),
-    ...counted('Gone', files('Gone'), ` that ${run.brand.displayName} no longer needs`),
-    ...counted('Both', files('Both'), ' changed by you and by us, put together', true),
-    ...counted('Kept', yours, ` you changed, left as ${yours.length === 1 ? 'it is' : 'they are'}`, true),
-    ...conflictRows(planned, files('Conflict')),
+    ...counted('new', ''),
+    ...counted('changed', ''),
+    ...counted('gone', ` that ${run.brand.displayName} no longer needs`),
+    ...counted('both', ' changed by you and by us, put together', files('both')),
+    ...counted('beside', ` you changed, left as ${yours.length === 1 ? 'it is' : 'they are'}`, yours),
+    ...conflictRows(planned, files('conflict')),
     ...screenRows(
       planned,
       notices.filter(([label]) => label !== 'kept'),
     ),
+    ...lastRows(run, planned),
+  ];
+}
+
+// What both lists end with. A --restore puts one file back, so it says nothing of the preset.
+function lastRows(run: UpdateRun, planned: UpdatePlanned): Row[] {
+  return [
+    ...teamRows(run),
+    ...(run.flags.restore === undefined ? strictRows(run, planned) : []),
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ];
 }
 
-function isKept(notices: readonly Notice[], path: string, entry: string | undefined): boolean {
-  const lead = `${entry === undefined ? path : `${path} ${entry}`}: `;
-  return notices.some(([label, , text]) => label === 'kept' && text.startsWith(lead));
-}
-
 // A script gets each rule that goes as a row that `removes`; a screen says what that means.
 function screenRows({ plan }: UpdatePlanned, notices: readonly Notice[]): Row[] {
   return [...noticeRows(notices.filter(([label]) => label !== 'removes')), ...ruleRows(plan.ops)];
+}
+
+// Without git, or in a folder it ignores, no commit reaches anybody else.
+function teamRows(run: UpdateRun): Row[] {
+  if (!turnsGuardsOff(run)) return [];
+  const git = run.session.context.gitState(run.rootReal);
+  if (git === 'not-a-repo' || git === 'ignored') return [];
+  return [{ label: 'Team', role: 'look', text: 'off for everybody once you commit' }];
 }
 
 // Each conflict by name, since the person has to settle it.
@@ -106,8 +103,7 @@ function conflictRows({ plan }: UpdatePlanned, files: readonly string[]): Row[] 
     const reject = rejectPath(file);
     const where = plan.writes.has(reject) ? `; ours go to ${reject}` : '; both are kept in it';
     return {
-      label: 'Conflict',
-      role: 'danger',
+      ...HEADS.conflict,
       text: `${file}: you and the update changed the same line${where}`,
     };
   });
@@ -135,12 +131,12 @@ export function stateRows({ brand }: Pick<UpdateRun, 'brand'>, { written }: Pick
 /** The parts a plan leaves out and why, then each of its files with what happens to it. */
 export function fileRows({ plan, dropped }: Pick<UpdatePlanned, 'plan' | 'dropped'>, brand: Brand): Row[] {
   const files = plannedPaths({ plan }).map((summary): Row => {
-    const fate = fateOf(plan, summary);
+    const fate = fateOf(summary);
     const beside = summary.ops.some((op) => op.kind === 'sidecar')
       ? `; ours goes to ${sidecarPath(summary.path, brand)}`
       : '';
-    const both = fate === 'Both' ? ': your changes and ours' : '';
-    return { label: fate, role: ROLES[fate], text: `${summary.path}${beside}${both}` };
+    const both = fate === 'both' ? ': your changes and ours' : '';
+    return { ...HEADS[fate], text: `${summary.path}${beside}${both}` };
   });
   return [...dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })), ...files];
 }
@@ -150,11 +146,10 @@ export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned):
   const { next, stack, modules } = planned;
   return rows(theme, [
     { label: 'Size', text: next.config.preset },
-    { label: 'Found', text: stack.join(', ') || 'no TypeScript, JavaScript or Python yet' },
+    { label: 'Found', text: stackNames(stack) || NO_LANGUAGE },
     { label: 'Parts', text: modules.join(', ') },
     ...fileRows(planned, run.brand),
     ...screenRows(planned, updateNotices(run, planned)),
-    ...partRows(run, planned),
-    ...stateRows(run, planned),
+    ...lastRows(run, planned),
   ]);
 }
