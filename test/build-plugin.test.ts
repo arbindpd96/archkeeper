@@ -211,6 +211,21 @@ describe('the built plugin (ADR-0016)', () => {
     },
   );
 
+  it('would fail with a description over 500 characters in either manifest', () => {
+    for (const file of [PLUGIN_FILE, MARKETPLACE_FILE]) {
+      const texts = textsOf(built());
+      const withDescription = (length: number): Map<string, string> => {
+        const manifest = JSON.parse(texts.get(file) ?? '') as { plugins?: object[] };
+        Object.assign(manifest.plugins?.[0] ?? manifest, { description: 'x'.repeat(length) });
+        return new Map(texts).set(file, JSON.stringify(manifest));
+      };
+      expect(pluginProblems(withDescription(500)), file).toEqual([]);
+      const problems = pluginProblems(withDescription(501));
+      expect(problems, file).toHaveLength(1);
+      expect(problems[0], file).toContain('description: longer than 500 characters');
+    }
+  });
+
   it('would fail with a skill that allows itself more', () => {
     const texts = textsOf(built());
     const skill = 'plugin/skills/setup/SKILL.md';

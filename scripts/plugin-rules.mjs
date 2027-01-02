@@ -38,6 +38,11 @@ export function pluginNameProblems(name) {
 }
 
 const text = z.string().check(z.minLength(1));
+// Claude Code names no limit, but projects report that claude.ai refuses a plugin with a longer description.
+const MAX_DESCRIPTION = 500;
+const description = text.check(
+  z.maxLength(MAX_DESCRIPTION, `longer than ${String(MAX_DESCRIPTION)} characters`),
+);
 const author = z.strictObject({ name: text });
 
 // Strict, so a field such as hooks or mcpServers fails: the plugin carries only skills and agents (ADR-0016).
@@ -45,7 +50,7 @@ const plugin = z.strictObject({
   name: text,
   displayName: text,
   version: z.string().check(z.regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/)),
-  description: text,
+  description,
   author,
   homepage: z.url(),
   repository: z.url(),
@@ -57,7 +62,7 @@ const marketplace = z.strictObject({
   owner: author,
   description: text,
   plugins: z
-    .array(z.strictObject({ name: text, source: z.literal(`./${PLUGIN_FOLDER}`), description: text }))
+    .array(z.strictObject({ name: text, source: z.literal(`./${PLUGIN_FOLDER}`), description }))
     .check(z.length(1)),
 });
 
