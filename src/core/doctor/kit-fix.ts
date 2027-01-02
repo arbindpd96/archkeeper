@@ -1,4 +1,4 @@
-import { tryParseBlocks } from '../blocks-file.js';
+import { partText, tryParseBlocks } from '../blocks-file.js';
 import { BRAND } from '../brand.js';
 import { contentHash } from '../hash.js';
 import type { Lock } from '../lock.js';
@@ -26,8 +26,7 @@ export function kitBlocks(file: string, text: string): KitBlock[] {
   let next = 1;
   return parts.flatMap((part): KitBlock[] => {
     const from = next;
-    const own = part.kind === 'text' ? part.text : part.begin + part.body + part.end;
-    next += toLf(own).split('\n').length - 1;
+    next += toLf(partText(part)).split('\n').length - 1;
     if (part.kind === 'text') return [];
     return [
       { id: part.id, from, to: Math.max(from, next - 1), hash: contentHash(part.body), body: part.body },
