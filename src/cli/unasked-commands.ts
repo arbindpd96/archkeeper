@@ -203,11 +203,14 @@ function sandboxLines(theme: Theme, settings: string | undefined): string[] {
   ];
 }
 
-/** Why a run stops: the lines that say what to do instead, none when there is nothing to say. */
+/**
+ * Why a run stops: the lines that say what to do instead, none when there is nothing to say.
+ * What is called `haltBefore…` gives this, or undefined to go on; what is called `goOn…` gives true to go on.
+ */
 export type Halt = readonly string[];
 
 /** Asks on a terminal whether to let the hooks run these commands; any other run goes on, and agrees to nothing. */
-export async function goOnWithCommands(
+export async function haltBeforeCommands(
   { asking }: Pick<UnaskedRun, 'asking'>,
   unasked: Unasked | undefined,
 ): Promise<Halt | undefined> {
