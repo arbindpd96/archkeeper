@@ -27,9 +27,14 @@
    New       docs/file-4.md
    New       docs/file-5.md
    Gone      .claude/rules/old.md
-   Changed   README.md
-   Changed   .gitattributes
-   Kept      docs/architecture.md
+   Changed   README.md: our lines
+             come in, yours stay
+   Changed   .gitattributes: our
+             lines come in, yours
+             stay
+   Kept      docs/architecture.md:
+             yours stays, ours is
+             next to it
    As it is  docs/glossary.md
    Kept      eslint.config.js stays
              as it is
@@ -63,9 +68,14 @@
    ‹bold green›New‹/›       docs/file-4.md
    ‹bold green›New‹/›       docs/file-5.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
-   ‹bold amber›Changed‹/›   README.md
-   ‹bold amber›Changed‹/›   .gitattributes
-   ‹bold amber›Kept‹/›      docs/architecture.md
+   ‹bold amber›Changed‹/›   README.md: our lines
+             come in, yours stay
+   ‹bold amber›Changed‹/›   .gitattributes: our
+             lines come in, yours
+             stay
+   ‹bold amber›Kept‹/›      docs/architecture.md:
+             yours stays, ours is
+             next to it
    ‹grey›As it is‹/›  docs/glossary.md
    ‹grey›Kept‹/›      eslint.config.js stays
              as it is
@@ -98,9 +108,9 @@
    New       docs/file-4.md
    New       docs/file-5.md
    Gone      .claude/rules/old.md
-   Changed   README.md
-   Changed   .gitattributes
-   Kept      docs/architecture.md
+   Changed   README.md: our lines come in, yours stay
+   Changed   .gitattributes: our lines come in, yours stay
+   Kept      docs/architecture.md: yours stays, ours is next to it
    As it is  docs/glossary.md
    Kept      eslint.config.js stays as it is
 
@@ -132,9 +142,9 @@
    ‹bold green›New‹/›       docs/file-4.md
    ‹bold green›New‹/›       docs/file-5.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
-   ‹bold amber›Changed‹/›   README.md
-   ‹bold amber›Changed‹/›   .gitattributes
-   ‹bold amber›Kept‹/›      docs/architecture.md
+   ‹bold amber›Changed‹/›   README.md: our lines come in, yours stay
+   ‹bold amber›Changed‹/›   .gitattributes: our lines come in, yours stay
+   ‹bold amber›Kept‹/›      docs/architecture.md: yours stays, ours is next to it
    ‹grey›As it is‹/›  docs/glossary.md
    ‹grey›Kept‹/›      eslint.config.js stays as it is
 
@@ -166,9 +176,9 @@
    New       docs/file-4.md
    New       docs/file-5.md
    Gone      .claude/rules/old.md
-   Changed   README.md
-   Changed   .gitattributes
-   Kept      docs/architecture.md
+   Changed   README.md: our lines come in, yours stay
+   Changed   .gitattributes: our lines come in, yours stay
+   Kept      docs/architecture.md: yours stays, ours is next to it
    As it is  docs/glossary.md
    Kept      eslint.config.js stays as it is
 
@@ -200,8 +210,8 @@
    ‹bold green›New‹/›       docs/file-4.md
    ‹bold green›New‹/›       docs/file-5.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
-   ‹bold amber›Changed‹/›   README.md
-   ‹bold amber›Changed‹/›   .gitattributes
-   ‹bold amber›Kept‹/›      docs/architecture.md
+   ‹bold amber›Changed‹/›   README.md: our lines come in, yours stay
+   ‹bold amber›Changed‹/›   .gitattributes: our lines come in, yours stay
+   ‹bold amber›Kept‹/›      docs/architecture.md: yours stays, ours is next to it
    ‹grey›As it is‹/›  docs/glossary.md
    ‹grey›Kept‹/›      eslint.config.js stays as it is

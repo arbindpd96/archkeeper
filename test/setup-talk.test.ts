@@ -1,6 +1,8 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { extrasHelp } from '../src/cli/setup-ready.js';
-import { fixtureCopy } from './helpers.js';
+import { fixtureCopy, tempDir } from './helpers.js';
 import { runInit, unfolded } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 
@@ -30,6 +32,33 @@ describe('what setup says about git when it only makes new files', () => {
   );
 });
 
+describe('what the plan says besides its files', () => {
+  it('names what setup found, the size, a part it leaves out and its own records', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const given = await runInit(dir, ['--preset', 'small'], { interactive: true, answers: [false] });
+    expect(given.stdout).toMatch(/For +TypeScript and JavaScript, small\n/);
+    expect(given.stdout).toMatch(/Ours +our records in \S+\/\n/);
+    const empty = await runInit(tempDir(), [], { interactive: true, answers: ['medium', false] });
+    expect(empty.stdout).toMatch(/For +no language we know, medium, without format-on-edit\n/);
+  });
+
+  it('says that only its own records changed, where no other file did', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    await runInit(dir, ['--yes']);
+    const again = await runInit(dir, [], { version: '1.1.0', interactive: true, answers: [true] });
+    expect(again.code).toBe(0);
+    expect(again.stdout).toContain('Only our own records change\n');
+    expect(again.stdout).toContain('ts-app is ready. Only our own records changed.');
+  });
+
+  it("shortens a long folder's name", async () => {
+    const dir = path.join(tempDir(), 'w'.repeat(200));
+    mkdirSync(dir);
+    const result = await runInit(dir, ['--preset', 'small'], { interactive: true, answers: [true] });
+    expect(result.stdout).not.toContain('w'.repeat(30));
+  });
+});
+
 describe('every file of the plan', () => {
   it('has the labels of the short plan, and settings that stay out are shown only with --verbose', async () => {
     const { dir } = fixtureCopy('ts-app');
@@ -47,7 +76,7 @@ describe('a screen where nobody can answer', () => {
   it('gets the plan to read, no question, and the flag that is missing', async () => {
     const { dir } = fixtureCopy('ts-app');
     const before = projectText(dir);
-    const setup = { interactive: true, env: { TERM: 'dumb' } };
+    const setup = { interactive: true, keyboard: false } as const;
     const result = await runInit(dir, ['--preset', 'medium'], setup);
     expect([result.code, result.asked]).toEqual([1, []]);
     expect(result.stdout).toMatch(/New +AGENTS\.md/);

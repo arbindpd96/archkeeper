@@ -27,6 +27,7 @@ import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun, sayInPlace } from './init-finish.js';
 import { guidedRun } from './init-guided.js';
 import { detectedLines } from './init-report.js';
+import { mark } from './look/banner.js';
 import { warnProblems } from './reporter.js';
 import { permissionOptions } from './init-permissions.js';
 import { withoutKitLint } from './init-lint.js';
@@ -41,7 +42,7 @@ import { goOnWithChecks } from './relaxed-checks.js';
 import { renderProject } from './render-project.js';
 import { asksForSize, sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
 import { extrasHelp } from './setup-ready.js';
-import { setupMark, sizeGate } from './setup-screens.js';
+import { shortFolder, sizeGate } from './setup-screens.js';
 import { screenFor } from './screen.js';
 import { askSize, goAheadInPerson, sayStopped } from './setup-talk.js';
 import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -62,7 +63,8 @@ function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
   const flags = withParts(given);
   checkInitFlags(flags, session.catalog);
   const run = startRun(session, WORDS.setup);
-  const inPerson = screenFor(session) !== undefined;
+  // The recordings of setup still wait for the plain words that it prints with --yes.
+  const inPerson = screenFor(session) !== undefined && !run.asking.yes;
   const asks = run.asking.interactive && (flags.dryRun !== true || flags.guided === true);
   const asking = { ...run.asking, interactive: asks };
   return { ...run, asking, flags, inPerson, agreesByFlag: flags.stopCheck === true };
@@ -187,7 +189,7 @@ function showWhere(run: InitRun, existing: ExistingConfig | undefined): void {
   if (asksForSize(run, existing)) return;
   const { asking, root, brand } = run;
   const { theme, show } = asking.report;
-  show(setupMark(theme, path.basename(root), brand));
+  show(mark(theme, WORDS.setup, shortFolder(theme, path.basename(root)), brand));
 }
 
 async function runInit(started: InitRun): Promise<number> {

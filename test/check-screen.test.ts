@@ -6,6 +6,7 @@ import type { Theme } from '../src/cli/look/theme.js';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { takesDraft } from '../src/core/fix/by-hand.js';
+import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { calmPrograms, installed } from './doctor-install-helpers.js';
 import { realTemp, writeFiles } from './helpers.js';
 import { runDoctor } from './init-helpers.js';
@@ -13,6 +14,7 @@ import { plainTheme, shownLines } from './look-helpers.js';
 import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
 
 const UPDATE = `npx ${BRAND.npmName} update`;
+const CHECK = `npx ${BRAND.npmName} check`;
 const GONE: DoctorFinding = {
   ...{ id: 'MEM-01', severity: 'error', file: 'CLAUDE.md', line: 16, local: false },
   problem: '@docs/style-guide.md does not exist.',
@@ -70,6 +72,7 @@ checkScreens({
   'check-good': screen(GOOD),
   'check-findings': screen(SOME),
   'check-verbose': screen({ ...SOME, isVerbose: true }),
+  'check-notes': screen({ ...GOOD, findings: [SIZE, { ...SIZE, id: 'INS-10' }] }),
   'check-not-set-up': screen({
     ...GOOD,
     isSetUp: false,
@@ -91,6 +94,60 @@ describe('the screen of check', () => {
     const secret = { ...SCRIPT, id: 'MEM-26', problem: 'this may be a secret.' };
     const text = textOf({ ...SOME, findings: [SCRIPT, secret], problems: 2 });
     expect(text.indexOf(secret.problem)).toBeLessThan(text.indexOf(SCRIPT.problem));
+  });
+
+  it('puts a missing guard, hooks switched off and hidden characters before errors', () => {
+    const guard = { ...NODE, problem: 'this file does not register guard-bash.' };
+    const off = { ...HOOK, id: 'INS-08', severity: 'warn', file: LOCAL_SETTINGS_FILE, problem: 'hooks off.' };
+    const hidden = { ...SCRIPT, id: 'MEM-27', problem: 'hidden characters.' };
+    const text = textOf({ ...SOME, findings: [GONE, HOOK, guard, off as DoctorFinding, hidden] });
+    for (const { problem } of [guard, off, hidden]) expect(text).toContain(problem);
+  });
+
+  it('leaves hooks of an older version, normal after an upgrade, behind an error', () => {
+    const older: DoctorFinding = { ...HOOK, id: 'INS-08', severity: 'warn', problem: 'an older hook.' };
+    const text = textOf({ ...SOME, findings: [older, GONE], problems: 2 });
+    expect(text.indexOf(GONE.problem)).toBeLessThan(text.indexOf(older.problem));
+  });
+
+  it('shows one finding of each check before a second of one', () => {
+    const gone = [1, 2, 3].map((line) => ({ ...GONE, line, problem: `import ${String(line)} is gone.` }));
+    const text = textOf({ ...SOME, findings: [...gone, SCRIPT], problems: 4 });
+    expect(text).toContain(SCRIPT.problem);
+    expect(text).toContain('import 2 is gone.');
+    expect(text).not.toContain('import 3 is gone.');
+    expect(text).toContain('and 1 more.');
+  });
+
+  it('points to the notes in place of saying that all is good', () => {
+    const left = { ...SIZE, id: 'INS-10', problem: 'no guard protects the project.' };
+    const one = textOf({ ...GOOD, findings: [SIZE, left] });
+    expect(one).toContain(`No errors or warnings. 1 note to read:\n   ${CHECK} --verbose\n`);
+    expect(one).not.toContain('All good');
+    expect(textOf({ ...GOOD, findings: [left, left], isVerbose: true })).toContain('2 notes to read.\n');
+    expect(textOf({ ...GOOD, findings: [SIZE, { ...SIZE, id: 'INS-02' }] })).toContain('All good.');
+  });
+
+  it('says what the score counts, and when a problem does not count', () => {
+    const uncounted = 'do not count.';
+    expect(textOf(SOME)).toContain('Your notes: 76 of 100');
+    expect(textOf(SOME)).not.toContain(uncounted);
+    const full = { ...GOOD, problems: 1 };
+    expect(textOf({ ...full, findings: [NODE] })).not.toContain(uncounted);
+    expect(textOf({ ...full, findings: [SCRIPT] })).toContain(uncounted);
+    expect(textOf({ ...SOME, findings: [{ ...SCRIPT, local: true }] })).toContain(uncounted);
+  });
+
+  it('names the check and a local finding with --verbose, as a script gets them', () => {
+    const text = textOf({ ...SOME, isVerbose: true });
+    expect(text).toContain(`${GONE.problem} (MEM-01)\n`);
+    expect(text).toContain(`${NODE.problem} (INS-10) (local)\n`);
+    expect(textOf(SOME)).not.toContain('(MEM-01)');
+  });
+
+  it('says what was not checked where the lock cannot be read', () => {
+    const lock = { ...HOOK, id: 'INS-03', why: 'until then the files are not checked.' };
+    expect(textOf({ ...SOME, findings: [lock], problems: 1 })).toContain(lock.why);
   });
 
   it('never says that all is good where a part could not be read', () => {
@@ -161,7 +218,7 @@ describe('check for a person', () => {
     const [short, long] = [await check(dir), await check(dir, '--verbose')];
     expect([short.code, long.code]).toEqual([1, 1]);
     expect(short.stdout).toContain('Type in Claude Code. It drafts the fixes, you decide.\n   /fix\n');
-    expect(short.stdout).not.toContain('note');
+    expect(short.stdout).not.toContain('tokens in every session');
     expect(long.stdout).toContain('tokens in every session');
   });
 

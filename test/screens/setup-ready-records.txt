@@ -1,0 +1,145 @@
+== 40 columns, plain
+   /^\  ‹name›
+   setup
+
+   + webshop is ready. Only our own
+   records changed.
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it
+      again if it is open
+      claude
+
+   3  Build your first feature: type
+      in Claude Code
+      /start
+
+   Extras for later are in npx
+   ‹name› setup --help.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›setup‹/›
+
+   ‹bold green›✓ webshop is ready.‹/› Only our own
+   records changed.
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it
+      again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Build your first feature: type
+      in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹grey›Extras for later are in npx‹/›
+   ‹grey›‹name› setup --help.‹/›
+
+== 80 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + webshop is ready. Only our own records changed.          #####
+   #####                                                              #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it again if it is open
+      claude
+
+   3  Build your first feature: type in Claude Code
+      /start
+
+   Extras for later are in npx ‹name› setup --help.
+
+== 80 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ webshop is ready.‹/› Only our own records changed.          ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Build your first feature: type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹grey›Extras for later are in npx ‹name› setup --help.‹/›
+
+== 120 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + webshop is ready. Only our own records changed.          #####
+   #####                                                              #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it again if it is open
+      claude
+
+   3  Build your first feature: type in Claude Code
+      /start
+
+   Extras for later are in npx ‹name› setup --help.
+
+== 120 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ webshop is ready.‹/› Only our own records changed.          ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Build your first feature: type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹grey›Extras for later are in npx ‹name› setup --help.‹/›
