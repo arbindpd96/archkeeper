@@ -18,12 +18,14 @@ const MISSING = new UsageError({
   location: '',
   problem: `is missing, so remove cannot tell what ${BRAND.displayName} wrote`,
   hint: `bring it back with git restore ${BRAND.stateDir}/lock.json; if git never had it, ${BRAND.displayName} is not set up here`,
+  run: [`git restore ${BRAND.stateDir}/lock.json`],
 });
 const COMMAND = new UsageError({
   file: 'parts',
   location: '',
   problem: 'takes on or off, and the name of one part',
   hint: `to see the parts, run ${npxLine('parts')}`,
+  run: [npxLine('parts')],
 });
 const PLACED = new ConfigError({
   file: 'package.json',

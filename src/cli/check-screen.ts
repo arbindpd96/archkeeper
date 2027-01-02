@@ -4,7 +4,6 @@ import type { DoctorFinding, Severity } from '../core/doctor/finding.js';
 import { type MemoryScore, weightiest, weightiestFirst } from '../core/doctor/score.js';
 import type { Brand } from '../core/brand.js';
 import { counted } from '../core/text.js';
-import { OURS } from './command-lines.js';
 import { whyNoScore } from './doctor-report.js';
 import { mark } from './look/banner.js';
 import { badge, finding, type Kind, meter, withCommand } from './look/blocks.js';
@@ -28,7 +27,12 @@ const LABELS: Readonly<Record<Severity, readonly [kind: Kind, word: string]>> = 
   info: ['note', 'note'],
 };
 
-const COMMAND = new RegExp(`(${OURS})`);
+// A remedy is one sentence, in the JSON too, so its commands are found by what they look like. A value of an option ends
+// before the sign that ends the sentence.
+const COMMAND = new RegExp(
+  `(${npxLine()}(?:@latest)?(?: (?:${Object.values(WORDS).join('|')}|import` +
+    '|(?:on|off|--(?:agents|parts|permissions|preset|restore|skills|stack)) \\S*[^\\s.,;:)"]|--[\\w-]+|<\\w+>))*)',
+);
 
 /** What the screen of `check` says about a project. */
 export interface CheckFacts {

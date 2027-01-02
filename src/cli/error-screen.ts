@@ -2,7 +2,6 @@ import type { Brand } from '../core/brand.js';
 import { ArchkeeperError, problemLine, UsageError } from '../core/errors.js';
 import { pluginRepository } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
-import { commandLines, sentence } from './command-lines.js';
 import { COMMANDS } from './commands.js';
 import type { Session } from './context.js';
 import { mark } from './look/banner.js';
@@ -10,7 +9,7 @@ import { badge, rows, withCommand } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import { type Theme, themeFor } from './look/theme.js';
 import { printError } from './output.js';
-import { screenFor } from './screen.js';
+import { commandLines, screenFor, sentence } from './screen.js';
 import { reasonOf } from './thrown.js';
 
 const LINE = /^line (\d+)/;
@@ -36,7 +35,7 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
     head,
     stopped(sentence(reasonIn(error))),
     line === undefined ? [] : rows(theme, [{ label: 'Where', text: `${error.file}:${line}` }]),
-    commandLines(theme, error.hint),
+    commandLines(theme, { text: error.hint, run: error.run }),
     // A command refuses what it was given before it writes anything.
     error instanceof UsageError ? fold(theme, 'Nothing was written.') : [],
   );

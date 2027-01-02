@@ -1,6 +1,6 @@
 import { npxLine } from '../core/command-words.js';
 import { escapeUnprintable } from '../core/text.js';
-import type { UpdatePlanned, UpdateRun } from './update-run.js';
+import type { ModuleChoice, UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** A module and what it does, in the one line its manifest has. */
 interface ModuleNews {
@@ -36,6 +36,11 @@ export function newModuleLines(run: UpdateRun, planned: UpdatePlanned): string[]
   ];
 }
 
+/** The command that keeps the chosen module off for good. */
+export function keepsOff(choice: ModuleChoice | undefined): string {
+  return npxLine('parts', 'off', choice?.ids[0] ?? '');
+}
+
 /** The last lines of a `parts on` whose module the resolver leaves out: that it stays off, why and until when. */
 export function staysOffLines({ choice, flags }: UpdateRun, { dropped }: UpdatePlanned): string[] {
   if (choice?.isOn !== true) return [];
@@ -43,7 +48,7 @@ export function staysOffLines({ choice, flags }: UpdateRun, { dropped }: UpdateP
   if (off.length === 0) return [];
   const kept =
     'Your choice is saved: once the project has that, the next update turns it on. ' +
-    `To keep it off, run ${npxLine('parts', 'off', choice.ids[0] ?? '')}.`;
+    `To keep it off, run ${keepsOff(choice)}.`;
   return [
     '',
     ...off.map(({ id, reason }) => escapeUnprintable(`${id} stays off: it ${reason}.`)),

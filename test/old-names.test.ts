@@ -135,7 +135,7 @@ describe('the registry', () => {
 const OLD_WORD =
   /(?<![\w/.-])(?:init|doctor|uninstall|inspect)(?![\w/-])|\b(?:modules (?:enable|disable)|tokens (?:validate|import))\b|--modules\b/u;
 /** Texts that hold such a word for another program, or for the git command. */
-const OTHER_PROGRAMS = /git init|specify init|specify program|plugin uninstall|too large to/u;
+const OTHER_PROGRAMS = /git init|specify init|uv tool uninstall|plugin uninstall|too large to/u;
 /** The type tags of the reports, where the registry lists the old names, and the option that no help shows. */
 const WITH_TAGS = new Set(['report-schema.ts', 'commands.ts', 'spec-kit.ts']);
 const TAGS = ['tokens validate', 'tokens import', '--modules <list>'];

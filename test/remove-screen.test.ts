@@ -57,7 +57,10 @@ const KEPT: RemoveFacts = {
   plan: plan([changed(WHY), changed('docs/decisions.md', UNINSTALL_REASONS.added)]),
   forcible: 1,
   stays: [
-    'Superpowers stays on. To turn it off, run "claude plugin disable a@b --scope project", then commit.',
+    {
+      text: 'Superpowers stays on. To turn it off, run "claude plugin disable a@b --scope project", then commit.',
+      run: ['claude plugin disable a@b --scope project'],
+    },
   ],
 };
 const DONE: RemovedFacts = {

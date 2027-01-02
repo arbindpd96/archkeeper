@@ -34,11 +34,13 @@ const SOURCE = `read for ${WORDS.remove}`;
 
 function missingLock({ brand }: UninstallRun): UsageError {
   const file = lockFilePath(brand);
+  const restore = `git restore ${file}`;
   return new UsageError({
     file,
     location: '',
     problem: `is missing, so ${WORDS.remove} cannot tell what ${brand.displayName} wrote`,
-    hint: `bring it back with git restore ${file}; if git never had it, ${brand.displayName} is not set up here`,
+    hint: `bring it back with ${restore}; if git never had it, ${brand.displayName} is not set up here`,
+    run: [restore],
   });
 }
 
@@ -56,6 +58,7 @@ function rebuilt(run: UninstallRun, sides: readonly Lock[], snapshot: Snapshot):
       `has git conflict markers and no side ${run.brand.displayName} can read, ` +
       `so ${WORDS.remove} cannot tell what it wrote`,
     hint: `restore ${file} from git, or resolve the conflict by hand, then run ${npxLine('remove')}`,
+    run: [npxLine('remove')],
   });
 }
 

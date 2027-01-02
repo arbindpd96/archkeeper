@@ -33,6 +33,33 @@ export function stoppedPage(theme: Theme): string {
   return page(fold(theme, badge(theme, 'note', 'Stopped. Nothing was written.')));
 }
 
+/** A text, and the commands in it in their order, each whole as it is typed. */
+export interface Said {
+  readonly text: string;
+  readonly run?: readonly string[];
+}
+
+/** A text that ends like a sentence. */
+export const sentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+const capital = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
+/** A text in which each command has a line of its own, so that a triple click copies nothing else. */
+export function commandLines(theme: Theme, { text, run = [] }: Said): string[] {
+  const lines: string[] = [];
+  let rest = text;
+  for (const command of run) {
+    const [before = '', ...after] = rest.split(command);
+    if (after.length === 0) continue;
+    const words = before.replace(/[\s:"]+$/, '');
+    if (words !== '') lines.push(...fold(theme, `${words === 'run' ? 'To go on, run' : capital(words)}:`));
+    lines.push(...fold(theme, toned('command', command)));
+    rest = after.join(command).replace(/^["\s.,;]+/, '');
+  }
+  const end = rest.replace(/[\s:]+$/, '');
+  return end === '' ? lines : [...lines, ...fold(theme, sentence(capital(end)))];
+}
+
 /** The question under a plan. */
 export interface PlanQuestion {
   /** The command that asks, which the error names where nobody can answer. */

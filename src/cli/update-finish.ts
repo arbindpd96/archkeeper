@@ -1,6 +1,5 @@
 import { npxLine } from '../core/command-words.js';
 import { counted, escapeUnprintable } from '../core/text.js';
-import { commandLines } from './command-lines.js';
 import { doneLine, RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
 import { sayDiffs } from './reporter.js';
@@ -12,7 +11,7 @@ import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } f
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { screenFor } from './screen.js';
+import { commandLines, type Said, screenFor } from './screen.js';
 import { sharedSteps } from './shared-steps.js';
 import { updatedPage } from './updated-screen.js';
 import { printUpdateJson } from './update-report.js';
@@ -23,7 +22,7 @@ function waits({ sidecars, conflicts }: Waiting): boolean {
 }
 
 // The last lines of a run that wrote nothing, after an empty one; a screen gets `shown` instead where that is given.
-function tell(run: UpdateRun, lines: readonly string[], shown?: string): void {
+function tell(run: UpdateRun, lines: readonly string[], shown?: Said): void {
   const theme = screenFor(run.session);
   if (theme === undefined) {
     for (const line of ['', ...lines]) run.asking.report.say(line);
@@ -47,8 +46,9 @@ export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const exitCode = changes > 0 ? 1 : waits(waiting) ? 2 : 0;
   const would = `Check: update would change ${counted(changes, 'path')}.`;
   if (exitCode === 1) {
-    const see = `To see them, run ${npxLine('update', '--dry-run')}`;
-    tell(run, [would], `An update would change ${countOf(changes)}. ${see}`);
+    const see = npxLine('update', '--dry-run');
+    const text = `An update would change ${countOf(changes)}. To see them, run ${see}`;
+    tell(run, [would], { text, run: [see] });
   } else {
     const nothing = 'Check: nothing to change';
     tell(run, exitCode === 2 ? waitingLines(waiting, run.brand, `${nothing}, but`) : [`${nothing}.`]);
@@ -63,7 +63,7 @@ export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number 
   const reasons = planned.plan.ops.filter((op) => op.path === restore).map((op) => op.reason);
   const why = [...new Set(reasons)].join('; ') || 'the kit writes nothing there that is missing';
   const line = escapeUnprintable(`Nothing to restore in ${restore}: ${why}.`);
-  tell(run, [line], line.replace(': the kit ', `: ${run.brand.displayName} `));
+  tell(run, [line], { text: line.replace(': the kit ', `: ${run.brand.displayName} `) });
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });
   return 0;
 }

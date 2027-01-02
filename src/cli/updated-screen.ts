@@ -3,13 +3,13 @@ import { npxLine } from '../core/command-words.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { counted } from '../core/text.js';
-import { commandLines } from './command-lines.js';
 import { badge, type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
+import { keepsOff } from './module-news.js';
 import { RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
-import { backupLine } from './screen.js';
+import { backupLine, commandLines } from './screen.js';
 import { isReject, type Waiting } from './update-conflicts.js';
 import type { ModuleChoice } from './update-run.js';
 
@@ -40,7 +40,9 @@ export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): st
   return page(
     [...fold(theme, end), ...backupLine(theme, backup)],
     ...howToSettle(theme, waiting, brand),
-    off.slice(why === undefined ? 0 : 1).flatMap((line) => commandLines(theme, line)),
+    off
+      .slice(why === undefined ? 0 : 1)
+      .flatMap((text) => commandLines(theme, { text, run: [keepsOff(facts.choice)] })),
     stepRows(theme, steps, waiting, facts.noGit),
   );
 }

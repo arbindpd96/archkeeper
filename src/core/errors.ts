@@ -8,7 +8,12 @@ export interface Finding {
 /** A finding together with the file it is in. */
 export interface ProblemReport extends Finding {
   readonly file: string;
+  /** The commands that the hint names, each whole as it is typed, so that a screen gives it a line of its own. */
+  readonly run?: readonly string[];
 }
+
+/** The way out of a problem: the sentence, and the commands in it. */
+export type WayOut = Pick<ProblemReport, 'hint' | 'run'>;
 
 /** What is wrong and where, in one line. */
 export function problemLine({ file, location, problem }: Omit<ProblemReport, 'hint'>): string {
@@ -22,13 +27,15 @@ export class ArchkeeperError extends Error {
   readonly location: string;
   readonly problem: string;
   readonly hint: string;
+  readonly run: readonly string[];
 
-  constructor({ file, location, problem, hint }: ProblemReport) {
+  constructor({ file, location, problem, hint, run = [] }: ProblemReport) {
     super(`${problemLine({ file, location, problem })}\nTry: ${hint}`);
     this.file = file;
     this.location = location;
     this.problem = problem;
     this.hint = hint;
+    this.run = run;
   }
 }
 
