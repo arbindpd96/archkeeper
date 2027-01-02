@@ -829,7 +829,7 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 
 - [ ] feat(hooks): at the third same failure Claude is told so, and pointed to Claude Code's undo
 - [ ] feat(modules): a lookup list in `full`: what exists, where, and with which arguments, before Claude writes it again
-- [ ] feat(core): `AGENTS.md` names the right commands to build, test, lint and format a project in Go, Rust, Java, .NET, Ruby or PHP
+- [ ] feat(core): `AGENTS.md` names the right commands to build, test, lint and format a project in Go, Rust, Java, .NET, Ruby, PHP or Zig
 - [ ] feat(hooks): the guard also checks the commands that Claude Code runs through PowerShell on Windows ([#87](https://github.com/arbindpd96/archkeeper/issues/87))
 
 Cutting the long output of a command that passed was planned here too. We measured it in recorded sessions of public projects and left it out: the output of passed tests is at most 1.5% of what tools give back, and Claude cuts most of it itself, so there is too little to win.
@@ -844,7 +844,6 @@ Cutting the long output of a command that passed was planned here too. We measur
 **M4: A door for other coding agents.**
 
 - [ ] feat(packs): one data file says what the kit has to know about a coding agent, so that the community can add one without touching the code
-- [ ] feat(cli): a config entry for an agent the kit does not know
 
 **M5: Measure it, and release.**
 
