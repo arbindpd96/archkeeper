@@ -2,7 +2,7 @@
   "$schema": "../../schema/module.schema.json",
   "schemaVersion": 1,
   "id": "doctor-fix",
-  "description": "The /fix skill, which drafts fixes for doctor's findings; you approve each diff in a terminal.",
+  "description": "The /fix skill, which drafts fixes for what check finds; you approve each diff in a terminal.",
   "presets": ["small", "medium", "full"],
   "requires": ["base"],
   "files": [
