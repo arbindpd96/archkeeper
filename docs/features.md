@@ -11,6 +11,8 @@ archkeeper sets up your project for Claude Code with rules, notes and safety che
 | is not set up yet         | The languages and tools it found, and whether you use git here            | Set up this project · Look first, change nothing · Scan a project you downloaded |
 | is set up with archkeeper | The version, the size, how many parts are on, and files that wait for you | Check · Update · Turn parts on or off · Remove                                   |
 
+In the older Windows console, the arch and the signs are drawn with plain characters such as `#` and `V`. Windows Terminal and VS Code show the full ones.
+
 `npx archkeeper help` lists the commands, and `npx archkeeper help all` says everything.
 
 ## Your project's memory
