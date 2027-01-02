@@ -20,8 +20,8 @@ export interface BashOptions {
 export interface JudgeContext {
   readonly options: BashOptions;
   readonly paths: PathContext;
-  /** Tells whether a literal path names an existing file, relative to where the command runs. */
-  readonly exists: (file: string) => boolean;
+  /** Tells whether a file exists, by its path in parts; a relative first part starts from the session's folder. */
+  readonly exists: (...parts: string[]) => boolean;
   /**
    * Whether a quoted search pattern counts as no file name (ADR-0023, 4.2).
    * Never on Windows, where some programs expand a wildcard after the quotes are gone. Also never in a line that may

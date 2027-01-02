@@ -20,8 +20,8 @@ const DEFAULT_OPTIONS: BashOptions = {
 export const HOME = '/home/u';
 export const PROJECT = '/home/u/work/project-x';
 
-/** Files that exist where a table's commands run, for `git checkout <file>`. */
-const EXISTING = new Set(['README.md', 'package.json', 'src/a.ts']);
+/** Files that exist in the project of a table's commands, for `git checkout <file>`. */
+const EXISTING = ['README.md', 'package.json', 'src/a.ts'];
 
 /** Where a table's commands run: the home folder, the project, the session's working folder and real paths. */
 export interface Where {
@@ -37,7 +37,8 @@ export function bashContext(options: Partial<BashOptions> = {}, where: Where = {
   return {
     options: { ...DEFAULT_OPTIONS, ...options },
     paths: pathContext(where.home ?? HOME, project, where.cwd ?? project, where.realDirs),
-    exists: (file) => EXISTING.has(file),
+    exists: (...parts) =>
+      EXISTING.includes(path.posix.relative(project, path.posix.resolve(project, ...parts))),
     searches: true,
   };
 }
