@@ -148,7 +148,9 @@ describe('the offer to the team that 0.3.2 wrote', () => {
     const text = said(await runUpdate(dir, ['--yes']));
     expect(read(dir, SETTINGS)).not.toContain(PLUGIN);
     expect(read(dir, SETTINGS)).not.toContain('extraKnownMarketplaces');
-    expect(text).toContain(SAYS_OFF);
+    expect(text).toContain(
+      `${TEST_BRAND.displayName} no longer offers its plugin in ${SETTINGS}. ${SAYS_OFF}`,
+    );
     for (const command of pluginCommands(TEST_BRAND)) expect(text).toContain(command);
   });
 

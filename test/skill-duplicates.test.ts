@@ -57,9 +57,8 @@ describe('INS-16: a plugin that still brings the commands', () => {
 
   it('asks to update the other projects first where the plugin serves them too', async () => {
     const [only] = oldPlugin(await installed(), pluginAt('0.3.2', 'user'));
-    expect(only?.fix).toMatch(
-      /^first run npx \S+ update in your other projects with the kit, then run claude /u,
-    );
+    expect(only?.problem).toContain(`still brings ${BRAND.displayName}'s commands`);
+    expect(only?.fix).toMatch(/^first run npx \S+ update in your other projects with \S+, then run claude /u);
   });
 
   it.each([

@@ -269,7 +269,7 @@ describe('the report', () => {
       const hooks = report.findings.filter(({ id }) => id.startsWith('hook-'));
       expect(hooks).not.toEqual([]);
       expect(hooks.every(({ kit }) => kit)).toBe(true);
-      expect((await runInspect([root])).stdout).toContain("(the kit's own, byte for byte)");
+      expect((await runInspect([root])).stdout).toContain(`(${BRAND.displayName}'s own, byte for byte)`);
     },
   );
 });

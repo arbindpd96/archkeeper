@@ -30,7 +30,7 @@ function oldNameWarnings(planned: MovedPlan, place: Place, names: readonly strin
   });
   if (files.length === 0) return [];
   const swaps = [...used].map((old) => `${now.get(old) ?? old} for ${old}`).join(', ');
-  return [`write ${swaps} in ${files.join(', ')}; the kit does not change them`];
+  return [`write ${swaps} in ${files.join(', ')}; ${place.brand.displayName} does not change them`];
 }
 
 // The config loses its key in the same run, so nobody reads this twice.
@@ -47,8 +47,9 @@ function movedWarnings(planned: MovedPlan, place: Place): string[] {
 
 // While another source has the kit's name here, the commands could install that one's plugin.
 function wayBack(place: Place): string {
+  const { displayName, marketplaceName } = place.brand;
   if (hasForeignMarketplace(place)) {
-    return `Each person can install it again once ${place.brand.marketplaceName} names the kit's own source here`;
+    return `Each person can install it again once the marketplace ${marketplaceName} names ${displayName}'s own source here`;
   }
   return `To have them again, each person runs: ${pluginCommands(place.brand).join(', then ')}`;
 }
@@ -62,7 +63,7 @@ function offerGoneWarnings({ plan }: MovedPlan, place: Place): string[] {
   const isThere = textAt(place.rootReal, SETTINGS_FILE)?.includes(skillsPluginId(place.brand)) === true;
   if (!goes || !isThere) return [];
   return [
-    `the kit no longer offers its plugin in ${SETTINGS_FILE}. Claude Code switches ` +
+    `${place.brand.displayName} no longer offers its plugin in ${SETTINGS_FILE}. Claude Code switches ` +
       `${skillsPluginId(place.brand)} off for everybody who installed it with --scope project, and its five ` +
       `agents with it. ${wayBack(place)}`,
   ];

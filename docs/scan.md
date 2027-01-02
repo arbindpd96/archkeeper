@@ -38,7 +38,7 @@ Would run (1):
 
 - Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. The report says how much is missing: open the file to see the rest.
 - A long list ends at 100 entries. The numbers in the headings count everything, and the report names up to 100 files that hold more and counts the others.
-- "(the kit's own, byte for byte)" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
+- "(archkeeper's own, byte for byte)" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
 - It looks for characters no editor shows only in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md` and the Markdown files of `.claude/` that instruct Claude, such as rules, skills, commands and agents. It does not follow their imports: read an imported file yourself.
 
 ## What it does not promise

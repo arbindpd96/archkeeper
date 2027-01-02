@@ -55,11 +55,11 @@ function placeOf({ file, line }: { readonly file: string; readonly line: number 
   return `- at ${file}${line === null ? '' : `:${String(line)}`}:`;
 }
 
-function findingLines(finding: ListedFinding): string[] {
+function findingLines(finding: ListedFinding, { displayName }: Brand): string[] {
   const { text, cut, hidesCommand, problem, kit } = finding;
   const shown = { text: text ?? '', cut, ...(hidesCommand ? { hidesCommand } : {}) };
   return [
-    `${placeOf(finding)} ${problem}${kit ? " (the kit's own, byte for byte)" : ''}`,
+    `${placeOf(finding)} ${problem}${kit ? ` (${displayName}'s own, byte for byte)` : ''}`,
     ...(text === null ? [] : [`  text: ${inQuotes(shown)}`]),
   ];
 }
@@ -71,7 +71,7 @@ function adviceLines(found: readonly ListedFinding[]): string[] {
 
 // Findings that follow each other with the same reason and advice say both once.
 // None of them moves, since the root's must stay before those of the folders below.
-function kindLines(findings: readonly ListedFinding[]): string[] {
+function kindLines(findings: readonly ListedFinding[], brand: Brand): string[] {
   const runs: ListedFinding[][] = [];
   for (const finding of findings) {
     const run = runs.at(-1);
@@ -79,7 +79,10 @@ function kindLines(findings: readonly ListedFinding[]): string[] {
     if (run !== undefined && first?.why === finding.why && first.fix === finding.fix) run.push(finding);
     else runs.push([finding]);
   }
-  return runs.flatMap((found) => [...found.flatMap(findingLines), ...adviceLines(found)]);
+  return runs.flatMap((found) => [
+    ...found.flatMap((finding) => findingLines(finding, brand)),
+    ...adviceLines(found),
+  ]);
 }
 
 function group(title: string, lines: readonly string[]): string[] {
@@ -115,7 +118,10 @@ export function inspectLines(
     ...HEADINGS.flatMap(([kind, title, style]) =>
       group(
         paint(style, `${title} (${String(counts[kind])}):`),
-        kindLines(findings.filter((finding) => finding.kind === kind)),
+        kindLines(
+          findings.filter((finding) => finding.kind === kind),
+          brand,
+        ),
       ),
     ),
     ...group(

@@ -22,7 +22,8 @@ export function oldPluginFindings(
 ): Found[] {
   if (version === undefined || compareVersions(version, WITHOUT_COMMANDS) >= 0) return [];
   // A plugin of the user serves their other projects too, which would lose their commands with it.
-  const first = scope === 'user' ? `first run ${UPDATE} in your other projects with the kit, then ` : '';
+  const first =
+    scope === 'user' ? `first run ${UPDATE} in your other projects with ${BRAND.displayName}, then ` : '';
   return [
     {
       id: 'INS-16',
@@ -30,7 +31,7 @@ export function oldPluginFindings(
       file,
       line: null,
       problem:
-        `your plugin has version ${version}, which still brings the kit's commands, so Claude Code has each of ` +
+        `your plugin has version ${version}, which still brings ${BRAND.displayName}'s commands, so Claude Code has each of ` +
         `them twice: from the project, and with ${BRAND.pluginName}: in front of its name.`,
       why: 'both descriptions take up context, and the two texts can differ.',
       fix: `${first}run ${pluginUpdateCommands(scope).join(', then ')}, and restart Claude Code.`,
