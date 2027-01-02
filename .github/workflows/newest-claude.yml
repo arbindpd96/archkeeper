@@ -1,9 +1,12 @@
 name: Newest Claude Code
 
 # Every night: does the Claude Code of the day still call the kit's start hook? It calls it before it says that nobody
-# is signed in, so this needs no sign-in, no secret and no model. It is red when the hook did not run, when a field our
-# hooks read is gone, or when no tool of a matcher is offered (scripts/newest-claude.mjs). What is only new is printed.
+# is signed in, so this needs no sign-in, no secret and no model. It is red when Claude Code skips a hook of the kit,
+# when the start hook did not run, when a field our hooks read is gone, or when no tool of a matcher is offered
+# (scripts/newest-claude.mjs). What is only new is printed. A night without npm is a warning.
+# It looks at the kit of `main`, and at the newest one on npm, which is what people have.
 # It changes nothing, and it is not part of CI: no pull request waits for a program that changes by itself.
+# GitHub switches a schedule off after 60 days without activity in the repository; the Actions page switches it on again.
 on:
   schedule:
     - cron: '47 2 * * *'
@@ -23,7 +26,7 @@ jobs:
   start:
     name: Start hook (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -44,12 +47,46 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - name: Fetch the kit people have from npm
+        id: published
+        continue-on-error: true
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for pause in 0 20 60; do
+            sleep "$pause"
+            node scripts/previous-release.mjs "$version" "$RUNNER_TEMP/published" --unreleased && exit 0
+          done
+          exit 1
+      - name: Unpack it
+        id: kit
+        if: steps.published.outputs.tarball != ''
+        env:
+          TARBALL: ${{ steps.published.outputs.tarball }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/kit" --ignore-scripts --no-audit --no-fund "$TARBALL"
+          name="$(node -p "require('./package.json').name")"
+          echo "folder=$RUNNER_TEMP/kit/node_modules/$name" >> "$GITHUB_OUTPUT"
+      - name: Say that only the kit of this commit is looked at
+        if: steps.published.outputs.tarball == ''
+        run: echo "::warning title=The newest Claude Code::The kit on npm could not be fetched, so only the kit of this commit is looked at."
       # This package holds only the program and has no install script, as in plugin.yml.
       - name: Install the newest Claude Code
+        id: claude
+        continue-on-error: true
         env:
           CLAUDE_CODE: ${{ matrix.package }}
-        run: npm install --prefix "$RUNNER_TEMP/claude-code" --ignore-scripts --no-audit --no-fund "$CLAUDE_CODE@latest"
-      - name: Start it once, without a sign-in, and compare
+        run: |
+          for pause in 0 20 60; do
+            sleep "$pause"
+            npm install --prefix "$RUNNER_TEMP/claude-code" --ignore-scripts --no-audit --no-fund "$CLAUDE_CODE@latest" && exit 0
+          done
+          exit 1
+      - name: Say that nothing was looked at tonight
+        if: steps.claude.outcome != 'success'
+        run: echo "::warning title=The newest Claude Code::It could not be installed in three tries, so nothing was looked at tonight."
+      - name: Start it without a sign-in, and compare
+        if: steps.claude.outcome == 'success'
         env:
           PROGRAM: claude-code/node_modules/${{ matrix.package }}/${{ matrix.program }}
-        run: node scripts/newest-claude.mjs "$RUNNER_TEMP/$PROGRAM"
+          KIT: ${{ steps.kit.outputs.folder }}
+        run: node scripts/newest-claude.mjs "$RUNNER_TEMP/$PROGRAM" ${KIT:+"$KIT"}

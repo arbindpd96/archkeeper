@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const LIMIT_MS = 60_000;
+const TRIES = 3;
 const ASK = ['-p', 'hello', '--model', 'haiku', '--max-turns', '1', '--max-budget-usd', '0.01'];
 const STREAM = ['--output-format', 'stream-json', '--verbose', '--include-hook-events'];
 const ALONE = ['--strict-mcp-config', '--no-session-persistence'];
@@ -11,13 +12,19 @@ const KEPT_BACK = /^(?:ANTHROPIC|CLAUDE|GITHUB|ACTIONS|GH)_/i;
 const EVENTS = ['SessionStart', 'UserPromptSubmit'];
 // The fields that the kit's hooks read, as far as a start without a sign-in shows them.
 const WE_READ = { SessionStart: ['session_id', 'source'] };
-const TOOL_EVENTS = ['PreToolUse', 'PostToolUse'];
+const TOOL_EVENTS = ['PreToolUse', 'PostToolUse', 'PostToolUseFailure'];
+const SKIPPED = /Invalid setting skipped/i;
+const OUR_SETTINGS = /[\\/]\.claude[\\/]settings\.json/;
+const MARKER_SETTINGS = /[\\/]\.claude[\\/]settings\.local\.json/;
 
 const FIELD_NAMES_HOOK = `import { appendFileSync, readFileSync } from 'node:fs';
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const line = JSON.stringify({ event: input.hook_event_name, fields: Object.keys(input) });
 appendFileSync(process.argv[2], line + '\\n');
 `;
+
+const oneLine = (text) => text.replaceAll(/\s+/g, ' ').trim().slice(0, 300);
+const textOf = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
 
 function jsonOf(line) {
   try {
@@ -48,36 +55,70 @@ function prepareHome(work) {
   return { fields, env: { ...Object.fromEntries(kept), ...quiet, ...home } };
 }
 
+// Claude Code must name this event as skipped. When it does not, its words have changed and a skipped hook goes unseen.
+function addMarker(project) {
+  const settings = path.join(project, '.claude');
+  mkdirSync(settings, { recursive: true });
+  const hooks = { MadeUpEvent: [{ hooks: [{ type: 'command', command: 'node --version' }] }] };
+  writeFileSync(path.join(settings, 'settings.local.json'), JSON.stringify({ hooks }));
+}
+
+function answersIn(events) {
+  return events
+    .filter(({ subtype }) => subtype === 'hook_response')
+    .map(({ hook_event: event, exit_code: exitCode, output = '', stderr = '' }) => {
+      return { event, exitCode, output, stderr };
+    });
+}
+
 /**
- * Starts Claude Code once in a project, signed out, and returns what its stream and its hooks showed.
+ * Starts Claude Code once in a project, signed out, and returns what its stream, its debug file and its hooks showed.
  * It calls the start hooks before it refuses, so this needs no model. `work` is an empty folder for the home.
  */
 export function lookAt({ command: [program, ...first], project, work }) {
   const { fields, env } = prepareHome(work);
-  const args = [...first, ...ASK, ...STREAM, ...ALONE];
+  addMarker(project);
+  const debug = path.join(work, 'debug.txt');
+  const args = [...first, ...ASK, ...STREAM, ...ALONE, '--debug-file', debug];
   // Its exit code says nothing: it is 1 whether the hooks ran or not, since nobody is signed in.
   const options = { cwd: project, env, encoding: 'utf8', timeout: LIMIT_MS, maxBuffer: 64 * 1024 * 1024 };
-  const { stdout, error } = spawnSync(program, args, options);
+  const { stdout, stderr, error } = spawnSync(program, args, options);
   const events = recordsIn(stdout ?? '').filter(({ type }) => type === 'system');
   const init = events.find(({ subtype }) => subtype === 'init');
-  const given = existsSync(fields) ? recordsIn(readFileSync(fields, 'utf8')) : [];
+  const skipped = textOf(debug)
+    .split('\n')
+    .filter((line) => SKIPPED.test(line));
   return {
-    problem: error?.message,
+    problem: error?.message ?? oneLine(stderr ?? ''),
     version: init?.claude_code_version,
+    signIn: init?.apiKeySource,
     init: Object.keys(init ?? {}),
     tools: init?.tools ?? [],
-    hooks: Object.fromEntries(given.map((one) => [one.event, one.fields])),
-    answers: events
-      .filter(({ subtype }) => subtype === 'hook_response')
-      .map(({ hook_event: event, exit_code: exitCode, output = '', stderr = '' }) => {
-        return { event, exitCode, output, stderr };
-      }),
+    hooks: Object.fromEntries(recordsIn(textOf(fields)).map((one) => [one.event, one.fields])),
+    answers: answersIn(events),
+    skipped: skipped.filter((line) => OUR_SETTINGS.test(line)).map(oneLine),
+    namesSkipped: skipped.some((line) => MARKER_SETTINGS.test(line)),
   };
+}
+
+/**
+ * Starts it up to three times, until it gets as far as its init line. When it never does, one start in an empty project
+ * tells whether the kit is the cause: `startsAlone`.
+ */
+export function lookPatiently({ command, project, work }) {
+  let seen;
+  for (let attempt = 1; attempt <= TRIES; attempt += 1) {
+    seen = lookAt({ command, project, work: path.join(work, `home-${attempt}`) });
+    if (seen.version !== undefined) return seen;
+  }
+  const empty = path.join(work, 'empty');
+  mkdirSync(empty);
+  const alone = lookAt({ command, project: empty, work: path.join(work, 'home-empty') });
+  return { ...seen, startsAlone: alone.version !== undefined };
 }
 
 const saysSomething = ({ output }) =>
   typeof jsonOf(output)?.hookSpecificOutput?.additionalContext === 'string';
-const oneLine = (text) => text.replaceAll(/\s+/g, ' ').trim().slice(0, 300);
 
 function startHookProblems(answers) {
   const started = answers.filter(({ event }) => event === 'SessionStart');
@@ -110,6 +151,10 @@ function missingFields(hooks) {
   );
 }
 
+// `none` is the proof that nobody was signed in, and so that no model was asked.
+const signInProblems = ({ signIn }) =>
+  signIn === undefined || signIn === 'none' ? [] : [`Somebody was signed in: apiKeySource is ${signIn}.`];
+
 function changes(what, before, now) {
   const fresh = now.filter((name) => !before.includes(name));
   const gone = before.filter((name) => !now.includes(name));
@@ -119,27 +164,52 @@ function changes(what, before, now) {
   ];
 }
 
-/** What is broken for the kit, and what is only different from the recorded file. Only the first is a failure. */
+function differencesFrom(recorded, seen) {
+  const version =
+    seen.version === recorded.version ? [] : [`Version ${seen.version}, recorded was ${recorded.version}`];
+  const fields = EVENTS.flatMap((event) =>
+    changes(`fields for ${event}`, recorded.hooks[event] ?? [], seen.hooks[event] ?? []),
+  );
+  return [
+    ...version,
+    ...changes('keys in the init line', recorded.init, seen.init),
+    ...changes('tools', recorded.tools, seen.tools),
+    ...fields,
+  ];
+}
+
+function judgeNoStart({ startsAlone, problem }) {
+  const why = `${TRIES} starts gave no init line. ${problem}`.trim();
+  return startsAlone
+    ? {
+        broken: [`Claude Code starts in an empty project, but not beside the kit: ${why}`],
+        unsure: [],
+        different: [],
+      }
+    : {
+        broken: [],
+        unsure: [`Not looked at: Claude Code did not start in an empty project either. ${why}`],
+        different: [],
+      };
+}
+
+/**
+ * What is broken for the kit, what could not be looked at, and what is only different from the recorded file.
+ * Only the first is a failure.
+ */
 export function judge(seen, recorded, settings) {
-  if (seen.version === undefined) {
-    return { broken: [`Claude Code printed no init line. ${seen.problem ?? ''}`.trim()], different: [] };
-  }
+  if (seen.version === undefined) return judgeNoStart(seen);
   const broken = [
+    ...seen.skipped.map((line) => `Claude Code skips a setting of the kit: ${line}`),
     ...startHookProblems(seen.answers),
     ...missingFields(seen.hooks),
     ...unmatched(settings, seen.tools).map(
       (matcher) => `Claude Code offers no tool of the matcher ${matcher}.`,
     ),
+    ...signInProblems(seen),
   ];
-  const different = [
-    ...(seen.version === recorded.version
-      ? []
-      : [`Version ${seen.version}, recorded was ${recorded.version}`]),
-    ...changes('keys in the init line', recorded.init, seen.init),
-    ...changes('tools', recorded.tools, seen.tools),
-    ...EVENTS.flatMap((event) =>
-      changes(`fields for ${event}`, recorded.hooks[event] ?? [], seen.hooks[event] ?? []),
-    ),
-  ];
-  return { broken, different };
+  const unsure = seen.namesSkipped
+    ? []
+    : ['Claude Code did not name a made-up event as skipped, so a skipped hook of the kit would go unseen.'];
+  return { broken, unsure, different: differencesFrom(recorded, seen) };
 }
