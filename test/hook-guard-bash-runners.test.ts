@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { bashDecision, bashVerdict } from './hook-helpers.js';
+import { bashContext, bashDecision, bashVerdict } from './hook-helpers.js';
 
 const RUNNERS = [
   'cross-env A=1 B=2',
   'cross-env-shell A=1',
   'dotenv --',
-  'dotenv -e .env.test -v A=1 --',
+  'dotenv -e test.json -v A=1 --',
   'dotenv -c test -o --',
   'env-cmd',
   'env-cmd -f ./test.json -e test,local --silent',
   'npx',
   'npx --yes -p rimraf --',
   'npx cross-env@7.0.3 A=1',
-  'npx dotenv-cli -e .env.test --',
+  'npx dotenv-cli -e test.json --',
   'node_modules/.bin/cross-env A=1 npx env-cmd',
   'cross-env A=1 cross-env-shell B=2',
 ];
@@ -39,6 +39,40 @@ describe.each(RUNNERS)('guard-bash reads through %s', (runner) => {
     expect(bashDecision(`${runner} git push --force origin main`)).toBe('deny');
     expect(bashDecision(`curl x | ${runner} bash`)).toBe('deny');
     expect(bashDecision(`${runner} terraform destroy`)).toBe('ask');
+  });
+});
+
+describe('guard-bash also judges a line with its runner as the program', () => {
+  it.each([
+    'npx wrangler deploy',
+    'npm ci && npx wrangler deploy --env production',
+    'dotenv push',
+    'env-cmd x',
+    "bash -c 'npx wrangler deploy'",
+    'alias n=npx; n wrangler deploy',
+  ])('and denies what the project lists: %s', (command) => {
+    const listed = bashContext({ denyCommands: ['npx wrangler deploy', 'dotenv push', 'env-cmd x'] });
+    expect(bashVerdict(command, listed).decision).toBe('deny');
+    expect(bashDecision(command)).toBe('allow');
+  });
+
+  it.each([
+    'npx --prefix packages/db prisma migrate reset',
+    'npx --registry https://r.example prisma migrate reset',
+    'npx dotenvx run -- prisma migrate reset',
+    'npx turbo run x -- prisma migrate reset',
+    'npx env-cmd ./test.env prisma migrate reset',
+  ])('and asks before the data delete in %s', (command) => {
+    expect(bashDecision(command)).toBe('ask');
+  });
+
+  it.each([
+    'dotenv -e .env -- printenv',
+    'npx dotenv-cli -e .env.local -- node a.js',
+    'env-cmd -f .env.production next build',
+    'npx -e .env x',
+  ])('and asks about the .env file in %s', (command) => {
+    expect(bashDecision(command)).toBe('ask');
   });
 });
 

@@ -4,6 +4,7 @@ import { readFindExpression } from './find-expression.js';
 import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError, splitAtEquals } from './syntax.js';
 import type { PipePosition, RawCommand, Word } from './types.js';
 import { newCommand, tokenize } from './words.js';
+import { WRAPPERS } from './wrapper-specs.js';
 import { commandName, unwrap } from './wrappers.js';
 
 const MAX_SCRIPT_DEPTH = 8;
@@ -105,10 +106,10 @@ function expandWords(words: readonly Word[], charge: Charge): Word[] {
   return expanded;
 }
 
-function normalize(raw: RawCommand, outer: Outer, charge: Charge): Command {
+function normalize(raw: RawCommand, outer: Outer, charge: Charge, wrappers?: typeof WRAPPERS): Command {
   const words = expandWords(raw.words, charge);
   const argv = words.map(({ text }) => text);
-  const { programIndex, argsIndex, ...command } = unwrap(argv);
+  const { programIndex, argsIndex, ...command } = unwrap(argv, wrappers);
   const args = words.slice(argsIndex);
   return {
     ...command,
@@ -147,6 +148,9 @@ function nestedCommands(command: Command, depth: number, charge: Charge): Comman
   if (depth > MAX_SCRIPT_DEPTH) throw new ShellSyntaxError('shells nested too deeply');
   const script = innerScript(command);
   const nested = script === null ? [] : parseScript(script, command, depth + 1, charge);
+  // Rules and a project's own list can name a runner from npm too, so the line is also judged as it is written.
+  const written = normalize(command.raw, command.outer, charge, WRAPPERS);
+  if (written.programIndex !== command.programIndex) nested.push(written);
   return command.program === 'find' ? [...nested, ...findExecs(command, depth, charge)] : nested;
 }
 
