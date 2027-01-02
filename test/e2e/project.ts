@@ -6,6 +6,7 @@ import { type CommandReport, reportSchema } from '../../src/core/report-schema.j
 import { git, REPO_ROOT } from '../helpers.js';
 import { claudeStandIn, type InstalledKit, logged, type Ran, type Runner, type RunOptions } from './kit.js';
 import { changesBetween, readSettings, snapshot } from './user-edits.js';
+import { bridge, type Plan, play, type SeenOnWindows } from './windows-terminal.js';
 
 /** The report `doctor --json` prints. */
 export type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
@@ -47,6 +48,14 @@ export class Project {
     this.scripts.push(kit.bin);
     const options = this.options(undefined);
     return this.runner.program('python3', [script, ...args], { ...options, env: { ...options.env, ...env } });
+  }
+
+  /** Runs a command line that starts the kit in Windows' own pseudo-console, and `env` beside the project's own. */
+  inConsole(kit: InstalledKit, line: string, plan: Plan, env: NodeJS.ProcessEnv): Promise<SeenOnWindows> {
+    this.scripts.push(kit.bin);
+    const options = this.options(undefined);
+    const [file, args] = bridge(line, plan);
+    return play(this.runner.start(file, args, { ...options, env: { ...options.env, ...env } }), plan);
   }
 
   hook(script: string, args: readonly string[], payload?: object): Promise<Ran> {
