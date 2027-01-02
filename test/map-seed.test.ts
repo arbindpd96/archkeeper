@@ -11,7 +11,7 @@ import { REPO_ROOT } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { SECRET_SAMPLES } from './secret-samples.js';
 
-const NO_LAYOUT = ['Run the `map` skill to list the project folders here.'];
+const NO_LAYOUT = ['List the project folders here.'];
 const NO_ENTRY_POINTS = ['None found in `package.json` or `pyproject.toml`.'];
 const HEADER = ['| Path | Purpose |', '| --- | --- |'];
 const EMPTY = profileOf('empty');
@@ -164,7 +164,7 @@ describe('the map layout (#36)', () => {
     expect(layoutOf(['@types/x.d.ts'])).toEqual(rows('@types/'));
   });
 
-  it('asks for /map without a list of tracked files, or with no folder in it', () => {
+  it('asks for the folders without a list of tracked files, or with no folder in it', () => {
     expect(layoutOf(['README.md'])).toEqual(NO_LAYOUT);
     expect(layoutOf([])).toEqual(NO_LAYOUT);
     expect(seedOf(undefined).layout).toEqual(NO_LAYOUT);

@@ -1,4 +1,4 @@
-import { SLASH } from '../core/slash-names.js';
+import { formerName, SLASH } from '../core/slash-names.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { RESTART_STEP } from './plan-lines.js';
 
@@ -40,7 +40,7 @@ export function detectedLines(profile: StackProfile): string[] {
   return [`Detected: ${found}`, ...toolLine(profile), ...extrasLine(profile)];
 }
 
-const START_SKILL = `.claude/skills/${SLASH.start}/SKILL.md`;
+const START_NAMES = [SLASH.start, formerName(SLASH.start) ?? SLASH.start];
 
 // One step, not two, since the demo tapes' frames have no row left under init's output.
 const COMMIT_STEP = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
@@ -56,12 +56,11 @@ export type TeamAdvice = 'commit' | 'ignored' | 'none';
 
 /** The steps to take once init has applied its plan, with any `more` last, such as the stop check's. */
 export function nextSteps(files: readonly string[], more: readonly string[], team: TeamAdvice): string[] {
+  const start = START_NAMES.find((name) => files.includes(`.claude/skills/${name}/SKILL.md`));
   return [
     team === 'commit' ? COMMIT_STEP : RESTART_STEP,
     ...(team === 'ignored' ? [IGNORED_STEP] : []),
-    ...(files.includes(START_SKILL)
-      ? [`In Claude Code, run /${SLASH.start} <name> to start your first feature.`]
-      : []),
+    ...(start === undefined ? [] : [`In Claude Code, run /${start} <name> to start your first feature.`]),
     ...more,
   ];
 }

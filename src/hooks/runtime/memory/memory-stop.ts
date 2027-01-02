@@ -10,7 +10,7 @@ import { type Answer, block, type HookInput, noAnswer, stopHookActive } from '..
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { slashed } from '../../../system/project.js';
 import { readJsonState, writeState } from '../state.js';
-import { skillCommand } from '../options.js';
+import { skillCommand } from '../skill-command.js';
 import { isFeatureWork } from '../work-files.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
 

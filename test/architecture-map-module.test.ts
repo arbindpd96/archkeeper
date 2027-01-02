@@ -131,9 +131,9 @@ describe('init with the architecture-map module (#36)', () => {
     expect(section(map, 'Index')[0]).toMatch(/^Write nothing between the two marker lines below/);
   });
 
-  it('asks for /map in the Layout when git gives no list of tracked files', async () => {
+  it('asks for the folders in the Layout when git gives no list of tracked files', async () => {
     const map = read(await mediumInit('ts-app', null), MAP);
-    expect(section(map, 'Layout')).toEqual(['Run the `map` skill to list the project folders here.']);
+    expect(section(map, 'Layout')).toEqual(['List the project folders here.']);
   });
 
   it('leaves out tracked names that could break the map, and still writes it', async () => {

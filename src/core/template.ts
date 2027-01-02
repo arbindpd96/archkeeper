@@ -3,7 +3,7 @@ import { RenderError } from './errors.js';
 import { importProblem } from './imports.js';
 import { markerIn, type MarkerBrand } from './markers.js';
 import { hasControlCharacter } from './paths.js';
-import { SLASH } from './slash-names.js';
+import { SLASH, type SlashNames } from './slash-names.js';
 
 /**
  * The values a template can read: `{{brand.hookDir}}` reads `scope.brand.hookDir`.
@@ -26,8 +26,8 @@ export function brandScope(brand: Brand): TemplateScope {
 }
 
 /** What every template and manifest path can read: the brand under `brand.*`, the slash commands under `slash.*`. */
-export function kitScope(brand: Brand): TemplateScope {
-  return { brand: brandScope(brand), slash: SLASH };
+export function kitScope(brand: Brand, slash: SlashNames = SLASH): TemplateScope {
+  return { brand: brandScope(brand), slash };
 }
 
 function isScope(value: unknown): value is TemplateScope {

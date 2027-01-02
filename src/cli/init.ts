@@ -113,9 +113,8 @@ async function planInit(
   const offerPlugin = await chooseOffer(run, existing);
   if (offerPlugin === CANCELLED) return CANCELLED;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const plugin = { skills: run.flags.skills, offerPlugin };
-  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), ...plugin };
-  const answers = { preset, ...changes, ...stackAnswer, ...recorded };
+  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), offerPlugin };
+  const answers = { preset, ...changes, ...stackAnswer, ...recorded, skills: run.flags.skills };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === CANCELLED) return CANCELLED;
   const next = movedSchema(settled.next, run.kit.version, run.brand);
