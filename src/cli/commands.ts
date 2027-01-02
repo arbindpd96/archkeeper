@@ -27,7 +27,7 @@ export const COMMANDS: readonly CommandInfo[] = [
   },
   {
     name: 'update',
-    summary: 'Bring in the newest version and config changes, never overwriting your edits',
+    summary: 'Bring in a newer version and config changes, never overwriting your edits',
     demo: { tape: 'lifecycle', section: 'Update and remove' },
   },
   {
