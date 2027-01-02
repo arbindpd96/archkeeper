@@ -141,7 +141,7 @@ npx archkeeper update --check
 
 - It makes no network calls.
 - It looks for memory files in your project and in the folders above it, up to the root of the git repository. It never reads your own settings and memory files in `~/.claude`, nor memory files directly in your home folder or above it.
-- Where the project has archkeeper's skills, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it, and in which scope and version. A list it cannot read counts as "not installed", and a plugin you turned off counts as installed.
+- Where the project has archkeeper's skills, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it, and in which scope and version. A list it cannot read counts as "not installed", and a plugin you installed for all your projects counts even while it is off.
 - It never opens a file whose name suggests secrets, such as `.env` or `id_rsa`.
 - It may run `git`, `node --version`, `claude --version` and the self-test of each of archkeeper's hooks. It does not run a hook that differs from archkeeper's.
 
