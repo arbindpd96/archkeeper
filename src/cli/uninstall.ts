@@ -108,9 +108,11 @@ function whatStays(run: UninstallRun, { ops }: UninstallPlan): Said[] {
 
 function planPage(run: UninstallRun, theme: Theme, planned: Planned, plan: UninstallPlan): string {
   const next = run.flags.dryRun === true ? 'ends' : run.asking.yes ? 'removes' : 'asks';
+  const git = run.session.context.gitState(run.rootReal);
   const facts: RemoveFacts = {
     root: run.root,
     plan,
+    isShared: git !== 'not-a-repo' && git !== 'ignored',
     named: namedRemovals(plan),
     forcible: run.flags.force === true ? 0 : forcible(planned),
     next,
