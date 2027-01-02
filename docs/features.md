@@ -1,44 +1,55 @@
 # Everything archkeeper adds
 
-Most parts are modules you can leave out: `npx archkeeper modules` lists them. The [presets](../README.md#pick-a-preset) decide which ones you start with.
+You can leave most parts out: `npx archkeeper parts` lists them. The [size](../README.md#pick-a-size) decides which ones you start with.
+
+## The start screen
+
+`npx archkeeper` looks at the folder you are in and asks what you would like to do. It never writes before your yes.
+
+| Your project              | You see                                                                   | You choose from                                                                  |
+| ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| is not set up yet         | The languages and tools it found, and whether git could undo the setup    | Set up this project · Look first, change nothing · Scan a project you downloaded |
+| is set up with archkeeper | The version, the size, how many parts are on, and files that wait for you | Check · Update · Turn parts on or off · Remove                                   |
+
+`npx archkeeper help` lists the commands, and `npx archkeeper help all` says everything.
 
 ## Your project's memory
 
-| Part              | What it does                                                                                | Details                                            |
-| ----------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Shared rules      | `AGENTS.md` holds your project's rules and commands                                         | [Files](#files)                                    |
-| Feature memory    | `/new-feature` and `/handoff` keep the goal, decisions and next step                        | [Memory](memory-and-decisions.md#feature-memory)   |
-| Decision records  | `/adr` records a decision, and `/why` finds the reason later                                | [Decisions](memory-and-decisions.md#decisions)     |
-| Architecture map  | `/update-map` keeps a list of what exists and where                                         | [Map](memory-and-decisions.md#architecture-map)    |
-| Stale-file alerts | Says at the start of a session when the map or the active memory no longer matches the code | [Stale files](memory-and-decisions.md#stale-files) |
+| Part              | What it does                                                                                                                                              | Details                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Shared rules      | `AGENTS.md` holds your project's rules and commands                                                                                                       | [Files](#files)                                    |
+| Feature memory    | `/start` and `/save` keep the goal, decisions and next step; when Claude Code shortens a long conversation, archkeeper asks for a summary that keeps them | [Memory](memory-and-decisions.md#feature-memory)   |
+| Decision records  | `/decide` records a decision, and `/why` finds the reason later                                                                                           | [Decisions](memory-and-decisions.md#decisions)     |
+| Architecture map  | `/map` keeps a list of what exists and where                                                                                                              | [Map](memory-and-decisions.md#architecture-map)    |
+| Stale-file alerts | Says at the start of a session when the map or the active memory no longer matches the code                                                               | [Stale files](memory-and-decisions.md#stale-files) |
 
 ## Safety and quality
 
-| Part               | What it does                                                                                                                  | Details                                           |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Safety guards      | Block or ask before dangerous commands and leaked secrets                                                                     | [Guards](guards.md)                               |
-| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                          | [Presets](guards.md#permission-presets)           |
-| Proof report       | Asks what changed, what was run and what you can check yourself                                                               | [Proof](proof.md)                                 |
-| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                 | [Formatting](format-and-tests.md#format-on-edit)  |
-| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](standards.md)                         |
-| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](format-and-tests.md#tests-before-done)    |
-| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only   | [Duplicates](format-and-tests.md#duplicate-check) |
+| Part               | What it does                                                                                                                           | Details                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Safety guards      | Block or ask before dangerous commands and leaked secrets, and ask before a database, cloud resources or a container's data is deleted | [Guards](guards.md)                               |
+| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                                   | [Presets](guards.md#permission-presets)           |
+| Proof report       | Asks what changed, what was run and what you can check yourself                                                                        | [Proof](proof.md)                                 |
+| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                          | [Formatting](format-and-tests.md#format-on-edit)  |
+| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                                     | [Standards](standards.md)                         |
+| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes          | [Tests](format-and-tests.md#tests-before-done)    |
+| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only            | [Duplicates](format-and-tests.md#duplicate-check) |
 
 ## Commands and other tools
 
-| Part         | What it does                                                                                                    | Details                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Health check | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                               | [Doctor](doctor.md)                                                 |
-| Guided fixes | `/doctor-fix` drafts a fix for what `doctor` finds in your memory files; you approve each diff in your terminal | [Guided fixes](doctor.md#fix-what-it-finds)                         |
-| Conflicts    | `/resolve` settles the conflicts an update left, one file at a time, and writes only after your yes             | [Updates](update-and-uninstall.md#when-both-changed-the-same-lines) |
-| Inspect      | Lists what a downloaded project would run, allow or send, before you open it                                    | [Inspect](inspect.md)                                               |
-| Other agents | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                     | [Other agents](other-agents.md)                                     |
+| Part         | What it does                                                                                            | Details                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Check        | `check` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                        | [Check](check.md)                                                |
+| Guided fixes | `/fix` drafts a fix for what `check` finds in your memory files; you approve each diff in your terminal | [Guided fixes](check.md#fix-what-it-finds)                       |
+| Conflicts    | `/resolve` settles the conflicts an update left, one file at a time, and writes only after your yes     | [Updates](update-and-remove.md#when-both-changed-the-same-lines) |
+| Scan         | `scan` lists what a downloaded project would run, allow or send, before you open it                     | [Scan](scan.md)                                                  |
+| Other agents | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                             | [Other agents](other-agents.md)                                  |
 
 ## The guided start
 
-`npx archkeeper init --guided` is for people new to coding agents. It asks what you are building, how much the agent should keep track of and, only where it finds files of another coding agent, whether you use that one too. It uses the usual defaults for the rest.
+`npx archkeeper setup --guided` is for people new to coding agents. It asks what you are building, how much the agent should keep track of and, only where it finds files of another coding agent, whether you use that one too. It uses the usual defaults for the rest.
 
-When you then say `start` in Claude Code, Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`.
+When you then type the plain word `start` in Claude Code, without a slash, Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`.
 
 <p align="center"><img src="media/guided.gif" alt="archkeeper init --guided sets the project up and says to open Claude Code and say start; then the four steps Claude will follow" width="100%"></p>
 
@@ -59,11 +70,11 @@ You yourself now have the commands twice, in the project and from the plugin. To
 
 ## Choose parts in a script
 
-For a new project, `init` takes the preset with `--preset small|medium|full`, and adds or leaves out single parts with `--modules=+knowledge,-format-on-edit`. In a project that is set up, use [`modules enable` and `modules disable`](update-and-uninstall.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
+For a new project, `setup` takes the size with `--preset small|medium|full`, and adds or leaves out single parts with `--parts=+knowledge,-format-on-edit`. In a project that is set up, use [`parts on` and `parts off`](update-and-remove.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
 
 ## Agents
 
-The [Claude Code plugin](plugin.md) brings five agents. `init` does not write them into your project, so install the plugin yourself. These two commands install it for you alone, in this project:
+The [Claude Code plugin](plugin.md) brings five agents. `setup` does not write them into your project, so install the plugin yourself. These two commands install it for you alone, in this project:
 
 ```bash
 claude plugin marketplace add arbindpd96/archkeeper
@@ -110,26 +121,26 @@ claude plugin install archkeeper@archkeeper --scope project
 A design token is a design value with a name, such as `color.brand` for `#3366ff`. archkeeper reads them from `docs/design/design.tokens.json`, in the open [DTCG format](https://www.designtokens.org/).
 
 ```bash
-npx archkeeper tokens validate
-npx archkeeper tokens import export.json
+npx archkeeper design check
+npx archkeeper design import export.json
 ```
 
-- **`validate`** names the file and line of each mistake, and changes nothing.
-- **`import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
+- **`design check`** names the file and line of each mistake, and changes nothing.
+- **`design import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
 
 <p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>
 
-To let Claude use the tokens, turn the module on. It is in no preset, and adds at most 60 tokens to every session:
+To let Claude use the design tokens, turn the part on. No size includes it, and Claude then reads at most 60 tokens more in every session:
 
 ```bash
-npx archkeeper modules enable design-system
+npx archkeeper parts on design-system
 ```
 
-You get a table of your tokens in `docs/design/DESIGN.md`, a rule for user interface files, the hint below, and `/sync-design`, which imports an export together with you. The token file starts empty. If you write tokens by hand, run `npx archkeeper update` afterwards to renew the table. To turn it all off: `npx archkeeper modules disable design-system`.
+You get a table of your tokens in `docs/design/DESIGN.md`, a rule for user interface files, the hint below, and `/sync-design`, which imports an export together with you. The token file starts empty. If you write tokens by hand, run `npx archkeeper update` afterwards to renew the table. To turn it all off: `npx archkeeper parts off design-system`.
 
 ## Hardcoded design values
 
-With the `design-system` module on, a hook looks at what Claude adds to a style sheet or a component. When a colour, size, duration or font equals one of your tokens, it tells Claude the token's name:
+With the part `design-system` on, a hook looks at what Claude adds to a style sheet or a component. When a colour, size, duration or font equals one of your tokens, it tells Claude the token's name:
 
 ```text
 "#3366ff" in "button.css:2" equals the token "color.brand"
@@ -155,7 +166,7 @@ your-project/
 │   ├── settings.json                permissions and hook registration
 │   ├── hooks/archkeeper/            guards, session memory, format on edit
 │   ├── rules/archkeeper/            the standards for your languages
-│   └── skills/                      /new-feature  /handoff  /why  /adr  /update-map  /resolve  /doctor-fix
+│   └── skills/                      /start  /save  /why  /decide  /map  /resolve  /fix
 ├── docs/
 │   ├── architecture.md              the living map: what exists and where
 │   ├── decisions.md, adr/           why things are the way they are

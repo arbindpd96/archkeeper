@@ -28,19 +28,19 @@ export const COMMANDS: readonly CommandInfo[] = [
   {
     name: 'update',
     summary: 'Take kit fixes and config changes, never overwriting your edits',
-    demo: { tape: 'lifecycle', section: 'Update and uninstall' },
+    demo: { tape: 'lifecycle', section: 'Update and remove' },
   },
   {
     name: 'remove',
     was: ['uninstall'],
     summary: 'Remove what the kit added and you left unchanged, keeping a backup',
-    demo: { tape: 'lifecycle', section: 'Update and uninstall' },
+    demo: { tape: 'lifecycle', section: 'Update and remove' },
   },
   {
     name: 'check',
     was: ['doctor'],
     summary: 'Check the install and the memory files Claude Code loads, changing nothing',
-    demo: { tape: 'doctor', section: 'Doctor' },
+    demo: { tape: 'doctor', section: 'Check' },
   },
   {
     name: 'fix',
@@ -51,7 +51,7 @@ export const COMMANDS: readonly CommandInfo[] = [
     name: 'scan',
     was: ['inspect'],
     summary: 'List what a downloaded project would run, allow or send, before you open it',
-    demo: { tape: 'inspect', section: 'Inspect a downloaded project' },
+    demo: { tape: 'inspect', section: 'Scan a downloaded project' },
   },
   {
     name: 'parts',

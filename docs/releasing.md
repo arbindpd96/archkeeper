@@ -155,7 +155,7 @@ For a version that is public and broken. A published version can't be replaced, 
 
 A version that is only staged is not public, and nothing below is needed. Run `npm login` and `npm stage list archkeeper`, then `npm stage reject STAGE_ID` with the id from the list. It asks for your 2FA code.
 
-It counts as broken when `init` or `update` fails on ordinary projects, when a file of the user's is lost or overwritten, when a hook blocks normal work, or when a guard lets through what it promises to stop. A wrong word or a problem in one unusual project is a normal patch.
+It counts as broken when `setup` or `update` fails on ordinary projects, when a file of the user's is lost or overwritten, when a hook blocks normal work, or when a guard lets through what it promises to stop. A wrong word or a problem in one unusual project is a normal patch.
 
 The commands use three versions. Put in the real ones: `BAD` is the broken version, `GOOD` the last one that worked, and `FIXED` the patch, one higher than `BAD`. Before a second stable release exists, `GOOD` can only be the last good candidate, or else the `0.0.1` notice, which installs nothing.
 
@@ -214,10 +214,10 @@ Only if `GOOD` is a final release, since GitHub refuses to mark a candidate as t
 gh release edit vGOOD --latest
 ```
 
-**Going back does not repair a project that `BAD` already set up.** An older archkeeper refuses such a project: its `update` and `uninstall` stop with "newer than this one" and change nothing. Their message says to run `npx archkeeper@latest`, which is the older version now, so it leads in a circle until `FIXED` is out. Say that in the text, and give these people one of two ways:
+**Going back does not repair a project that `BAD` already set up.** An older archkeeper refuses such a project: its `update` and `remove` stop with "newer than this one" and change nothing. Their message says to run `npx archkeeper@latest`, which is the older version now, so it leads in a circle until `FIXED` is out. Say that in the text, and give these people one of two ways:
 
 - Wait for the patch, then run `npx archkeeper@FIXED update`. If a hook gets in the way until then, `"disableAllHooks": true` in `.claude/settings.local.json` turns off every hook, **the guards included**.
-- Take it out now with the same version that put it in: `npx archkeeper@BAD uninstall`. Don't suggest this when `uninstall` is what is broken.
+- Take it out now with the same version that put it in: `npx archkeeper@BAD remove` (`uninstall` before 0.4.0). Don't suggest this when `remove` is what is broken.
 
 **The plugin does not go back.** It has no dist-tag, and its version pins it: users keep the bad copy until `main` has a new, higher version. So a bad plugin always needs the patch, with `build:plugin`. Putting the old files back under the old version changes nothing for them.
 

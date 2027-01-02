@@ -37,7 +37,7 @@ Languages go in `packs/languages/`, frameworks in `packs/frameworks/`. The folde
 
 There are no other keys. A pack cannot add a hook, a command or a permission.
 
-**When a package counts.** The kit reads `package.json`, `pyproject.toml` and `requirements.txt` or `requirements.in` in the project's root as text. It counts what the project needs to run. It does not count development groups, optional extras, lockfiles, compiled requirements or other files such as `requirements-dev.txt`, because a package there may only be a tool. The output of `pip freeze` carries no mark, so every package in it counts. When it is unsure, the project gets no pack, and `--modules=+astro-rules` adds it by hand.
+**When a package counts.** archkeeper reads `package.json`, `pyproject.toml` and `requirements.txt` or `requirements.in` in the project's root as text. It counts what the project needs to run. It does not count development groups, optional extras, lockfiles, compiled requirements or other files such as `requirements-dev.txt`, because a package there may only be a tool. The output of `pip freeze` carries no mark, so every package in it counts. When it is unsure, the project gets no pack, and `--parts=+astro-rules` adds it by hand.
 
 ## 3. Write the rules
 
@@ -58,16 +58,16 @@ Every line costs tokens each time a matching file is opened, so each has to earn
 - **True for the current version.** Check the official docs and put the page's address in your pull request. If a rule depends on a version, name it.
 - **No matter of taste.** If good projects do it both ways, it is not a rule. Say when the exception applies.
 - **Project first.** Keep the sentence about the project's own rules in every file.
-- **Short.** At most 1,600 characters. Start with the heading, without frontmatter: the kit writes that from `paths`.
+- **Short.** At most 1,600 characters. Start with the heading, without frontmatter: archkeeper writes that from `paths`.
 
 ## 4. Check it
 
 1. Set the repository up as [CONTRIBUTING](../CONTRIBUTING.md) says under "Your first contribution, in 15 minutes".
 2. Run `npx vitest run test/packs.test.ts test/framework-packs.test.ts -u`. It writes a snapshot of your rules as a project gets them; read it. The first test in `test/packs.test.ts` lists the shipped packs, so add yours there.
 3. Add the two new files to `scripts/package-files.txt`, which lists everything the package ships.
-4. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs init --dry-run --cwd <project>`. The `Modules` line should list your pack, here `astro-rules`.
+4. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs setup --dry-run --cwd <project>`. The `Modules` line should list your pack, here `astro-rules`.
 5. Run `npx changeset`, choose a minor change, and open a pull request.
 
 The example works as written: `test/framework-packs.test.ts` builds the pack from the two blocks above.
 
-Nothing in `src/` changes. `init`, `update`, `uninstall` and `doctor` treat the new rules like the kit's other files.
+Nothing in `src/` changes. `setup`, `update`, `remove` and `check` treat the new rules like archkeeper's other files.
