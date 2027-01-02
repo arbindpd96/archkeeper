@@ -126,6 +126,7 @@ function showEnd(run: UpdateRun, theme: Theme, { applied, waiting, steps, staysO
     steps: applied.changed ? steps : [],
     staysOff,
     choice: run.choice,
+    noGit: run.session.context.gitState(run.rootReal) === 'not-a-repo',
   };
   run.session.context.output.stdout(updatedPage(theme, facts, run.brand));
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BYTE_ORDER_MARK, quotedCommand, splitBom, withoutBom } from '../src/core/text.js';
+import { quotedCommand } from '../src/core/shown.js';
+import { BYTE_ORDER_MARK, splitBom, withoutBom } from '../src/core/text.js';
 
 describe('quotedCommand', () => {
   it('shows an ordinary command as it is typed', () => {

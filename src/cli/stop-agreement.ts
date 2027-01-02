@@ -1,7 +1,8 @@
 import type { Brand } from '../core/brand.js';
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
-import { escapeUnprintable, quotedCommand } from '../core/text.js';
+import { quotedCommand } from '../core/shown.js';
+import { escapeUnprintable } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
 import type { Cancelled } from './cancelled.js';
 import { detectedStopCommand } from './init-stop-check.js';
