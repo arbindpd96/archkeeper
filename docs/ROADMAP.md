@@ -688,14 +688,14 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 ### README and demo
 
-| Section                                | GIF                     | Tape | Milestone |
+| Section                            | GIF                     | Tape | Milestone |
 | ---------------------------------- | ----------------------- | ---- | --------- |
-| Agents                                 | `agents.gif`            | live | M2        |
-| Works with Spec Kit (refreshed)        | `compose.gif`           | live | M3        |
-| Design tokens                          | `design-tokens.gif`     | CI   | M4        |
-| Hardcoded design values                | `hardcoded.gif`         | live | M4        |
-| Check a downloaded project             | `inspect.gif`           | CI   | M5        |
-| Benchmark chart and refreshed hero     | chart image, `init.gif` | CI   | M6–M7     |
+| Agents                             | `agents.gif`            | live | M2        |
+| Works with Spec Kit (refreshed)    | `compose.gif`           | live | M3        |
+| Design tokens                      | `design-tokens.gif`     | CI   | M4        |
+| Hardcoded design values            | `hardcoded.gif`         | live | M4        |
+| Check a downloaded project         | `inspect.gif`           | CI   | M5        |
+| Benchmark chart and refreshed hero | chart image, `init.gif` | CI   | M6–M7     |
 
 ### Risks and mitigations
 
