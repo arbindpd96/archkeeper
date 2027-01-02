@@ -172,7 +172,8 @@ async function downloadedFolder({ context, flags }: Session, theme: Theme): Prom
   for (;;) {
     const typed = (await context.prompter.text('Which folder?'))?.trim();
     if (typed === undefined) return undefined;
-    const folder = namesIn(typed)      .filter((name) => name !== '')
+    const folder = namesIn(typed)
+      .filter((name) => name !== '')
       .map((name) =>
         path.resolve(
           from,
