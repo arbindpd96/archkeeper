@@ -31,38 +31,45 @@ function exitingTestScript(profile: StackProfile): boolean {
   );
 }
 
+/** The test command that the stop check can run for a stack, and whether a project has it. */
+interface TestCommand {
+  readonly words: readonly string[];
+  readonly isIn: (profile: StackProfile, tools: readonly string[]) => boolean;
+}
+
+const TEST_COMMANDS: Readonly<Record<Stack, TestCommand>> = {
+  ts: {
+    words: ['npm', 'run', 'test'],
+    // Under Yarn Plug'n'Play there is no node_modules/.bin, so npm finds none of the script's tools.
+    isIn: (profile) => profile.pnp !== true && exitingTestScript(profile),
+  },
+  python: { words: ['pytest'], isIn: (_, tools) => tools.includes('pytest') },
+};
+
 /**
  * The test command init proposes for the stop check: the npm test script, else pytest.
  * It is npm under every package manager, since npm ships with Node.js.
  */
 export function proposedStopCommand(
   profile: StackProfile,
-  settled: Pick<Settled, 'stack' | 'tools'>,
+  { stack, tools }: Pick<Settled, 'stack' | 'tools'>,
 ): string[] | undefined {
-  // Under Yarn Plug'n'Play there is no node_modules/.bin, so npm finds none of the script's tools.
-  const npmRuns = profile.pnp !== true && exitingTestScript(profile);
-  if (npmRuns && settled.stack.includes('ts')) return ['npm', 'run', 'test'];
-  return settled.tools.includes('pytest') ? ['pytest'] : undefined;
+  const owner = STACKS.find((name) => stack.includes(name) && TEST_COMMANDS[name].isIn(profile, tools));
+  return owner && [...TEST_COMMANDS[owner].words];
 }
 
 function refuseFlag(problem: string, hint: string): never {
   throw new UsageError({ file: '--stop-check', location: '', problem, hint });
 }
 
-// The test commands detection found for a stack that --stack or the config's stack leaves out, each with its stack.
-function leftOutCommands(profile: StackProfile, stack: readonly Stack[]): [command: string, owner: Stack][] {
-  const found: [string, Stack][] = [];
-  if (profile.pnp !== true && exitingTestScript(profile)) found.push(['npm run test', 'ts']);
-  if (detectedTools(profile, ['python']).includes('pytest')) found.push(['pytest', 'python']);
-  return found.filter(([, owner]) => !stack.includes(owner));
-}
-
 function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], where: string): never {
-  const leftOut = leftOutCommands(profile, stack);
-  if (leftOut.length > 0) {
-    const commands = leftOut.map(([command]) => quoted(command)).join(' and ');
-    const owners = leftOut.map(([, owner]) => owner);
-    const is = leftOut.length === 1 ? 'is' : 'are';
+  // Detection found a test command for each of these, and --stack or the config's stack leaves them out.
+  const owners = STACKS.filter(
+    (name) => !stack.includes(name) && TEST_COMMANDS[name].isIn(profile, detectedTools(profile, [name])),
+  );
+  if (owners.length > 0) {
+    const commands = owners.map((owner) => quoted(TEST_COMMANDS[owner].words.join(' '))).join(' and ');
+    const is = owners.length === 1 ? 'is' : 'are';
     const languages = owners.map((owner) => STACK_NAMES[owner]).join(' and ');
     const flag = STACKS.filter((name) => stack.includes(name) || owners.includes(name)).join(',');
     refuseFlag(

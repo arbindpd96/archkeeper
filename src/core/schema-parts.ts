@@ -13,6 +13,11 @@ export const STACK_NAMES: Readonly<Record<Stack, string>> = {
   python: 'Python',
 };
 
+/** The languages of these stacks as a screen names them, such as `TypeScript and JavaScript, Python`. */
+export function stackNames(stack: readonly Stack[]): string {
+  return stack.map((name) => STACK_NAMES[name].replace('/', ' and ')).join(', ');
+}
+
 /** The form of a module, preset or block id: kebab-case, so it is safe in paths, markers and messages. */
 export const KEBAB_ID = new RegExp(`^${KEBAB_CASE}$`);
 

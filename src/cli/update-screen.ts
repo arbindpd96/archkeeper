@@ -2,7 +2,9 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import type { PathSummary } from '../core/plan-summary.js';
+import { stackNames } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
+import { NO_LANGUAGE } from '../core/stack-profile.js';
 import { mark } from './look/banner.js';
 import { type Row, rows } from './look/blocks.js';
 import { fold, page, shortened } from './look/lines.js';
@@ -150,7 +152,7 @@ export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned):
   const { next, stack, modules } = planned;
   return rows(theme, [
     { label: 'Size', text: next.config.preset },
-    { label: 'Found', text: stack.join(', ') || 'no TypeScript, JavaScript or Python yet' },
+    { label: 'Found', text: stackNames(stack) || NO_LANGUAGE },
     { label: 'Parts', text: modules.join(', ') },
     ...fileRows(planned, run.brand),
     ...screenRows(planned, updateNotices(run, planned)),
