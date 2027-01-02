@@ -4,22 +4,22 @@ archkeeper is built for Claude Code. Codex, Cursor, GitHub Copilot and Gemini CL
 
 <p align="center"><img src="media/adapters.gif" alt="archkeeper init --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md" width="100%"></p>
 
-On a first run, `init` asks whether you use one of them and suggests those your project has files of. In a script, or in a project that is already set up, answer with a flag:
+On a first run, `setup` asks whether you use one of them and suggests those your project has files of. In a script, or in a project that is already set up, answer with a flag:
 
 ```bash
-npx archkeeper init --yes --agents codex,cursor,copilot,gemini
+npx archkeeper setup --yes --agents codex,cursor,copilot,gemini
 ```
 
 Name only the ones you use. Two of them get files of their own:
 
 - **Gemini CLI** gets a `GEMINI.md` that imports `AGENTS.md`. Text you already have in it stays.
-- **Codex and Gemini CLI** get each skill but `/resolve`, `/fix` and `/sync-design` in `.agents/skills/` too, the same file as in `.claude/skills/`. Those three settle the conflicts of an update, draft fixes for what `doctor` finds and import design tokens, in Claude Code only. A skill of yours with the same name stays as it is.
+- **Codex and Gemini CLI** get each skill but `/resolve`, `/fix` and `/sync-design` in `.agents/skills/` too, the same file as in `.claude/skills/`. Those three settle the conflicts of an update, draft fixes for what `check` finds and import design tokens, in Claude Code only. A skill of yours with the same name stays as it is.
 
-`update` and `uninstall` treat these files like every other kit file.
+`update` and `remove` treat these files like every other file of archkeeper.
 
 ## What works where
 
-| Agent          | Rules in `AGENTS.md`                             | The kit's skills                                  | Guards and memory hooks | Checked               |
+| Agent          | Rules in `AGENTS.md`                             | archkeeper's skills                               | Guards and memory hooks | Checked               |
 | -------------- | ------------------------------------------------ | ------------------------------------------------- | ----------------------- | --------------------- |
 | Claude Code    | Yes, through `CLAUDE.md`                         | Yes                                               | Yes                     | Tested                |
 | Codex          | Yes                                              | Yes, in `.agents/skills/`, with `--agents codex`  | No                      | Per its documentation |

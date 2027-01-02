@@ -1,6 +1,6 @@
 # Prove it works
 
-"Done, everything works" can come from an agent that ran nothing. Every preset adds a short rule to `AGENTS.md` that asks every AI tool that reads the file to end a task with a report:
+"Done, everything works" can come from an agent that ran nothing. Every size adds a short rule to `AGENTS.md` that asks every AI tool that reads the file to end a task with a report:
 
 ```text
 What changed: src/cart/total.ts rounds each line before it sums; one new test.
@@ -10,7 +10,7 @@ Check it yourself: put items priced 0.10 and 0.20 in the cart; the total reads 0
 
 In Claude Code a hook also asks for the report when both are true:
 
-- Files changed since your last commit, other than docs and the kit's own.
+- Files changed since your last commit, other than docs and archkeeper's own.
 - Claude's last message has none of the three labels.
 
 It asks once for each set of changed files. When the [test check](format-and-tests.md#tests-before-done) then finds failing tests, Claude is asked for the report again, also when you said no before. The [memory hook](memory-and-decisions.md#feature-memory) and the test check can speak up at the same moment; that is normal.
@@ -30,7 +30,7 @@ It counts your own uncommitted edits too. The labels are in English, so a report
 ## Turn it off
 
 ```bash
-npx archkeeper modules disable proof
+npx archkeeper parts off proof
 ```
 
-In a new project, `init --modules -proof` leaves it out from the start.
+In a new project, `setup --parts -proof` leaves it out from the start.

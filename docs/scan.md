@@ -1,15 +1,15 @@
-# Inspect a downloaded project
+# Scan a downloaded project
 
-A project you download can bring its own Claude Code setup: programs that start by themselves (hooks, MCP servers), permissions and skills. Some of it runs as soon as you tell Claude Code that you trust the folder, and in a `claude -p` run, as scripts use it, even before. `inspect` lists it first.
+A project you download can bring its own Claude Code setup: programs that start by themselves (hooks, MCP servers), permissions and skills. Some of it runs as soon as you tell Claude Code that you trust the folder, and in a `claude -p` run, as scripts use it, even before. `scan` lists it first.
 
 ```bash
 cd ~
-npx archkeeper inspect Downloads/some-project
+npx archkeeper scan Downloads/some-project
 ```
 
-**Start it from outside the folder.** `npx` reads settings of the folder it starts in and can run a program there. `inspect` warns you when you started it inside, but by then that code may have run.
+**Start it from outside the folder.** `npx` reads settings of the folder it starts in and can run a program there. `scan` warns you when you started it inside, but by then that code may have run.
 
-`inspect` only reads and prints. It starts no program, not even git, opens no connection and writes nothing.
+`scan` only reads and prints. It starts no program, not even git, opens no connection and writes nothing.
 
 **Then, before you open the project:** open each file the report names, at its line. For a line with characters no editor shows, do what the report says after `Try:`. If you don't understand what an entry does, or something was not checked, don't trust the folder: ask somebody, or open it only in a container or a virtual machine.
 
@@ -32,7 +32,7 @@ Would run (1):
 | Would run                      | Hooks, local MCP servers, plugins, workflows, commands that run as a skill loads, and variables that can start a program or load code |
 | Would allow                    | Permissions, folders outside the project, and changes to the sandbox                                                                  |
 | Would send                     | Servers on other machines, and variables that redirect traffic or name another account                                                |
-| Not recognised by this version | Settings and files that this version of the kit does not know                                                                         |
+| Not recognised by this version | Settings and files that this version of archkeeper does not know                                                                      |
 | Notes                          | Files for other agents and all other variables, which are only named, and lines with characters no editor shows                       |
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments                                             |
 
@@ -43,7 +43,7 @@ Would run (1):
 
 ## What it does not promise
 
-`inspect` never says that a project is harmless. It judges no command, and it does not look at the code, its dependencies, install and build scripts, `.git/`, editor settings, or what `CLAUDE.md`, `AGENTS.md` and the rules tell an agent. Your own and managed settings, plugins and connectors are not read either.
+`scan` never says that a project is harmless. It judges no command, and it does not look at the code, its dependencies, install and build scripts, `.git/`, editor settings, or what `CLAUDE.md`, `AGENTS.md` and the rules tell an agent. Your own and managed settings, plugins and connectors are not read either.
 
 It sorts environment variables by their names alone. Any program can read variables of its own, so no list of those that start a program, load code or redirect traffic is complete. Every other variable is a note: if you don't know what one does, look it up.
 
