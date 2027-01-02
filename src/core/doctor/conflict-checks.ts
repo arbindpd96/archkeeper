@@ -61,7 +61,7 @@ function findingsIn(context: CheckContext, { path, certain }: ReadFile): Draft[]
   const isExample = exampleTest(text, lex);
   const draft = (line: number, words: (where: string) => Words): Draft => {
     const block = kitBlockAt(context, path, line);
-    const where = block === undefined ? 'this file' : `the kit's block "${block.id}"`;
+    const where = block === undefined ? 'this file' : `our block "${block.id}"`;
     const severity = errorIf(certain || graph.roots.uncertain.includes(path));
     return { id: 'MEM-18', severity, file: path, line, ...words(where) };
   };

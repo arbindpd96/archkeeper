@@ -29,15 +29,13 @@ describe('doctor after an update merged', () => {
     expect(await updated(dir)).toBe(0);
     const { findings } = installAt(dir, AFTER);
     expect(findings.map(rowOf)).toEqual([`INS-05 info ${WHY}:-`, 'INS-05 info AGENTS.md:-']);
-    for (const { why } of findings) expect(why).toContain('merges the kit’s later ones in where it can');
+    for (const { why } of findings) expect(why).toContain('merges our later ones in where it can');
   });
 
   it('still says that a changed settings entry gets no later kit change', async () => {
     const dir = await installed();
     edit(dir, SETTINGS, (text) => text.replace(/(format-on-edit\.mjs"\s*\],\s*"timeout": )\d+/, '$17'));
-    expect(onlyFinding(dir, 'INS-05').why).toBe(
-      'update keeps your version, without the kit’s later changes.',
-    );
+    expect(onlyFinding(dir, 'INS-05').why).toBe('update keeps your version, without our later changes.');
   });
 
   it('warns of a conflict in a skill until it is resolved', async () => {
@@ -68,7 +66,7 @@ describe('doctor after an update merged', () => {
     const at = read(dir, 'AGENTS.md').split('\n').indexOf('<<<<<<< yours') + 1;
     const found = findingsAt(dir, installAt(dir, AFTER).lock).filter(({ id }) => id === 'MEM-18');
     expect(found.map(({ file, line }) => [file, line])).toEqual([['AGENTS.md', at]]);
-    expect(found[0]?.problem).toContain('an unresolved conflict is left in the kit\'s block "agent-rules"');
+    expect(found[0]?.problem).toContain('an unresolved conflict is left in our block "agent-rules"');
     expect(found[0]?.fix).toContain(`delete the ||||||| line with the old text (line ${String(at + 3)})`);
   });
 
@@ -86,7 +84,7 @@ describe('doctor after an update merged', () => {
       expect(waits(dir)).toEqual([`INS-06 warn ${WHY}:-`]);
       const found = findingsAt(dir, installAt(dir, AFTER).lock).filter(({ id }) => id === 'MEM-18');
       expect(found.map(({ file }) => file)).toEqual(['AGENTS.md']);
-      expect(found[0]?.problem).toContain("of a conflict that update wrote is left in the kit's block");
+      expect(found[0]?.problem).toContain('of a conflict that update wrote is left in our block');
     },
   );
 

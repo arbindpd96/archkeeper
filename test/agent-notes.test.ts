@@ -169,7 +169,7 @@ describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => 
     }
     const found = onlyFinding(dir, 'INS-18');
     expect(found).toMatchObject({ severity: 'info', file: SHARED });
-    expect(found.fix).toBe(`move ${SHARE_LINE} below the kit's block; above it, git ignores the notes.`);
+    expect(found.fix).toBe(`move ${SHARE_LINE} below our block; above it, git ignores the notes.`);
   });
 
   it('never advises sharing the folder that is for one computer', async () => {

@@ -41,7 +41,7 @@ function toolFindings(
         severity: 'warn',
         file,
         line: null,
-        problem: `this skill of the kit has a name that ${tool.name} uses too.`,
+        problem: `this skill of ours has a name that ${tool.name} uses too.`,
         why: 'Claude may load the wrong one of two skills with the same name.',
         fix: `keep the one from ${tool.name} and delete ${shown(file)}, or stop using ${tool.name} here.`,
       },
@@ -57,23 +57,23 @@ function clashFinding({ name, file, kitFile, hasBoth, instead }: SlashClash): Fo
       severity: 'info',
       problem: `this is your own /${name}, so ${BRAND.displayName}'s is called /${instead} here.`,
       why: 'Claude Code runs only one of two commands with the same name.',
-      fix: `nothing is required; to have the kit's as /${name}, rename yours and run ${UPDATE}.`,
+      fix: `nothing is required; to have ours as /${name}, rename yours and run ${UPDATE}.`,
     };
   }
   if (hasBoth) {
     return {
       ...common,
       severity: 'warn',
-      problem: `this is your own /${name}, and the kit has a /${name} too.`,
+      problem: `this is your own /${name}, and we have a /${name} too.`,
       why: 'Claude Code runs only one of two commands with the same name.',
-      fix: `rename yours, or delete ${shown(kitFile)} to do without the kit's.`,
+      fix: `rename yours, or delete ${shown(kitFile)} to do without ours.`,
     };
   }
   return {
     ...common,
     severity: 'info',
     problem: `this is your own /${name}, so ${BRAND.displayName} leaves out its /${name}.`,
-    why: "the kit's texts still name that command, and mean the kit's.",
+    why: 'our texts still name that command, and mean ours.',
     fix: `nothing is required if that is on purpose; else rename yours and run ${UPDATE}.`,
   };
 }
@@ -92,7 +92,7 @@ function formerFindings({ lock, state }: Pick<Install, 'lock' | 'state'>): Found
         file,
         line: null,
         problem: `/${old} is now /${now}, and both are here, since you changed this one.`,
-        why: 'yours keeps working, but gets no later change of the kit.',
+        why: 'yours keeps working, but gets no later change of ours.',
         fix: `nothing is required; to have one, move your changes to ${shown(next)} and delete this file.`,
       },
     ];

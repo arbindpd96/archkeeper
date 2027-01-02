@@ -63,7 +63,7 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     const programs = calmPrograms();
     const found = onlyFinding(dir, 'INS-08', { programs });
     expect(found.severity).toBe('error');
-    expect(found.fix).toContain('the lock says the kit wrote it: see in git who changed both');
+    expect(found.fix).toContain('the lock says that we wrote it: see in git who changed both');
     expect(programs.tested).not.toContain(GUARD);
   });
 

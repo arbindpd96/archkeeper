@@ -61,7 +61,7 @@ function ignored({ next, modules }: Planned): { readonly problem: string; readon
   const preset = String(presetOf(next.config));
   const why = Object.hasOwn(IGNORED_WHY, preset) ? IGNORED_WHY[preset] : undefined;
   if (why === undefined || modules.includes(PERMISSIONS)) return undefined;
-  const problem = `options.${PERMISSIONS}.preset is ${preset}, but modules.remove leaves out the ${PERMISSIONS} module, so the preset has no effect`;
+  const problem = `options.${PERMISSIONS}.preset is ${preset}, but the ${PERMISSIONS} part is off, so the preset has no effect`;
   return { problem, why };
 }
 

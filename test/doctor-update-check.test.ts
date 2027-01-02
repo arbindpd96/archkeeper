@@ -43,7 +43,7 @@ describe('INS-04 for what the project itself changed (#42)', () => {
     const found = onlyFinding(dir, 'INS-04');
     expect(found).toMatchObject({ severity: 'info', file: LOCK });
     expect(found.problem).toBe('update would change 1 path: AGENTS.md.');
-    expect(found.why).toContain('or someone changed the kit’s text and the lock');
+    expect(found.why).toContain('or someone changed what we wrote and the lock');
     const ran = await runDoctor(dir, ['--strict'], { brand: BRAND, programs: calmPrograms() });
     expect(ran.code).toBe(0);
     expect((await runUpdate(dir, ['--yes'], { brand: BRAND })).code).toBe(0);
@@ -63,7 +63,7 @@ describe('INS-04 for what the project itself changed (#42)', () => {
     rmSync(path.join(dir, WHY));
     expect(onlyFinding(dir, 'INS-04')).toMatchObject({
       severity: 'info',
-      problem: 'update would change only the kit’s own records.',
+      problem: 'update would change only our own records.',
     });
   });
 });
