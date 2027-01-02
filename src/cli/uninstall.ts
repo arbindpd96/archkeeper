@@ -28,7 +28,6 @@ import {
   uninstallNotices,
   uninstallPlanLines,
 } from './uninstall-report.js';
-import { stateFolder } from './update-legacy.js';
 import type { Notice } from './update-report.js';
 import {
   readUninstallState,
@@ -127,8 +126,7 @@ function showScreen(run: UninstallRun, theme: Theme, planned: Planned, plan: Uni
 }
 
 function isSetUp(run: UninstallRun): boolean {
-  const { legacy } = stateFolder(run.rootReal, run.brand);
-  return legacy !== undefined || existsSync(path.join(run.rootReal, run.brand.stateDir));
+  return existsSync(path.join(run.rootReal, run.brand.stateDir));
 }
 
 /** The whole run for a person at a terminal: one plan, one question with No picked, and how it ended. */

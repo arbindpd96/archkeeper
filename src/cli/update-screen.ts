@@ -30,7 +30,6 @@ const ROLES: Readonly<Record<Fate, Role>> = {
 /** The labels a screen has for those of a script's rows. */
 const LABELS: Readonly<Record<string, string>> = {
   renamed: 'Renamed',
-  moves: 'Renamed',
   waits: 'Waits',
   removes: 'Rule out',
   kept: 'Yours',
