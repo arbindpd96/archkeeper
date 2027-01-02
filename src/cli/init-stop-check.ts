@@ -198,8 +198,8 @@ export function detectedStopCommand({ profile, stack }: Planned): string[] | und
   return proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
 }
 
-// The step for a check with no command offers --stop-check only where init finds one for the flag to set; elsewhere it
-// shows what to paste, whole where the config has no options yet.
+// The flag helps only where init finds a command for it to set. Elsewhere the step shows what to paste, whole where the
+// config has no options yet.
 function offStep(planned: Planned, brand: Brand): string {
   if (detectedStopCommand(planned) !== undefined) {
     return `The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.`;
