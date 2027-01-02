@@ -1,0 +1,14 @@
+{
+  "size": 2000,
+  "sessionFiles": 30,
+  "sources": { "projects": 16, "sha256": "877aaf7f62e9a03d77dbfbe9e7e436a4217ab6932ebd86b06fa1b13788627674" },
+  "pool": { "commands": 22748, "sha256": "732a9b73c1a3e07d461693334cfc621144ee08b615bb9eccb6b0f0000c0b493f" },
+  "first": { "sha256": "5161d40b972e2a8a4501fad6b5d366e26e7647ca7e566ffad42a6217149bd206" },
+  "second": {
+    "sha256": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+    "leftOut": [
+      "d66682c88e26ac85a30aed8c3c449dae8f36be0dc1af686e92afd3ecc45dd8f1",
+      "9f0b6da2a30220571a1b3ab3b5791e0527a13538e1ed42c04ecbcc37e20dca55"
+    ]
+  }
+}

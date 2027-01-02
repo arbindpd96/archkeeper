@@ -52,6 +52,30 @@ function everyday({ has, value }) {
   };
 }
 
+const ofAll = ({ version, passes }, commands) => `${version}: ${number(passes)} of ${number(commands)}`;
+
+/** Commands of real sessions, for two versions side by side. Left out where nobody drew them. */
+function typedCommands(result) {
+  if (result === undefined) return undefined;
+  const { kits, list } = result;
+  const counted = kits.every(({ passes }) => passes !== null);
+  const { version, asks, refused, fixedRule } = kits.at(-1);
+  return {
+    what: 'Commands Claude Code typed, left alone',
+    measured: counted ? kits.map((kit) => ofAll(kit, list.commands)).join(' · ') : NOT_YET,
+    means: sentences(
+      `From its sessions in ${number(list.projects)} public projects, most of them of one company, mostly in Go.`,
+      counted
+        ? `In ${version} you are asked before ${number(asks)}, and ${number(refused)} are blocked.`
+        : '',
+      counted && fixedRule > 0
+        ? `${number(fixedRule)} of those only for words such as \`rm -rf\`, which [you can allow](docs/guards.md#options).`
+        : '',
+      '[How they were drawn](benchmarks/agent-commands/README.md).',
+    ),
+  };
+}
+
 function editedFiles(edited, changed, bytes) {
   if (edited === 0) return 'It edited none of their own files.';
   const back = `It edited ${plural(edited, 'file')} of theirs`;
@@ -128,10 +152,14 @@ function size({ has, value }) {
   };
 }
 
-/** What was measured, each with its number and a sentence on what it means: first what you gain, then what it costs. */
-export function measuredRows(result) {
+/**
+ * What was measured, each with its number and a sentence on what it means: first what you gain, then what it costs.
+ * `typed` is the result of `benchmarks/agent-commands/`, and without it that row is left out.
+ */
+export function measuredRows(result, typed) {
   const numbers = lookup(result);
-  return [accidents, everyday, roundTrip, tokens, wait, size].flatMap((row) => row(numbers, result) ?? []);
+  const rows = [accidents, everyday, () => typedCommands(typed), roundTrip, tokens, wait, size];
+  return rows.flatMap((row) => row(numbers, result) ?? []);
 }
 
 const plain = (text) => text.replaceAll(/\[([^\]]+)\]\([^)]*\)/g, '$1').replaceAll('`', '');
@@ -152,8 +180,8 @@ const day = (date) =>
     timeZone: 'UTC',
   });
 
-/** The README's block, from its begin mark to its end mark, out of a result file alone. */
-export function readmeBlock(result) {
+/** The README's block, from its begin mark to its end mark, out of the result files alone. */
+export function readmeBlock(result, typed) {
   return [
     BEGIN,
     '<!-- prettier-ignore-start -->',
@@ -164,7 +192,7 @@ export function readmeBlock(result) {
     '',
     '| What we measured | Result | What it means for you |',
     '| --- | ---: | --- |',
-    ...measuredRows(result).map(
+    ...measuredRows(result, typed).map(
       ({ what, measured, means }) =>
         `| ${what} | ${measured === NOT_YET ? NOT_YET : `**${measured}**`} | ${means} |`,
     ),

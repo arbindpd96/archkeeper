@@ -24,7 +24,15 @@ From the announcement on, the live acceptance is the maintainer's again, and so 
 
    `build:plugin` writes `plugin/` and `.claude-plugin/` (ADR-0016). Run it after `version-packages`, since the plugin's manifest holds the version, and not at all for a prerelease. `main` is the plugin's only channel: once the release is merged, users get the new plugin when they run `claude plugin marketplace update archkeeper` and `claude plugin update archkeeper@archkeeper --scope project` (or the scope they installed it in), or by themselves if they turned on auto-update for this marketplace, which is off by default. The `Claude Code plugin` job fails a final release whose plugin differs from the build or was not validated by Claude Code, a new final version without its `chore(release): vX.Y.Z` commit, and any other pull request that changes these two folders, a prerelease's included. The plugin's first commit is the first final release after v0.3 M1.
 
-3. **Tag and push.** On `main` at the release commit:
+3. **Tag and push.** On `main` at the release commit. If `benchmarks/agent-commands/result.json` holds a count for this version, compare the guard first:
+
+   ```sh
+   npm ci --ignore-scripts
+   npm run build
+   shasum -a 256 dist/hooks/guard-bash.mjs
+   ```
+
+   The sum must be this version's `guardSha256`. If it differs, set no tag: the count is of another guard. Take its row out of the README in a pull request first, and do not count the list again. Then:
 
    ```sh
    git tag vX.Y.Z

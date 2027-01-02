@@ -1,0 +1,26 @@
+{
+  "date": null,
+  "list": {
+    "sha256": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
+    "commands": 2000,
+    "projects": 15
+  },
+  "kits": [
+    {
+      "version": "0.3.2",
+      "guardSha256": null,
+      "passes": null,
+      "asks": null,
+      "refused": null,
+      "fixedRule": null
+    },
+    {
+      "version": "0.4.0",
+      "guardSha256": null,
+      "passes": null,
+      "asks": null,
+      "refused": null,
+      "fixedRule": null
+    }
+  ]
+}
