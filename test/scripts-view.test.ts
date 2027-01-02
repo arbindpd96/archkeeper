@@ -6,12 +6,9 @@ import { fixtureCopy, runCliProcess, SCRIPT_TIMEOUT_MS, tempDir, withEnv } from 
 import { jsonRuns } from './scripts-view-runs.js';
 
 const STORED = path.join(import.meta.dirname, '__snapshots__/scripts-view/0.3.2.txt');
-/** The only sentences of a report that changed since 0.3.2, each because it names a renamed command. */
+/** The only sentences of a report that changed since 0.3.2, each because it named a renamed command. */
 const RENAMED: readonly (readonly [before: string, after: string])[] = [
-  [
-    'is outside the project, so doctor did not check it.',
-    'is outside the project, so check did not check it.',
-  ],
+  ['is outside the project, so doctor did not check it.', 'is outside the project, so it was not checked.'],
   ['guides one small change; init --guided adds it.', 'guides one small change; setup --guided adds it.'],
 ];
 /** What a script runs one after the other in one project, with the exit code of each. */

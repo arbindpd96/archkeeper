@@ -50,7 +50,7 @@ export function movedSchema(next: NextConfig, version: string, brand: Brand): Ne
   return { ...parseConfig(text, brand), text, changed: true };
 }
 
-/** The words `init --modules` takes for the same choice, such as `+knowledge`. */
+/** The words `setup --parts` takes for the same choice, such as `+knowledge`. */
 export function moduleWords({ ids, isOn }: ModuleChoice): string {
   return ids.map((id) => `${isOn ? '+' : '-'}${id}`).join(',');
 }

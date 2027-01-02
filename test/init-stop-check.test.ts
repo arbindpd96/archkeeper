@@ -188,7 +188,7 @@ describe('init sets the stop check in a scripted run only with --stop-check (#38
       '--stop-check: needs the stop-check module, which only the full preset has',
     );
     expect(result.stderr).toContain(
-      `pass --preset full or --modules +stop-check; checks.stop under options.stop-check in ${CONFIG} holds its command`,
+      `pass --preset full or --parts +stop-check; checks.stop under options.stop-check in ${CONFIG} holds its command`,
     );
   });
 

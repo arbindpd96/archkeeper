@@ -43,7 +43,7 @@ function outsideFinding({ import: { path }, file }: Checked): Unplaced | undefin
   return {
     id: 'MEM-07',
     severity: 'info',
-    problem: `@${shown(path)} is outside the project, so ${WORDS.check} did not check it.`,
+    problem: `@${shown(path)} is outside the project, so it was not checked.`,
     why: `Claude Code loads it only on machines that have this file, once the person approves outside imports.${dropped}`,
     fix: personal
       ? 'nothing is required; delete the line if you no longer need the file.'

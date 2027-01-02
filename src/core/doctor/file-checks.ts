@@ -32,7 +32,7 @@ export const UNCHECKED: Readonly<Record<UncheckedReason, Finding>> = {
   'linked-out': unchecked(
     'it is a link that leaves the project',
     MAY_LOAD,
-    `nothing is required; keep the file in the project if you want ${WORDS.check} to check it.`,
+    'nothing is required; keep the file in the project to have it checked.',
   ),
   unreadable: unchecked(
     'it cannot be read, or it is one of your own Claude Code files',
@@ -115,12 +115,12 @@ const LEXER_LIMITS: Readonly<Record<'work' | 'depth' | 'marked', Finding>> = {
   work: unchecked(
     `its Markdown takes more work to read than ${WORDS.check} spends on one file`,
     OVER_LIMIT,
-    `nothing is required; split the file if you want ${WORDS.check} to check it.`,
+    'nothing is required; split the file to have it checked.',
   ),
   depth: unchecked(
     `it nests deeper than ${WORDS.check} reads (64 levels)`,
     OVER_LIMIT,
-    `nothing is required; nest its lists or quotes less if you want ${WORDS.check} to check it.`,
+    'nothing is required; nest its lists or quotes less to have it checked.',
   ),
   marked: unchecked(
     'the Markdown reader that Claude Code uses fails on it',

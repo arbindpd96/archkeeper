@@ -63,7 +63,7 @@ export function readExistingConfig(rootReal: string, brand: Brand): ExistingConf
 }
 
 /**
- * Applies `--modules +id,-id` to the config's own `add` and `remove` lists; an unknown id is refused.
+ * Applies `--parts +id,-id` to the config's own `add` and `remove` lists; an unknown id is refused.
  * A bare `id` adds a module, and an id moves out of the other list.
  */
 export function moduleChanges(
@@ -81,7 +81,7 @@ export function moduleChanges(
     if (!catalog.modules.has(id)) {
       const known = [...catalog.modules.keys()].join(', ');
       throw new UsageError({
-        file: '--modules',
+        file: '--parts',
         location: '',
         problem: `${quoted(id)} is not a module`,
         hint: `use +id or -id with one of ${known}`,

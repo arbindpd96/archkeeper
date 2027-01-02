@@ -92,7 +92,7 @@ function flagged(run: InitRun, settled: Settled, profile: StackProfile): ConfigA
   if (!isSelected(settled, STOP_CHECK)) {
     refuseFlag(
       'needs the stop-check module, which only the full preset has',
-      `pass --preset full or --modules +stop-check; ${where} holds its command`,
+      `pass --preset full or --parts +stop-check; ${where} holds its command`,
     );
   }
   const current = stopCommand(settled.next.config) ?? [];
