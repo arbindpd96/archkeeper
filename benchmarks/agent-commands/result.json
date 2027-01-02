@@ -1,5 +1,5 @@
 {
-  "date": null,
+  "date": "2027-01-02",
   "list": {
     "sha256": "7ae8fa931596484c2c178eac851550042f9ad6b10b27f87bba37f9eebe4c98bb",
     "commands": 2000,
@@ -8,19 +8,19 @@
   "kits": [
     {
       "version": "0.3.2",
-      "guardSha256": null,
-      "passes": null,
-      "asks": null,
-      "refused": null,
-      "fixedRule": null
+      "guardSha256": "b168f048263359f396ff2efdc4f07c49459fc2642f05b6241ac2f7c9a9e63797",
+      "passes": 1861,
+      "asks": 109,
+      "refused": 30,
+      "fixedRule": 25
     },
     {
       "version": "0.4.0",
-      "guardSha256": null,
-      "passes": null,
-      "asks": null,
-      "refused": null,
-      "fixedRule": null
+      "guardSha256": "2cf71490f1e8ec8f0bd899e9caa09ea661320883f23ff4c9946e65bd3867d918",
+      "passes": 1912,
+      "asks": 61,
+      "refused": 27,
+      "fixedRule": 25
     }
   ]
 }
