@@ -6,7 +6,7 @@ import { type PathSummary, type PlanRow, rowsByFolder, summarizePlan } from '../
 import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
-import { compareText } from '../core/text.js';
+import { compareText, counted } from '../core/text.js';
 import { jsonLine, type Printed } from './output.js';
 import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
@@ -62,8 +62,8 @@ function modifiedNotices(run: UninstallRun, plan: UninstallPlan, lock: Lock): No
   return [...plan.writes].flatMap(([path, content]): Notice[] => {
     if (content === null) return [];
     const taken = plan.ops.filter((op) => op.path === path && op.kind === 'delete' && op.entry !== undefined);
-    const [one, many] = lock.blocks.has(path) ? ['block', 'blocks'] : ['entry', 'entries'];
-    const count = `${String(taken.length)} kit ${taken.length === 1 ? one : many}`;
+    const [one, many] = lock.blocks.has(path) ? ['kit block'] : ['kit entry', 'kit entries'];
+    const count = counted(taken.length, one, many);
     const what = run.flags.verbose === true ? taken.map((op) => op.entry).join(', ') : count;
     return [['modify', 'yellow', `${path} (takes out ${what})`]];
   });

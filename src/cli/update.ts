@@ -15,7 +15,7 @@ import { droppedLines, presetLine, stackLine } from './plan-lines.js';
 import { takesProtection } from './plan-rows.js';
 import type { Reporter } from './reporter.js';
 import { startRun } from './run.js';
-import { agreesToPlan, screenFor } from './screen.js';
+import { agreesToPlan, screenFor, stoppedPage } from './screen.js';
 import { clashWarnings } from './slash-clashes.js';
 import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -129,10 +129,7 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
 export function cancelled(run: UpdateRun): number {
   const theme = screenFor(run.session);
   // Only an answer cancels a run, and only a screen asks.
-  if (theme !== undefined) {
-    const stopped = badge(theme, 'note', 'Stopped. Nothing was written.');
-    run.session.context.output.stdout(page(fold(theme, stopped)));
-  }
+  if (theme !== undefined) run.session.context.output.stdout(stoppedPage(theme));
   return 1;
 }
 

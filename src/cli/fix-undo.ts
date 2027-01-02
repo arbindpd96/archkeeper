@@ -5,7 +5,7 @@ import { sameKitBlocks } from '../core/fix/fix-blocks.js';
 import { goneFindings } from '../core/fix/gone-findings.js';
 import { exactHash } from '../core/hash.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
-import { quoted } from '../core/text.js';
+import { counted, quoted } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { applyWrites } from './apply.js';
 import { assertRealStateFolders, backupsFolder, readBackupBlob } from './backup.js';
@@ -149,8 +149,8 @@ function writeBack({ context, rootReal, report }: UndoRun, restored: readonly Re
 async function tookBack(run: UndoRun, restored: readonly Restored[], size: ChangeSize): Promise<boolean> {
   const { context, report, record } = run;
   if (!canAskPerson(context)) refuseToAsk(COMMAND);
-  const count = restored.length === 1 ? '1 file' : `${String(restored.length)} files`;
-  const question = `Take back the fix of ${runTime(record.run)} in ${count}?${scrollHint(size)}`;
+  const files = counted(restored.length, 'file');
+  const question = `Take back the fix of ${runTime(record.run)} in ${files}?${scrollHint(size)}`;
   if ((await context.prompter.confirm(question, false)) !== true) {
     report.say('Nothing was changed.');
     return false;
