@@ -1,20 +1,25 @@
 import type { Brand } from '../core/brand.js';
 import { npxLine, WORDS } from '../core/command-words.js';
+import { COMMANDS } from './commands.js';
 import { type Row, rows, withCommand } from './look/blocks.js';
 import { columnsOf, fold, page, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 
 type Line = readonly [typed: string, says: string];
 
-const commandLines = ({ binName }: Brand): readonly Line[] => [
-  [WORDS.setup, 'set up this project'],
-  [WORDS.check, 'find what is wrong or out of date'],
-  [WORDS.fix, 'go through the drafted fixes, one by one'],
-  [WORDS.update, 'get a newer version, keep your changes'],
-  [WORDS.parts, 'turn parts on or off'],
-  [`${WORDS.scan} <folder>`, 'look into a downloaded project first'],
-  [WORDS.remove, `take ${binName} out again`],
-];
+/** The commands as a person meets them; one that is not named here comes last. */
+const ORDER: readonly string[] = [WORDS.setup, WORDS.check, WORDS.fix, WORDS.update, WORDS.parts, WORDS.scan];
+
+function commandLines({ binName }: Brand): readonly Line[] {
+  const place = (name: string): number => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length);
+  return [...COMMANDS]
+    .sort((left, right) => place(left.name) - place(right.name))
+    .flatMap(({ name, short, takes }) =>
+      short === null
+        ? []
+        : [[takes === undefined ? name : `${name} ${takes}`, short.replace('<kit>', binName)] as const],
+    );
+}
 
 const SLASH_LINES: readonly Line[] = [
   ['/start', 'begin a feature'],
