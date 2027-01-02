@@ -5,6 +5,7 @@ import type { BlocksJob } from './blocks-job.js';
 import { uneditedSidecar } from './blocks-sidecar.js';
 import { conflictedBlocks, planUnwritableBlocks } from './blocks-unwritable.js';
 import { contentHash } from './hash.js';
+import { HELD } from './held-cause.js';
 import { type BlockEntry, type Removal, withPending } from './lock.js';
 import { mergeStep, type MergeTaken } from './merge3/merge-step.js';
 import { mergeBlockBody, type MergeOutcome } from './merge3/merge-text.js';
@@ -59,7 +60,7 @@ function missingBlock(block: KitBlock): Decision {
   if (block.base === null) {
     return { id, op: 'insertBlock', reason: 'adds the kit block', entry: { base: kitHash }, body };
   }
-  const reason = 'the user deleted the kit block; recorded in removed[] so it is never added back';
+  const reason = `${HELD.deleted} the kit block; recorded in removed[] so it is never added back`;
   return { id, op: 'respectRemoval', reason, removal: true };
 }
 
@@ -115,7 +116,7 @@ function droppedDecision(
   return {
     id,
     op: 'skip',
-    reason: 'the kit no longer writes it, but the user changed it; kept',
+    reason: `${HELD.dropped} the user changed it; kept`,
     entry: lock,
   };
 }
@@ -137,7 +138,7 @@ function decide(job: BlocksJob, file: BlocksFile): Decision[] {
     if (job.isRemoved(block.id)) {
       // Only a lock entry left beside the removal, as a rebuilt lock can hold, still changes the lock.
       const op = lock.has(block.id) ? 'respectRemoval' : 'skip';
-      return { id: block.id, op, reason: 'the user deleted it earlier; the kit never adds it back' };
+      return { id: block.id, op, reason: `${HELD.deleted} it earlier; the kit never adds it back` };
     }
     const found = current.get(block.id);
     if (found === undefined) return missingBlock(block);
@@ -165,7 +166,7 @@ function guardedStrips(job: BlocksJob, file: BlocksFile, decisions: readonly Dec
     const kept = decision.strip === true ? why(decision.id) : undefined;
     if (kept === undefined) return decision;
     const entry = lock.get(decision.id);
-    const reason = `the kit no longer writes it, but ${kept}; kept`;
+    const reason = `${HELD.dropped} ${kept}; kept`;
     return { id: decision.id, op: 'skip', reason, ...(entry === undefined ? {} : { entry }) };
   });
 }
@@ -207,7 +208,7 @@ function changesAny({ replace, merged, remove, insert }: Required<BlockEdits>): 
 // A known gap: ADR-0014 would rewrite the kit's own sidecar, but the lock keeps no hash of the whole sidecar.
 // Once the user edits the file outside its blocks, that sidecar looks edited too, so it is kept.
 function keptBlocksSidecarReason(sidecar: string, path: string): string {
-  return `${sidecar} no longer matches ${path} with the kit blocks swapped in, so the kit cannot tell it from one the user edited and leaves it alone; delete it and run again to get the newest kit version`;
+  return `${sidecar} no longer matches ${path} with the kit blocks swapped in, ${HELD.sidecarUnsure}; delete it and run again to get the newest kit version`;
 }
 
 function withSidecar(

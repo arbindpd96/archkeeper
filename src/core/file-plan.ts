@@ -1,5 +1,6 @@
 import type { Brand } from './brand.js';
 import { contentHash } from './hash.js';
+import { HELD } from './held-cause.js';
 import { type FileEntry, withPending } from './lock.js';
 import { mergeStep, type PathMerge, USER_CHANGED } from './merge3/merge-step.js';
 import { mergeOwnedText } from './merge3/merge-text.js';
@@ -65,7 +66,7 @@ function kitFile(job: FileJob, entry: RenderedFile): KitFile {
 }
 
 function userDeleted(job: FileJob): PathOutcome {
-  const reason = 'the user deleted it; recorded in removed[] so the kit never recreates it';
+  const reason = `${HELD.deleted} it; recorded in removed[] so the kit never recreates it`;
   return { ops: [{ kind: 'respectRemoval', path: job.path, reason }], removed: [{ path: job.path }] };
 }
 
@@ -196,13 +197,13 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
     return outcome(job, 'skip', 'create-only files stay after the kit stops writing them', keep);
   }
   if (job.held !== undefined) {
-    return outcome(job, 'skip', `the kit no longer writes it, but ${job.held}; kept`, keep);
+    return outcome(job, 'skip', `${HELD.dropped} ${job.held}; kept`, keep);
   }
   if (state === undefined) {
     return outcome(job, 'delete', 'the kit no longer writes it, and it is already gone');
   }
   if (!isAsWritten(state, settled)) {
-    return outcome(job, 'skip', 'the kit no longer writes it, but it is not as the kit wrote it; kept', keep);
+    return outcome(job, 'skip', `${HELD.dropped} it is not as the kit wrote it; kept`, keep);
   }
   const reason = 'the kit no longer writes it, and it is unchanged since the kit wrote it';
   return deletedOutcome(job, settled, reason);
@@ -218,7 +219,7 @@ export function planFile(job: FileJob): PathOutcome {
   if (job.removed) {
     // Only a lock entry left beside the removal, as a rebuilt lock can hold, still changes the lock.
     const kind = lock === undefined ? 'skip' : 'respectRemoval';
-    const reason = 'the user deleted it earlier; the kit never recreates it';
+    const reason = `${HELD.deleted} it earlier; the kit never recreates it`;
     return { ops: [{ kind, path: job.path, reason }], removed: [] };
   }
   const file = kitFile(job, entry);
