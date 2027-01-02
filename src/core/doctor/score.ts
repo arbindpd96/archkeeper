@@ -75,6 +75,16 @@ export function nextFix(findings: readonly DoctorFinding[]): NextFix | undefined
   return { finding, value: valueOf(findings.filter((one) => one !== finding)) };
 }
 
+/** The findings by how much they matter: errors, then the warnings that weigh as much as one, then the rest. */
+export function weightiestFirst(findings: readonly DoctorFinding[]): DoctorFinding[] {
+  const rank = (finding: DoctorFinding): number => {
+    if (finding.severity === 'error') return 0;
+    if (finding.severity === 'info') return 3;
+    return shareLeft(finding) === HEAVY ? 1 : 2;
+  };
+  return [...findings].sort((left, right) => rank(left) - rank(right));
+}
+
 function badgeColour(value: number, partial: boolean): string {
   if (value >= 90 && !partial) return 'brightgreen';
   return value >= 60 ? 'yellow' : 'red';

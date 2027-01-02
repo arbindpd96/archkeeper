@@ -9,13 +9,18 @@ import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
 import { type MemoryReport, memoryReport } from '../core/doctor/shared-memory.js';
 import { UsageError } from '../core/errors.js';
+import { DRAFTING_MODULE, takesDraft } from '../core/fix/by-hand.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
+import { SLASH } from '../core/slash-names.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
+import { skillCommand } from '../hooks/runtime/skill-command.js';
 import { repositoryRoot } from '../system/git.js';
+import { askingOf } from './asking.js';
 import { baseFolder } from './blob-store.js';
+import { type CheckFacts, checkPage } from './check-screen.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
@@ -42,11 +47,13 @@ Markdown for a README and nothing else.`;
 interface DoctorFlags {
   readonly strict?: boolean;
   readonly badge?: boolean;
+  readonly verbose?: boolean;
 }
 
 /** The project doctor looked at, and whether it checked an install or audited a project that never had one. */
 interface Checked extends InstallReport, MemoryReport {
   readonly root: string;
+  readonly rootReal: string;
   readonly mode: DoctorMode;
 }
 
@@ -165,7 +172,7 @@ function checkedProject(session: Session): Checked {
   const [root, rootReal] = projectRoot(context, session.flags().cwd, WORDS.check);
   const mode = modeFor(session, rootReal, WORDS.check);
   const report = mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
-  return { ...report, root, mode };
+  return { ...report, root, rootReal, mode };
 }
 
 function runBadge(session: Session, strict: boolean): number {
@@ -175,12 +182,44 @@ function runBadge(session: Session, strict: boolean): number {
   return doctorExitCode(findings, strict);
 }
 
-function runDoctor(session: Session, strict: boolean): number {
+/** The command that drafts fixes, where the project has its skill and a finding in a file of the user's takes one. */
+function draftCommand({ findings, lock, rootReal }: Checked, brand: Brand): string | undefined {
+  if (lock?.modules.includes(DRAFTING_MODULE) !== true) return undefined;
+  const isOurs = (file: string | null): boolean =>
+    file !== null && lock.files.get(file)?.strategy === 'owned';
+  const canDraft = findings.some((finding) => takesDraft(finding) && !isOurs(finding.file));
+  const command = canDraft ? skillCommand(rootReal, SLASH.fix, brand, '') : '';
+  return command === '' ? undefined : command;
+}
+
+function factsOf(checked: Checked, brand: Brand, isVerbose: boolean): CheckFacts {
+  const { findings, scored, rootReal, mode } = checked;
+  return {
+    folder: path.basename(rootReal),
+    isSetUp: mode === 'install',
+    score: memoryScore(scored),
+    findings: reportedFindings(findings),
+    problems: findings.filter(({ severity }) => severity !== 'info').length,
+    drafts: draftCommand(checked, brand),
+    isVerbose,
+  };
+}
+
+function runDoctor(session: Session, strict: boolean, isVerbose: boolean): number {
+  const { interactive, report } = askingOf(session);
+  const { output, brand } = session.context;
+  const checked = checkedProject(session);
+  if (!interactive) return reportDoctor(session, strict, checked);
+  output.stdout(checkPage(report.theme, factsOf(checked, brand, isVerbose), brand));
+  return doctorExitCode(checked.findings, strict);
+}
+
+function reportDoctor(session: Session, strict: boolean, checked: Checked): number {
   const { context, info } = session;
   const json = session.flags().json === true;
   const reporter = reporterFor(context, session.flags());
   const { say, paint } = reporter;
-  const { findings: found, scored, lock, root, mode } = checkedProject(session);
+  const { findings: found, scored, lock, root, mode } = checked;
   const findings = reportedFindings(found);
   const report: CommandReport = {
     reportVersion: REPORT_VERSION,
@@ -211,8 +250,9 @@ export const setupDoctor: CommandSetup = (command, session) => {
   command
     .option('--strict', 'Exit 1 on a warning too, such as in CI')
     .option('--badge', 'Print only the score, as a Markdown badge for a README')
+    .option('--verbose', 'Show every finding on a terminal, and why each matters')
     .addHelpText('after', EXIT_HELP)
-    .action(({ strict = false, badge = false }: DoctorFlags) => {
-      session.finish(badge ? runBadge(session, strict) : runDoctor(session, strict));
+    .action(({ strict = false, badge = false, verbose = false }: DoctorFlags) => {
+      session.finish(badge ? runBadge(session, strict) : runDoctor(session, strict, verbose));
     });
 };

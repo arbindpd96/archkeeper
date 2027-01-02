@@ -1,0 +1,41 @@
+== 40 columns, plain
+   /^\  ‹name› check  webshop
+
+   100 of 100  ########  0 findings
+
+   + All good. Nothing to do.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›100‹/› of 100  ‹teal›████████‹/›  0 findings
+
+   ‹bold green›✓ All good. Nothing to do.‹/›
+
+== 80 columns, plain
+   /^\  ‹name› check  webshop
+
+   100 of 100  #########################  0 findings
+
+   + All good. Nothing to do.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›100‹/› of 100  ‹teal›█████████████████████████‹/›  0 findings
+
+   ‹bold green›✓ All good. Nothing to do.‹/›
+
+== 120 columns, plain
+   /^\  ‹name› check  webshop
+
+   100 of 100  #########################  0 findings
+
+   + All good. Nothing to do.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›100‹/› of 100  ‹teal›█████████████████████████‹/›  0 findings
+
+   ‹bold green›✓ All good. Nothing to do.‹/›
