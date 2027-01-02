@@ -65,14 +65,24 @@ function onlyMakesNewFiles({ plan }: InitPlanned): boolean {
   return [...plan.writes.keys()].every((file) => plan.expected.get(file) === null);
 }
 
+/** What the plan says of git after `--yes`, in place of the question; only a warning can name the entries of `filters`. */
+const GIT_ROWS: Readonly<Partial<Record<GitState, string>>> = {
+  dirty: 'has changes that are not committed, and cannot tell them from ours',
+  'not-a-repo': 'not used here yet, so it could not undo the setup',
+  ignored: 'ignores this folder, so it could not undo the setup',
+  unknown: 'could not be checked, so we cannot say whether it could undo the setup',
+};
+
 // Nothing of the person's can be lost where setup only makes new files, so the plan says it in a row and no question
-// comes. Without a clear answer from git the question stays.
-function gitRow(planned: InitPlanned, git: GitState): string | undefined {
-  if (!onlyMakesNewFiles(planned)) return undefined;
-  if (git === 'ignored') return 'ignores this folder, so it keeps no record of it';
-  return git === 'not-a-repo'
-    ? 'not used here yet; type git init to be able to undo later changes'
-    : undefined;
+// comes. Without a clear answer from git the question stays, but for whoever said yes before.
+function gitRow({ asking }: InitRun, planned: InitPlanned, git: GitState): string | undefined {
+  const isGone = git === 'not-a-repo' || git === 'ignored';
+  if (!onlyMakesNewFiles(planned) || !isGone) {
+    return asking.yes && !asking.interactive ? GIT_ROWS[git] : undefined;
+  }
+  return git === 'ignored'
+    ? 'ignores this folder, so it keeps no record of it'
+    : 'not used here yet; type git init to be able to undo later changes';
 }
 
 async function haltBeforeNoUndo(
@@ -127,7 +137,7 @@ export async function haltBeforeSetupInPerson(
   const leavesOut = await haltBeforeLeavingOut(run, planned);
   if (leavesOut !== undefined) return leavesOut;
   if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return STOP;
-  const row = gitRow(planned, git);
+  const row = gitRow(run, planned, git);
   return (
     (await haltBeforeCommands(run, unasked)) ??
     (row === undefined ? await haltBeforeNoUndo(run, git) : undefined) ??

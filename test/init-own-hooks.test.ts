@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { runInit } from './init-helpers.js';
+import { runInit, unfolded } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { read, SETTINGS } from './update-helpers.js';
 
@@ -38,6 +38,19 @@ describe("init beside a project's own hooks (#45)", () => {
     expect(result.stderr.split(WARNING)).toHaveLength(2);
     expect(result.stderr).not.toContain('Notification');
     expect(read(dir, SETTINGS)).toContain(own.command);
+  });
+
+  it.each([
+    ['who is asked', [], { answers: ['medium', 'no'] }],
+    ['who says --yes', ['--yes'], {}],
+    ['who only looks', ['--dry-run'], {}],
+  ])('tells a person in a row of the plan, and not in a warning before it: %s', async (_, args, more) => {
+    const dir = project({ [SETTINGS]: settings({ PreToolUse: [own], Stop: [own] }) });
+    const { stdout, stderr } = await runInit(dir, args, { interactive: true, ...more });
+    expect(unfolded(stdout)).toContain(
+      `Hooks yours in ${SETTINGS} (PreToolUse, Stop) stay, and ours run beside them. Remove any of yours that do the same. Undo`,
+    );
+    expect(stderr).toBe('');
   });
 
   it('quotes no command text from the settings, in the terminal, --json or a dry run', async () => {

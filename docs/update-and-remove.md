@@ -6,7 +6,7 @@ This page says what `setup`, `update` and `remove` do with files you changed, an
 
 archkeeper writes only its own marked blocks and settings entries, and leaves every line you wrote as it is. Where `setup` would have to replace a file of yours, yours stays, and archkeeper puts its version next to it. That second file waits for your decision, and its name ends in `.archkeeper-new`.
 
-If your project already has hooks of its own, they stay and run beside archkeeper's. `setup` warns you, naming each event both use and the settings file.
+If your project already has hooks of its own, they stay and run beside archkeeper's. `setup` says so in its plan, naming each event both use and the settings file.
 
 ## Update
 

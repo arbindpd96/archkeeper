@@ -10,7 +10,7 @@ import { installPlanLine } from './compose-install.js';
 import { guardsOffWarning } from './init-answers.js';
 import { shownCommandWarnings } from './init-config-commands.js';
 import { lintHint, lintLines } from './init-lint.js';
-import { ownHooksWarnings } from './init-own-hooks.js';
+import { ownHooksRow, ownHooksWarnings } from './init-own-hooks.js';
 import type { InitPlanned, InitRun } from './init-run.js';
 import { rows } from './look/blocks.js';
 import { fold } from './look/lines.js';
@@ -72,7 +72,7 @@ function hookWarnings(run: InitRun, planned: InitPlanned, agreement: StopAgreeme
     ...presetWarnings(run, planned),
     ...rulesKeptWarnings(run, planned),
     ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
-    ...ownHooksWarnings(run, planned),
+    ...(run.inPerson || interactive ? [] : ownHooksWarnings(run, planned)),
     ...shownCommandWarnings(planned, run.brand, agreement, interactive && asks && writes),
     ...(flaggedStop(run, agreement) === undefined ? agreementWarnings(agreement, chance) : []),
   ];
@@ -167,6 +167,7 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     isNamed: !asksForSize(run, planned.existing),
     found: `${found}, ${next.config.preset}${without}`,
     records: written.some((file) => file.startsWith(`${stateDir}/`)) ? stateDir : undefined,
+    hooks: ownHooksRow(run, planned),
     git,
   };
   show(

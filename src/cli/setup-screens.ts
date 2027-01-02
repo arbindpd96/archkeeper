@@ -113,7 +113,7 @@ function rowsOfYours(theme: Theme, { removed, extended, beside }: PlanFiles): Co
   ];
 }
 
-function planRows(theme: Theme, files: PlanFiles, { found, records, git }: PlanWords): Row[] {
+function planRows(theme: Theme, files: PlanFiles, { found, records, hooks, git }: PlanWords): Row[] {
   const fresh = rowsByFolder('create', files.created).map((row) => newRow(theme, row, files.created));
   const yours = rowsOfYours(theme, files);
   const roomForNew = Math.max(MOST_NEW, MOST_ROWS - yours.length);
@@ -126,6 +126,7 @@ function planRows(theme: Theme, files: PlanFiles, { found, records, git }: PlanW
     ...(left === 0 ? [] : [{ label: '', text: `and ${countOf(left, 'more ')}` }]),
     ...(records === undefined ? [] : [{ label: 'Ours', text: `our records in ${records}/` }]),
     { label: 'Yours', text: 'your own lines stay as they are' },
+    ...(hooks === undefined ? [] : [{ label: 'Hooks', role: 'look' as const, text: hooks }]),
     { label: 'Undo', text: 'one command takes it out again' },
     ...(git === undefined ? [] : [{ label: 'Git', text: git }]),
   ];
@@ -139,6 +140,8 @@ export interface PlanWords {
   readonly found: string;
   /** The folder of the kit's own records, where the plan writes any. */
   readonly records: string | undefined;
+  /** What happens beside hooks of the person's own, where both are on the same events. */
+  readonly hooks?: string | undefined;
   /** What a person should know of git, where there is no question about it. */
   readonly git?: string | undefined;
 }
