@@ -14,7 +14,7 @@ import { agentsFlag, detectedAgents } from '../src/cli/init-agents.js';
 import { npxLine } from '../src/core/command-words.js';
 import { fixtureCopy, REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
-import { AGENTS_QUESTION, existingClaudeSetup, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { existingClaudeSetup, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, kitWith, read } from './update-helpers.js';
 
@@ -190,40 +190,43 @@ describe('GEMINI.md once init wrote it', () => {
 });
 
 describe("init's question about other agents", () => {
-  it('comes after the preset, defaults to no and writes no agent file on a no', async () => {
+  it('comes only where the project has files of one, after the size, and a no writes no agent file', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const setup = { interactive: true, answers: ['small', 'no', true], agents: 'none' };
-    const result = await runInit(dir, [], setup);
+    writeFiles(dir, { '.gemini/settings.json': '{}' });
+    const result = await runInit(dir, [], { interactive: true, answers: ['small', false, true] });
     expect(result.code).toBe(0);
-    expect(result.asked[1]).toContain(AGENTS_QUESTION);
-    expect(result.defaults[1]).toBe('none');
+    expect(result.asked.slice(1)).toEqual(['Set up Gemini CLI too?', 'Write these files?']);
     expect(existsSync(path.join(dir, GEMINI))).toBe(false);
     expect(geminiOption(dir)).toBeUndefined();
-    const again = await runInit(dir, [], { interactive: true, agents: 'none' });
+    const again = await runInit(dir, [], { interactive: true });
     expect([again.code, again.asked]).toEqual([0, []]);
+    const none = await runInit(fixtureCopy('ts-app').dir, [], {
+      interactive: true,
+      answers: ['small', true],
+    });
+    expect(none.asked.slice(1)).toEqual(['Write these files?']);
   });
 
   it('suggests the agents the project has files of, and does what the flag does', async () => {
     const [asked, flagged] = [fixtureCopy('ts-app').dir, fixtureCopy('ts-app').dir];
     for (const dir of [asked, flagged]) writeFiles(dir, { '.codex/config.toml': '', [GEMINI]: OWN });
-    const setup = { interactive: true, answers: ['no', true], agents: 'codex,gemini' };
-    const result = await runInit(asked, ['--preset', 'small'], setup);
-    expect(result.defaults[0]).toBe('codex,gemini');
-    expect(result.asked[0]).toContain('Codex and Gemini CLI (found in this project)');
+    const result = await runInit(asked, ['--preset', 'small'], { interactive: true, answers: [true, true] });
+    expect([result.asked[0], result.defaults[0]]).toEqual(['Set up Codex and Gemini CLI too?', true]);
+    expect(result.stdout).toContain('This project also has files for Codex and Gemini CLI.');
     expect((await runInit(flagged, ['--yes', '--preset', 'small', '--agents', 'codex,gemini'])).code).toBe(0);
     expect(contents(asked)).toEqual(contents(flagged));
   });
 
   it('is not asked when --agents answers it, and writes nothing when cancelled', async () => {
     const { dir } = fixtureCopy('ts-app');
+    writeFiles(dir, { '.codex/config.toml': '' });
     const before = projectText(dir);
-    const setup = { interactive: true, answers: ['small'], agents: null };
-    const cancelled = await runInit(dir, [], setup);
-    expect(cancelled.code).toBe(1);
+    const cancelled = await runInit(dir, [], { interactive: true, answers: ['small', undefined] });
+    expect([cancelled.code, cancelled.asked[1]]).toEqual([1, 'Set up Codex too?']);
     expect(projectText(dir)).toBe(before);
-    const given = { interactive: true, answers: ['no', true], agents: 'none' };
+    const given = { interactive: true, answers: [true] };
     const result = await runInit(dir, ['--preset', 'small', '--agents', 'codex'], given);
-    expect(result.asked.some((question) => question.startsWith(AGENTS_QUESTION))).toBe(false);
+    expect(result.asked).toEqual(['Write these files?']);
   });
 
   it('detects each agent by its own files, and none in an empty folder', () => {

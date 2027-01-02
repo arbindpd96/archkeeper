@@ -37,6 +37,8 @@ export interface InstallOptions {
   readonly modules: readonly string[];
   readonly brand?: Brand;
   readonly ownable?: Ownable;
+  /** Hears of each path just before it is written. */
+  readonly onWrite?: (relative: string) => void;
 }
 
 /** A plan made against a project, and what applying it did. */
@@ -163,5 +165,5 @@ export function install(
   options: InstallOptions,
   plan: Plan = planProject(root, tree, options),
 ): InstallResult {
-  return { plan, applied: applyPlan(root, plan, options.brand ?? BRAND) };
+  return { plan, applied: applyPlan(root, plan, options.brand ?? BRAND, options.onWrite) };
 }

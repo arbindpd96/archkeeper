@@ -211,43 +211,46 @@ describe('init, scripted', () => {
 });
 
 describe('init, interactive', () => {
-  it('shows the stack, asks for a preset with its token budget, shows the plan, confirms, then writes', async () => {
+  it('asks for the size with its tokens, then what is open, shows the plan, asks, writes and says what is next', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', false, true] });
-    expect(result.code).toBe(0);
+    const result = await runInit(dir, [], { interactive: true, answers: ['full', false, true] });
+    expect([result.code, result.stderr]).toEqual([0, '']);
     const order = [
-      'Detected: TypeScript (npm)',
-      '[? Choose a preset',
-      '[? Add Superpowers or Spec Kit?',
+      'Tokens: what Claude reads in every session.',
+      '[? How much would you like?',
       '[? Run npm run test each time Claude wants to stop?',
-      'Plan:',
-      '[? Apply this plan?]',
-      'Next steps:',
+      'your own lines stay as they are',
+      '[? Write these files?]',
+      'Ready.',
+      'Start Claude Code, or start it again if it is open',
+      '/start',
+      'Optional, by others: Superpowers and Spec Kit.',
     ];
     const positions = order.map((text) => result.transcript.indexOf(text));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
-    expect(result.asked[0]).toContain('up to 1.5k tokens always loaded');
-    expect(result.asked[0]).toContain('up to 4.5k tokens always loaded');
+    expect(result.asked[0]).toContain('small   notes for Claude, guards, memory - up to 1,500 tokens');
+    expect(result.asked[0]).toContain('full    medium + double code and test checks - up to 4,500 tokens');
     expect(JSON.parse(read(dir, CONFIG))).toMatchObject({ preset: 'full' });
   });
 
-  it('asks, once the plan is shown, before going on in a project git cannot undo, and stops on a no', async () => {
+  it('asks before it shows the plan of a project git cannot undo, and stops on a no', async () => {
     const { dir } = fixtureCopy('ts-app');
     const before = projectText(dir);
-    const answers = ['medium', 'no', false];
+    const answers = ['medium', false];
     const result = await runInit(dir, [], { interactive: true, git: 'not-a-repo', answers });
     expect(result.code).toBe(1);
-    expect(result.asked.slice(2)).toEqual(['Continue anyway?']);
-    expect(result.transcript.indexOf('Plan:')).toBeLessThan(
-      result.transcript.indexOf('[? Continue anyway?]'),
+    expect([result.asked.slice(1), result.defaults.slice(1)]).toEqual([['Go on anyway?'], [false]]);
+    expect(result.stdout).toContain(
+      '   This folder does not use git, so git could not undo the setup.\n   Acme Kit keeps a backup of each file it changes.\n',
     );
-    expect(result.stdout).toContain('Cancelled. Nothing was written.');
+    expect(result.stdout).not.toContain('your own lines stay as they are');
+    expect(result.stdout).toContain('Stopped. Nothing was written.');
     expect(projectText(dir)).toBe(before);
   });
 
   it.each([
-    ['declines the plan', ['medium', 'no', false]],
+    ['declines the plan', ['medium', false]],
     ['cancels the preset question', [undefined]],
   ])('writes nothing when the user %s', async (_name, answers) => {
     const { dir } = fixtureCopy('ts-app');
@@ -260,13 +263,13 @@ describe('init, interactive', () => {
   it('refuses the plan it showed when a file changes before the yes', async () => {
     const { dir } = fixtureCopy('ts-app');
     const whileAsking = (question: string): void => {
-      if (question === 'Apply this plan?') {
+      if (question === 'Write these files?') {
         writeFileSync(path.join(dir, 'CLAUDE.md'), '# Written meanwhile\n');
       }
     };
     const result = await runInit(dir, [], {
       interactive: true,
-      answers: ['medium', 'no', true],
+      answers: ['medium', true],
       whileAsking,
     });
     expect(result.code).toBe(1);

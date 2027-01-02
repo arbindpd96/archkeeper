@@ -129,12 +129,6 @@ export interface InitSetup {
   readonly onOutput?: (text: string) => void;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
-  /**
-   * The answer to plain init's question about other coding agents, such as `codex,gemini`, or null to cancel it.
-   * Without one, the question gets a no and is left out of `asked`.
-   * A `--guided` run takes its answer from `answers`, like every other.
-   */
-  readonly agents?: string | null;
   /** What git says of the project, which ignores no file then, or `real` to ask it. */
   readonly git?: GitState | 'real';
   /** The files git tracks, or null for no list; by default every file in the project when init lists them. */
@@ -162,26 +156,30 @@ export interface InitSetup {
   readonly specKit?: CliContext['specKitFor'];
 }
 
+/** What a screen says, with no line breaks or indents, so that a test need not know where a sentence wraps. */
+export function unfolded(text: string): string {
+  return text.replace(/\s+/g, ' ');
+}
+
 function noPrograms(): never {
   throw new Error('this test gave no programs to start');
 }
 
-/** How init's question about other coding agents starts. */
-export const AGENTS_QUESTION = 'Do you use another coding agent here?';
-
 /** What setup and update ask before hooks run a command that the person has not agreed to. */
 export const UNASKED_QUESTION = 'Let it run without asking?';
 
-// A question with a yes and a no in words of its own takes the answer of a plain one.
+// A question with a yes and a no in words of its own takes the answer of a plain one, also where it offers more.
 function isYesOrNo(choices: readonly Choice<string>[]): boolean {
-  return choices.length === 2 && choices.every(({ value }) => value === 'yes' || value === 'no');
+  const values = choices.map(({ value }) => value);
+  return values.includes('yes') && values.includes('no');
 }
 
-function scriptedPrompter(
-  setup: InitSetup,
-  guided: boolean,
-  log: (question: string, initial: unknown) => void,
-): Prompter {
+function inWords(given: unknown): unknown {
+  if (typeof given !== 'boolean') return given;
+  return given ? 'yes' : 'no';
+}
+
+function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
   const answers = [...(setup.answers ?? [])];
   const answer = (question: string, initial: unknown): unknown => {
     log(question, initial);
@@ -198,23 +196,16 @@ function scriptedPrompter(
     if (given !== undefined && typeof given !== 'boolean') refuse(question, given);
     return given as boolean | undefined;
   };
-  const agentsAnswer = (question: string, initial: unknown): unknown => {
-    if (setup.agents === undefined) return 'none';
-    log(question, initial);
-    return setup.agents ?? undefined;
-  };
   return {
     select: (message, choices, initial) => {
       const question = `${message}: ${choices.map((choice) => `${choice.label} (${choice.hint ?? ''})`).join(' | ')}`;
       if (isYesOrNo(choices)) {
-        const given = yesOrNo(message, initial === 'yes');
-        const value = given === true ? 'yes' : 'no';
-        return Promise.resolve(
-          given === undefined ? undefined : choices.find((one) => one.value === value)?.value,
-        );
+        const given = answer(message, choices.length === 2 ? initial === 'yes' : initial);
+        const picked = choices.find((one) => one.value === inWords(given));
+        if (given !== undefined && picked === undefined) refuse(message, given);
+        return Promise.resolve(picked?.value);
       }
-      const asksAgents = !guided && message.startsWith(AGENTS_QUESTION);
-      const given = asksAgents ? agentsAnswer(question, initial) : answer(question, initial);
+      const given = answer(question, initial);
       const choice = choices.find(({ value }) => value === given);
       if (given !== undefined && choice === undefined) refuse(question, given);
       return Promise.resolve(choice?.value);
@@ -262,7 +253,7 @@ export async function runCommand(
     home: setup.home ?? tempDir(),
     interactive: canAsk(terminal, screen),
     terminal,
-    prompter: scriptedPrompter(setup, args.includes('--guided'), (question, initial) => {
+    prompter: scriptedPrompter(setup, (question, initial) => {
       asked.push(question);
       defaults.push(initial);
       written.transcript += `[? ${question}]\n`;

@@ -157,7 +157,7 @@ describe('a shell that belongs to a coding agent', () => {
   it('gets no rule from init, by the flag or on a terminal', async () => {
     stubEnv('CLAUDECODE', '1');
     const dir = project({ test: 'vitest run' });
-    const terminal = { interactive: true, answers: ['no', true, true] };
+    const terminal = { interactive: true, answers: [true, true] };
     const results = [
       await runInit(dir, RELAXED),
       await runInit(dir, ['--preset', 'small', '--permissions', 'relaxed'], terminal),

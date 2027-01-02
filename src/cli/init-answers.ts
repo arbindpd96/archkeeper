@@ -4,15 +4,11 @@ import { configPath } from '../core/config.js';
 import type { Catalog } from '../core/loader.js';
 import { type Stack, STACKS } from '../core/schema-parts.js';
 import { quoted } from '../core/text.js';
-import type { Asking } from './asking.js';
-import { CANCELLED, type Cancelled } from './cancelled.js';
 import { choiceFlag, listFlag } from './flags.js';
 import { composeFlag } from './init-compose.js';
 import { checkPermissionsFlag } from './init-permissions.js';
 import type { InitFlags } from './init-run.js';
-import { presetBudget } from './plan-lines.js';
 import { moduleChanges } from './project-config.js';
-import type { Choice } from './prompts.js';
 
 const STACK_HINT = 'pass --stack ts, python, ts,python or none';
 
@@ -54,20 +50,4 @@ export function guardsOffWarning(guards: readonly string[], installed: boolean, 
     `${leaves}, but ${WORDS.setup} removes nothing it installed earlier: the guards and deny rules already here stay on ` +
     `until you remove them, and are off wherever ${WORDS.setup} sets up this config fresh`
   );
-}
-
-/** The preset to install: the flag's, else the config's, else the user's pick, else the catalog's default. */
-export async function choosePreset(
-  asking: Asking,
-  catalog: Catalog,
-  given: { readonly flag?: string | undefined; readonly configured?: string | undefined },
-): Promise<string | Cancelled> {
-  const known = given.flag ?? given.configured;
-  if (known !== undefined || !asking.interactive) return known ?? catalog.defaultPreset;
-  const choices: Choice<string>[] = catalog.presets.map((preset) => ({
-    value: preset.name,
-    label: preset.name,
-    hint: `${preset.description.replace(/\.$/, '')} (${presetBudget(preset.name)})`,
-  }));
-  return (await asking.prompter.select('Choose a preset', choices, catalog.defaultPreset)) ?? CANCELLED;
 }

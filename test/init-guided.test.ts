@@ -6,7 +6,7 @@ import type { InitFlags } from '../src/cli/init-run.js';
 import { SESSION_START_CAPS, sessionStart } from '../src/hooks/runtime/memory/session-start.js';
 import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { injectedContext, memoryText } from './hook-helpers.js';
-import { type InitRan, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { type InitRan, KIT, runInit, runUninstall, runUpdate, unfolded } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
@@ -14,11 +14,15 @@ const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const BUILDING = 'What are you building? (one line, or Enter to skip)';
 const TRACKING = 'How much should the agent keep track of?';
 const KIT_TERM = /preset|module|hook|skill|stack/i;
-const CLOSING =
+const PLAIN_CLOSING =
   'Next steps:\n' +
   '  1. Open Claude Code in this folder: claude (close it first if it is already open)\n' +
   '  2. Say: start\n' +
   `  3. Your notes are in ${FIRST_TASK_FILE}\n`;
+const CLOSING =
+  '   1. Open Claude Code in this folder: claude (close it first if it is already open)\n' +
+  '   2. Say: start\n' +
+  `   3. Your notes are in ${FIRST_TASK_FILE}\n`;
 
 interface Config {
   readonly preset: string;
@@ -85,7 +89,7 @@ describe('init --guided on a terminal', () => {
     expect(ran.asked[0]).toBe(BUILDING);
     expect(ran.asked[1]).toContain(TRACKING);
     expect(ran.defaults[1]).toBe('reasons');
-    expect(ran.asked[2]).toBe('Apply this plan?');
+    expect(ran.asked[2]).toBe('Write these files?');
     for (const question of ran.asked) expect(question).not.toMatch(KIT_TERM);
     expect(configOf(dir)).toMatchObject({
       preset: 'medium',
@@ -102,7 +106,8 @@ describe('init --guided on a terminal', () => {
   ])('writes for %s what plain init writes for %s, and the first task beside it', async (answer, preset) => {
     const { dir } = fixtureCopy('ts-app');
     const plain = fixtureCopy('ts-app').dir;
-    expect((await guided(dir, ['', answer, true])).code).toBe(0);
+    const agrees = preset === 'full' ? [true] : [];
+    expect((await guided(dir, ['', answer, ...agrees, true])).code).toBe(0);
     const stopCheck = preset === 'full' ? ['--stop-check'] : [];
     expect((await runInit(plain, ['--yes', '--preset', preset, ...stopCheck])).code).toBe(0);
     for (const file of ['CLAUDE.md', 'AGENTS.md', '.claude/settings.json']) {
@@ -114,7 +119,7 @@ describe('init --guided on a terminal', () => {
 
   it('offers to run the tests with the exact command, saying it runs without asking', async () => {
     const { dir } = fixtureCopy('py-app');
-    const ran = await guided(dir, ['', 'tests', true]);
+    const ran = await guided(dir, ['', 'tests', true, true]);
     expect(ran.asked[1]).toContain(
       'Also run your tests, "pytest", without asking, before the agent says it is done',
     );
@@ -147,7 +152,7 @@ describe('init --guided on a terminal', () => {
     const before = projectText(dir);
     const ran = await guided(dir, answers);
     expect(ran.code).toBe(1);
-    expect(ran.stdout).toContain('Cancelled. Nothing was written.');
+    expect(ran.stdout).toContain('Stopped. Nothing was written.');
     expect(projectText(dir)).toBe(before);
   });
 
@@ -155,7 +160,7 @@ describe('init --guided on a terminal', () => {
     const { dir } = fixtureCopy('ts-app');
     const setup = { interactive: true, git: 'dirty', answers: ['', true, true] } as const;
     const ran = await runInit(dir, ['--guided', '--preset', 'small'], setup);
-    expect(ran.asked).toEqual([BUILDING, 'Continue anyway?', 'Apply this plan?']);
+    expect(ran.asked).toEqual([BUILDING, 'Go on anyway?', 'Write these files?']);
     expect(configOf(dir).preset).toBe('small');
   });
 
@@ -163,8 +168,8 @@ describe('init --guided on a terminal', () => {
     const setup = { interactive: true, git: 'not-a-repo', answers: ['', false] } as const;
     const ran = await runInit(tempDir(), ['--guided', '--preset', 'small'], setup);
     const sentence = 'To be able to undo any change, answer No, run git init here, ';
-    expect(ran.transcript).toMatch(new RegExp(`\\n${sentence}[^\\n]+\\.\\n\\[\\? Continue anyway\\?\\]`));
-    expect([ran.code, ran.asked]).toEqual([1, [BUILDING, 'Continue anyway?']]);
+    expect(unfolded(ran.transcript)).toMatch(new RegExp(`${sentence}[^?]+\\. \\[\\? Go on anyway\\?\\]`));
+    expect([ran.code, ran.asked]).toEqual([1, [BUILDING, 'Go on anyway?']]);
     const plain = await runInit(tempDir(), ['--preset', 'small'], { ...setup, answers: [false] });
     expect(plain.stdout).not.toContain('git init');
   });
@@ -172,7 +177,7 @@ describe('init --guided on a terminal', () => {
   it('takes --stop-check as the answer to the tracking question, and does what it does with full', async () => {
     const { dir } = fixtureCopy('py-app');
     const ran = await guided(dir, ['', true], ['--stop-check']);
-    expect([ran.code, ran.asked]).toEqual([0, [BUILDING, 'Apply this plan?']]);
+    expect([ran.code, ran.asked]).toEqual([0, [BUILDING, 'Write these files?']]);
     expect(configOf(dir)).toMatchObject({
       preset: 'full',
       options: { 'stop-check': { 'checks.stop': ['pytest'] } },
@@ -197,7 +202,7 @@ describe('init --guided without questions', () => {
     expect(configOf(dir)).toMatchObject({ preset: 'medium', modules: { add: ['first-task'] } });
     expect(configOf(dir).options?.['first-task']).toBeUndefined();
     expect(textOf(dir, FIRST_TASK_FILE)).toContain('What the person is building: not said yet\n');
-    expect(ran.stdout.endsWith(CLOSING)).toBe(true);
+    expect(ran.stdout.endsWith(PLAIN_CLOSING)).toBe(true);
   });
 
   it('without a terminal or --yes, asks nothing and needs the flag, as plain init does', async () => {
@@ -252,7 +257,7 @@ describe('the guided first task', () => {
     expect(ran.code).toBe(0);
     expect(ran.asked[0]).toContain(TRACKING);
     expect(configOf(dir).modules).toBeUndefined();
-    expect(ran.stdout).toContain('/start <name>');
+    expect(ran.stdout).toContain('Type in Claude Code\n      /start\n');
     expect(ran.stdout).not.toContain('Say: start');
   });
 
@@ -297,7 +302,7 @@ describe('the guided first task', () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, ['--yes', '--preset', 'small']);
     const ran = await guided(dir, ['a game', true]);
-    expect([ran.code, ran.asked]).toEqual([0, [BUILDING, 'Apply this plan?']]);
+    expect([ran.code, ran.asked]).toEqual([0, [BUILDING, 'Write these files?']]);
     expect(configOf(dir)).toMatchObject({ preset: 'small', modules: { add: ['first-task'] } });
     expect(ran.stdout.endsWith(CLOSING)).toBe(true);
   });

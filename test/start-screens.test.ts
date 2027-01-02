@@ -5,16 +5,8 @@ import type { Theme } from '../src/cli/look/theme.js';
 import { startPage } from '../src/cli/start.js';
 import type { KnownProject, StartFacts } from '../src/cli/start-facts.js';
 import { BRAND } from '../src/core/brand.js';
-import {
-  asciiColourTheme,
-  COLOUR_SEQUENCE,
-  colourTheme,
-  ESCAPE,
-  plainTheme,
-  shownLines,
-  tagged,
-  widthOf,
-} from './look-helpers.js';
+import { colourTheme, plainTheme, shownLines } from './look-helpers.js';
+import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
 
 const RUNNING = '0.4.0';
 const KNOWN: KnownProject = {
@@ -48,58 +40,26 @@ const SCREENS: Readonly<Record<string, (theme: Theme) => string>> = {
   help: (theme) => shortHelp(theme, BRAND),
 };
 
-const COLUMNS = [40, 80, 120];
+checkScreens(SCREENS);
 
-describe.each(Object.entries(SCREENS))('the screen %s', (name, draw) => {
-  it('looks as it is stored, at three widths, without and with colour', async () => {
-    const views = COLUMNS.flatMap((columns) => [
-      `== ${String(columns)} columns, plain\n${draw(plainTheme(columns))}`,
-      `== ${String(columns)} columns, colour\n${tagged(draw(colourTheme(columns)))}`,
-    ]);
+const LONG_VERSION = `0.1.0-${'x'.repeat(300)}`;
+const HOSTILE: KnownProject = {
+  ...OLDER,
+  folder: NASTY,
+  size: NASTY,
+  written: { version: LONG_VERSION, on: [], off: [], waiting: 2 },
+};
+const HOSTILE_NEWER = { kind: 'newer', folder: NASTY, version: LONG_VERSION } as const;
 
-    await expect(views.join('\n').replaceAll(BRAND.displayName, '‹name›')).toMatchFileSnapshot(
-      `screens/${name}.txt`,
-    );
-  });
+checkHostile({ 'start-older': start(HOSTILE), 'start-newer': start(HOSTILE_NEWER) });
 
-  it.each([24, 40, 46, 78, 120, 400])('fits into %i columns', (columns) => {
-    for (const theme of [plainTheme(columns), colourTheme(columns), asciiColourTheme(columns)]) {
-      expect(widthOf(draw(theme))).toBeLessThanOrEqual(columns);
-    }
-  });
-
-  it.each(COLUMNS)('says the same without its colours at %i columns', (columns) => {
-    expect(shownLines(draw(asciiColourTheme(columns)))).toEqual(shownLines(draw(plainTheme(columns))));
-  });
-
-  it.each(COLUMNS)('is printable ASCII and nothing else when plain at %i columns', (columns) => {
-    expect(draw(plainTheme(columns))).toMatch(/^[\x20-\x7e\n]+$/);
-  });
-});
-
-describe('a hostile project', () => {
-  const NASTY = `${ESCAPE}[2J${ESCAPE}]0;title\u0007\r\n? Overwrite (y/N)\u202e${'x'.repeat(300)}`;
-  const hostile = {
-    ...OLDER,
-    folder: NASTY,
-    size: NASTY,
-    written: { version: `0.1.0-${'x'.repeat(300)}`, on: [], off: [], waiting: 2 },
-  };
-
-  it.each([40, 80, 120])('changes nothing on the start screen but its own words at %i columns', (columns) => {
-    for (const facts of [
-      hostile,
-      { kind: 'newer', folder: NASTY, version: hostile.written.version } as const,
-    ]) {
+describe('a hostile project on the start screen', () => {
+  it.each([40, 80, 120])('adds few lines and fills no more than %i columns', (columns) => {
+    for (const facts of [HOSTILE, HOSTILE_NEWER]) {
       const calm = facts.kind === 'newer' ? { ...facts, folder: 'a', version: '0.5.0' } : OLDER;
       for (const theme of [plainTheme(columns), colourTheme(columns)]) {
-        const drawn = start(facts)(theme);
-        const lines = shownLines(drawn);
-
-        expect(drawn.replaceAll(COLOUR_SEQUENCE, '')).toMatch(/^[^\p{Cc}\p{Cf}]+$/mu);
-        expect(drawn.replaceAll(COLOUR_SEQUENCE, '')).not.toMatch(/[^\P{C}\n]/u);
+        const lines = shownLines(start(facts)(theme));
         expect(Math.max(...lines.map(columnsOf))).toBeLessThanOrEqual(columns);
-        expect(lines.filter((line) => /^\s*\? Overwrite/.test(line))).toEqual([]);
         expect(lines.length).toBeLessThanOrEqual(shownLines(start(calm)(theme)).length + 6);
       }
     }

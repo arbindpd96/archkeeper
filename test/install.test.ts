@@ -213,6 +213,21 @@ describe('the state folder', () => {
 });
 
 describe('a plan applied after the project changed', () => {
+  it('tells of each file before it writes it, and puts all of them back when the listener stops the run', () => {
+    const dir = tempDir();
+    writeFiles(dir, { '.claude/settings.json': USER_SETTINGS });
+    const heard: string[] = [];
+    const onWrite = (file: string): void => {
+      heard.push(file);
+      if (file === LOCK) throw new Error('stopped');
+    };
+    expect(() => install(dir, fixtureTree(), { ...OPTIONS, onWrite })).toThrow(ApplyError);
+    expect(heard).toContain('.claude/settings.json');
+    expect(heard.at(-1)).toBe(LOCK);
+    expect(readFileSync(path.join(dir, '.claude/settings.json'), 'utf8')).toBe(USER_SETTINGS);
+    expect(heard.filter((file) => existsSync(path.join(dir, file)))).toEqual(['.claude/settings.json']);
+  });
+
   it('refuses to overwrite a file edited since planning, and writes nothing', () => {
     const dir = tempDir();
     writeFiles(dir, { 'AGENTS.md': '# Agents\n' });

@@ -80,22 +80,18 @@ export function gitFix(state: Exclude<GitState, 'clean'>): string {
   return GIT_PROBLEMS[state][1];
 }
 
-const GIT_FOR_BEGINNERS =
+/** What a newcomer's `--guided` run adds where there is no git. */
+export const GIT_FOR_BEGINNERS =
   'To be able to undo any change, answer No, run git init here, commit any files you have, and start again.';
 
 /**
- * Warns when the project is not a clean git repository and asks whether to go on; `--yes` goes on.
- * Without a terminal the run stops and names the flag to pass.
+ * Warns of a project that is no clean git repository in a run that asks nobody. Only `--yes` goes on; any other run stops
+ * and names the flag to pass.
  */
-export async function goOnWithoutGit(
-  asking: Asking,
-  state: GitState,
-  root: string,
-  guided = false,
-): Promise<boolean> {
-  if (state === 'clean') return true;
+export function warnWithoutGit(asking: Asking, state: GitState, root: string): void {
+  if (state === 'clean') return;
   const [problem, fix] = GIT_PROBLEMS[state];
-  if (!asking.yes && !asking.interactive) {
+  if (!asking.yes) {
     throw new UsageError({
       file: root,
       location: '',
@@ -104,9 +100,6 @@ export async function goOnWithoutGit(
     });
   }
   asking.report.warn(`${root} ${problem}.`);
-  if (asking.yes) return true;
-  if (guided && state === 'not-a-repo') asking.report.say(GIT_FOR_BEGINNERS);
-  return (await asking.prompter.confirm('Continue anyway?', false)) === true;
 }
 
 /** The guard modules a config leaves out in `modules.remove`, which turns them off for everyone who runs init. */

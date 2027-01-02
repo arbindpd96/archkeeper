@@ -1,0 +1,140 @@
+import { WORDS } from '../core/command-words.js';
+import { configPath } from '../core/config.js';
+import { condensePlan, summarizePlan } from '../core/plan-summary.js';
+import { RELAXED } from '../core/relaxed-rules.js';
+import { agentNoteWarnings } from './agent-notes.js';
+import { guardsLeftOut } from './asking.js';
+import { commandsMovedWarnings, offerKeptWarnings } from './commands-moved.js';
+import { installPlanLine } from './compose-install.js';
+import { guardsOffWarning } from './init-answers.js';
+import { shownCommandWarnings } from './init-config-commands.js';
+import { lintHint, lintLines } from './init-lint.js';
+import { ownHooksWarnings } from './init-own-hooks.js';
+import type { InitPlanned, InitRun } from './init-run.js';
+import { fold } from './look/lines.js';
+import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
+import {
+  condensedPlanLines,
+  droppedLines,
+  formatLines,
+  planLines,
+  presetLine,
+  stackLine,
+  stateLines,
+  verboseHintLines,
+} from './plan-lines.js';
+import { foreignWarnings } from './plugin-offer.js';
+import { newCheckWarnings } from './relaxed-checks.js';
+import { planGate } from './setup-screens.js';
+import { clashWarnings } from './slash-clashes.js';
+import { agreementWarnings, type StopAgreement } from './stop-agreement.js';
+import { tableWarnings } from './tokens-table.js';
+import { leftConflictWarnings } from './update-conflicts.js';
+
+function planListing(run: InitRun, planned: InitPlanned): string[] {
+  const { paint } = run.asking.report;
+  const summaries = summarizePlan(planned.plan);
+  const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
+  const { lintLeft } = planned;
+  if (run.flags.verbose === true) {
+    return [...planLines(summaries, paint), ...state, ...lintLines(run, lintLeft)];
+  }
+  const rows = condensePlan(summaries);
+  const short = [...condensedPlanLines(rows, paint), ...state];
+  return [...short, ...lintHint(verboseHintLines(rows), lintLeft)];
+}
+
+// --stop-check is a yes too, to the command init detects.
+function hookWarnings(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): string[] {
+  const byFlag = run.agreesByFlag && agreement?.detected === true;
+  const { interactive } = run.asking;
+  const asks = (interactive || byFlag) && run.flags.dryRun !== true;
+  const writes = planned.written.length > 0;
+  // With the flag and nothing to write no question comes, so the warning is all that names the command.
+  const isShown = interactive && !(byFlag && !writes);
+  return [
+    ...presetWarnings(run, planned),
+    ...rulesKeptWarnings(run, planned),
+    ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
+    ...ownHooksWarnings(run, planned),
+    ...shownCommandWarnings(planned, run.brand, agreement, interactive && asks && writes),
+    ...agreementWarnings(agreement, { asks, interactive: isShown, seen: planned.stopSeen, brand: run.brand }),
+  ];
+}
+
+/**
+ * Whether the question about the guards says all there is to say: the config leaves them out of a project that has none
+ * yet. Guards that stay installed, or a part of them that an optOut entry leaves out, need the warning that names them.
+ */
+export function asksAboutGuards({ asking }: InitRun, planned: InitPlanned): boolean {
+  const { next, hooksKept, optedOut, written } = planned;
+  const isFresh = hooksKept.length === 0 && optedOut.length === 0;
+  return asking.interactive && written.length > 0 && isFresh && guardsLeftOut(next.config).length > 0;
+}
+
+function guardWarnings(run: InitRun, planned: InitPlanned): string[] {
+  if (asksAboutGuards(run, planned)) return [];
+  const guards = guardsLeftOut(planned.next.config);
+  const { hooksKept, optedOut } = planned;
+  return [
+    ...(guards.length > 0 ? [guardsOffWarning(guards, hooksKept.length > 0, run.brand)] : []),
+    ...(optedOut.length > 0
+      ? [
+          `optOut in ${configPath(run.brand)} leaves out ${optedOut.join(', ')}, so these protections are ` +
+            `off for everyone who runs ${WORDS.setup} with this config`,
+        ]
+      : []),
+  ];
+}
+
+/** Warns of all that a person should know before they say yes to the plan. */
+export function warnOfPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
+  const warnings = [
+    ...guardWarnings(run, planned),
+    ...foreignWarnings(run),
+    ...commandsMovedWarnings(planned, run),
+    ...offerKeptWarnings(planned, run.brand),
+    ...clashWarnings(planned.slashClashes, run.brand),
+    ...leftConflictWarnings(planned.plan),
+    ...hookWarnings(run, planned, agreement),
+    ...agentNoteWarnings(run, planned),
+    ...tableWarnings(run, planned),
+  ];
+  for (const warning of warnings) run.asking.report.warn(warning);
+}
+
+/** Prints the plan as a script and a pipe get it: the settings in effect, then the files by what happens to them. */
+export function sayPlan(run: InitRun, planned: InitPlanned): void {
+  const { say, paint, fold: folded } = run.asking.report;
+  say(presetLine(planned.next.config.preset));
+  say(stackLine(planned.stack));
+  say(folded(`Modules: ${planned.modules.join(', ')}`));
+  for (const line of droppedLines(planned.dropped)) say(line);
+  say();
+  say(paint('bold', 'Plan:'));
+  for (const line of planListing(run, planned)) say(line);
+  if (run.flags.installSuperpowers === true) say(installPlanLine(run.session.catalog.compose.superpowers));
+}
+
+/** Prints every file of the plan, one to a line, with the parts that were left out and why. */
+export function sayEveryFile(run: InitRun, planned: InitPlanned): void {
+  const { say } = run.asking.report;
+  const every = { ...run, flags: { ...run.flags, verbose: true } };
+  say();
+  for (const line of [...planListing(every, planned), ...droppedLines(planned.dropped)]) say(line);
+}
+
+/** Shows the plan to a person: the gate with at most ten rows, and every file as well with `--verbose`. */
+export function showPlan(run: InitRun, planned: InitPlanned): void {
+  const { theme, show } = run.asking.report;
+  const installs = run.flags.installSuperpowers === true;
+  const notes = [
+    ...formatLines(planned, run.brand),
+    ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
+  ];
+  show(
+    planGate(theme, summarizePlan(planned.plan), run.brand),
+    notes.flatMap((note) => fold(theme, note.trim())),
+  );
+  if (run.flags.verbose === true) sayEveryFile(run, planned);
+}

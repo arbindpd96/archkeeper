@@ -1,0 +1,75 @@
+== 40 columns, plain
+   /^\  ‹name›
+   setup
+
+   Tokens: what Claude reads in every
+   session.
+   You can change the size later.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›setup‹/›
+
+   Tokens: what Claude reads in every
+   session.
+   You can change the size later.
+
+== 80 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::                          setup                           :::::::
+   #####                                                              #####
+   #####   Tokens: what Claude reads in every session.                #####
+   #####   You can change the size later.                             #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 80 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›                          ‹grey›setup‹/›                           ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   Tokens: what Claude reads in every session.                ‹teal›█████‹/›
+   ‹teal›█████‹/›   You can change the size later.                             ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+== 120 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::                          setup                           :::::::
+   #####                                                              #####
+   #####   Tokens: what Claude reads in every session.                #####
+   #####   You can change the size later.                             #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 120 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›                          ‹grey›setup‹/›                           ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   Tokens: what Claude reads in every session.                ‹teal›█████‹/›
+   ‹teal›█████‹/›   You can change the size later.                             ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
