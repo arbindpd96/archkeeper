@@ -26,17 +26,8 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
-		binName: SLUG,
 		displayName: SLUG,
-		pluginName: SLUG,
-		marketplaceName: SLUG,
-		markerPrefix: SLUG,
-		stateDir: `.${SLUG}`,
-		hookDir: `.claude/hooks/${SLUG}`,
-		rulesDir: `.claude/rules/${SLUG}`,
-		sidecarSuffix: `.${SLUG}-new`,
-		disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
-		legacySlugs: Object.freeze([])
+		stateDir: `.${SLUG}`
 	});
 }));
 function escapeUnprintable(text) {
@@ -101,6 +92,7 @@ function respond(answer, streams) {
 	}
 	if (answer.note !== void 0) streams.stderr(`${answer.note}\n`);
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
+	else if (answer.plain !== void 0) streams.stdout(answer.plain);
 	return 0;
 }
 var unread;
@@ -219,7 +211,8 @@ function processIo() {
 function outcomeOf(answer) {
 	if (answer.kind === "refuse") return "refuse";
 	const output = answer.output ?? {};
-	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+	const plain = { additionalContext: answer.plain };
+	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
 	const decision = specific.permissionDecision;
 	if (decision === "ask" || decision === "deny" || decision === "allow") return decision;
 	if (typeof specific.additionalContext === "string") return "context";
@@ -404,11 +397,7 @@ function expandAll(word, words, charge) {
 function expandBraces(text, positions, charge = () => void 0) {
 	if (positions.length === 0) return [text];
 	if (text.length > MAX_WORD_LENGTH) tooLarge();
-	if ([
-		OPEN,
-		COMMA,
-		CLOSE
-	].some((marker) => text.includes(marker))) throw new ShellSyntaxError("reserved private-use characters");
+	if ([...MARKERS.values()].some((marker) => text.includes(marker))) throw new ShellSyntaxError("reserved private-use characters");
 	const marked = text.split("");
 	for (const position of positions) {
 		const char = marked[position] ?? "";
@@ -424,7 +413,7 @@ var init_braces = __esmMin((() => {
 	OPEN = "";
 	COMMA = "";
 	CLOSE = "";
-	MARKERS = /* @__PURE__ */ new Map([
+	MARKERS = new Map([
 		["{", OPEN],
 		[",", COMMA],
 		["}", CLOSE]
@@ -434,7 +423,7 @@ var init_braces = __esmMin((() => {
 	NUMERIC_RANGE = /^(-?\d{1,6})\.\.(-?\d{1,6})(?:\.\.(-?\d{1,6}))?$/;
 	LETTER_RANGE = /^([a-zA-Z])\.\.([a-zA-Z])(?:\.\.(-?\d{1,6}))?$/;
 }));
-var UV_RUN_VALUES, RUNS_SCRIPT, WRAPPERS;
+var UV_RUN_VALUES, RUNS_SCRIPT, WRAPPERS, ALL_WRAPPERS;
 var init_wrapper_specs = __esmMin((() => {
 	init_syntax();
 	UV_RUN_VALUES = `
@@ -502,12 +491,25 @@ var init_wrapper_specs = __esmMin((() => {
 		}],
 		["uvx", takes("pfPC", `${UV_RUN_VALUES} from`)]
 	]);
+	ALL_WRAPPERS = new Map([
+		...WRAPPERS,
+		["cross-env", {}],
+		["cross-env-shell", { evaluates: true }],
+		["dotenv", takes("evpc")],
+		["dotenv-cli", takes("evpc")],
+		["env-cmd", takes("efr", "environments file rc-file")],
+		["npx", {
+			...takes("pcw", "package call workspace"),
+			script: ["c", "--call"]
+		}],
+		["wsl", takes("du", "distribution user cd")]
+	]);
 }));
 function commandName(word) {
 	return word.slice(word.lastIndexOf("/") + 1).replace(/^=/, "").toLowerCase();
 }
-function runnerAt(argv, index) {
-	const spec = WRAPPERS.get(commandName(argv[index] ?? ""));
+function runnerAt(argv, index, specs) {
+	const spec = specs.get(commandName(argv[index] ?? "").replace(/@.*|\.exe$/, ""));
 	if (spec?.subcommand === void 0) return spec;
 	return argv[index + 1] === spec.subcommand ? spec : void 0;
 }
@@ -575,7 +577,7 @@ function readRunner(argv, index, spec, found) {
 	if (spec.replaces === true) found.xargsReplace = replaceString(argv.slice(index + 1, optionsEnd));
 	return optionsEnd;
 }
-function unwrap(argv) {
+function unwrap(argv, specs = ALL_WRAPPERS) {
 	const found = {
 		assignments: [],
 		wrappers: [],
@@ -583,24 +585,21 @@ function unwrap(argv) {
 		xargsReplace: null
 	};
 	let index = takeAssignments(argv, 0, found.assignments);
-	let spec = runnerAt(argv, index);
+	let spec = runnerAt(argv, index, specs);
 	let stdinProgram = null;
 	while (spec !== void 0) {
 		const optionsEnd = readRunner(argv, index, spec, found);
-		if (found.script !== null) return {
-			...found,
-			programIndex: argv.length,
-			argsIndex: argv.length,
-			program: "",
-			args: []
-		};
+		if (found.script !== null) {
+			index = argv.length;
+			break;
+		}
 		index = takeAssignments(argv, optionsEnd + (spec.operands ?? 0), found.assignments);
 		stdinProgram = spec.stdinProgram ?? null;
-		spec = runnerAt(argv, index);
+		spec = runnerAt(argv, index, specs);
 	}
-	const impliedProgram = stdinProgram !== null && argv[index] === "-";
-	const program = impliedProgram ? stdinProgram ?? "" : commandName(argv[index] ?? "");
-	const argsIndex = impliedProgram ? index : index + 1;
+	const implied = argv[index] === "-" ? stdinProgram : null;
+	const program = implied ?? commandName(argv[index] ?? "");
+	const argsIndex = implied === null ? index + 1 : index;
 	return {
 		...found,
 		programIndex: index,
@@ -678,7 +677,7 @@ var init_expansions = __esmMin((() => {
 	Expander = class {
 		all;
 		reader;
-		values = /* @__PURE__ */ new Map();
+		values = new Map();
 		functions;
 		calls = [];
 		templates = [];
@@ -910,7 +909,7 @@ var ESCAPE_LETTERS, ESCAPED, LITERAL_ESCAPES, NUMERIC_ESCAPE;
 var init_ansi_c_quote = __esmMin((() => {
 	ESCAPE_LETTERS = "ntrabeEfv";
 	ESCAPED = "\n	\r\x07\b\x1B\x1B\f\v";
-	LITERAL_ESCAPES = /* @__PURE__ */ new Set("\\\"?");
+	LITERAL_ESCAPES = new Set("\\\"?");
 	NUMERIC_ESCAPE = /^(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|([0-7]{1,3})|c([\s\S]))/;
 }));
 function closingQuote(src, open) {
@@ -949,15 +948,15 @@ var METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, 
 var init_word_reader = __esmMin((() => {
 	init_ansi_c_quote();
 	init_syntax();
-	METACHARACTERS = /* @__PURE__ */ new Set(" 	\n;&|()<>");
-	QUOTING_CHARACTERS = /* @__PURE__ */ new Set("\\'\"");
-	DOUBLE_QUOTE_ESCAPES = /* @__PURE__ */ new Set("$`\"\\\n");
-	BACKTICK_ESCAPES = /* @__PURE__ */ new Set("`\\$");
-	BRACE_DEPTH = /* @__PURE__ */ new Map([["{", 1], ["}", -1]]);
-	BRACE_SYNTAX = /* @__PURE__ */ new Set("{,}");
+	METACHARACTERS = new Set(" 	\n;&|()<>");
+	QUOTING_CHARACTERS = new Set("\\'\"");
+	DOUBLE_QUOTE_ESCAPES = new Set("$`\"\\\n");
+	BACKTICK_ESCAPES = new Set("`\\$");
+	BRACE_DEPTH = new Map([["{", 1], ["}", -1]]);
+	BRACE_SYNTAX = new Set("{,}");
 	UNQUOTED_IFS = /^\$\{?IFS\b/;
 	EXPANSION_START = /^[\w({@*#?$!-]/;
-	WORD_PARTS = /* @__PURE__ */ new Map([
+	WORD_PARTS = new Map([
 		["\\", (reader) => reader.readEscape()],
 		["'", (reader) => reader.readSingleQuoted()],
 		["\"", (reader, seq) => reader.readDoubleQuoted(seq)],
@@ -1334,15 +1333,13 @@ var init_words = __esmMin((() => {
 			const { text, quoted } = this.readWord(seq);
 			const stripTabs = operator === "<<-";
 			if (operator === "<<" || stripTabs) {
-				const heredoc = {
+				const { cmd, pipe } = seq;
+				this.pendingHeredocs.push({
 					delimiter: text,
 					stripTabs,
-					expands: !quoted
-				};
-				this.pendingHeredocs.push({
-					...heredoc,
-					cmd: seq.cmd,
-					pipe: { ...seq.pipe }
+					expands: !quoted,
+					cmd,
+					pipe: { ...pipe }
 				});
 			} else {
 				(operator === "<<<" ? seq.cmd.heredocs : seq.cmd.redirects).push(text);
@@ -1462,13 +1459,13 @@ function expandWords(words, charge) {
 		text,
 		braces: []
 	})));
-	if (expanded.length > MAX_ARGV) throw new ShellSyntaxError("a brace expansion too large to inspect");
+	if (expanded.length > MAX_ARGV) tooLarge();
 	return expanded;
 }
-function normalize(raw, outer, charge) {
+function normalize(raw, outer, charge, specs) {
 	const words = expandWords(raw.words, charge);
 	const argv = words.map(({ text }) => text);
-	const { programIndex, argsIndex, ...command } = unwrap(argv);
+	const { programIndex, argsIndex, ...command } = unwrap(argv, specs);
 	const args = words.slice(argsIndex);
 	return {
 		...command,
@@ -1514,6 +1511,8 @@ function nestedCommands(command, depth, charge) {
 	if (depth > MAX_SCRIPT_DEPTH$1) throw new ShellSyntaxError("shells nested too deeply");
 	const script = innerScript(command);
 	const nested = script === null ? [] : parseScript(script, command, depth + 1, charge);
+	const written = normalize(command.raw, command.outer, charge, WRAPPERS);
+	if (written.programIndex !== command.programIndex) nested.push(written);
 	return command.program === "find" ? [...nested, ...findExecs(command, depth, charge)] : nested;
 }
 function parseScript(source, outer, depth, charge) {
@@ -1566,6 +1565,7 @@ var init_commands = __esmMin((() => {
 	init_find_expression();
 	init_syntax();
 	init_words();
+	init_wrapper_specs();
 	init_wrappers();
 	MAX_SCRIPT_DEPTH$1 = 8;
 	MAX_ARGV = 4096;
@@ -1577,7 +1577,7 @@ var init_commands = __esmMin((() => {
 		wrappers: [],
 		pipes: []
 	};
-	SCRIPT_PROGRAMS = /* @__PURE__ */ new Map([
+	SCRIPT_PROGRAMS = new Map([
 		["eval", (args) => args.join(" ")],
 		["trap", (args) => args[0] ?? ""],
 		["alias", (args) => args.map((definition) => definition.slice(definition.indexOf("=") + 1)).join("\n")]
@@ -1633,7 +1633,7 @@ function globTokens(pattern) {
 	return tokens;
 }
 function advance(reachable, token, name) {
-	const next = /* @__PURE__ */ new Set();
+	const next = new Set();
 	if (token === "*") {
 		for (let at = Math.min(...reachable); at <= name.length; at += 1) next.add(at);
 		return next;
@@ -1645,7 +1645,7 @@ function isGlob(word) {
 	return /[*?[]/.test(word);
 }
 function globMatches(pattern, name) {
-	let reachable = /* @__PURE__ */ new Set([0]);
+	let reachable = new Set([0]);
 	for (const token of globTokens(pattern)) {
 		reachable = advance(reachable, token, name);
 		if (reachable.size === 0) return false;
@@ -1737,7 +1737,7 @@ var init_dangerous_paths = __esmMin((() => {
 	init_syntax();
 	HOME_ANCHORS = wordSet("~ $HOME $PWD $CLAUDE_PROJECT_DIR $(pwd) `pwd`");
 	HOME_PARENTS = ["home", "users"];
-	SYSTEM_DIRS = /* @__PURE__ */ new Set([...wordList(`
+	SYSTEM_DIRS = new Set([...wordList(`
   bin boot dev etc home lib lib32 lib64 media mnt nix opt proc root run sbin snap srv sys tmp usr var
   applications cores library private system users volumes windows programdata
 `), ...["program files", "program files (x86)"]]);
@@ -1777,10 +1777,11 @@ function strictest(verdicts) {
 	const found = verdicts.filter((verdict) => verdict !== null);
 	return found.find((verdict) => verdict.decision === "deny") ?? found[0] ?? null;
 }
-var DISCARDS_WORK, UNCHECKED_GIT;
+var DISCARDS_WORK, UNCHECKED, skipsGates;
 var init_verdicts = __esmMin((() => {
 	DISCARDS_WORK = ask("This discards work irreversibly.");
-	UNCHECKED_GIT = ask("A variable or command output decides what this git command does.");
+	UNCHECKED = ask("A variable or command output decides what this command does.");
+	skipsGates = (setting) => deny(`${setting} skips the quality gates. Fix the failing check instead.`);
 }));
 function configEntry(setting, fromEnvironment) {
 	const [key, value = "true"] = splitAtEquals(setting);
@@ -1801,7 +1802,7 @@ function configVerdict(entries, subcommand, context) {
 	const keys = entries.map(({ key }) => key);
 	if (context.options.blockNoVerify && keys.some((key) => HOOKS_PATH_KEY.test(key))) return HOOKS_PATH;
 	if (keys.some((key) => ALIAS_KEY.test(key))) return GIT_ALIAS;
-	if (keys.some(hasExpansion)) return UNCHECKED_GIT;
+	if (keys.some(hasExpansion)) return UNCHECKED;
 	if ((subcommand === "clean" || subcommand === "config") && keys.some((key) => CLEAN_UNGUARDED.test(key))) return DISCARDS_WORK;
 	return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
 }
@@ -1820,7 +1821,7 @@ var HOOKS_PATH, RUNS_PROGRAM, GIT_ALIAS, HOOKS_PATH_KEY, ALIAS_KEY, CLEAN_UNGUAR
 var init_git_config = __esmMin((() => {
 	init_syntax();
 	init_verdicts();
-	HOOKS_PATH = deny("Overriding core.hooksPath skips hooks. Fix the failing check instead.");
+	HOOKS_PATH = skipsGates("Overriding core.hooksPath");
 	RUNS_PROGRAM = ask("git can run a program this config or environment names, such as a pager, editor, diff tool or ssh command.");
 	GIT_ALIAS = ask("A git alias can hide what a command runs.");
 	HOOKS_PATH_KEY = /core\.hookspath/i;
@@ -1887,7 +1888,7 @@ var init_check_rules = __esmMin((() => {
 	init_search_pattern();
 	init_verdicts();
 	UNCONFIRMED = ask("This check was confirmed only for its folders, without xargs or a variable.");
-	SETTERS = /* @__PURE__ */ new Set([...EXPORTERS, ...wordList("source . emulate read")]);
+	SETTERS = new Set([...EXPORTERS, ...wordList("source . emulate read")]);
 	SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE_|PYT(?:HON|EST))\w+|[nN][pP][mM]_\w+)$/;
 	ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
 	SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
@@ -1896,10 +1897,9 @@ var init_check_rules = __esmMin((() => {
 function readLongOption(arg, next, spec, parsed) {
 	const [name, value] = splitAtEquals(arg);
 	parsed.long.add(name);
-	if (value !== void 0) parsed.values.push([name, value]);
-	if (value !== void 0 || spec.long?.includes(name) !== true) return 0;
-	parsed.values.push([name, next ?? ""]);
-	return 1;
+	if (value === void 0 && spec.long?.includes(name) !== true) return 0;
+	parsed.values.push([name, value ?? next ?? ""]);
+	return value === void 0 ? 1 : 0;
 }
 function readOption(arg, next, spec, parsed) {
 	if (arg.startsWith("--")) return readLongOption(arg, next, spec, parsed);
@@ -1915,8 +1915,8 @@ function readOption(arg, next, spec, parsed) {
 }
 function parseOptions(args, spec = {}) {
 	const parsed = {
-		short: /* @__PURE__ */ new Set(),
-		long: /* @__PURE__ */ new Set(),
+		short: new Set(),
+		long: new Set(),
 		values: [],
 		operands: [],
 		afterDashes: []
@@ -2058,10 +2058,11 @@ function listsPaths(options) {
 	if (options.afterDashes.length > 0) return true;
 	return hasLong(options, "--pathspec-from-file", 6) || options.operands.some((word) => word.includes("[@]"));
 }
-function checkoutDiscards(options, _command, { exists }) {
-	const createsBranch = options.short.has("b") || options.short.has("B") || options.long.has("--orphan");
+function checkoutDiscards(options, _command, { exists, paths }, folder) {
+	const createsBranch = isSet(options, "bB", "--orphan");
 	const { operands } = options;
-	const isExistingPath = (operand) => !hasExpansion(operand) && exists(operand);
+	const start = anchored(folder, paths);
+	const isExistingPath = (operand) => !hasExpansion(operand) && (paths.cwds ?? [""]).some((cwd) => exists(cwd, start, operand) || exists(cwd, operand));
 	const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
 	return forces(options) || operands.includes(".") || namesPaths || listsPaths(options);
 }
@@ -2072,11 +2073,12 @@ function switchDiscards(options) {
 	return forces(options) || hasLong(options, "--discard-changes", 4) || isSet(options, "C", "--force-create", 9);
 }
 function branchDiscards(options) {
-	return [...options.short].some((flag) => "DfMC".includes(flag)) || options.long.has("--force");
+	return isSet(options, "DfMC", "--force");
 }
 var init_git_worktree_rules = __esmMin((() => {
 	init_syntax();
 	init_cli_options();
+	init_dangerous_paths();
 }));
 function configOf(option, next) {
 	if (option === "-c" || option === "--config-env") return next === void 0 ? void 0 : configEntry(next, option !== "-c");
@@ -2123,28 +2125,24 @@ function judgePush(options) {
 	const refspecs = allOperands(options);
 	if (forces(options) || refspecs.some((refspec) => refspec.startsWith("+"))) return FORCE_PUSH;
 	if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
-	return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED_GIT : null);
+	return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED : null);
 }
 function judgeSendPack({ long, operands }) {
 	return long.has("--force") || operands.some((refspec) => refspec.startsWith("+")) ? FORCE_PUSH : null;
 }
-function huskyVerdict(settings, unchecked) {
+function huskyVerdict(settings) {
 	if (settings.includes("HUSKY=0")) return HUSKY_OFF;
-	return settings.some((setting) => setting.startsWith("HUSKY=") && hasExpansion(setting)) ? unchecked : null;
+	return settings.some((setting) => setting.startsWith("HUSKY=") && hasExpansion(setting)) ? UNCHECKED : null;
 }
 function judgeCommit({ short }, command, { options }) {
 	if (!options.blockNoVerify) return null;
-	return short.has("n") ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
+	return short.has("n") ? NO_VERIFY : huskyVerdict(command.assignments);
 }
 function configSetting(operands) {
-	const [first = "", second, third] = operands;
-	if (first === "set" && second !== void 0 && third !== void 0) return {
-		key: second,
-		value: third
-	};
-	return second === void 0 ? null : {
-		key: first,
-		value: second
+	const [key = "", value] = operands[0] === "set" && operands.length > 2 ? operands.slice(1) : operands;
+	return value === void 0 ? null : {
+		key,
+		value
 	};
 }
 function judgeConfig({ operands }, _command, context) {
@@ -2162,45 +2160,41 @@ function runsArgument(options) {
 	return hasLong(options, "--upload-pack", 5) || hasLong(options, "--receive-pack", 6) || options.long.has("--exec");
 }
 function gitRule(command, context) {
-	const { configs, execPath, subcommand, rest } = globalOptions(command.args);
+	const { configs, execPath, folder, subcommand, rest } = globalOptions(command.args);
 	const fromConfig = configVerdict(configs, subcommand, context);
 	if (fromConfig !== null) return fromConfig;
 	const [judge, values] = SUBCOMMANDS.get(subcommand) ?? [];
 	const options = parseOptions(rest, values);
 	if (context.options.blockNoVerify && hasLong(options, "--no-verify", 6)) return NO_VERIFY;
 	if (execPath || runsArgument(options)) return RUNS_ARGUMENT;
-	return judge?.(options, command, context) ?? null;
+	return judge?.(options, command, context, folder) ?? null;
 }
-var NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_PAGER, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, PUSH_VALUES, COMMIT_VALUES, GREP_VALUES, CONFIG_VALUES, targetsMainBranch, targetsCurrentBranch, judgeOutput, judgeGrep, SUBCOMMANDS;
+var NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, COMMIT_VALUES, targetsMainBranch, targetsCurrentBranch, judgeOutput, judgeGrep, SUBCOMMANDS;
 var init_git_rules = __esmMin((() => {
 	init_syntax();
 	init_cli_options();
 	init_git_config();
 	init_git_worktree_rules();
 	init_verdicts();
-	NO_VERIFY = deny("--no-verify skips the quality gates. Fix the failing check instead.");
-	HUSKY_OFF = deny("HUSKY=0 skips the quality gates. Fix the failing check instead.");
+	NO_VERIFY = skipsGates("--no-verify");
+	HUSKY_OFF = skipsGates("HUSKY=0");
 	FORCE_PUSH = deny("Plain force-push is blocked. Use --force-with-lease on a feature branch.");
 	FORCE_MAIN = deny("Force-pushing main/master is blocked.");
 	LEASE_UNNAMED = ask("This leased force-push names no branch, so it rewrites the current one, perhaps main.");
 	REMOTE_DELETE = deny("Deleting or mirroring remote branches is blocked.");
 	OUTSIDE_REPO = ask("This git command can write files or read outside the repo.");
-	RUNS_PAGER = ask("git grep -O runs the program it names on the matches.");
 	RUNS_ARGUMENT = ask("This git command runs a program its arguments name.");
 	GLOBAL_VALUE_OPTIONS = wordSet("-C -c --git-dir --work-tree --namespace --config-env");
-	PUSH_VALUES = takes("o", "push-option repo receive-pack exec");
 	COMMIT_VALUES = takes("mFCct", `
   message file author date template reuse-message reedit-message fixup squash trailer cleanup
   pathspec-from-file
 `);
-	GREP_VALUES = takes("efABCm", "max-count threads context max-depth");
-	CONFIG_VALUES = takes("f", "file blob type default comment value");
 	targetsMainBranch = (refspec) => ["main", "master"].includes(destinationOf(refspec));
 	targetsCurrentBranch = (refspec) => /^(?:HEAD|@)?$/.test(destinationOf(refspec));
 	judgeOutput = ({ long }) => long.has("--output") || long.has("--no-index") ? OUTSIDE_REPO : null;
-	judgeGrep = (options) => isSet(options, "O", "--open-files-in-pager", 4) ? RUNS_PAGER : null;
-	SUBCOMMANDS = /* @__PURE__ */ new Map([
-		["push", [judgePush, PUSH_VALUES]],
+	judgeGrep = (options) => isSet(options, "O", "--open-files-in-pager", 4) ? RUNS_ARGUMENT : null;
+	SUBCOMMANDS = new Map([
+		["push", [judgePush, takes("o", "push-option repo receive-pack exec")]],
 		["send-pack", [judgeSendPack, takes("", "receive-pack exec")]],
 		["commit", [judgeCommit, COMMIT_VALUES]],
 		["reset", [discardsIf((options) => hasLong(options, "--hard", 4))]],
@@ -2213,8 +2207,8 @@ var init_git_rules = __esmMin((() => {
 		["diff", [judgeOutput]],
 		["log", [judgeOutput]],
 		["show", [judgeOutput]],
-		["grep", [judgeGrep, GREP_VALUES]],
-		["config", [judgeConfig, CONFIG_VALUES]],
+		["grep", [judgeGrep, takes("efABCm", "max-count threads context max-depth")]],
+		["config", [judgeConfig, takes("f", "file blob type default comment value")]],
 		["rm", [discardsIf(forces)]],
 		["worktree", [discardsIf((options) => options.operands[0] === "remove" && forces(options))]],
 		["clone", [judgeClone, takes("obcju", "origin branch config jobs")]]
@@ -2245,7 +2239,7 @@ var init_guard_file_git = __esmMin((() => {
 	init_syntax();
 	init_cli_options();
 	init_git_rules();
-	GIT_WRITERS = /* @__PURE__ */ new Map([
+	GIT_WRITERS = new Map([
 		["rm", takes("", "pathspec-from-file")],
 		["mv", {}],
 		["stash", takes("m", "message pathspec-from-file")]
@@ -2308,7 +2302,7 @@ var init_guard_file_rules = __esmMin((() => {
   log-file-format chmod chown usermap groupmap max-size min-size timeout contimeout bwlimit port sockopts
 `);
 	COPY_VALUES = takes("tS", "target-directory suffix");
-	COPIERS = /* @__PURE__ */ new Map([
+	COPIERS = new Map([
 		["cp", COPY_VALUES],
 		["ln", COPY_VALUES],
 		["install", takes("tSmog", "target-directory suffix mode owner group")],
@@ -2350,7 +2344,7 @@ var init_downloaded_files = __esmMin((() => {
 		output: ["-O", "--output-document"],
 		savesUnderUrlName: (_options, named) => named.length === 0
 	};
-	DOWNLOADERS = /* @__PURE__ */ new Map([["curl", CURL], ["wget", WGET]]);
+	DOWNLOADERS = new Map([["curl", CURL], ["wget", WGET]]);
 	baseName = (file) => file.slice(file.lastIndexOf("/") + 1).toLowerCase();
 	urlName = (url) => baseName(url.split(/[?#]/)[0] ?? "");
 }));
@@ -2389,7 +2383,7 @@ var init_inline_code = __esmMin((() => {
 	PERL_REGEX = String.raw`[^/$@{}\\\`]*`;
 	RUBY_REGEX = String.raw`[^/$@{}#\\\`]*`;
 	whole = (pattern) => new RegExp(String.raw`^\s*(?:${pattern})\s*(?:;\s*)?$`);
-	SAFE_CODE = /* @__PURE__ */ new Map([
+	SAFE_CODE = new Map([
 		["python", whole(String.raw`(?:${PY_STATEMENT})(?:[ \t]*[;\n]\s*(?:${PY_STATEMENT}))*`)],
 		["node", whole(String.raw`${NODE_READ}|console\.log\(\s*${NODE_READ}\s*\)`)],
 		["perl", whole(String.raw`s/${PERL_REGEX}/${PERL_REGEX}/[gimsx]*|print(?:\s+(?:if|unless)\s+/${PERL_REGEX}/[imsx]*)?`)],
@@ -2563,14 +2557,11 @@ function readArguments(args, spec) {
 		wantsCode: false,
 		stopped: false
 	};
-	if (spec.allCode === true) return {
-		...found,
-		code: args.map((text, at) => ({
-			text,
-			at
-		}))
-	};
-	takeOperand(args, readOptions(args, spec, found), spec, found);
+	if (spec.allCode === true) found.code.push(...args.map((text, at) => ({
+		text,
+		at
+	})));
+	else takeOperand(args, readOptions(args, spec, found), spec, found);
 	return found;
 }
 function isStdinPath(file) {
@@ -2652,7 +2643,7 @@ function maybeDownload(commands) {
 	return ({ program, dynamicProgram, definesFunction }) => !definesFunction && (dynamicProgram || functions.has(program));
 }
 function fedBy(commands, isSource) {
-	const earliest = /* @__PURE__ */ new Map();
+	const earliest = new Map();
 	for (const { pipeline, stage } of commands.filter(isSource).flatMap((command) => command.pipes)) earliest.set(pipeline, Math.min(stage, earliest.get(pipeline) ?? 1e400));
 	return ({ pipes }) => pipes.some(({ pipeline, stage }) => (earliest.get(pipeline) ?? 1e400) < stage);
 }
@@ -2708,30 +2699,27 @@ function feedOf(run) {
 	if (run.language === "shell") return run.stdin || run.unknownScript ? "shell" : null;
 	return run.stdin ? "code" : null;
 }
-function printfScript(args) {
-	const text = args.join(" ");
-	const escaped = /[\\%]/.test(text);
+function printed(text, escapes, escaped) {
 	return {
-		texts: escaped ? [text, decodeEscapes(text)] : [text],
+		texts: escaped ? [text, decodeEscapes(escapes)] : [text],
 		escaped
 	};
+}
+function printfScript(args) {
+	const text = args.join(" ");
+	return printed(text, text, /[\\%]/.test(text));
 }
 function echoScript(args) {
 	const firstText = args.findIndex((arg) => !ECHO_OPTION.test(arg));
 	const optionCount = firstText === -1 ? args.length : firstText;
 	const text = args.slice(optionCount).join(" ");
-	const escaped = optionCount > 0 || text.includes("\\");
-	const decoded = decodeEscapes(text.replace(/\\0([0-7]{1,3})/g, "\\$1"));
-	return {
-		texts: escaped ? [text, decoded] : [text],
-		escaped
-	};
+	return printed(text, text.replace(/\\0([0-7]{1,3})/g, "\\$1"), optionCount > 0 || text.includes("\\"));
 }
-function printedScript(producer) {
-	if (producer.program === "printf") return printfScript(producer.args);
-	if (producer.program === "echo") return echoScript(producer.args);
-	return producer.program === "cat" && producer.args.every((arg) => arg === "-") && producer.heredocs.length > 0 ? {
-		texts: producer.heredocs,
+function printedScript({ program, args, heredocs }) {
+	if (program === "printf") return printfScript(args);
+	if (program === "echo") return echoScript(args);
+	return program === "cat" && args.every((arg) => arg === "-") && heredocs.length > 0 ? {
+		texts: heredocs,
 		escaped: false
 	} : HIDDEN;
 }
@@ -2813,7 +2801,7 @@ function publishRule({ args }) {
 	return publishes || stages ? PUBLISH : null;
 }
 function environmentRule({ args, assignments }, { options }) {
-	return options.blockNoVerify ? huskyVerdict([...args, ...assignments], UNCHECKED) : null;
+	return options.blockNoVerify ? huskyVerdict([...args, ...assignments]) : null;
 }
 function envGlobMatches(name) {
 	const suffix = name.slice(name.lastIndexOf(".") + 1).replace(/[*?[\]!^\\]/g, "");
@@ -2850,7 +2838,7 @@ function denyCommandsRule(command, { options }) {
 	if (denied === void 0) return null;
 	return deny(`"${escapeUnprintable(denied.trim())}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
 }
-var UNKNOWN_PROGRAM, ARRAY_PROGRAM, UNCHECKED, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, sudoRule, splitEntries;
+var UNKNOWN_PROGRAM, ARRAY_PROGRAM, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, sudoRule, splitEntries;
 var init_program_rules = __esmMin((() => {
 	init_text();
 	init_env_files();
@@ -2863,7 +2851,6 @@ var init_program_rules = __esmMin((() => {
 	init_verdicts();
 	UNKNOWN_PROGRAM = ask("The command name comes from an unquoted expansion.");
 	ARRAY_PROGRAM = ask("An array or \"$@\" decides which command runs.");
-	UNCHECKED = ask("A variable or command output decides what this command does.");
 	GITHUB_DELETE = deny("Deleting repositories, releases or other GitHub resources is blocked.");
 	WORLD_WRITABLE = deny("World-writable permissions are blocked.");
 	SECRETS_FILE = ask("This command touches a secrets file (.env).");
@@ -2878,7 +2865,45 @@ var init_program_rules = __esmMin((() => {
 	ENV_FILE_NAMES = wordList(".env .envrc .env.local .env.production .env.development");
 	GH_VALUES = takes("RXHfFqtp", "repo method header field jq");
 	sudoRule = ({ wrappers }) => wrappers.some((wrapper) => PRIVILEGED.has(wrapper)) ? SUDO : null;
-	splitEntries = /* @__PURE__ */ new Map();
+	splitEntries = new Map();
+}));
+function serviceRule({ program, args, heredocs }) {
+	const words = `${[program, ...args].join(" ").replaceAll("\n", " ")} \n${heredocs.join("\n")} `;
+	return DELETES.test(words) && !/^--?help$/.test(args.at(-1) ?? "") ? DELETES_DATA : null;
+}
+var DELETES_DATA, DELETES_TABLE, RUNNER, DELETES;
+var init_service_rules = __esmMin((() => {
+	init_verdicts();
+	DELETES_DATA = ask("This deletes data that git cannot bring back.");
+	DELETES_TABLE = String.raw`
+(terraform|tofu)~(apply .*--?)?destroy(=true)?
+(pulumi|(aws-)?cdk)~destroy
+kubectl~delete (.*[ ,])?((ns|namespaces?|pvc?|persistentvolume(claim)?s?)([,/].*)?|--all(=true)?)
+helm~(uninstall|un|del|delete)
+(docker|podman)~((system|volume) prune|volume (rm|remove))
+(docker|podman)(-| )compose~down (.* )?(-(?=\w*v)\w+|--volumes(=true)?)
+dropdb
+mysqladmin~drop
+(psql|mysql|mariadb|sqlite3)(\.exe)? [^]*\b(drop\s+(database|schema|table)|truncate\s+["\w\x60])[^]*
+redis-cli~flush(all|db)
+prisma~(migrate reset|db push .*--force-reset)
+drizzle-kit~push .*--force
+typeorm\S*~schema:drop
+mix (do (.* )?)?ecto\.(drop|reset),?
+flyway~clean
+(rails|rake|sequelize(-cli)?)~db:(migrate:)?(drop|reset)(:\S*)?
+artisan~(migrate:fresh|db:wipe)
+(manage\.py|django-admin) flush
+supabase~db reset
+wsl(\.exe)? --unregister .*
+git( -((c|-git-dir|-work-tree|-namespace|-config-env) (?!-))?\S+)* filter-(repo(?!.* --(analyze|dry-run) )|branch) .*
+(cmd|powershell|pwsh)~(?=.*( \/+s| --?r(ec\w*|f)?)\b).*(?<![-\w])(rd|rmdir|del|remove-item|rm)(?![-.\w]).*
+heroku~(apps:destroy|pg:reset)
+gsutil~(rb|rm (.* )?-[af]*r\w*)
+(aws|gcloud|az)~(s3 rb|s3 rm .*--recursive|storage rm (.* )?(-r|--recursive)|(?<! -(?!-quiet |q )[\w-]+ )(delete|destroy|purge|terminate)[\w-]*)
+`;
+	RUNNER = String.raw`(([np]?npx|bunx|p?npm|yarn|bun|bundle|php|python[\d.]*) (\S+ ){0,8}?(\S*\/)?)?`;
+	DELETES = new RegExp(`^${RUNNER}(${DELETES_TABLE.trim().replaceAll("\n", "|").replaceAll("~", String.raw`(\.exe|@\S*)? (.* )?`)}) `, "i");
 }));
 function folderChange({ program, args }) {
 	const optionCount = args.findIndex((arg) => !OPTION.test(arg));
@@ -2900,11 +2925,11 @@ function nextFolders(command, folders, paths) {
 	if (change === "none" || change === "unknown") return change === "none" ? folders : null;
 	const moved = folders.map((folder) => resolveFolder(change.to, folder, paths));
 	if (moved.includes(null)) return null;
-	const reachable = [.../* @__PURE__ */ new Set([...folders, ...moved.filter((folder) => folder !== null)])];
+	const reachable = [...new Set([...folders, ...moved.filter((folder) => folder !== null)])];
 	return reachable.length > MAX_FOLDERS ? null : reachable;
 }
 function workingFolders(commands, paths) {
-	const contexts = /* @__PURE__ */ new Map();
+	const contexts = new Map();
 	let last = paths;
 	for (const command of commands) {
 		contexts.set(command, last);
@@ -2983,6 +3008,7 @@ var init_rules = __esmMin((() => {
 	init_piped_scripts();
 	init_program_rules();
 	init_search_pattern();
+	init_service_rules();
 	init_verdicts();
 	init_working_folders();
 	MAX_SCRIPT_DEPTH = 3;
@@ -2997,6 +3023,7 @@ var init_rules = __esmMin((() => {
 	]);
 	ANY_PROGRAM_RULES = [...new Set(PROGRAM_RULES.values())];
 	COMMAND_RULES = [
+		serviceRule,
 		sudoRule,
 		secretsFileRule,
 		unknownProgramRule,
@@ -3005,7 +3032,7 @@ var init_rules = __esmMin((() => {
 		guardFilesRule
 	];
 }));
-var guard_exports = /* @__PURE__ */ __exportAll({
+var guard_exports = __exportAll({
 	guardBash: () => guardBash,
 	judgeCommand: () => judgeCommand
 });
@@ -3052,10 +3079,11 @@ function judgeContext(input, hook, options) {
 	const cwd = stringField(input.payload, "cwd");
 	const base = cwd !== void 0 && path.isAbsolute(cwd) ? cwd : hook.projectDir;
 	const realDirs = [hook.home, hook.projectDir].map(realOrUndefined).filter((dir) => dir !== void 0);
+	const drive = process.platform === "win32" ? "$1:/" : "$&";
 	return {
 		options,
 		paths: pathContext(hook.home, hook.projectDir, base, realDirs),
-		exists: (file) => existsSync(path.resolve(base, file)),
+		exists: (...parts) => existsSync(path.resolve(base, ...parts.map((part) => part.replace(/^\/([a-z])(?=\/|$)/i, drive)))),
 		searches: process.platform !== "win32"
 	};
 }

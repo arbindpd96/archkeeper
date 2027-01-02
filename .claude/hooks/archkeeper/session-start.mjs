@@ -28,17 +28,9 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
-		binName: SLUG,
 		displayName: SLUG,
 		pluginName: SLUG,
-		marketplaceName: SLUG,
-		markerPrefix: SLUG,
-		stateDir: `.${SLUG}`,
-		hookDir: `.claude/hooks/${SLUG}`,
-		rulesDir: `.claude/rules/${SLUG}`,
-		sidecarSuffix: `.${SLUG}-new`,
-		disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
-		legacySlugs: Object.freeze([])
+		stateDir: `.${SLUG}`
 	});
 }));
 function compareText(left, right) {
@@ -128,6 +120,7 @@ function respond(answer, streams) {
 	}
 	if (answer.note !== void 0) streams.stderr(`${answer.note}\n`);
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
+	else if (answer.plain !== void 0) streams.stdout(answer.plain);
 	return 0;
 }
 var unread, TRUNCATED;
@@ -247,7 +240,8 @@ function processIo() {
 function outcomeOf(answer) {
 	if (answer.kind === "refuse") return "refuse";
 	const output = answer.output ?? {};
-	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+	const plain = { additionalContext: answer.plain };
+	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
 	const decision = specific.permissionDecision;
 	if (decision === "ask" || decision === "deny" || decision === "allow") return decision;
 	if (typeof specific.additionalContext === "string") return "context";
@@ -301,6 +295,26 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+function formerName(name) {
+	return [...FORMER_SLASH].find(([, now]) => now === name)?.[0];
+}
+var SLASH, FORMER_SLASH;
+var init_slash_names = __esmMin((() => {
+	SLASH = {
+		start: "start",
+		save: "save",
+		decide: "decide",
+		map: "map",
+		fix: "fix"
+	};
+	FORMER_SLASH = new Map([
+		["new-feature", SLASH.start],
+		["handoff", SLASH.save],
+		["adr", SLASH.decide],
+		["update-map", SLASH.map],
+		["doctor-fix", SLASH.fix]
+	]);
+}));
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -312,10 +326,6 @@ function readConfig(projectDir, brand) {
 	} catch {
 		return { problem: "it is not valid JSON" };
 	}
-}
-function skillCommand(projectDir, skill, brand = BRAND) {
-	const read = readConfig(projectDir, brand);
-	return "config" in read && isRecord(read.config) && read.config.skills === "plugin" ? `/${brand.pluginName}:${skill}` : `/${skill}`;
 }
 function configPreset(projectDir, brand = BRAND) {
 	const read = readConfig(projectDir, brand);
@@ -336,6 +346,26 @@ var init_options = __esmMin((() => {
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
+}));
+function isKits(lock, name) {
+	return new RegExp(`"\\.claude/skills/${name}/SKILL\\.md":\\s*\\{[^{}]*"(?:base|pending)":\\s*"`).test(lock);
+}
+function skillCommand(projectDir, skill, brand = BRAND, none = `/${skill}`) {
+	const config = readConfig(projectDir, brand);
+	if ("config" in config && isRecord(config.config) && config.config.skills === "plugin") return `/${brand.pluginName}:${skill}`;
+	const read = readProjectFile(projectDir, `${brand.stateDir}/lock.json`, MAX_LOCK_BYTES);
+	if (!("text" in read)) return `/${skill}`;
+	const name = [skill, formerName(skill)].find((one) => one !== void 0 && isKits(read.text, one));
+	return name === void 0 ? none : `/${name}`;
+}
+var MAX_LOCK_BYTES;
+var init_skill_command = __esmMin((() => {
+	init_brand();
+	init_slash_names();
+	init_text();
+	init_project();
+	init_options();
+	MAX_LOCK_BYTES = 1e6;
 }));
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
@@ -417,9 +447,9 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
-function readJsonState(projectDir, name) {
+function readJsonState(projectDir, name, brand = BRAND) {
 	try {
-		return JSON.parse(readState(projectDir, name) ?? "");
+		return JSON.parse(readState(projectDir, name, brand) ?? "");
 	} catch {
 		return;
 	}
@@ -501,7 +531,7 @@ var init_active_feature = __esmMin((() => {
 	MAX_MEMORY_BYTES = 1e6;
 	STATUS_BYTES = 4096;
 	MAX_SCANNED_FOLDERS = 200;
-	ABSENT = /* @__PURE__ */ new Set(["ENOENT", "ENOTDIR"]);
+	ABSENT = new Set(["ENOENT", "ENOTDIR"]);
 }));
 function uncommentedSegments(text) {
 	const kept = [];
@@ -560,15 +590,19 @@ var init_markdown_headings = __esmMin((() => {
 function readableMarkdown(text) {
 	return withoutComments(toLf(text));
 }
-function sectionText(markdown, title) {
+function sections(markdown) {
 	const lines = markdown.split("\n");
-	const headings = markdownHeadings(lines);
-	const wanted = title.toLowerCase();
-	const at = headings.findIndex((heading) => heading.level === 2 && heading.title.toLowerCase().startsWith(wanted));
-	const start = headings[at];
-	if (start === void 0) return void 0;
-	const next = headings.slice(at + 1).find((heading) => heading.level <= 2);
-	return lines.slice(start.line + 1, next?.line).join("\n").trim();
+	const headings = markdownHeadings(lines).filter(({ level }) => level <= 2);
+	return headings.flatMap(({ level, line, title }, index) => {
+		const text = lines.slice(line + 1, headings[index + 1]?.line).join("\n");
+		return level === 2 ? [{
+			title: title.toLowerCase(),
+			text: text.trim()
+		}] : [];
+	});
+}
+function sectionText(markdown, title) {
+	return sections(markdown).find((section) => section.title.startsWith(title.toLowerCase()))?.text;
 }
 function lastItems(text, count) {
 	const items = [];
@@ -723,7 +757,7 @@ var init_snapshot = __esmMin((() => {
 }));
 var LEFT_OUT_FOLDERS;
 var init_left_out_folders = __esmMin((() => {
-	LEFT_OUT_FOLDERS = /* @__PURE__ */ new Set([
+	LEFT_OUT_FOLDERS = new Set([
 		"node_modules",
 		".yarn",
 		"bower_components",
@@ -763,7 +797,7 @@ function pathsWith(status, { commits }) {
 	return commits.flatMap((commit) => commit.changes).filter((line) => line.startsWith(status)).map((line) => line.slice(2));
 }
 function deletedPaths(since) {
-	const paths = /* @__PURE__ */ new Map();
+	const paths = new Map();
 	for (const file of pathsWith("D", since).filter(({ length }) => length <= 300)) {
 		paths.set(file, file);
 		let folder = path.posix.dirname(file);
@@ -814,7 +848,7 @@ function shown(words, names, end = "") {
 function mapProblem({ file, text }, since) {
 	const markdown = readableMarkdown(text);
 	const parts = [...shown("still names", goneNames(markdown, since), ", now deleted"), ...shown("lacks the new folder", newFolders(markdown, since))];
-	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer ${skillCommand(since.projectDir, "update-map")}.`];
+	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer ${skillCommand(since.projectDir, SLASH.map)}.`];
 }
 function memoryProblem({ file, text }, since) {
 	const next = sectionText(readableMarkdown(text), "Next step") ?? "";
@@ -869,30 +903,30 @@ var LOG, MANY_COMMITS, PLAIN_PATH;
 var init_stale = __esmMin((() => {
 	init_brand();
 	init_left_out_folders();
+	init_slash_names();
 	init_git();
-	init_options();
+	init_skill_command();
 	init_work_files();
 	init_markdown();
 	LOG = "log --first-parent --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color";
 	MANY_COMMITS = 20;
 	PLAIN_PATH = /^[\w.@+/-]{1,60}$/;
 }));
-var session_start_exports = /* @__PURE__ */ __exportAll({
+var session_start_exports = __exportAll({
 	OVERVIEW_PRESETS: () => OVERVIEW_PRESETS,
 	SESSION_START_CAPS: () => SESSION_START_CAPS,
 	sessionStart: () => sessionStart
 });
-function memoryHeader(memory) {
+function memoryHeader(memory, read) {
 	const found = memory.foundBy === "pointer" ? "" : ", the only feature in progress, not chosen on this machine";
 	const where = `${escapeUnprintable(memory.file)}${found}`;
-	return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). Read that file fully before changing code. ${confirmFirst("acting on its Next step")}`;
+	return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). ${read} ${confirmFirst("acting on its Next step")}`;
 }
-function askLine(inProgress, newFeature) {
-	const ask = `Ask the user which feature this session is for, and offer ${newFeature} <name>`;
-	if (inProgress.length === 0) return `${LABEL} no feature is active. ${ask} to start one.`;
+function noFeatureLine(inProgress, start) {
+	if (inProgress.length === 0) return `${LABEL} No feature is in progress. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
 	const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : "";
 	const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
-	return `${LABEL} no feature is active, since several say Status: in progress (${names}). ${ask} to resume or start one.`;
+	return `${LABEL} several features say Status: in progress (${names}). If the user's first message fits one, say which one you take and go on; otherwise ask once.`;
 }
 function sectionOrNone(markdown, title) {
 	const text = sectionText(markdown, title);
@@ -912,6 +946,26 @@ function memorySections(memory) {
 		`## Goal\n${sectionOrNone(markdown, "Goal")}`,
 		...decisionsSection(markdown)
 	];
+}
+function leavesOutWhatBinds(memory) {
+	const seen = new Set();
+	return sections(readableMarkdown(memory.text)).some(({ title, text }) => {
+		const known = KNOWN_SECTIONS.find((name) => title.startsWith(name));
+		if (known === void 0 || seen.has(known)) return text.split("\n").some((line) => line.trim() !== "" && !PLACEHOLDER.test(line));
+		seen.add(known);
+		const { items } = lastItems(text, DECISIONS_SHOWN);
+		return known === "decisions" && items.length > 0 && items.join("\n") !== text.replace(BLANK_LINES, "\n");
+	});
+}
+function notesText(memory, alert, cap) {
+	const shown = memorySections(memory);
+	const withRead = (read) => [
+		memoryHeader(memory, read),
+		...alert,
+		...shown
+	].join("\n\n");
+	const notes = withRead("The rest of that file can wait until you need it.");
+	return escapeUnprintableKeepingLines(notes).length + 13 > cap || leavesOutWhatBinds(memory) ? withRead("Read that file fully before changing code.") : notes;
 }
 function snapshotLines(snapshot) {
 	const saved = `Saved ${escapeUnprintable(snapshot.savedAt)}`;
@@ -951,19 +1005,14 @@ function contextText(projectDir, compact, preset) {
 	const alert = stale === void 0 ? [] : [stale];
 	const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
 	if (!("memory" in found)) return [
-		askLine(found.inProgress, skillCommand(projectDir, "new-feature")),
+		noFeatureLine(found.inProgress, skillCommand(projectDir, SLASH.start)),
 		...alert,
 		...snapshot
 	].join("\n\n");
-	const sections = [
-		...memorySections(found.memory),
+	return [
+		notesText(found.memory, alert, SESSION_START_CAPS[preset]),
 		...snapshot,
 		...overviewSection(map)
-	];
-	return [
-		memoryHeader(found.memory),
-		...alert,
-		...sections
 	].join("\n\n");
 }
 function presetOf(projectDir) {
@@ -975,6 +1024,7 @@ function wantsAlerts(projectDir) {
 	return !("values" in read) || read.values.staleAlerts !== false;
 }
 function answer(input, context) {
+	if (stringField(input.payload, "agent_id") !== void 0) return noAnswer();
 	const preset = presetOf(context.projectDir);
 	const compact = stringField(input.payload, "source") === "compact";
 	const prepared = prepareLocalState(context.projectDir);
@@ -984,12 +1034,14 @@ function answer(input, context) {
 		note: `session-start: ${slashed(prepared.problem)}`
 	};
 }
-var SESSION_START_CAPS, OVERVIEW_PRESETS, FALLBACK_PRESET, LABEL, DECISIONS_SHOWN, SNAPSHOT_LINES, NAMES_SHOWN, ARCHITECTURE, MAX_DOC_BYTES, isPreset, SAMPLE_MEMORY, MEMORY_FILES, SNAPSHOT, SAMPLES, sessionStart;
+var SESSION_START_CAPS, OVERVIEW_PRESETS, FALLBACK_PRESET, LABEL, DECISIONS_SHOWN, KNOWN_SECTIONS, BLANK_LINES, PLACEHOLDER, SNAPSHOT_LINES, NAMES_SHOWN, ARCHITECTURE, MAX_DOC_BYTES, isPreset, SAMPLE_MEMORY, MEMORY_FILES, SNAPSHOT, SAMPLES, sessionStart;
 var init_session_start = __esmMin((() => {
 	init_brand();
+	init_slash_names();
 	init_text();
 	init_io();
 	init_options();
+	init_skill_command();
 	init_project();
 	init_state();
 	init_active_feature();
@@ -1005,6 +1057,14 @@ var init_session_start = __esmMin((() => {
 	FALLBACK_PRESET = "small";
 	LABEL = `${BRAND.displayName} feature memory:`;
 	DECISIONS_SHOWN = 5;
+	KNOWN_SECTIONS = [
+		"next step",
+		"goal",
+		"decisions",
+		"done"
+	];
+	BLANK_LINES = /\n\s*\n/g;
+	PLACEHOLDER = /^(?:- )?(?:\.{3}|<[^<>]*>)$/;
 	SNAPSHOT_LINES = 20;
 	NAMES_SHOWN = 5;
 	ARCHITECTURE = "docs/architecture.md";
@@ -1033,7 +1093,7 @@ var init_session_start = __esmMin((() => {
 		"docs/features/self-test/MEMORY.md": SAMPLE_MEMORY
 	};
 	SNAPSHOT = {
-		savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+		savedAt: new Date().toISOString(),
 		branch: "main",
 		status: [" M src/a.ts"],
 		more: 0

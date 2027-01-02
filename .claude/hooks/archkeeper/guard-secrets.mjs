@@ -26,16 +26,9 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
-		binName: SLUG,
 		displayName: SLUG,
-		pluginName: SLUG,
-		marketplaceName: SLUG,
 		markerPrefix: SLUG,
 		stateDir: `.${SLUG}`,
-		hookDir: `.claude/hooks/${SLUG}`,
-		rulesDir: `.claude/rules/${SLUG}`,
-		sidecarSuffix: `.${SLUG}-new`,
-		disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
 		legacySlugs: Object.freeze([])
 	});
 }));
@@ -95,6 +88,7 @@ function respond(answer, streams) {
 	}
 	if (answer.note !== void 0) streams.stderr(`${answer.note}\n`);
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
+	else if (answer.plain !== void 0) streams.stdout(answer.plain);
 	return 0;
 }
 var unread;
@@ -200,7 +194,8 @@ function processIo() {
 function outcomeOf(answer) {
 	if (answer.kind === "refuse") return "refuse";
 	const output = answer.output ?? {};
-	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+	const plain = { additionalContext: answer.plain };
+	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
 	const decision = specific.permissionDecision;
 	if (decision === "ask" || decision === "deny" || decision === "allow") return decision;
 	if (typeof specific.additionalContext === "string") return "context";
@@ -255,7 +250,7 @@ async function launch(name, policy, load, io = processIo()) {
 	}
 }
 function bitsPerCharacter(value) {
-	const counts = /* @__PURE__ */ new Map();
+	const counts = new Map();
 	for (const character of value) counts.set(character, (counts.get(character) ?? 0) + 1);
 	let bits = 0;
 	for (const count of counts.values()) bits -= count / value.length * Math.log2(count / value.length);
@@ -444,7 +439,7 @@ var init_edits = __esmMin((() => {
 	MAX_REPLAY_WORK = 5e7;
 	MAX_REPLAY_MS = 3e3;
 }));
-var guard_exports = /* @__PURE__ */ __exportAll({ guardSecrets: () => guardSecrets });
+var guard_exports = __exportAll({ guardSecrets: () => guardSecrets });
 function shown(file, projectDir) {
 	const relative = path.relative(projectDir, file);
 	return escapeUnprintable(slashed(relative !== "" && isInside(projectDir, file) ? relative : file));

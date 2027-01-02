@@ -28,17 +28,10 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
-		binName: SLUG,
 		displayName: SLUG,
 		pluginName: SLUG,
-		marketplaceName: SLUG,
-		markerPrefix: SLUG,
 		stateDir: `.${SLUG}`,
-		hookDir: `.claude/hooks/${SLUG}`,
-		rulesDir: `.claude/rules/${SLUG}`,
-		sidecarSuffix: `.${SLUG}-new`,
-		disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
-		legacySlugs: Object.freeze([])
+		sidecarSuffix: `.${SLUG}-new`
 	});
 }));
 function compareText(left, right) {
@@ -115,6 +108,7 @@ function respond(answer, streams) {
 	}
 	if (answer.note !== void 0) streams.stderr(`${answer.note}\n`);
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
+	else if (answer.plain !== void 0) streams.stdout(answer.plain);
 	return 0;
 }
 var unread;
@@ -233,7 +227,8 @@ function processIo() {
 function outcomeOf(answer) {
 	if (answer.kind === "refuse") return "refuse";
 	const output = answer.output ?? {};
-	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+	const plain = { additionalContext: answer.plain };
+	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
 	const decision = specific.permissionDecision;
 	if (decision === "ask" || decision === "deny" || decision === "allow") return decision;
 	if (typeof specific.additionalContext === "string") return "context";
@@ -292,6 +287,26 @@ function exactHash(data) {
 }
 var init_hash = __esmMin((() => {
 	init_text();
+}));
+function formerName(name) {
+	return [...FORMER_SLASH].find(([, now]) => now === name)?.[0];
+}
+var SLASH, FORMER_SLASH;
+var init_slash_names = __esmMin((() => {
+	SLASH = {
+		start: "start",
+		save: "save",
+		decide: "decide",
+		map: "map",
+		fix: "fix"
+	};
+	FORMER_SLASH = new Map([
+		["new-feature", SLASH.start],
+		["handoff", SLASH.save],
+		["adr", SLASH.decide],
+		["update-map", SLASH.map],
+		["doctor-fix", SLASH.fix]
+	]);
 }));
 function isProgram(file) {
 	try {
@@ -534,9 +549,9 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
-function readJsonState(projectDir, name) {
+function readJsonState(projectDir, name, brand = BRAND) {
 	try {
-		return JSON.parse(readState(projectDir, name) ?? "");
+		return JSON.parse(readState(projectDir, name, brand) ?? "");
 	} catch {
 		return;
 	}
@@ -585,16 +600,32 @@ function readConfig(projectDir, brand) {
 		return { problem: "it is not valid JSON" };
 	}
 }
-function skillCommand(projectDir, skill, brand = BRAND) {
-	const read = readConfig(projectDir, brand);
-	return "config" in read && isRecord(read.config) && read.config.skills === "plugin" ? `/${brand.pluginName}:${skill}` : `/${skill}`;
-}
 var MAX_CONFIG_BYTES;
 var init_options = __esmMin((() => {
 	init_brand();
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
+}));
+function isKits(lock, name) {
+	return new RegExp(`"\\.claude/skills/${name}/SKILL\\.md":\\s*\\{[^{}]*"(?:base|pending)":\\s*"`).test(lock);
+}
+function skillCommand(projectDir, skill, brand = BRAND, none = `/${skill}`) {
+	const config = readConfig(projectDir, brand);
+	if ("config" in config && isRecord(config.config) && config.config.skills === "plugin") return `/${brand.pluginName}:${skill}`;
+	const read = readProjectFile(projectDir, `${brand.stateDir}/lock.json`, MAX_LOCK_BYTES);
+	if (!("text" in read)) return `/${skill}`;
+	const name = [skill, formerName(skill)].find((one) => one !== void 0 && isKits(read.text, one));
+	return name === void 0 ? none : `/${name}`;
+}
+var MAX_LOCK_BYTES;
+var init_skill_command = __esmMin((() => {
+	init_brand();
+	init_slash_names();
+	init_text();
+	init_project();
+	init_options();
+	MAX_LOCK_BYTES = 1e6;
 }));
 function confirmFirst(action) {
 	return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
@@ -661,9 +692,9 @@ var init_active_feature = __esmMin((() => {
 	MAX_MEMORY_BYTES = 1e6;
 	STATUS_BYTES = 4096;
 	MAX_SCANNED_FOLDERS = 200;
-	ABSENT = /* @__PURE__ */ new Set(["ENOENT", "ENOTDIR"]);
+	ABSENT = new Set(["ENOENT", "ENOTDIR"]);
 }));
-var memory_stop_exports = /* @__PURE__ */ __exportAll({ memoryStop: () => memoryStop });
+var memory_stop_exports = __exportAll({ memoryStop: () => memoryStop });
 function modifiedAt(projectDir, file) {
 	try {
 		return lstatSync(path.join(projectDir, ...file.split("/")), { throwIfNoEntry: false })?.mtimeMs;
@@ -694,7 +725,8 @@ function askedBefore(projectDir, changeSet) {
 function reason(projectDir, memory, files) {
 	const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : "";
 	const changed = `${files.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
-	const ask = `Run ${skillCommand(projectDir, "handoff")} to record Done and Next step there, or tell the user why this needs no memory update.`;
+	const command = skillCommand(projectDir, SLASH.save, BRAND, "");
+	const ask = `${command === "" ? "Record" : `Run ${command} to record`} Done and Next step there, or tell the user why this needs no memory update.`;
 	const file = escapeUnprintable(memory.file);
 	return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst("editing that file")}`;
 }
@@ -714,13 +746,14 @@ var NAMES_SHOWN, MEMORY, FEATURE, SAMPLES, memoryStop;
 var init_memory_stop = __esmMin((() => {
 	init_brand();
 	init_hash();
+	init_slash_names();
 	init_text();
 	init_change_set();
 	init_git_status();
 	init_io();
 	init_project();
 	init_state();
-	init_options();
+	init_skill_command();
 	init_work_files();
 	init_active_feature();
 	NAMES_SHOWN = 3;

@@ -28,17 +28,8 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
-		binName: SLUG,
 		displayName: SLUG,
-		pluginName: SLUG,
-		marketplaceName: SLUG,
-		markerPrefix: SLUG,
-		stateDir: `.${SLUG}`,
-		hookDir: `.claude/hooks/${SLUG}`,
-		rulesDir: `.claude/rules/${SLUG}`,
-		sidecarSuffix: `.${SLUG}-new`,
-		disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
-		legacySlugs: Object.freeze([])
+		stateDir: `.${SLUG}`
 	});
 }));
 function escapeUnprintable(text) {
@@ -115,6 +106,7 @@ function respond(answer, streams) {
 	}
 	if (answer.note !== void 0) streams.stderr(`${answer.note}\n`);
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
+	else if (answer.plain !== void 0) streams.stdout(answer.plain);
 	return 0;
 }
 var unread, TRUNCATED;
@@ -234,7 +226,8 @@ function processIo() {
 function outcomeOf(answer) {
 	if (answer.kind === "refuse") return "refuse";
 	const output = answer.output ?? {};
-	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+	const plain = { additionalContext: answer.plain };
+	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
 	const decision = specific.permissionDecision;
 	if (decision === "ask" || decision === "deny" || decision === "allow") return decision;
 	if (typeof specific.additionalContext === "string") return "context";
@@ -613,9 +606,9 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
-function readJsonState(projectDir, name) {
+function readJsonState(projectDir, name, brand = BRAND) {
 	try {
-		return JSON.parse(readState(projectDir, name) ?? "");
+		return JSON.parse(readState(projectDir, name, brand) ?? "");
 	} catch {
 		return;
 	}
@@ -690,7 +683,7 @@ function readToken({ kind, text }, isProperty, locals) {
 }
 function profileOf({ name, params, body }, language) {
 	const localsAt = language === "js" ? jsLocalsAt : pyLocalsAt;
-	const locals = /* @__PURE__ */ new Set([
+	const locals = new Set([
 		name,
 		...wordsOf(params),
 		...body.flatMap((_, index) => localsAt(body, index))
@@ -759,7 +752,7 @@ function projectIndex(projectDir, files, edited, budgetMs) {
 	const deadline = Date.now() + budgetMs;
 	const shards = Array.from({ length: SHARDS }, (_, shard) => readShard(projectDir, shard));
 	const next = shards.map(() => ({}));
-	const changed = /* @__PURE__ */ new Set();
+	const changed = new Set();
 	const functions = files.flatMap((file) => {
 		const shard = shardOf(file);
 		const known = shards[shard]?.[file];
@@ -809,7 +802,7 @@ var init_index_store = __esmMin((() => {
 	isEntry = (value) => Array.isArray(value) && Array.isArray(value[1]) && value[1].every((item) => Array.isArray(item) && Array.isArray(item[1]) && Array.isArray(item[2]));
 }));
 function countsOf(keys) {
-	const counts = /* @__PURE__ */ new Map();
+	const counts = new Map();
 	for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
 	return counts;
 }
@@ -847,7 +840,7 @@ function isProtocolName(name, functions) {
 function findMatches(written, language, project, read) {
 	const others = project.filter(({ file, useKeys }) => useKeys.length > 0 && languageOf(file) === language);
 	const weight = rarity(others);
-	const parsed = /* @__PURE__ */ new Map();
+	const parsed = new Map();
 	const functionsOf = (file) => {
 		const functions = parsed.get(file) ?? functionsIn(read(file), language);
 		parsed.set(file, functions);
@@ -883,7 +876,7 @@ var init_matches = __esmMin((() => {
 	PROTOCOL_FILES = 3;
 	PROTOCOL_NAME = /^(?:_?(?:main|test)|setup|teardown|handler|run)$/;
 }));
-var duplicates_exports = /* @__PURE__ */ __exportAll({
+var duplicates_exports = __exportAll({
 	checkEdit: () => checkEdit,
 	duplicates: () => duplicates
 });
@@ -894,7 +887,7 @@ function addedFunctions({ tool_input: input, tool_response: response }, source, 
 	const edits = Array.isArray(several) ? several : [input];
 	const declared = (field) => edits.flatMap((edit) => functionsIn(stringField(edit, field) ?? "", language).map(({ name }) => name));
 	const old = new Set(declared("old_string"));
-	const added = /* @__PURE__ */ new Set([...declared("new_string").filter((name) => !old.has(name)), ...declared("content").filter((name) => before?.includes(name) === false)]);
+	const added = new Set([...declared("new_string").filter((name) => !old.has(name)), ...declared("content").filter((name) => before?.includes(name) === false)]);
 	return added.size === 0 ? [] : functionsIn(source, language).filter(({ name }) => added.has(name));
 }
 function report(edited, matches) {

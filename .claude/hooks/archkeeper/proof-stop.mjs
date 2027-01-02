@@ -28,17 +28,9 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
-		binName: SLUG,
 		displayName: SLUG,
-		pluginName: SLUG,
-		marketplaceName: SLUG,
-		markerPrefix: SLUG,
 		stateDir: `.${SLUG}`,
-		hookDir: `.claude/hooks/${SLUG}`,
-		rulesDir: `.claude/rules/${SLUG}`,
-		sidecarSuffix: `.${SLUG}-new`,
-		disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
-		legacySlugs: Object.freeze([])
+		sidecarSuffix: `.${SLUG}-new`
 	});
 }));
 function isRecord(value) {
@@ -102,6 +94,7 @@ function respond(answer, streams) {
 	}
 	if (answer.note !== void 0) streams.stderr(`${answer.note}\n`);
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
+	else if (answer.plain !== void 0) streams.stdout(answer.plain);
 	return 0;
 }
 var unread;
@@ -207,7 +200,8 @@ function processIo() {
 function outcomeOf(answer) {
 	if (answer.kind === "refuse") return "refuse";
 	const output = answer.output ?? {};
-	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+	const plain = { additionalContext: answer.plain };
+	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
 	const decision = specific.permissionDecision;
 	if (decision === "ask" || decision === "deny" || decision === "allow") return decision;
 	if (typeof specific.additionalContext === "string") return "context";
@@ -552,7 +546,7 @@ var LABEL;
 var init_report = __esmMin((() => {
 	LABEL = /^[^\p{L}\r\n]{0,20}(?:what changed|what i ran|check it yourself)[ \t*_`]{0,9}(?:[:：|(–—-]|$)/imu;
 }));
-var proof_stop_exports = /* @__PURE__ */ __exportAll({ proofStop: () => proofStop });
+var proof_stop_exports = __exportAll({ proofStop: () => proofStop });
 function settle(projectDir, next) {
 	const changeSet = proofChangeSet(projectDir);
 	if (changeSet === null) return noAnswer("proof-stop: let Claude stop, since git could not say what changed");
