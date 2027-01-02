@@ -15,7 +15,7 @@ import {
 import { read } from './update-helpers.js';
 
 const INIT = new RegExp(
-  `^${BRAND.binName} init (.+) \\| grep -A (\\d+) '([^']+)' \\| fold -s -w (\\d+)$`,
+  `^${BRAND.binName} setup (.+) \\| grep -A (\\d+) '([^']+)' \\| fold -s -w (\\d+)$`,
   'u',
 );
 

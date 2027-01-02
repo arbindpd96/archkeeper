@@ -13,7 +13,7 @@ npx archkeeper scan Downloads/some-project
 
 **Then, before you open the project:** open each file the report names, at its line. For a line with characters no editor shows, do what the report says after `Try:`. If you don't understand what an entry does, or something was not checked, don't trust the folder: ask somebody, or open it only in a container or a virtual machine.
 
-<p align="center"><img src="media/inspect.gif" alt="A project brings a hook that calls curl; archkeeper inspect names its file, line and command, and runs nothing" width="100%"></p>
+<p align="center"><img src="media/scan.gif" alt="A project brings a hook that calls curl; archkeeper scan names its file, line and command, and runs nothing" width="100%"></p>
 
 ## What the report says
 

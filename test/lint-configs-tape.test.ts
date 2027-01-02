@@ -15,7 +15,7 @@ import {
 } from './tape-player.js';
 import { read } from './update-helpers.js';
 
-const DRY_RUN = new RegExp(`^${BRAND.binName} init --dry-run --verbose \\| grep -A (\\d+) '([^']+)'$`, 'u');
+const DRY_RUN = new RegExp(`^${BRAND.binName} setup --dry-run --verbose \\| grep -A (\\d+) '([^']+)'$`, 'u');
 
 const dryRunGrep: Player = async (dir, [command, after = '', text = ''], setup) => {
   const lines = (await runInit(dir, ['--dry-run', '--verbose'], setup)).stdout.split('\n');

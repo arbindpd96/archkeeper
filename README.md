@@ -51,7 +51,7 @@ It looks at your project, says what it found, and asks what you want to do. Noth
 
 A real run of the setup; `--yes` skips the questions:
 
-<p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
+<p align="center"><img src="docs/media/setup.gif" alt="archkeeper setup --yes shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
 
 **2. Commit all the files it wrote,** so that your team gets the same setup ([full list](docs/features.md#files)). Then start Claude Code, or start it again if it is open, and ask for what you want. When the work looks larger, Claude offers once to keep notes. You can also type `/start checkout-flow` yourself, with a short name of your own.
 
@@ -87,7 +87,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 `npx archkeeper check` finds problems in your setup and in the files Claude reads at every start, such as `CLAUDE.md`. It names the line and suggests a fix. It works in any project and changes nothing. [What it checks](docs/check.md).
 
-<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor names the line in CLAUDE.md that imports a missing file, and a fix" width="100%"></p>
+<p align="center"><img src="docs/media/check.gif" alt="archkeeper check names the line in CLAUDE.md that imports a missing file, and a fix" width="100%"></p>
 
 ## Update and remove
 
@@ -97,7 +97,7 @@ In a project that is set up, `npx archkeeper` shows the version, the size, and a
 
 **Used an earlier version?** The old commands still work, and the slash commands get [shorter names](docs/update-and-remove.md#the-shorter-names-of-040).
 
-<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init, then an update that merges into an edited block, then uninstall" width="100%"></p>
+<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper setup, then an update that merges into an edited block, then remove" width="100%"></p>
 
 ## More it can do
 

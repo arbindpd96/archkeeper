@@ -1,5 +1,5 @@
 # repo
-# permission presets: init --permissions strict warns that strict binds the whole team and ends with its Next steps,
+# permission presets: setup --permissions strict warns that strict binds the whole team and ends with its Next steps,
 # the last of them a rule for auto mode to paste into one's own settings; then the ask rules it wrote. The plan is cut
 # off with tail, since both would not fit the frame of 23 rows of 100 columns (docs/mistakes.md, 2026-11-15). fold wraps
 # the long rule at word breaks, and 2>&1 gives it the warning too.
@@ -7,7 +7,7 @@
 # one line its command prints.
 # fixture: ts-app
 Set TypingSpeed 40ms
-Type "{{brand.binName}} init --yes --permissions strict 2>&1 | tail -n 8 | fold -s -w 98"
+Type "{{brand.binName}} setup --yes --permissions strict 2>&1 | tail -n 8 | fold -s -w 98"
 Sleep 400ms
 Enter
 Wait+Screen /request"\]/

@@ -1,17 +1,17 @@
 # live
 # repo
-# Resolving a conflict: init sets the project up; the user adds a line at the end of AGENTS.md's agent-rules block and
+# Resolving a conflict: setup sets the project up; the user adds a line at the end of AGENTS.md's agent-rules block and
 # a README.md, which the kit lists at that same end, so update marks a conflict there, as in update-merge.tape. Then,
 # in Claude Code, /resolve explains the two sides, shows one result with what it leaves out, and asks before it writes;
 # the user says yes, allows the edit, and update --check finds nothing left to do.
 # The GIF may run 30 s, so the tape waits on the screen instead of sleeping. When recording, check three texts: Claude
 # Code's prompt, its question before an edit (none shows if the session accepts edits), and the skill's own question.
-# The frame is taller than the shared one, since init adds a 4-row warning where ~/.claude/settings.json turns the
+# The frame is taller than the shared one, since setup adds a 4-row warning where ~/.claude/settings.json turns the
 # sandbox on.
 # fixture: ts-app
 Set Height 700
 Set TypingSpeed 20ms
-Type "{{brand.binName}} init --yes"
+Type "{{brand.binName}} setup --yes"
 Enter
 Wait+Screen /start your first feature/
 Type "perl -pi -e 's/(Format .*)/$1\n\nAsk Ada first./' AGENTS.md && echo '# ts-app' > README.md"

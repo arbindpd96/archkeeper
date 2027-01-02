@@ -15,7 +15,7 @@ import {
 } from './tape-player.js';
 
 const LIST = new RegExp(
-  `^${BRAND.binName} modules \\| grep -vE '\\[a-z\\]-rules\\|agents {2}\\|design-s' \\| fold -s -w (\\d+)$`,
+  `^${BRAND.binName} parts \\| grep -vE '\\[a-z\\]-rules\\|agents {2}\\|design-s' \\| fold -s -w (\\d+)$`,
   'u',
 );
 
@@ -34,11 +34,11 @@ let playing: Promise<Played> | undefined;
 
 // The tape plays once, in whichever test asks first; each check reads what that run printed.
 function played(): Promise<Played> {
-  playing ??= playTape('modules', [[LIST, shortList]]);
+  playing ??= playTape('parts', [[LIST, shortList]]);
   return playing;
 }
 
-describe('modules.tape shows the list and a module taken out and brought back, within its frame', () => {
+describe('parts.tape shows the list and a part taken out and brought back, within its frame', () => {
   it('holds each screen, from one clear to the next, to 22 rows, long lines wrapped', async () => {
     const { screens, typed } = await played();
     expect(screens).toHaveLength(4);
@@ -60,7 +60,7 @@ describe('modules.tape shows the list and a module taken out and brought back, w
 
   it('takes knowledge out and brings it back, each run exiting 0', async () => {
     const { runs } = await played();
-    const shown = runs.filter(({ command }) => command.startsWith(`${BRAND.binName} modules`));
+    const shown = runs.filter(({ command }) => command.startsWith(`${BRAND.binName} parts`));
     expect(shown.map(({ code }) => code)).toEqual([0, 0, 0]);
     const lists = shown.slice(1).map(({ lines }) => lines.find((line) => line.startsWith('Modules: ')));
     expect(lists[0]).not.toContain('knowledge');
@@ -68,6 +68,6 @@ describe('modules.tape shows the list and a module taken out and brought back, w
   });
 
   it('types and sleeps for at most 18 s, so the GIF stays within the 20 s cap', () => {
-    expect(typedAndSlept('modules')).toBeLessThanOrEqual(MAX_TYPED_AND_SLEPT);
+    expect(typedAndSlept('parts')).toBeLessThanOrEqual(MAX_TYPED_AND_SLEPT);
   });
 });

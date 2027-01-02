@@ -15,4 +15,4 @@ A project without a linter also gets a small ESLint or Ruff config, which is you
 - **Next.js 15** runs ESLint in `next build`, so with `eslint` installed the new config can make a build report errors.
 - **Ruff settings in your own user folder** no longer apply in a project that has a `ruff.toml`.
 
-<p align="center"><img src="media/lint-configs.gif" alt="With an ESLint config there, archkeeper only shows its own settings as a diff; without one, init writes eslint.config.mjs" width="100%"></p>
+<p align="center"><img src="media/lint-configs.gif" alt="With an ESLint config there, archkeeper only shows its own settings as a diff; without one, setup writes eslint.config.mjs" width="100%"></p>

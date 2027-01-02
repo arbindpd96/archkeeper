@@ -14,11 +14,11 @@ let playing: Promise<Played> | undefined;
 
 // The tape plays once, in whichever test asks first; each check reads what that run printed.
 function played(): Promise<Played> {
-  playing ??= playTape('doctor-audit', []);
+  playing ??= playTape('check-audit', []);
   return playing;
 }
 
-describe('doctor-audit.tape shows an import found and fixed in a project without the kit', () => {
+describe('check-audit.tape shows an import found and fixed in a project without the kit', () => {
   it('holds each screen, from one clear to the next, to 22 rows, long lines wrapped', async () => {
     const { screens, typed } = await played();
     expect(screens).toHaveLength(2);
@@ -45,7 +45,7 @@ describe('doctor-audit.tape shows an import found and fixed in a project without
 
   it('finds the folder at its line, then nothing to correct, and leaves only the CLAUDE.md it typed', async () => {
     const { runs } = await played();
-    const [found, fixed, ...more] = runs.filter(({ command }) => command === `${BRAND.binName} doctor`);
+    const [found, fixed, ...more] = runs.filter(({ command }) => command === `${BRAND.binName} check`);
     expect(more).toEqual([]);
     expect([found?.code, fixed?.code]).toEqual([0, 0]);
     expect(
@@ -56,6 +56,6 @@ describe('doctor-audit.tape shows an import found and fixed in a project without
   });
 
   it('types and sleeps for at most 18 s, so the GIF stays within the 20 s cap', () => {
-    expect(typedAndSlept('doctor-audit')).toBeLessThanOrEqual(MAX_TYPED_AND_SLEPT);
+    expect(typedAndSlept('check-audit')).toBeLessThanOrEqual(MAX_TYPED_AND_SLEPT);
   });
 });

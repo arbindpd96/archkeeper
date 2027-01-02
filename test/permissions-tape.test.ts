@@ -16,7 +16,7 @@ import {
 import { read } from './update-helpers.js';
 
 const INIT = new RegExp(
-  `^${BRAND.binName} init --yes --permissions strict 2>&1 \\| tail -n (\\d+) \\| fold -s -w (\\d+)$`,
+  `^${BRAND.binName} setup --yes --permissions strict 2>&1 \\| tail -n (\\d+) \\| fold -s -w (\\d+)$`,
   'u',
 );
 const GREP = /^grep -A (\d+) '(\w+)' (\S+)$/u;

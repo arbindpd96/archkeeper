@@ -23,7 +23,7 @@ export const COMMANDS: readonly CommandInfo[] = [
     name: 'setup',
     was: ['init'],
     summary: 'Detect the stack, show the plan and set up Claude Code in this project',
-    demo: { tape: 'init', section: 'Quick start' },
+    demo: { tape: 'setup', section: 'Quick start' },
   },
   {
     name: 'update',
@@ -40,7 +40,7 @@ export const COMMANDS: readonly CommandInfo[] = [
     name: 'check',
     was: ['doctor'],
     summary: 'Check the install and the memory files Claude Code loads, changing nothing',
-    demo: { tape: 'doctor', section: 'Check' },
+    demo: { tape: 'check', section: 'Check' },
   },
   {
     name: 'fix',
@@ -51,18 +51,18 @@ export const COMMANDS: readonly CommandInfo[] = [
     name: 'scan',
     was: ['inspect'],
     summary: 'List what a downloaded project would run, allow or send, before you open it',
-    demo: { tape: 'inspect', section: 'Scan a downloaded project' },
+    demo: { tape: 'scan', section: 'Scan a downloaded project' },
   },
   {
     name: 'parts',
     was: ['modules'],
     summary: 'List the parts of the setup, or turn one on or off',
-    demo: { tape: 'modules', section: 'Turn parts on or off' },
+    demo: { tape: 'parts', section: 'Turn parts on or off' },
   },
   {
     name: 'design',
     was: ['tokens'],
     summary: "Check the project's design tokens, or import them from a design tool's export",
-    demo: { tape: 'design-tokens', section: 'Design tokens' },
+    demo: { tape: 'design', section: 'Design tokens' },
   },
 ];
