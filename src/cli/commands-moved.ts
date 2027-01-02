@@ -4,6 +4,7 @@ import { offerKeys, PLUGINS } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pluginCommands, projectSkillName, skillsPluginId } from '../core/skill-delivery.js';
 import { formerName } from '../core/slash-names.js';
+import { goneCommands } from '../core/slash-skills.js';
 import { textAfter } from './init-agents.js';
 import { hasForeignMarketplace } from './plugin-offer.js';
 import { textAt } from './project-files.js';
@@ -12,19 +13,23 @@ import type { Planned, Run } from './run.js';
 type MovedPlan = Pick<Planned, 'existing' | 'plan' | 'tree' | 'written'>;
 type Place = Pick<Run, 'rootReal' | 'brand'>;
 
-// The kit leaves these files to the user, so a command the plugin no longer has would stand there unnoticed.
-function oldNameWarnings(planned: MovedPlan, place: Place, names: readonly string[]): string[] {
-  const now = new Map<string, string>(
+// A command as a text names it. Part of a path, such as /adr in docs/adr/0001.md, is none.
+const COMMAND = /(?<![\w./~}-])\/[a-z][\w-]*(?::[\w-]+)?(?![\w/-]|[.:]\w)/gu;
+
+function pluginNames(names: readonly string[], { pluginName }: Brand): Map<string, string> {
+  return new Map(
     names.flatMap((name) =>
-      [name, formerName(name) ?? name].map(
-        (old) => [`/${place.brand.pluginName}:${old}`, `/${name}`] as const,
-      ),
+      [name, formerName(name) ?? name].map((old) => [`/${pluginName}:${old}`, `/${name}`] as const),
     ),
   );
+}
+
+// The kit leaves these files to the user, so a command that is gone would stand there unnoticed.
+function oldNameWarnings(planned: MovedPlan, place: Place, now: ReadonlyMap<string, string>): string[] {
   const used = new Set<string>();
   const files = [...planned.tree.keys()].filter((file) => {
     const text = file.endsWith('.md') ? textAfter(place, planned, file) : undefined;
-    const found = [...now.keys()].filter((old) => text?.includes(old));
+    const found = (text?.match(COMMAND) ?? []).filter((command) => now.has(command));
     for (const old of found) used.add(old);
     return found.length > 0;
   });
@@ -41,7 +46,7 @@ function movedWarnings(planned: MovedPlan, place: Place): string[] {
   const example = names[0] === undefined ? '' : `, such as /${names[0]}`;
   return [
     `the commands now live in this project, without "${place.brand.pluginName}:" in front of their names${example}`,
-    ...oldNameWarnings(planned, place, names),
+    ...oldNameWarnings(planned, place, pluginNames(names, place.brand)),
   ];
 }
 
@@ -79,9 +84,13 @@ export function offerKeptWarnings({ existing, plan }: MovedPlan, brand: Brand): 
 }
 
 /**
- * What a project hears once when it had the commands from the plugin (ADR-0024): where they are now.
+ * What a project hears once when its commands got other names or came from the plugin (ADR-0024): where they are now.
  * When the kit's offer leaves the settings, also that the plugin goes off for the team and how to get it back.
  */
 export function commandsMovedWarnings(planned: MovedPlan, place: Place): string[] {
-  return [...movedWarnings(planned, place), ...offerGoneWarnings(planned, place)];
+  return [
+    ...oldNameWarnings(planned, place, goneCommands(planned.plan.ops, planned.tree)),
+    ...movedWarnings(planned, place),
+    ...offerGoneWarnings(planned, place),
+  ];
 }

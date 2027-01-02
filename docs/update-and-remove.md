@@ -53,6 +53,7 @@ The first `update` to 0.4.0 renames five commands: `/new-feature` is `/start`, `
 
 - One you changed stays and keeps working under its old name, and the new one comes beside it.
 - One you deleted does not come back.
+- Where a page that is yours, such as `docs/architecture.md`, still names a command that is gone, `update` says once what to write there.
 - If your project has a command of its own with one of the new names, yours stays, and archkeeper's keeps its old name there: beside your `/start` it is `/new-feature`. This holds for a new setup too. `setup` and `update` say so, every text archkeeper writes names the command that is there, and `check` reports it. If the old name is taken as well, archkeeper leaves its command out. Its texts then name the short one, which is your own command. Rename yours and run `update` to get archkeeper's.
 
 In the terminal, `init`, `doctor`, `uninstall`, `inspect`, `modules` and `tokens` keep working.
