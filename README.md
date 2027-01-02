@@ -91,7 +91,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 `npx archkeeper check` finds problems in your setup and in the files Claude reads at every start, such as `CLAUDE.md`. It names the line and suggests a fix. It works in any project and changes nothing. [What it checks](docs/check.md).
 
-<p align="center"><img src="docs/media/check.gif" alt="archkeeper check names the line in CLAUDE.md that imports a missing file, and a fix" width="100%"></p>
+<p align="center"><img src="docs/media/check.gif" alt="archkeeper check gives the notes 80 of 100, names the line in CLAUDE.md that imports a missing file, and says how to fix it" width="100%"></p>
 
 ## Update and remove
 
