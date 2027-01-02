@@ -33,7 +33,7 @@ function tell(run: UpdateRun, lines: readonly string[], shown?: string): void {
     shown === undefined
       ? lines.filter((line) => line !== '').flatMap((line) => fold(theme, line.trim()))
       : commandLines(theme, shown);
-  run.session.context.output.stdout(page([''], folded));
+  run.session.context.output.stdout(`\n${page(folded)}`);
 }
 
 /**

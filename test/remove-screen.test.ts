@@ -48,7 +48,7 @@ const FACTS: RemoveFacts = {
   plan: plan(),
   named: ruleRows([rule('deny Bash(rm -rf:*)'), rule('deny Read(**/id_rsa)'), rule('ask Bash(git push:*)')]),
   forcible: 0,
-  asks: true,
+  next: 'asks',
   stays: [],
 };
 const KEPT: RemoveFacts = {
@@ -73,6 +73,7 @@ const draw =
 checkScreens({
   'remove-plan': draw(FACTS),
   'remove-kept': draw(KEPT),
+  'remove-kept-yes': draw({ ...KEPT, next: 'removes' }),
   'remove-every': draw({ ...KEPT, every: [...noticeRows([['removes', 'red', WHY]]), ...FACTS.named] }),
   'remove-nothing': (theme) => nothingToRemovePage(theme, BRAND),
   'remove-done': (theme) => removedPage(theme, DONE),

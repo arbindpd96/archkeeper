@@ -27,8 +27,8 @@ export interface RemoveFacts {
   readonly named: readonly Row[];
   /** How many changed files, blocks and entries `--force` would take too. */
   readonly forcible: number;
-  /** Whether a question follows, which a dry run has none of. */
-  readonly asks: boolean;
+  /** What follows the plan: a question, nothing after a dry run, or the removal itself with `--yes`. */
+  readonly next: 'asks' | 'ends' | 'removes';
   /** Sentences about what stays beside the plan, such as the notes of the person's own agents. */
   readonly stays: readonly string[];
   /** Every row of the plan, for `--verbose`. */
@@ -37,18 +37,22 @@ export interface RemoveFacts {
 
 /** What a removal takes, what it keeps and where the backup goes. */
 export function removePage(theme: Theme, facts: RemoveFacts, brand: Brand): string {
-  const { root, every, forcible, stays, asks } = facts;
+  const { root, every, forcible, stays, next } = facts;
   return page(
     mark(theme, 'remove', shortened(theme, path.basename(root), LONGEST_FOLDER), brand),
     rows(theme, every ?? planRows(theme, facts, brand)),
     stays.flatMap((sentence) => commandLines(theme, sentence)),
-    forcible === 0
-      ? []
-      : [
-          ...fold(theme, `To remove what you changed too, ${asks ? 'answer No and ' : ''}run:`),
-          ...fold(theme, toned('command', npxLine('remove', '--force'))),
-        ],
+    forcible === 0 ? [] : forceLines(theme, next),
   );
+}
+
+// Once the removal has run, a second one could not take the rest, so then there is no command to run.
+function forceLines(theme: Theme, next: RemoveFacts['next']): string[] {
+  if (next === 'removes') return fold(theme, 'Only --force removes what you changed too.');
+  return [
+    ...fold(theme, `To remove what you changed too, ${next === 'asks' ? 'answer No and ' : ''}run:`),
+    ...fold(theme, toned('command', npxLine('remove', '--force'))),
+  ];
 }
 
 function planRows(theme: Theme, { plan, named }: RemoveFacts, brand: Brand): Row[] {

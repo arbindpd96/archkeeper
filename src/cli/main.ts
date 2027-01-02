@@ -180,7 +180,7 @@ function requestOf(program: Command, args: readonly string[]): 'start' | 'help' 
 // Returns the command line that the person chose, or the exit code.
 async function show(screen: 'start' | 'help', session: Session): Promise<number | readonly string[]> {
   const { interactive, terminal, output, brand } = session.context;
-  if (screen === 'start' && interactive) return startScreen(session);
+  if (screen === 'start' && interactive && session.flags().yes !== true) return startScreen(session);
   output.stdout(shortHelp(themeFor(terminal), brand));
   return 0;
 }

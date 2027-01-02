@@ -8,6 +8,7 @@ import {
   PROMPT,
   type Ran,
   ranOf,
+  rowLimit,
   rowsOf,
   SCREEN,
   typedAndSlept,
@@ -55,12 +56,12 @@ function commandOf(runs: readonly Ran[], command: string): Ran {
 }
 
 describe('lifecycle.tape shows update and remove within its frame (#40, #41)', () => {
-  it('holds each screen, from one clear to the next, to 22 rows: the lines typed, the output and the prompt', async () => {
+  it('holds each screen, from one clear to the next, to the rows of its frame: the lines typed, the output and the prompt', async () => {
     const { screens } = await played();
     expect(screens).toHaveLength(3);
     for (const screen of screens) {
       const shown = screen.map((row) => row.text).join('\n');
-      expect(rowsOf(screen), shown).toBeLessThanOrEqual(SCREEN.rows);
+      expect(rowsOf(screen), shown).toBeLessThanOrEqual(rowLimit('lifecycle'));
     }
   });
 
@@ -82,10 +83,10 @@ describe('lifecycle.tape shows update and remove within its frame (#40, #41)', (
       const screen = texts.find((shown) => after.every((line) => shown.includes(line))) ?? [];
       const matching = screen.filter((line) => pattern.test(line));
       expect(matching, wait.pattern).toHaveLength(1);
-      // After the run's Done line, so the Sleep that follows the wait shows all that the command printed.
-      const done = after.findIndex((line) => line.startsWith('Done.'));
-      expect(done, `${wait.pattern}: its command printed no Done line`).toBeGreaterThanOrEqual(0);
-      expect(after.indexOf(matching[0] ?? ''), wait.pattern).toBeGreaterThan(done);
+      // At or after the line that says how it ended, so the Sleep that follows the wait shows all that was printed.
+      const done = after.findIndex((line) => /^(?:Done\.| +[+!] (?:Updated|Removed))/u.test(line));
+      expect(done, `${wait.pattern}: its command never says how it ended`).toBeGreaterThanOrEqual(0);
+      expect(after.indexOf(matching[0] ?? ''), wait.pattern).toBeGreaterThanOrEqual(done);
       expect(matching[0]?.length).toBeLessThanOrEqual(SCREEN.columns);
       expect(
         typed.filter((line) => pattern.test(line)),
@@ -97,7 +98,9 @@ describe('lifecycle.tape shows update and remove within its frame (#40, #41)', (
   it('runs update, which merges its change into the edited block, writes no sidecar and exits 0', async () => {
     const update = commandOf((await played()).runs, 'update --yes');
     expect(update.code).toBe(0);
-    expect(update.lines).toContain('  modify    AGENTS.md (merge agent-rules)');
+    expect(update.lines.join('\n')).toMatch(
+      /Both +1 file changed by you and by us, put together: AGENTS\.md/u,
+    );
     expect(update.lines.join('\n')).not.toContain(BRAND.sidecarSuffix);
   });
 

@@ -125,6 +125,8 @@ export interface InitSetup {
   readonly env?: NodeJS.ProcessEnv;
   /** The width of the terminal; without it stdout is a pipe or a file. */
   readonly columns?: number;
+  /** Gets each text as it is printed on stdout, so a test can look at the project at that moment. */
+  readonly onOutput?: (text: string) => void;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /**
@@ -231,6 +233,7 @@ export async function runCommand(
       stdout: (text) => {
         written.stdout += text;
         written.transcript += text;
+        setup.onOutput?.(text);
       },
       stderr: (text) => {
         written.stderr += text;

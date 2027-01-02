@@ -94,7 +94,7 @@ describe('update-merge.tape shows a merge and a conflict resolved, within its fr
     const { agents } = await played();
     const update = await ran(`${BRAND.binName} update --yes`);
     expect(update.code).toBe(2);
-    expect(update.lines.join('\n')).toContain('  conflict  AGENTS.md: merged, with a conflict marked');
+    expect(update.lines.join('\n')).toMatch(/Conflict +AGENTS\.md: you and the update changed/u);
     const conflict = await ran('grep');
     expect(conflict.lines[0]).toBe('<<<<<<< yours');
     expect(conflict.lines).toContain('- `README.md`');

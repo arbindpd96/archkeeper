@@ -732,7 +732,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 **M1: The terminal.**
 
 - [ ] feat(cli): `npx archkeeper` without a command opens a start screen: what it found in the folder, and what you can do there (#295)
-- [ ] feat(cli): one look for every screen, short by default, with the rest behind `--verbose`. A pipe, CI, `--yes` and `--json` print what they printed before (#294)
+- [ ] feat(cli): one look for every screen, short by default, with the rest behind `--verbose`. A pipe, CI, a dumb terminal and `--json` print what they printed before; `--yes` at a terminal only leaves the questions out (#294)
 - [ ] feat(cli): shorter names: `setup` for `init`, `check` for `doctor`, `remove` for `uninstall`, `scan` for `inspect`, `parts` for `modules` and `design` for `tokens`. The old names keep working
 - [ ] feat(modules): shorter slash commands: `/start`, `/save`, `/decide`, `/map` and `/fix`. An update renames them, and one the user changed keeps its old name (#301)
 

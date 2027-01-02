@@ -148,7 +148,7 @@ async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: The
     run.session.context.output.stdout(text);
   };
   const isSafetyOff = run.choice?.isOn === false && run.choice.ids.includes(GUARDS);
-  if (isSafetyOff) show(page(fold(theme, badge(theme, 'danger', SAFETY_OFF))));
+  if (isSafetyOff) show(`\n${page(fold(theme, badge(theme, 'danger', SAFETY_OFF)))}`);
   return agreesToPlan(run.asking, show, {
     command: run.command,
     question: questionOf(run),
