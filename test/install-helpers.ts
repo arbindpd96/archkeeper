@@ -53,6 +53,11 @@ function describeFile(dir: string, file: string): string {
   return readFileSync(absolute, 'utf8').replaceAll('\r', '<CR>');
 }
 
+/** A text with `<dir>` for the folder, also where JSON doubled the backslashes of a Windows path. */
+export function withoutFolder(text: string, dir: string): string {
+  return text.replaceAll(JSON.stringify(dir).slice(1, -1), '<dir>').replaceAll(dir, '<dir>');
+}
+
 /** The project as text for a snapshot: each file and its content; blobs are checked and summarised, backups left out. */
 export function projectText(dir: string): string {
   const backups = `${TEST_BRAND.stateDir}/local/backup/`;
