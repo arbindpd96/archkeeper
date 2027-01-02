@@ -25,6 +25,7 @@ flyway~clean
 artisan~(migrate:fresh|db:wipe)
 (manage\.py|django-admin) flush
 supabase~db reset
+wsl(\.exe)? --unregister .*
 git( -C \S+)? filter-(repo(?!.* --(analyze|dry-run) )|branch) .*
 (cmd|powershell|pwsh)~(?=.* [/-]+[rs]).*\b(rd|rmdir|del|remove-item|rm)\b.*
 heroku~(apps:destroy|pg:reset)
