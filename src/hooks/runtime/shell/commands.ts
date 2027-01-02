@@ -148,7 +148,7 @@ function nestedCommands(command: Command, depth: number, charge: Charge): Comman
   if (depth > MAX_SCRIPT_DEPTH) throw new ShellSyntaxError('shells nested too deeply');
   const script = innerScript(command);
   const nested = script === null ? [] : parseScript(script, command, depth + 1, charge);
-  // Rules and a project's own list can name a runner from npm too, so the line is also judged as it is written.
+  // Rules and a project's own list can name such a runner too, so the line is also judged as it is written.
   const written = normalize(command.raw, command.outer, charge, WRAPPERS);
   if (written.programIndex !== command.programIndex) nested.push(written);
   return command.program === 'find' ? [...nested, ...findExecs(command, depth, charge)] : nested;

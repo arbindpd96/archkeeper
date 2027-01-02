@@ -65,7 +65,7 @@ export const WRAPPERS: ReadonlyMap<string, WrapperSpec> = new Map<string, Wrappe
   ['uvx', takes('pfPC', `${UV_RUN_VALUES} from`)],
 ]);
 
-/** The wrappers and the runners from npm, which a rule or a project's own list may also name. */
+/** The wrappers, the runners from npm and wsl, which a rule or a project's own list may also name. */
 export const ALL_WRAPPERS: ReadonlyMap<string, WrapperSpec> = new Map<string, WrapperSpec>([
   ...WRAPPERS,
   ['cross-env', {}],
@@ -74,4 +74,5 @@ export const ALL_WRAPPERS: ReadonlyMap<string, WrapperSpec> = new Map<string, Wr
   ['dotenv-cli', takes('evpc')],
   ['env-cmd', takes('efr', 'environments file rc-file')],
   ['npx', { ...takes('pcw', 'package call workspace'), script: ['c', '--call'] }],
+  ['wsl', takes('du', 'distribution user cd')],
 ]);
