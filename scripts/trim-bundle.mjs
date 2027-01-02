@@ -24,15 +24,15 @@ const LEXER_EXPORTS = 'export { _Lexer as Lexer, _Tokenizer as Tokenizer };\n';
 const MARKED_READ = '9bc7455aa8792dd60fb9f2b7b5fe97acd2ad6ad808747b12992c441738549d0a';
 const MARKED_CHANGED =
   "marked's lib/marked.esm.js has changed: read it again, then fix the cuts and its sha256 in scripts/trim-bundle.mjs";
-const ONLY_PLAIN_RULES = `        const { gfm, pedantic } = this.options;
-        if (gfm !== false || pedantic) {
-            throw new Error('this build of marked lexes only with gfm: false and without pedantic');
+const ONLY_PLAIN_RULES = `        const { gfm, pedantic, extensions } = this.options;
+        if (gfm !== false || pedantic || extensions) {
+            throw new Error('this build of marked lexes only with gfm: false and without pedantic or extensions');
         }
 `;
 
 /**
  * The rule sets of marked that the kit never picks, since it lexes with `gfm: false` as Claude Code does.
- * They are those for GFM, for pedantic and for line breaks, with the three tokenizers only GFM has.
+ * They are those for GFM, for pedantic, for line breaks and for extensions, with the three tokenizers only GFM has.
  * The first six rows are the small patterns that only these and the HTML half read.
  */
 const MARKED_CUTS = [
@@ -55,6 +55,14 @@ const MARKED_CUTS = [
   ['    del(src) {', '    autolink(src) {', '    del() { }\n'],
   ['    url(src) {', '    inlineText(src) {', '    url() { }\n'],
   ['        if (this.options.pedantic) {', '        this.tokenizer.rules = rules;', ONLY_PLAIN_RULES],
+  ['    static get rules() {', '    lex(src) {'],
+  ['            if (this.options.extensions?.block?.some(', '            // newline'],
+  ['            if (this.options.extensions?.startBlock) {', '            if (this.state.top && '],
+  ['            if (this.options.extensions?.inline?.some(', '            // escape'],
+  [
+    '            if (this.options.extensions?.startInline) {',
+    '            if (token = this.tokenizer.inlineText(',
+  ],
 ];
 
 /**
@@ -71,7 +79,7 @@ export function onlyMarkedLexer() {
         const lexer = code.slice(0, code.indexOf(MARKED_HTML)) + LEXER_EXPORTS;
         const plain = withoutStretches(lexer, MARKED_CUTS);
         if (sha256(code) !== MARKED_READ || plain === undefined) this.error(MARKED_CHANGED);
-        return { code: plain.replaceAll(/this\.options\.(?:pedantic|gfm)\b/g, 'false'), map: null };
+        return { code: plain.replaceAll(/this\.options\.(?:pedantic|gfm|silent)\b/g, 'false'), map: null };
       },
     },
   };
