@@ -36,7 +36,6 @@ const ACME: Brand = Object.freeze({
   hookDir: '.claude/hooks/acmekit',
   rulesDir: '.claude/rules/acmekit',
   sidecarSuffix: '.acmekit-new',
-  disclaimer: 'Acme Kit is a test brand.',
 });
 
 /** A module whose one file renders only when its `extraRules` option, false by default, is true. */

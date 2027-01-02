@@ -31,4 +31,4 @@ Keep the plugin for its agents and for setting up other projects. Your project w
 
 [Guide](https://github.com/{{repository}}/blob/main/docs/plugin.md) · [Questions and problems](https://github.com/{{repository}}/issues) · MIT licence
 
-{{brand.disclaimer}}
+{{disclaimer}}
