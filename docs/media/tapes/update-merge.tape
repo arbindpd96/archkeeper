@@ -18,16 +18,19 @@ Type "perl -pi -e 's/Never duplicate it/Never copy it/;s/(Format .*)/$1\n\nAsk A
 Enter
 Sleep 300ms
 Type "echo '# ts-app' > README.md && clear && npx {{brand.npmName}} update --yes"
+Sleep 300ms
 Enter
 Wait+Screen /1 file waits for your decision/
-Sleep 5s
+Sleep 4500ms
 Type "clear && grep -A 9 '<<<<<<<' AGENTS.md"
+Sleep 300ms
 Enter
-Sleep 3500ms
+Sleep 3100ms
 Type "perl -ni -e 'print unless /^[<|=>]{7}/' AGENTS.md"
 Enter
 Sleep 300ms
 Type "clear && npx {{brand.npmName}} update --check"
+Sleep 300ms
 Enter
 Wait+Screen /Check: nothing to change/
 Sleep 1800ms

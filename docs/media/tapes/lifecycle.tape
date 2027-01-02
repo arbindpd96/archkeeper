@@ -21,12 +21,12 @@ Sleep 250ms
 Enter
 Sleep 250ms
 Type "clear && npx {{brand.npmName}} update --yes"
-Sleep 250ms
+Sleep 400ms
 Enter
 Wait+Screen /Updated\. Everything fits/
 Sleep 5s
 Type "clear && npx {{brand.npmName}} remove --yes; git status --short"
-Sleep 250ms
+Sleep 400ms
 Enter
 Wait+Screen /The way back:/
-Sleep 6s
+Sleep 5700ms
