@@ -1,8 +1,8 @@
 import type { Brand } from '../core/brand.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
-import { escapeUnseen } from '../core/shown.js';
-import { countedBlanks, isCommandList, quotedCommand } from '../core/text.js';
+import { quotedCommand } from '../core/shown.js';
+import { isCommandList } from '../core/text.js';
 import { chosen } from './asking.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import { isInstalled, onDisk, toolHooks } from './init-config-commands.js';
@@ -182,10 +182,7 @@ function commandLines(theme: Theme, { command, when, from, runs, settings }: Una
     { label: 'From', text: from },
   ];
   // A command that wraps goes on further in, so that no part of it can pass for a line of ours.
-  const [first = '', ...rest] = fold(
-    within(theme, theme.width - WRAPPED),
-    toned('look', escapeUnseen(countedBlanks(command))),
-  );
+  const [first = '', ...rest] = fold(within(theme, theme.width - WRAPPED), toned('look', command));
   return [
     first,
     ...indented(rest, WRAPPED),
