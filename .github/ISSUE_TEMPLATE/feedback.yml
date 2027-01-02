@@ -1,39 +1,21 @@
-name: v0.1 feedback
+name: How did it go?
 description: You tried archkeeper on a real project. Tell us what broke and what helped
 labels: ['status:triage']
 body:
   - type: markdown
     attributes:
-      value: Two minutes is enough. This issue is public, so leave out anything private.
+      value: Two minutes is enough, and a bad answer helps as much as a good one. This issue is public, so leave out anything private.
   - type: textarea
     id: result
     attributes:
       label: What broke, and what helped?
-      description: One line for each is fine. If you removed archkeeper again, say why.
-    validations:
-      required: true
-  - type: input
-    id: stack
-    attributes:
-      label: Project stack
-      placeholder: 'Next.js 16, pnpm, ESLint and prettier'
-    validations:
-      required: true
-  - type: dropdown
-    id: preset
-    attributes:
-      label: Preset
-      options:
-        - small
-        - medium (the default)
-        - full
-        - I did not get that far
+      description: One line for each is fine. If you got stuck, say where. If you removed archkeeper again, say why.
     validations:
       required: true
   - type: dropdown
     id: os
     attributes:
-      label: Operating system
+      label: Your computer
       options:
         - macOS
         - Linux
@@ -42,14 +24,24 @@ body:
     validations:
       required: true
   - type: input
-    id: versions
+    id: stack
     attributes:
-      label: Versions
-      description: archkeeper, Node.js and Claude Code
-      placeholder: 'archkeeper 0.1.0, Node 24.15, Claude Code 2.1.300'
+      label: What kind of project?
+      description: The language is enough.
+      placeholder: 'A website in TypeScript'
+  - type: dropdown
+    id: preset
+    attributes:
+      label: Which size did you pick?
+      options:
+        - small
+        - medium (picked already)
+        - full
+        - I don't know
+        - I did not get that far
   - type: textarea
-    id: doctor
+    id: check
     attributes:
-      label: Output of doctor
-      description: Run `npx archkeeper doctor --json` in the project. It prints file names and folder paths, so remove any you do not want to share.
-      render: json
+      label: What does the check say?
+      description: 'Only if you like: run `npx archkeeper check` in the project and paste what it prints. It changes nothing. It can name your files and folders, so take out what you do not want to share.'
+      render: text
