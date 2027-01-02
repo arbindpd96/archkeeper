@@ -62,12 +62,12 @@ export interface Played {
 export type Player = (dir: string, match: RegExpExecArray, setup: InitSetup) => Ran | Promise<Ran>;
 
 const RUNNERS: Readonly<Record<string, typeof runTokens>> = {
-  init: runInit,
+  setup: runInit,
   update: runUpdate,
-  uninstall: runUninstall,
-  doctor: runDoctor,
-  modules: runModules,
-  tokens: runTokens,
+  remove: runUninstall,
+  check: runDoctor,
+  parts: runModules,
+  design: runTokens,
 };
 
 function tapeText(tape: string): string {
@@ -125,7 +125,7 @@ async function runKit(
   if (run === undefined) throw new Error(`the tape runs ${name}, which is not a kit command`);
   const result = await run(dir, args?.split(' ') ?? [], setup);
   const lines = [...linesOf(result.stdout), ...linesOf(result.stderr)];
-  return ranOf(command, lines, { code: result.code, named: name !== 'tokens' });
+  return ranOf(command, lines, { code: result.code, named: name !== 'design' });
 }
 
 function echoInto(dir: string, [command, text = '', file = '']: RegExpExecArray): Ran {
@@ -137,7 +137,7 @@ function echoInto(dir: string, [command, text = '', file = '']: RegExpExecArray)
 const PLAYERS: readonly (readonly [RegExp, Player])[] = [
   [/^clear$/u, (_dir, [command]) => ranOf(command, [], { clears: true })],
   [/^git status --short$/u, (dir, [command]) => ranOf(command, linesOf(git(dir, 'status', '--short')))],
-  [new RegExp(`^${BRAND.binName} (init|update|uninstall|doctor|modules|tokens)(?: (.+))?$`, 'u'), runKit],
+  [new RegExp(`^${BRAND.binName} (setup|update|remove|check|parts|design)(?: (.+))?$`, 'u'), runKit],
   [/^echo '([^']*)' > (\S+)$/u, echoInto],
 ];
 

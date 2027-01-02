@@ -1,8 +1,8 @@
 # live
 # repo
-# Skills from the plugin: init sets the project up with the skills in it, then init --skills plugin takes the unchanged
+# Skills from the plugin: setup sets the project up with the skills in it, then setup --skills plugin takes the unchanged
 # copies out and prints the two commands that add the marketplace and install the plugin. The user runs both, and
-# doctor finds nothing. Then, in Claude Code, the why skill answers under the plugin's name.
+# check finds nothing. Then, in Claude Code, the why skill answers under the plugin's name.
 # Record it in a throwaway VM or account, after a release has put the plugin on main: the commands download it from
 # GitHub and add it to ~/.claude/plugins. When recording, check the waits after the two commands and in Claude Code
 # against what they really print; nobody has run them yet.
@@ -10,10 +10,10 @@
 # fixture: ts-app
 Set Height 760
 Set TypingSpeed 20ms
-Type "{{brand.binName}} init --yes"
+Type "{{brand.binName}} setup --yes"
 Enter
 Wait+Screen /start your first feature/
-Type "clear && {{brand.binName}} init --yes --skills plugin"
+Type "clear && {{brand.binName}} setup --yes --skills plugin"
 Enter
 Wait+Screen /Each person adds the plugin/
 Sleep 4s
@@ -24,7 +24,7 @@ Type "claude plugin install {{brand.pluginName}}@{{brand.marketplaceName}} --sco
 Enter
 Wait+Screen@60s /[Ss]uccessfully installed/
 Sleep 1s
-Type "clear && {{brand.binName}} doctor"
+Type "clear && {{brand.binName}} check"
 Enter
 Wait+Screen /Memory files score/
 Sleep 2s

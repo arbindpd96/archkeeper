@@ -1,17 +1,17 @@
 # live
 # repo
-# Hardcoded design values: init turns the design-system module on. In Claude Code, a person asks for a button in a
+# Hardcoded design values: setup turns the design-system module on. In Claude Code, a person asks for a button in a
 # colour typed by hand, Claude writes it, and the hook's hint says that this colour is the token color.brand; Claude
 # then passes the name on. Claude Code does not show a hint itself, so the prompt asks for it. The prompt asks for the
 # colour as typed, since the module's rule would otherwise make Claude look for a token first, and it does not name the
 # token, so the last wait can only match an answer. acceptEdits lets Claude write the file without a prompt.
 # Feature memory is left out, since Claude would first ask which feature the session is for. Nobody has recorded this
-# yet: check each wait against what Claude Code prints. The frame is taller than the shared one, since init adds a
+# yet: check each wait against what Claude Code prints. The frame is taller than the shared one, since setup adds a
 # 4-row warning where ~/.claude/settings.json turns the sandbox on.
 # fixture: design-app
 Set Height 700
 Set TypingSpeed 15ms
-Type "{{brand.binName}} init --yes --preset small --modules=+design-system,-feature-memory"
+Type "{{brand.binName}} setup --yes --preset small --parts=+design-system,-feature-memory"
 Enter
 Wait+Screen /Next steps/
 Sleep 1s

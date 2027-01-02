@@ -54,7 +54,7 @@ function commandOf(runs: readonly Ran[], command: string): Ran {
   return found;
 }
 
-describe('lifecycle.tape shows update and uninstall within its frame (#40, #41)', () => {
+describe('lifecycle.tape shows update and remove within its frame (#40, #41)', () => {
   it('holds each screen, from one clear to the next, to 22 rows: the lines typed, the output and the prompt', async () => {
     const { screens } = await played();
     expect(screens).toHaveLength(3);
@@ -101,10 +101,10 @@ describe('lifecycle.tape shows update and uninstall within its frame (#40, #41)'
     expect(update.lines.join('\n')).not.toContain(BRAND.sidecarSuffix);
   });
 
-  it('runs uninstall, which leaves only AGENTS.md, its edited block kept, and README.md untracked', async () => {
+  it('runs remove, which leaves only AGENTS.md, its edited block kept, and README.md untracked', async () => {
     const { runs, status, agents } = await played();
     const [, from = '', to = ''] = runs.map((ran) => PERL_EDIT.exec(ran.command)).find(Boolean) ?? [];
-    expect(commandOf(runs, 'uninstall --yes').code).toBe(2);
+    expect(commandOf(runs, 'remove --yes').code).toBe(2);
     expect(status).toBe('?? AGENTS.md\n?? README.md\n');
     expect(agents.match(/:begin [\w-]+/gu)).toEqual([':begin agent-rules']);
     expect([from, to]).not.toContain('');

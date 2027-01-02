@@ -75,7 +75,7 @@ If a teammate types `setup` or `check` and reads "unknown command", their own ar
 
 `npx archkeeper parts` lists the parts of your setup, and `parts on <part>` or `parts off <part>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written. `off` keeps what you changed and the documents you write in, such as decisions and memories.
 
-<p align="center"><img src="media/modules.gif" alt="archkeeper modules lists the parts and which are on; modules disable takes one out, and modules enable brings it back" width="100%"></p>
+<p align="center"><img src="media/parts.gif" alt="archkeeper parts lists the parts and which are on; parts off takes one out, and parts on brings it back" width="100%"></p>
 
 ## Remove
 

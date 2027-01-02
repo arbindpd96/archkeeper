@@ -560,7 +560,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 
 State on 2027-01-01:
 
-- **Built, but not recorded yet, all live:** `resolve.gif`, `stale.gif`, `standards.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif` and `doctor-fix.gif`.
+- **Built, but not recorded yet, all live:** `resolve.gif`, `stale.gif`, `standards.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif` and `fix.gif`.
 - **To record again, since the output has changed:** `compose.gif`. The GIFs that CI renders are in the docs, from 0.3.1.
 
 ### Risks and mitigations

@@ -51,7 +51,7 @@ You can leave most parts out: `npx archkeeper parts` lists them. The [size](../R
 
 When you then type the plain word `start` in Claude Code, without a slash, Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`.
 
-<p align="center"><img src="media/guided.gif" alt="archkeeper init --guided sets the project up and says to open Claude Code and say start; then the four steps Claude will follow" width="100%"></p>
+<p align="center"><img src="media/guided.gif" alt="archkeeper setup --guided sets the project up and says to open Claude Code and say start; then the four steps Claude will follow" width="100%"></p>
 
 ## Set up inside Claude Code
 
@@ -114,7 +114,7 @@ claude plugin install archkeeper@archkeeper --scope project
 
 `init --no-offer-plugin` takes the offer back. The plugin alone has no guards, hooks, rules or settings: [more about it](plugin.md).
 
-<p align="center"><img src="media/team-settings.gif" alt="archkeeper init --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>
+<p align="center"><img src="media/team-settings.gif" alt="archkeeper setup --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>
 
 ## Design tokens
 
@@ -128,7 +128,7 @@ npx archkeeper design import export.json
 - **`design check`** names the file and line of each mistake, and changes nothing.
 - **`design import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
 
-<p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>
+<p align="center"><img src="media/design-tokens.gif" alt="archkeeper design check names the line of a mistyped token; design import lists what it adds, changes and keeps" width="100%"></p>
 
 To let Claude use the design tokens, turn the part on. No size includes it, and Claude then reads at most 60 tokens more in every session:
 
