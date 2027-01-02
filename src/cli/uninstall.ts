@@ -90,18 +90,23 @@ function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): n
   return 0;
 }
 
-// A script gets the lines of the report, a person at a terminal the screen.
-function tell(run: UninstallRun, lines: readonly string[], screen: (theme: Theme) => string): void {
+// Draws for a person at a terminal, and says whether there was one.
+function draw(run: UninstallRun, screen: (theme: Theme) => string): boolean {
   const theme = screenFor(run.session);
   if (theme !== undefined) run.session.context.output.stdout(screen(theme));
-  else for (const line of lines) run.asking.report.say(line);
+  return theme !== undefined;
+}
+
+// A script gets the lines of the report, a person at a terminal the screen.
+function tell(run: UninstallRun, lines: readonly string[], screen: (theme: Theme) => string): void {
+  if (!draw(run, screen)) for (const line of lines) run.asking.report.say(line);
 }
 
 // The plan without --force may differ beyond the forced rows, so it is shown before the yes.
 // A block that the larger set had to keep, so as not to change a file's imports, may go in the smaller one.
 // Only a no to the question leads here, and only a screen asks, so a script has no lines for it.
 function showPlain(run: UninstallRun, planned: Planned): void {
-  tell(run, [], (theme) => planPage(run, theme, planned, planned.plain));
+  draw(run, (theme) => planPage(run, theme, planned, planned.plain));
 }
 
 function staysLines(run: UninstallRun, { ops }: UninstallPlan): string[] {
@@ -201,7 +206,7 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   const plan = await chosenPlan(run, planned);
   if (plan === CANCELLED || !(await agreesToRemoval(run, plan, planned))) {
     // Only an answer stops the run here, and only a screen asks.
-    tell(run, [], (shownIn) => page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))));
+    draw(run, (shownIn) => page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))));
     return 1;
   }
   return applyUninstall(run, plan, planned);
