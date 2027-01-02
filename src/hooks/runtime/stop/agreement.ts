@@ -12,8 +12,13 @@ const MAX_BYTES = 1_000_000;
 /** The first word of a command that npm runs, on Windows too. */
 export const NPM = /^npm(?:\.exe)?$/i;
 
-/** What a test command runs as the project's files stand: a hash to agree to and npm's script, or why it cannot be read. */
-export type CommandMeaning = { readonly id: string; readonly script?: string } | { readonly problem: string };
+/**
+ * What a test command runs as the project's files stand: a hash to agree to, npm's script and the `.npmrc` files it
+ * reads, the project's own first; or why it cannot be read.
+ */
+export type CommandMeaning =
+  | { readonly id: string; readonly script?: string; readonly settings?: readonly ProjectRead[] }
+  | { readonly problem: string };
 
 function scriptsOf(text: string): Readonly<Record<string, unknown>> {
   const manifest: unknown = JSON.parse(withoutBom(text));
@@ -43,7 +48,7 @@ export function commandMeaning(projectDir: string, command: readonly string[]): 
       const script = scripts[command[1] === 'test' ? 'test' : (command[2] ?? '')];
       // All scripts, since one runs another. In .npmrc, `script-shell` names the program npm runs them with.
       const id = exactHash(JSON.stringify([command, scripts, settings]));
-      return typeof script === 'string' ? { id, script } : { id };
+      return typeof script === 'string' ? { id, settings, script } : { id, settings };
     } catch {
       // A package.json that is no JSON is a problem the user hears of, as below.
     }

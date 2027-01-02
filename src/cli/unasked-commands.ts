@@ -2,12 +2,16 @@ import type { Brand } from '../core/brand.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { PACKAGE_JSON } from '../core/detect-node.js';
-import { countedBlanks, isCommandList, quoted } from '../core/text.js';
+import { escapeUnseen } from '../core/shown.js';
+import { countedBlanks, isCommandList, quotedCommand } from '../core/text.js';
 import { chosen } from './asking.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { isInstalled, onDisk, toolHooks } from './init-config-commands.js';
 import { rows } from './look/blocks.js';
-import { fold, indented, toned } from './look/lines.js';
+import { fold, indented, page, toned } from './look/lines.js';
 import { type Theme, within } from './look/theme.js';
+import { saidInFull } from './npm-settings.js';
+import type { Reporter } from './reporter.js';
 import type { Planned, Run } from './run.js';
 import type { StopAgreement } from './stop-agreement.js';
 import { STOP_CHECK, stopCommand } from './stop-option.js';
@@ -20,6 +24,8 @@ const TRUST = 'Say yes only if you trust whoever put it there.';
 const QUESTION = 'Let it run without asking?';
 const INDENT = 2;
 const WRAPPED = 4;
+/** What a question itself takes of the window: its words, two answers, the keys and the blanks around them. */
+const QUESTION_LINES = 6;
 
 /** One thing that hooks would run without asking, with all that a person must see before they say yes to it. */
 interface UnaskedCommand {
@@ -28,6 +34,8 @@ interface UnaskedCommand {
   readonly from: string;
   /** The script of package.json that npm runs for it. */
   readonly script?: string | undefined;
+  /** What each `.npmrc` sets for it. */
+  readonly settings?: readonly string[] | undefined;
   /** The parts whose hooks run it. */
   readonly parts: readonly string[];
 }
@@ -47,8 +55,8 @@ export interface Unasked {
 
 type UnaskedRun = Pick<Run, 'rootReal' | 'brand' | 'asking'>;
 
-function stopEntry({ command, script }: StopAgreement, from: string): UnaskedCommand {
-  return { command, when: WHEN_STOPPING, from, script, parts: [STOP_CHECK] };
+function stopEntry({ command, script, settings }: StopAgreement, from: string): UnaskedCommand {
+  return { command, when: WHEN_STOPPING, from, script, settings, parts: [STOP_CHECK] };
 }
 
 // The hook never runs these through npm, so none of them stands for a script.
@@ -56,7 +64,7 @@ function editEntries(brand: Brand, planned: Planned): UnaskedCommand[] {
   const given = onDisk(planned, FORMAT_ON_EDIT, brand)?.options[FORMAT_ON_EDIT]?.commands;
   const commands = isCommandList(given) ? given : [];
   return commands.map((command) => ({
-    command: quoted(command.join(' ')),
+    command: quotedCommand(command),
     when: WHEN_EDITED,
     from: configPath(brand),
     parts: [FORMAT_ON_EDIT],
@@ -137,13 +145,32 @@ export function unaskedCommands(
   return { commands, sandboxOnIn, needsTrust: foreign.length > 0, parts, stopId: open?.id };
 }
 
-/** The script a command stands for, in full; a long run of blanks is a number, so that it hides nothing. */
-export function scriptLines(theme: Theme, script: string | undefined): string[] {
-  if (script === undefined) return [];
-  return rows(theme, [{ label: 'Runs', text: `${quoted(countedBlanks(script))}, says ${PACKAGE_JSON}` }]);
+/** What npm would run for a command: its script in full, and what each `.npmrc` sets, which can change that. */
+export function scriptLines(
+  theme: Theme,
+  script: string | undefined,
+  settings: readonly string[] = [],
+): string[] {
+  return rows(theme, [
+    ...(script === undefined ? [] : [{ label: 'Runs', text: `${saidInFull(script)}, says ${PACKAGE_JSON}` }]),
+    ...settings.map((text) => ({ label: 'Also', text })),
+  ]);
 }
 
-function commandLines(theme: Theme, { command, when, from, script }: UnaskedCommand): string[] {
+/** Shows what a question is about; where that is taller than the window, its last line says what has scrolled away. */
+export function showBeforeAsking(
+  { theme, rows: height, show }: Reporter,
+  commands: number,
+  blocks: readonly (readonly string[])[],
+): void {
+  const lines = page(...blocks).split('\n').length - 1;
+  const [what, them] = commands === 1 ? ['1 command', 'it'] : [`${String(commands)} commands`, 'them'];
+  const words = `That was ${what} on ${String(lines)} lines. Scroll up and read ${them} all first.`;
+  const isTall = height > 0 && lines + QUESTION_LINES > height;
+  show(...blocks, isTall ? fold(theme, toned('look', words)) : []);
+}
+
+function commandLines(theme: Theme, { command, when, from, script, settings }: UnaskedCommand): string[] {
   const room = within(theme, theme.width - INDENT);
   const facts = [
     { label: 'When', text: when },
@@ -152,12 +179,12 @@ function commandLines(theme: Theme, { command, when, from, script }: UnaskedComm
   // A command that wraps goes on further in, so that no part of it can pass for a line of ours.
   const [first = '', ...rest] = fold(
     within(theme, theme.width - WRAPPED),
-    toned('look', countedBlanks(command)),
+    toned('look', escapeUnseen(countedBlanks(command))),
   );
   return [
     first,
     ...indented(rest, WRAPPED),
-    ...indented([...rows(room, facts), ...scriptLines(room, script)], INDENT),
+    ...indented([...rows(room, facts), ...scriptLines(room, script, settings)], INDENT),
   ];
 }
 
@@ -178,13 +205,13 @@ export async function goOnWithCommands(
   unasked: Unasked | undefined,
 ): Promise<Halt | undefined> {
   if (unasked === undefined || !asking.interactive) return undefined;
-  const { theme, show } = asking.report;
-  show(
+  const { theme } = asking.report;
+  showBeforeAsking(asking.report, unasked.commands.length, [
     fold(theme, FIRST),
     ...unasked.commands.map((one) => commandLines(theme, one)),
     sandboxLines(theme, unasked.sandboxOnIn),
     unasked.needsTrust ? fold(theme, TRUST) : [],
-  );
+  ]);
   const words = { no: 'No, stop here', yes: 'Yes, let it run' };
   if ((await chosen(asking, QUESTION, words)) === true) return undefined;
   if (unasked.parts.length === 0) return [];
@@ -196,13 +223,16 @@ export async function goOnWithCommands(
 export async function agreesToStop(
   { asking, brand }: Pick<UnaskedRun, 'asking' | 'brand'>,
   agreement: StopAgreement,
-): Promise<boolean> {
+): Promise<boolean | Cancelled> {
   const { theme, show } = asking.report;
-  show(fold(theme, FIRST), commandLines(theme, stopEntry(agreement, configPath(brand))), [
-    ...fold(theme, 'Nobody has agreed to it here yet, or it has changed since.'),
-    ...fold(theme, TRUST),
+  showBeforeAsking(asking.report, 1, [
+    fold(theme, FIRST),
+    commandLines(theme, stopEntry(agreement, configPath(brand))),
+    [...fold(theme, 'Nobody has agreed to it here yet, or it has changed since.'), ...fold(theme, TRUST)],
   ]);
-  if ((await chosen(asking, QUESTION, { no: 'No', yes: 'Yes' })) === true) return true;
+  const answer = await chosen(asking, QUESTION, { no: 'No', yes: 'Yes' });
+  if (answer === undefined) return CANCELLED;
+  if (answer) return true;
   show([
     ...fold(theme, 'It does not run. To agree later, run:'),
     ...fold(theme, toned('command', npxLine(WORDS.update))),

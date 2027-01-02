@@ -18,6 +18,8 @@ export interface Reporter {
   readonly fold: (sentence: string, whole?: number) => string;
   /** How to look in this terminal; plain in a script, so the blocks of `look/` need to ask nothing. */
   readonly theme: Theme;
+  /** How many lines the window has, 0 where that is unknown. */
+  readonly rows: number;
   /** Prints blocks as one screen, as {@link page} sets them; nothing with --json. */
   readonly show: (...blocks: readonly (readonly string[])[]) => void;
 }
@@ -34,6 +36,7 @@ export function reporterFor(
 ): Reporter {
   return {
     theme: themeFor(terminal, json),
+    rows: terminal.rows,
     show: (...blocks) => {
       if (!json && blocks.some((block) => block.length > 0)) output.stdout(page(...blocks));
     },
