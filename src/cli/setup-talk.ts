@@ -24,7 +24,7 @@ import type { Planned } from './run.js';
 import { agreesToPlan } from './screen.js';
 import { asksAboutGuards, everyFileLines, showPlan } from './setup-plan.js';
 import { showsTokens } from './setup-screens.js';
-import { goOnWithCommands, type Halt, type Unasked } from './unasked-commands.js';
+import { haltBeforeCommands, type Halt, type Unasked } from './unasked-commands.js';
 
 const SIZE_COLUMN = 8;
 
@@ -59,7 +59,7 @@ export async function askSize(
   return (await prompter.select('How much would you like?', choices, defaultPreset)) ?? CANCELLED;
 }
 
-async function goOnLeavingOut(run: InitRun, planned: InitPlanned): Promise<Halt | undefined> {
+async function haltBeforeLeavingOut(run: InitRun, planned: InitPlanned): Promise<Halt | undefined> {
   const { theme, show } = run.asking.report;
   if (!asksAboutGuards(run, planned)) {
     const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
@@ -84,7 +84,7 @@ function gitRow(planned: InitPlanned, git: GitState): string | undefined {
     : undefined;
 }
 
-async function goOnWithGit(
+async function haltBeforeNoUndo(
   { asking, root, brand, flags }: InitRun,
   git: GitState,
 ): Promise<Halt | undefined> {
@@ -105,7 +105,11 @@ async function goOnWithGit(
   return (await chosen(asking, 'Go on anyway?', words)) === true ? undefined : STOP;
 }
 
-async function agreesToWrite(run: InitRun, planned: InitPlanned, git?: string): Promise<Halt | undefined> {
+async function haltBeforeWriting(
+  run: InitRun,
+  planned: InitPlanned,
+  git?: string,
+): Promise<Halt | undefined> {
   showPlan(run, planned, git);
   // The gate that comes next brings its own empty lines, which `agreesToPlan` would add to.
   if (!run.asking.interactive) return (await confirmApply(run.asking)) ? undefined : STOP;
@@ -124,19 +128,19 @@ async function agreesToWrite(run: InitRun, planned: InitPlanned, git?: string): 
  * Asks a person what is open before the plan, shows the plan and asks for the yes to it; undefined means go on.
  * With `--yes` the same plan stands there and nothing is asked.
  */
-export async function goAheadInPerson(
+export async function haltInPerson(
   run: InitRun,
   planned: InitPlanned,
   { unasked, git }: { readonly unasked: Unasked | undefined; readonly git: GitState },
 ): Promise<Halt | undefined> {
-  const leavesOut = await goOnLeavingOut(run, planned);
+  const leavesOut = await haltBeforeLeavingOut(run, planned);
   if (leavesOut !== undefined) return leavesOut;
   if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return STOP;
   const row = gitRow(planned, git);
   return (
-    (await goOnWithCommands(run, unasked)) ??
-    (row === undefined ? await goOnWithGit(run, git) : undefined) ??
-    (await agreesToWrite(run, planned, row))
+    (await haltBeforeCommands(run, unasked)) ??
+    (row === undefined ? await haltBeforeNoUndo(run, git) : undefined) ??
+    (await haltBeforeWriting(run, planned, row))
   );
 }
 
