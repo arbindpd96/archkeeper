@@ -115,6 +115,14 @@ describe('the round trip: setup, then removal', () => {
     expect((await roundTrip(dir, standIn({ init }))).files).toBe(1);
   });
 
+  it.skipIf(!canSymlink())('notices a link that became a file with the same text', async () => {
+    const dir = tempRepo({ 'AGENTS.md': 'rules\n' });
+    symlinkSync('AGENTS.md', path.join(dir, 'CLAUDE.md'));
+    const kit = standIn({ uninstall: "rmSync('CLAUDE.md'); writeFileSync('CLAUDE.md', 'rules\\n');" });
+    const { changed } = await roundTrip(dir, kit);
+    expect(changed).toMatchObject([{ file: 'CLAUDE.md', before: 'link to AGENTS.md'.length, after: 6 }]);
+  });
+
   it.skipIf(!canSymlink())('copies a link inside the project, never one that leads out of it', async () => {
     const outside = tempDir();
     writeFiles(outside, { 'target.md': 'mine\n' });
