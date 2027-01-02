@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
-const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+/** The fingerprint of a library's file, by which a build knows the text that its cuts were read in. */
+export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const linesOf = (text) => text.split('\n').length - 1;
 
 /**
@@ -8,7 +9,7 @@ const linesOf = (text) => text.split('\n').length - 1;
  * `instead` stands in its place, and empty lines fill the gap, so a source map of the bundle stays right.
  * Undefined when one of the lines is not there.
  */
-function withoutStretches(code, cuts) {
+export function withoutStretches(code, cuts) {
   return cuts.reduce((text, [from, upTo, instead = '']) => {
     const start = (text?.indexOf(`\n${from}`) ?? -1) + 1;
     const end = (text?.indexOf(`\n${upTo}`, start) ?? -1) + 1;
