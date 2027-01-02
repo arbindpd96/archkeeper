@@ -769,7 +769,7 @@ The run with Claude that counts is still the open box of v0.3 M6. The maintainer
 ### Exit criteria (Definition of Done)
 
 - **Start.** In an empty folder, in a project without the kit and in one that is set up, `npx archkeeper` shows the right start screen on macOS, Linux and Windows. Without a terminal it prints the help.
-- **Names.** Every old terminal name still works. After an update the slash commands have their new names, and a command file the user changed is still there, byte for byte.
+- **Names.** Every old terminal name still works. After an update the slash commands have their new names, and a command file the user changed is still there, byte for byte. Where the project has a command of its own with one of these names, the kit's keeps its old name.
 - **Commands in the project.** A project that took its commands from the plugin in v0.3 has every one of them in the project after `update`.
 - **First session.** In a project with no feature in progress, what the kit adds at the start of a session asks for no question.
 - **The new question.** guard-bash asks before each command on its list, and before none of the everyday commands in its test list.
@@ -789,13 +789,13 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 
 ### Risks and mitigations
 
-| Risk                                                                                                             | Mitigation                                                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A user's own `/start` or `/save` wins over ours without a word, or Claude Code takes one of the five names later | Where a project has a command of such a name, the kit does not write its own, says so, and `check` reports it. The five names sit in one table, so another name is one line  |
-| The new look breaks in a terminal nobody tried                                                                   | A pipe and CI get plain text. The screens are held as golden files at 40 and 80 columns, plain and in colour. Testers are asked for Windows and light backgrounds first      |
-| With fewer questions, Claude works on the wrong feature                                                          | With one feature in progress it still confirms once. With several it says which one it takes, or asks once                                                                   |
-| The new question of guard-bash comes too often, and people switch the guard off                                  | It asks only before commands that delete. Commands that look, build or start pass, and a list of everyday commands is tested to stay silent                                  |
-| Claude Code's summary ignores what the kit asks it to keep                                                       | The kit counts whether the next step survived, and `check` says when it did not. What Claude Code does with the request is documented and not yet tried live (reference §12) |
+| Risk                                                                                                             | Mitigation                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A user's own `/start` or `/save` wins over ours without a word, or Claude Code takes one of the five names later | Where a project has a command of such a name, that command stays, the kit's keeps its old name there, such as `/new-feature`, and `check` reports it. The five names sit in one table, so another name is one line |
+| The new look breaks in a terminal nobody tried                                                                   | A pipe and CI get plain text. The screens are held as golden files at 40 and 80 columns, plain and in colour. Testers are asked for Windows and light backgrounds first                                            |
+| With fewer questions, Claude works on the wrong feature                                                          | With one feature in progress it still confirms once. With several it says which one it takes, or asks once                                                                                                         |
+| The new question of guard-bash comes too often, and people switch the guard off                                  | It asks only before commands that delete. Commands that look, build or start pass, and a list of everyday commands is tested to stay silent                                                                        |
+| Claude Code's summary ignores what the kit asks it to keep                                                       | The kit counts whether the next step survived, and `check` says when it did not. What Claude Code does with the request is documented and not yet tried live (reference §12)                                       |
 
 ---
 
