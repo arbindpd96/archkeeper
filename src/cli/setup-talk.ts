@@ -1,4 +1,5 @@
 import budgets from '../../budgets.json' with { type: 'json' };
+import { WORDS } from '../core/command-words.js';
 import type { Catalog } from '../core/loader.js';
 import { RELAXED } from '../core/relaxed-rules.js';
 import {
@@ -16,10 +17,10 @@ import { leftBySpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { badge } from './look/blocks.js';
 import { fold, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import type { Choice } from './prompts.js';
 import { goOnWithChecks } from './relaxed-checks.js';
 import type { Planned } from './run.js';
-import { asksAboutGuards, showEveryFile, showPlan } from './setup-plan.js';
+import { agreesToPlan } from './screen.js';
+import { asksAboutGuards, everyFileLines, showPlan } from './setup-plan.js';
 import { showsTokens } from './setup-screens.js';
 import { goOnWithCommands, type Halt, type Unasked } from './unasked-commands.js';
 
@@ -40,12 +41,6 @@ const GIT_LINES: Readonly<Record<Exclude<GitState, 'clean'>, string>> = {
   unknown: "Git could not be checked, so we can't say whether it could undo the setup.",
   filters: "Git could not be checked, so we can't say whether it could undo the setup.",
 };
-
-const PLAN_ANSWERS: readonly Choice<'yes' | 'no' | 'all'>[] = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-  { value: 'all', label: 'Show every file' },
-];
 
 function sizeLabel(theme: Theme, { name, description }: Catalog['presets'][number]): string {
   const budget = (budgets.alwaysOnContext as Readonly<Record<string, unknown>>)[name];
@@ -109,14 +104,17 @@ async function goOnWithGit(
   return (await chosen(asking, 'Go on anyway?', words)) === true ? undefined : STOP;
 }
 
-async function agreesToPlan(run: InitRun, planned: InitPlanned, git?: string): Promise<Halt | undefined> {
+async function agreesToWrite(run: InitRun, planned: InitPlanned, git?: string): Promise<Halt | undefined> {
   showPlan(run, planned, git);
-  for (;;) {
-    const answer = await run.asking.prompter.select('Write these files?', PLAN_ANSWERS, 'yes');
-    if (answer === 'yes') return undefined;
-    if (answer !== 'all') return STOP;
-    showEveryFile(run, planned);
-  }
+  const show = (text: string): void => {
+    run.session.context.output.stdout(text);
+  };
+  const yes = await agreesToPlan(run.asking, show, {
+    command: WORDS.setup,
+    question: 'Write these files?',
+    everyFile: () => everyFileLines(run, planned),
+  });
+  return yes ? undefined : STOP;
 }
 
 /** Asks a person what is open before the plan, shows the plan and asks for the yes to it; undefined means go on. */
@@ -132,7 +130,7 @@ export async function goAheadInPerson(
   return (
     (await goOnWithCommands(run, unasked)) ??
     (row === undefined ? await goOnWithGit(run, git) : undefined) ??
-    (await agreesToPlan(run, planned, row))
+    (await agreesToWrite(run, planned, row))
   );
 }
 

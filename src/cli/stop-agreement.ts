@@ -5,7 +5,7 @@ import { escapeUnprintable, quotedCommand } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
 import type { Cancelled } from './cancelled.js';
 import { detectedStopCommand } from './init-stop-check.js';
-import { npmSettingsSaid, saidInFull } from './npm-settings.js';
+import { npmRunsSaid, npmSettingsSaid, saidInFull } from './npm-settings.js';
 import { hookRuns, type Planned, type Run } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 import { agreesToStop } from './unasked-commands.js';
@@ -20,6 +20,8 @@ export interface StopAgreement {
   readonly problem?: string;
   /** The package.json script npm runs, which the user sees before they agree. */
   readonly script?: string | undefined;
+  /** What npm would run, as the row of a question says it. */
+  readonly runs?: string | undefined;
   /** What each `.npmrc` sets for npm, as a clause such as `.npmrc sets registry`. */
   readonly settings?: readonly string[];
   readonly agreed: boolean;
@@ -49,7 +51,8 @@ export function stopAgreement(run: AgreementRun, planned: Planned): StopAgreemen
   if ('problem' in meaning) return { ...shown, id: undefined, problem: meaning.problem, agreed: false };
   const agreed = isAgreed(run.rootReal, meaning.id, run.brand);
   const settings = npmSettingsSaid(meaning.settings);
-  return { ...shown, id: meaning.id, script: meaning.script, settings, agreed };
+  const { id, script } = meaning;
+  return { ...shown, id, script, runs: npmRunsSaid(run.rootReal, command, script), settings, agreed };
 }
 
 /** The agreement a run ends with, and whether the user gave it. */
@@ -91,7 +94,7 @@ export function agreementWarnings(
   const { chosenNow, problem, id } = agreement;
   if (problem !== undefined) return [waitsWarning(agreement, escapeUnprintable(problem))];
   if (chosenNow) {
-    return standsFor(agreement).length === 0 || id === seen
+    return interactive || standsFor(agreement).length === 0 || id === seen
       ? []
       : [`the stop check will run ${withScript(agreement)} before Claude stops, without asking`];
   }
@@ -107,9 +110,8 @@ function waitsWarning(agreement: StopAgreement, why: string): string {
 }
 
 /**
- * Whether the user agrees to the command; a run without a terminal agrees only by `--stop-check`, which covers only the
- * command init detects. A yes to the plan is none, since the plan names no command: only a yes to what a question
- * showed counts (`seen`), and where that is no longer what would run, this asks again.
+ * Whether the user agrees to the command: by `--stop-check`, for the command init detects, or by a yes to a question
+ * that showed it (`seen`). Where that is no longer what would run, this asks again. A yes to the plan is none.
  */
 export async function agrees(
   run: AgreementRun,

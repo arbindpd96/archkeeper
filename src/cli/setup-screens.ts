@@ -6,6 +6,7 @@ import { badge, type Row, rows } from './look/blocks.js';
 import { columnsOf, fold, shortened, toned } from './look/lines.js';
 import type { Scene } from './look/motion.js';
 import type { Theme } from './look/theme.js';
+import { countOf } from './plan-rows.js';
 
 const LONGEST_FILE = 48;
 const LONGEST_FOLDER = 24;
@@ -17,13 +18,14 @@ const OWN_RECORDS = 'only our own records change';
 /** Where an answer with its number of tokens no longer fits on one line. */
 const ROOMY = 72;
 
-function fileCount(count: number): string {
-  return `${String(count)} ${count === 1 ? 'file' : 'files'}`;
-}
-
 /** Whether the answers about the size have room for their tokens. */
 export function showsTokens(theme: Theme): boolean {
   return theme.width >= ROOMY;
+}
+
+/** The first line of a setup that asks for no size: which command runs, and in which folder. */
+export function setupMark(theme: Theme, folder: string, brand: Brand): string[] {
+  return mark(theme, WORDS.setup, shortened(theme, folder, LONGEST_FOLDER), brand);
 }
 
 /** The gate above the question about the size, with the folder that setup is about to write to. */
@@ -67,7 +69,7 @@ function planTitle({ created, extended, beside, removed }: PlanFiles): string {
   const news = `${String(fresh)} new ${fresh === 1 ? 'file' : 'files'}`;
   if (extended.length > 0) return fresh === 0 ? lines : `${news}, ${lines}`;
   if (fresh > 0) return news;
-  return removed.length > 0 ? `${fileCount(removed.length)} to remove` : OWN_RECORDS;
+  return removed.length > 0 ? `${countOf(removed.length)} to remove` : OWN_RECORDS;
 }
 
 /** A row with the number of files it stands for, so that the rows left out can be counted. */
@@ -94,7 +96,7 @@ function newRow(theme: Theme, row: PlanRow, created: readonly PathSummary[]): Co
   const name = (file: string, others = 0): string => shortened(theme, file, LONGEST_FILE - others);
   const purpose = purposeOf(row, created);
   if (row.kind === 'folder') {
-    const start = `${fileCount(row.count)} in `;
+    const start = `${countOf(row.count)} in `;
     const text = `${start}${name(`${row.folder}/`, columnsOf(start))}${purpose}`;
     return { ...label, files: row.count, text };
   }
@@ -203,10 +205,10 @@ export function writingGate(theme: Theme, scene: Scene, written: Written, brand:
 }
 
 function writingLines(theme: Theme, { done, label }: Scene, { files, replaced }: Written): string[] {
-  const backup = replaced === 0 ? '' : `a backup of ${fileCount(replaced)} of yours`;
+  const backup = replaced === 0 ? '' : `a backup of ${countOf(replaced)} of yours`;
   const now = label === '' && done === 0 ? backup : label;
   return [
-    ...fold(theme, `Writing  ${String(done)} of ${fileCount(files)}`),
+    ...fold(theme, `Writing  ${String(done)} of ${countOf(files)}`),
     ...fold(theme, toned('quiet', shortened(theme, now, LONGEST_FILE))),
   ];
 }
@@ -216,7 +218,7 @@ function readyLines(theme: Theme, { folder, files, waiting }: Written): string[]
   const { role, text } = badge(theme, 'done', `${project} is ready.`);
   const wait = waiting === 1 ? '1 file waits' : `${String(waiting)} files wait`;
   return [
-    ...fold(theme, [toned(role, text), ` ${fileCount(files)} in place.`]),
+    ...fold(theme, [toned(role, text), ` ${countOf(files)} in place.`]),
     ...(waiting === 0 ? [] : fold(theme, toned('look', `${wait} for your decision, see below`))),
   ];
 }

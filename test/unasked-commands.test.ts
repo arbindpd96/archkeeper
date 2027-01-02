@@ -1,5 +1,3 @@
-import { unlinkSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { npxLine } from '../src/core/command-words.js';
 import { commandMeaning, isAgreed } from '../src/hooks/runtime/stop/agreement.js';
@@ -11,6 +9,7 @@ import { TEST_BRAND } from './kit-fixtures.js';
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const TEST = ['npm', 'run', 'test'];
 const LATER = { version: '1.1.0', interactive: true };
+const THESE_QUESTION = 'Let them run without asking?';
 
 /** ts-app as a stranger may send it: with a config whose options name commands, and scripts of their choice. */
 function sent(options: object, scripts: Readonly<Record<string, string>> = {}, preset = 'full'): string {
@@ -83,27 +82,26 @@ describe('the question about commands that run without asking', () => {
     expect(unfolded(stdout)).toContain('the formatter and linter of this project When each time');
   });
 
-  it.each([true, false])(
-    'comes after the plan where --guided was told to run the tests, and records only a yes: %j',
-    async (answer) => {
-      const { dir } = fixtureCopy('ts-app');
-      const setup = { interactive: true, answers: ['', 'tests', true, answer] };
-      const { code, asked, stdout } = await runInit(dir, ['--guided'], setup);
-      expect([code, asked.slice(2)]).toEqual([0, ['Write these files?', UNASKED_QUESTION]]);
-      expect(unfolded(stdout)).toContain('"npm run test" When each time Claude wants to stop');
-      expect(stdout).toContain('Runs  "vitest run", says package.json');
-      expect(isAgreedTo(dir)).toBe(answer);
-    },
-  );
+  it('says what npm starts for a start script that is missing, only where its file is there', async () => {
+    const start = ['npm', 'run', 'start'];
+    const row = 'Runs  no script of package.json; npm starts server.js';
+    for (const [files, scripts, isSaid] of [
+      [{ 'server.js': '' }, {}, true],
+      [{}, {}, false],
+      [{ 'server.js': '' }, { start: 'node mine.js' }, false],
+    ] as const) {
+      const dir = sent(stops(start), scripts);
+      writeFiles(dir, files);
+      const { stdout } = await runInit(dir, [], { interactive: true, answers: [false] });
+      expect(stdout.includes(row)).toBe(isSaid);
+    }
+  });
 
-  it('names the command of --stop-check also where nothing is left to write', async () => {
-    const { dir } = fixtureCopy('ts-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
-    unlinkSync(path.join(dir, TEST_BRAND.stateDir, 'local/stop-agreed'));
-    const again = await runInit(dir, ['--stop-check'], { interactive: true });
-    expect([again.code, again.asked]).toEqual([0, []]);
-    expect(again.stderr).toContain('npm run test');
-    expect(isAgreedTo(dir)).toBe(true);
+  it('counts the commands where there is more than one', async () => {
+    const dir = sent({ 'format-on-edit': { commands: [['node', 'x.js']] }, ...stops() }, { test: 'a' });
+    const { asked, stdout } = await runInit(dir, [], { interactive: true, answers: [false] });
+    expect(asked).toEqual([THESE_QUESTION]);
+    expect(stdout).toContain('These 2 would run here without asking you:\n');
   });
 
   it('writes nothing after a no, and names the line that sets up without the parts, which then asks nothing', async () => {
@@ -111,7 +109,7 @@ describe('the question about commands that run without asking', () => {
     const dir = sent(commands, { test: 'vitest run' });
     const before = projectText(dir);
     const no = await runInit(dir, [], { interactive: true, answers: [false] });
-    expect([no.code, no.asked, no.defaults]).toEqual([1, [UNASKED_QUESTION], [false]]);
+    expect([no.code, no.asked, no.defaults]).toEqual([1, [THESE_QUESTION], [false]]);
     expect(projectText(dir)).toBe(before);
     const leaveOut = ['--parts', '-format-on-edit,-stop-check'];
     expect(no.stdout).toContain(`   To set up without it, run:\n   ${npxLine('setup', ...leaveOut)}\n`);

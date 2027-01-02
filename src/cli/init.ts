@@ -27,7 +27,6 @@ import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun, sayInPlace } from './init-finish.js';
 import { guidedRun } from './init-guided.js';
 import { detectedLines } from './init-report.js';
-import { mark } from './look/banner.js';
 import { warnProblems } from './reporter.js';
 import { permissionOptions } from './init-permissions.js';
 import { withoutKitLint } from './init-lint.js';
@@ -42,7 +41,8 @@ import { goOnWithChecks } from './relaxed-checks.js';
 import { renderProject } from './render-project.js';
 import { asksForSize, sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
 import { extrasHelp } from './setup-ready.js';
-import { sizeGate } from './setup-screens.js';
+import { setupMark, sizeGate } from './setup-screens.js';
+import { screenFor } from './screen.js';
 import { askSize, goAheadInPerson, sayStopped } from './setup-talk.js';
 import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { type Halt, type Unasked, unaskedCommands } from './unasked-commands.js';
@@ -62,8 +62,8 @@ function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
   const flags = withParts(given);
   checkInitFlags(flags, session.catalog);
   const run = startRun(session, WORDS.setup);
-  const inPerson = run.asking.interactive;
-  const asks = inPerson && (flags.dryRun !== true || flags.guided === true);
+  const inPerson = screenFor(session) !== undefined;
+  const asks = run.asking.interactive && (flags.dryRun !== true || flags.guided === true);
   const asking = { ...run.asking, interactive: asks };
   return { ...run, asking, flags, inPerson, agreesByFlag: flags.stopCheck === true };
 }
@@ -175,7 +175,7 @@ async function goAhead(
   planned: InitPlanned,
   given: { readonly unasked: Unasked | undefined; readonly git: GitState },
 ): Promise<Halt | undefined> {
-  if (run.inPerson) return goAheadInPerson(run, planned, given);
+  if (run.asking.interactive) return goAheadInPerson(run, planned, given);
   await goOnWithChecks(run, planned, run.flags.permissions === RELAXED);
   warnWithoutGit(run.asking, given.git, run.root);
   await confirmApply(run.asking);
@@ -187,7 +187,7 @@ function showWhere(run: InitRun, existing: ExistingConfig | undefined): void {
   if (asksForSize(run, existing)) return;
   const { asking, root, brand } = run;
   const { theme, show } = asking.report;
-  show(mark(theme, WORDS.setup, path.basename(root), brand));
+  show(setupMark(theme, path.basename(root), brand));
 }
 
 async function runInit(started: InitRun): Promise<number> {
@@ -207,7 +207,7 @@ async function runInit(started: InitRun): Promise<number> {
     });
   }
   // A person first answers what is open, then sees the plan.
-  if (run.inPerson) warnOfPlan(run, planned, agreement);
+  if (run.asking.interactive) warnOfPlan(run, planned, agreement);
   else printPlan(run, planned, agreement);
   return askAndApply(run, planned, agreement);
 }

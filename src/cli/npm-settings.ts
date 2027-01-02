@@ -1,8 +1,14 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { PACKAGE_JSON } from '../core/detect-node.js';
 import { escapeUnseen, shownPath } from '../core/shown.js';
 import { countedBlanks, quoted } from '../core/text.js';
+import { NPM } from '../hooks/runtime/stop/agreement.js';
 import type { ProjectRead } from '../system/project.js';
 
 const FILE = '.npmrc';
+/** What npm starts for `npm run start` where package.json has no such script. */
+const SERVER = 'server.js';
 /** The settings that decide what npm runs; any other value stays unshown, since it may be a token. */
 const DECIDES_WHAT_RUNS = /^(?:script-shell|node-options|workspaces?)$/;
 const VARIABLE = /\\*\$\{[^${}?]+\??\}/g;
@@ -41,6 +47,19 @@ function settingsOf(text: string): string[] {
     return [decides ? `${shownPath(key)} ${saidInFull(asNpmReads(rawValue ?? 'true'))}` : shownPath(key)];
   });
   return [...new Set(said)];
+}
+
+/** What npm would run for a command, in words: its script in full, or the file npm starts where there is none. */
+export function npmRunsSaid(
+  rootReal: string,
+  command: readonly string[],
+  script: string | undefined,
+): string | undefined {
+  if (script !== undefined) return `${saidInFull(script)}, says ${PACKAGE_JSON}`;
+  const [program = '', run, name] = command;
+  const startsServer = NPM.test(program) && run === 'run' && name === 'start';
+  if (!startsServer || !existsSync(path.join(rootReal, SERVER))) return undefined;
+  return `no script of ${PACKAGE_JSON}; npm starts ${SERVER}`;
 }
 
 /** What each `.npmrc` that npm reads for a project sets, the project's own first, then those of the folders above. */
