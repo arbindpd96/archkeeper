@@ -46,7 +46,9 @@ describe('what only a maintainer reads, which the CLI does not bundle', () => {
     const small = (await import(pathToFileURL(file).href)) as { COMMANDS: readonly object[] };
     expect(COMMANDS.some(({ demo }) => demo !== undefined)).toBe(true);
     expect(COMMANDS.some(({ internal }) => internal === true)).toBe(true);
-    expect(small.COMMANDS).toEqual(COMMANDS.map(({ name, was, summary }) => ({ name, was, summary })));
+    expect(small.COMMANDS).toEqual(
+      COMMANDS.map(({ name, was, summary, short, takes }) => ({ name, was, summary, short, takes })),
+    );
     expect(small.COMMANDS.filter((command) => 'demo' in command || 'internal' in command)).toEqual([]);
   });
 
