@@ -1,30 +1,29 @@
+import type { CodingAgent } from '../agents.js';
 import type { Tally } from './listing.js';
 import type { InspectView } from './view.js';
 
-/** Its documentation at https://docs.grok.com/build named both the `.cursor` and the `.grok` files on `2026-12-29`. */
-const CURSOR = 'Cursor, now Grok Build';
+type Kind = CodingAgent['runs'][number]['holds'];
 
-/** Files through which another agent runs commands or starts servers, and what each holds (ADR-0020, R6). */
-const FILES: readonly (readonly [file: string, holds: string])[] = [
-  ['.cursor/hooks.json', `hooks for ${CURSOR}`],
-  ['.cursor/mcp.json', `MCP servers for ${CURSOR}`],
-  ['.cursor/permissions.json', `commands and MCP tools that need no question in ${CURSOR}`],
-  ['.cursor/environment.json', `commands that set up a cloud agent of ${CURSOR}`],
-  ['.grok/config.toml', `settings for ${CURSOR}, which can hold MCP servers, plugins and permissions`],
-  ['.codex/hooks.json', 'hooks for Codex'],
-  ['.codex/config.toml', 'settings for Codex, which can hold hooks and MCP servers'],
-  ['.gemini/settings.json', 'settings for Gemini CLI, which can hold hooks and MCP servers'],
-  ['.vscode/mcp.json', 'MCP servers for VS Code'],
-];
-/** Folders whose JSON files are hooks, and whose they are. */
-const HOOK_FOLDERS = [
-  ['.github/hooks', 'hooks for GitHub Copilot'],
-  ['.grok/hooks', `hooks for ${CURSOR}`],
-] as const;
+/** What a file of each kind holds for a program. Only the kind comes from an agent's file, never these words. */
+const SENTENCES: Readonly<Record<Kind, (program: string) => string>> = {
+  hooks: (program) => `hooks for ${program}`,
+  'hook folder': (program) => `hooks for ${program}`,
+  servers: (program) => `MCP servers for ${program}`,
+  settings: (program) => `settings for ${program}, which can hold hooks and MCP servers`,
+  'server settings': (program) =>
+    `settings for ${program}, which can hold MCP servers, plugins and permissions`,
+  permissions: (program) => `commands and MCP tools that need no question in ${program}`,
+  'cloud setup': (program) => `commands that set up a cloud agent of ${program}`,
+};
 const PLUGIN = '.claude-plugin';
 const IN_SKILLS = /(?:^|\/)\.claude\/skills\//;
 
 type Sink = Pick<Tally, 'add'>;
+
+/** The folders in which the agents keep files that run something, such as `.codex`. */
+export function agentFolders(agents: readonly CodingAgent[]): string[] {
+  return agents.flatMap(({ runs }) => runs.map(({ path }) => path.split('/')[0] ?? path));
+}
 
 function addNote(tally: Sink, file: string, holds: string): void {
   tally.add({
@@ -55,16 +54,24 @@ function addPlugin(view: InspectView, tally: Sink, file: string): void {
   });
 }
 
-/** Names the files of other agents, and the plugins that nothing loads by itself, in every folder. It opens none. */
-export function addOtherAgents(view: InspectView, tally: Sink): void {
+// The files at one place: a folder of hooks holds them as JSON files, any other kind is the file itself.
+function filesAt(view: InspectView, place: string, kind: Kind): readonly string[] {
+  if (kind === 'hook folder') return view.below(place).files.filter((file) => /\.json$/i.test(file));
+  return view.kindOf(place) === 'file' ? [place] : [];
+}
+
+/**
+ * Names the files through which another agent runs commands or starts servers (ADR-0020, R6), in every folder,
+ * and the plugins that nothing loads by itself. It opens none.
+ */
+export function addOtherAgents(view: InspectView, tally: Sink, agents: readonly CodingAgent[]): void {
+  const places = agents.flatMap(({ name, runs }) =>
+    runs.map(({ path, holds, program = name }) => ({ path, holds, program })),
+  );
   for (const folder of view.folders) {
     const at = folder === '' ? '' : `${folder}/`;
-    for (const [name, holds] of FILES) {
-      if (view.kindOf(at + name) === 'file') addNote(tally, at + name, holds);
-    }
-    for (const [name, holds] of HOOK_FOLDERS) {
-      const hooks = view.below(at + name).files.filter((file) => /\.json$/i.test(file));
-      for (const file of hooks) addNote(tally, file, holds);
+    for (const { path, holds, program } of places) {
+      for (const file of filesAt(view, at + path, holds)) addNote(tally, file, SENTENCES[holds](program));
     }
     addPlugin(view, tally, at + PLUGIN);
   }

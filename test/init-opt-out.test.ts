@@ -11,7 +11,7 @@ const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const SETTINGS = '.claude/settings.json';
 const GUARD_BASH = `${TEST_BRAND.hookDir}/guard-bash.mjs`;
 const WARNING = 'leaves out safety: Bash(rm -rf:*), safety: guard-bash';
-const OPEN_HOOKS = ['memory-stop.mjs', 'pre-compact.mjs', 'proof-stop.mjs', 'session-start.mjs'];
+const OPEN_HOOKS = ['pre-compact.mjs', 'session-start.mjs', 'turn-checks.mjs'];
 
 interface Settings {
   readonly permissions?: { readonly deny?: readonly string[] };

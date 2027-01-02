@@ -1,5 +1,9 @@
 import { nodeSignals } from './detect-node.js';
 import { pythonSignals } from './detect-python.js';
+import { helpingFiles } from './command-table.js';
+import { languageCommands } from './language-commands.js';
+import { languageFormatters } from './language-files.js';
+import { openView } from './open-view.js';
 import type { Stack } from './schema-parts.js';
 import {
   type ClaudeSetup,
@@ -34,9 +38,9 @@ function docNames(names: readonly string[]): string[] {
   );
 }
 
-function toolsByJob(tools: readonly string[]): ToolsByJob {
+function toolsByJob(tools: readonly string[], names: readonly string[]): ToolsByJob {
   return {
-    formatters: inOrder(TOOL_JOBS.formatters, tools),
+    formatters: [...inOrder(TOOL_JOBS.formatters, tools), ...languageFormatters(names)],
     linters: inOrder(TOOL_JOBS.linters, tools),
     typeCheckers: inOrder(TOOL_JOBS.typeCheckers, tools),
     testRunners: inOrder(TOOL_JOBS.testRunners, tools),
@@ -52,19 +56,30 @@ export function detectStack(view: ProjectView): StackProfile {
   const node = nodeSignals(view, names);
   const python = pythonSignals(view, names);
   const found: StackSignals[] = [node, python].filter((signals) => signals !== undefined);
+  const warnings = found.flatMap((signals) => signals.warnings);
+  const open = openView(view, warnings);
+  // Read here too, so that one which may not be read gives its warning.
+  for (const file of helpingFiles(names)) open.read(file);
+  // A Gemfile beside a package.json, say, may be there for one tool, so a second language must prove a test.
+  const others = languageCommands(open).filter(
+    ({ commands }) => commands.test !== undefined || found.length === 0,
+  );
   const stack: Stack[] = [
     ...(node === undefined ? [] : ['ts' as const]),
     ...(python === undefined ? [] : ['python' as const]),
   ];
   return {
     stack,
-    languages: inOrder(
-      LANGUAGES,
-      found.flatMap((signals) => signals.languages),
-    ),
+    languages: inOrder(LANGUAGES, [
+      ...found.flatMap((signals) => signals.languages),
+      ...others.map(({ language }) => language),
+    ]),
     packageManager: node?.packageManager ?? null,
     pythonManager: python?.pythonManager ?? null,
-    tools: toolsByJob(found.flatMap((signals) => signals.tools)),
+    tools: toolsByJob(
+      found.flatMap((signals) => signals.tools),
+      names,
+    ),
     frameworks: inOrder(
       FRAMEWORKS,
       found.flatMap((signals) => signals.frameworks),
@@ -74,6 +89,6 @@ export function detectStack(view: ProjectView): StackProfile {
     commands: found.flatMap((signals) => signals.commands),
     docs: docNames(names),
     claude: claudeSetup(view, names),
-    warnings: found.flatMap((signals) => signals.warnings),
+    warnings,
   };
 }

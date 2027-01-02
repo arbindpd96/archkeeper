@@ -54,6 +54,20 @@ export function refusing(refuse: (value: string) => Refusal | undefined): z.core
   });
 }
 
+/** The address of a page that says a fact, starting with `https://`. */
+export const address = z
+  .string()
+  .check(z.regex(/^https:\/\/[!-~]+$/, { error: "write the page's address, starting with https://" }));
+
+// A day that no month has, such as 31 February, may be read as one of the next month.
+function isDay(value: string): boolean {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : Number.NaN;
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
+/** A day of the calendar, such as the one on which somebody read a page. */
+export const day = z.string().check(z.refine(isDay, { error: 'write a day, such as 2026-12-28' }));
+
 /** A relative path with forward slashes that stays inside its root (see `relativePathProblem`). */
 export const relativePath = z.string().check(
   refusing((value) => {

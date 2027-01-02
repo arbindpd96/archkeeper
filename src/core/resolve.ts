@@ -5,6 +5,7 @@ import { type ProblemReport, ResolveError } from './errors.js';
 import { installOrder } from './install-order.js';
 import type { Catalog, KitModule, Preset } from './loader.js';
 import { moduleOptions, type ResolvedOptions } from './options.js';
+import { isHelper, partIds } from './parts.js';
 import { RETIRED_MODULES } from './retired-modules.js';
 import type { Stack } from './schema-parts.js';
 import { compareText } from './text.js';
@@ -76,10 +77,6 @@ function kitsById(selected: Selection): KitModule[] {
     .sort((left, right) => compareText(left.manifest.id, right.manifest.id));
 }
 
-function knownIds(catalog: Catalog): string {
-  return [...catalog.modules.keys()].join(', ');
-}
-
 function findPreset({ request, catalog, configFile }: Context): Preset {
   const preset = catalog.presets.find((candidate) => candidate.name === request.preset);
   if (preset !== undefined) return preset;
@@ -103,7 +100,7 @@ function checkRequestedIds({ request, catalog, configFile }: Context): void {
         location: `modules.${list}[${String(index)}]`,
         chain: [],
         problem: `${JSON.stringify(id)} is not a module`,
-        hint: `use one of ${knownIds(catalog)}`,
+        hint: `use one of ${partIds(catalog).join(', ')}`,
       });
     }
   }
@@ -128,18 +125,24 @@ function isOtherProjectsPack({ pack }: KitModule, { stack, dependencies }: Resol
   return !pack.packages.some((name) => shared.some((language) => dependencies?.[language].has(name)));
 }
 
-function seed({ request, catalog, selected }: Context, preset: Preset): void {
-  const { add = [], remove = [] } = request;
+// A helper comes only through what needs it, so that it never stays behind alone.
+function seedAdded({ request, catalog, selected }: Context): void {
+  for (const id of request.add ?? []) {
+    const kit = isHelper(id, catalog) ? undefined : catalog.modules.get(id);
+    if (kit !== undefined && !selected.has(id)) selected.set(id, { kit, origin: { label: 'modules.add' } });
+  }
+}
+
+function seed(context: Context, preset: Preset): void {
+  const { request, catalog, selected } = context;
+  const { remove = [] } = request;
   for (const [id, kit] of catalog.modules) {
     if (isOtherProjectsPack(kit, request)) continue;
     if (kit.manifest.presets.includes(preset.name) && !remove.includes(id)) {
       selected.set(id, { kit, origin: { label: `preset ${preset.name}` } });
     }
   }
-  for (const id of add) {
-    const kit = catalog.modules.get(id);
-    if (kit !== undefined && !selected.has(id)) selected.set(id, { kit, origin: { label: 'modules.add' } });
-  }
+  seedAdded(context);
 }
 
 /** Selects the module at `index` of what `kit` requires; undefined when that adds none. */
@@ -156,7 +159,7 @@ function requireModule(context: Context, kit: KitModule, index: number, id: stri
       hint: `fix the id in ${kit.file}, or add modules/${id}/module.json`,
     });
   }
-  const removed = (request.remove ?? []).indexOf(id);
+  const removed = isHelper(id, catalog) ? -1 : (request.remove ?? []).indexOf(id);
   if (removed !== -1) {
     context.removedRequirements.push({
       file: configFile,

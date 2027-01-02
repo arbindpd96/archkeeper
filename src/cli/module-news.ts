@@ -1,4 +1,5 @@
 import { npxLine } from '../core/command-words.js';
+import { partsOf } from '../core/parts.js';
 import type { DroppedModule } from '../core/resolve.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { Said } from './screen.js';
@@ -11,19 +12,16 @@ interface ModuleNews {
 }
 
 /**
- * The modules that an update to another kit version turns on, without those the user turns on in this run.
+ * The parts that an update to another kit version turns on, without those the user turns on in this run.
  * None without a lock, or with `--restore`, which moves no version.
  */
 export function newModules(run: UpdateRun, planned: UpdatePlanned): ModuleNews[] {
   const { previousLock, from, modules } = planned;
   if (previousLock === undefined || from === run.kit.version || run.flags.restore !== undefined) return [];
   const known = new Set([...previousLock.modules, ...(run.choice?.ids ?? [])]);
-  return modules
-    .filter((id) => !known.has(id))
-    .map((id) => ({
-      id,
-      description: run.session.catalog.modules.get(id)?.manifest.description ?? '',
-    }));
+  return partsOf(run.session.catalog)
+    .map(({ manifest: { id, description } }) => ({ id, description }))
+    .filter(({ id }) => modules.includes(id) && !known.has(id));
 }
 
 /** What the plan says above itself of {@link newModules}, and how to turn one off. */

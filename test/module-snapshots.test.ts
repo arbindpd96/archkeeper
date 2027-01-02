@@ -43,10 +43,11 @@ function treeText(tree: RenderTree): string {
 // The values init renders with, the fixture's own files standing in for the files git tracks.
 function renderedOn(id: string, fixture: string): string {
   const dir = realpathSync.native(path.join(REPO_ROOT, 'examples', fixture));
-  const profile = detectStack(projectView(dir));
+  const view = projectView(dir);
+  const profile = detectStack(view);
   const values = {
-    ...projectValues(profile, profile.stack),
-    ...mapValues(profile, projectView(dir), filesUnder(dir), TEST_BRAND),
+    ...projectValues(profile, profile.stack, view),
+    ...mapValues(profile, view, filesUnder(dir), TEST_BRAND),
     ...projectDesign(dir, { kits: withRequires(id), lock: undefined }, TEST_BRAND),
   };
   return `##### ${id} on examples/${fixture}\n${treeText(render(withRequires(id), { stack: profile.stack, values }, TEST_BRAND))}`;

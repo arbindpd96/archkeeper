@@ -32,10 +32,10 @@ const STOP: Halt = [];
 const STOP_HERE = 'No, stop here';
 
 function sizeLabel(theme: Theme, { name, description }: Catalog['presets'][number]): string {
-  const budget = (budgets.alwaysOnContext as Readonly<Record<string, unknown>>)[name];
-  const about = `${name.padEnd(SIZE_COLUMN)}${description}`;
-  if (!showsTokens(theme) || typeof budget !== 'number') return about;
-  return `${about} ${theme.signs.note} up to ${budget.toLocaleString('en-US')} tokens`;
+  const tokens = (budgets.alwaysOnShown as Readonly<Record<string, unknown>>)[name];
+  const label = `${name.padEnd(SIZE_COLUMN)}${description}`;
+  if (!showsTokens(theme) || typeof tokens !== 'number') return label;
+  return `${label} ${theme.signs.note} about ${tokens.toLocaleString('en-US')} tokens`;
 }
 
 /** Asks how much to set up, each size with the tokens Claude then reads in every session. */

@@ -7,6 +7,7 @@ import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, UNASKED_QUESTION as QUESTION, unfolded } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
+import { OWN_STOP_HOOKS } from './update-helpers.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 /** What the question shows of a command that runs before Claude stops. */
@@ -93,7 +94,8 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
 
   it('warns and asks about the command of a module left out whose hook init keeps, which still runs it', async () => {
     const { dir } = fixtureCopy('py-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    const before = { catalog: OWN_STOP_HOOKS };
+    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'], before)).code).toBe(0);
     unlinkSync(path.join(dir, TEST_BRAND.stateDir, 'local/stop-agreed'));
     const result = await runInit(dir, ['--modules', '-stop-check'], {
       interactive: true,
@@ -234,7 +236,8 @@ describe("init warns while Claude Code's sandbox is on, since hooks run outside 
 
   it('names no flag for a hook the lock keeps for a module already left out, which the flag cannot remove', async () => {
     const { dir } = fixtureCopy('py-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    const before = { catalog: OWN_STOP_HOOKS };
+    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'], before)).code).toBe(0);
     writeFiles(dir, { '.claude/settings.local.json': SANDBOX_ON });
     const result = await runInit(dir, ['--yes', '--modules', '-stop-check']);
     expect(result.code).toBe(0);

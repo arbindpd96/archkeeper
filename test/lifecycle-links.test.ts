@@ -13,7 +13,7 @@ import { canSymlink, exists, fixtureCopy, tempDir, writeFiles } from './helpers.
 import { projectText } from './install-helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { configure, read, SETTINGS } from './update-helpers.js';
+import { configure, OWN_STOP_HOOKS, read, SETTINGS } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
@@ -82,7 +82,8 @@ describe.runIf(canSymlink())('uninstall through links fails closed (#41, ADR-001
 
   it('says the stop check still runs while a symlinked settings.json keeps its hook, and how to turn it off', async () => {
     const { dir } = fixtureCopy('ts-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    const before = { catalog: OWN_STOP_HOOKS };
+    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'], before)).code).toBe(0);
     linkedOut(dir, SETTINGS);
     configure(dir, { modules: { remove: ['stop-check'] } });
     const result = await runUpdate(dir, ['--yes']);

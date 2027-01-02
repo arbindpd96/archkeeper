@@ -22,6 +22,8 @@ export type FailurePolicy = 'ask' | 'open';
 export interface HookContext {
   readonly projectDir: string;
   readonly home: string;
+  /** When the hook's process started, in milliseconds. */
+  readonly startedAt?: number;
 }
 
 /**
@@ -91,7 +93,11 @@ export function processIo(): LaunchIo {
   return {
     argv: process.argv.slice(2),
     input: readInput,
-    context: () => ({ projectDir: projectDirOf(process.env, process.cwd()), home: homeFolder() }),
+    context: () => ({
+      projectDir: projectDirOf(process.env, process.cwd()),
+      home: homeFolder(),
+      startedAt: Math.floor(performance.timeOrigin),
+    }),
     sampleRun: tempProject,
     streams: {
       stdout: (text) => process.stdout.write(text),

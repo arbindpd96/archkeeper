@@ -1,8 +1,9 @@
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
+import { withoutHelpers } from '../core/parts.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { RELAXED } from '../core/relaxed-rules.js';
-import { stackNames } from '../core/schema-parts.js';
+import { shownLanguages } from '../core/stack-profile.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { guardsLeftOut } from './asking.js';
 import { commandsMovedWarnings, offerKeptWarnings } from './commands-moved.js';
@@ -127,7 +128,7 @@ export function sayPlan(run: InitRun, planned: InitPlanned): void {
   const { say, paint, fold: folded } = run.asking.report;
   say(presetLine(planned.next.config.preset));
   say(stackLine(planned.stack));
-  say(folded(`Modules: ${planned.modules.join(', ')}`));
+  say(folded(`Modules: ${withoutHelpers(planned.modules, run.session.catalog).join(', ')}`));
   for (const line of droppedLines(planned.dropped)) say(line);
   say();
   say(paint('bold', 'Plan:'));
@@ -159,7 +160,7 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
   ];
   const { stack, dropped, written, next } = planned;
-  const found = stackNames(stack) || 'no language we know';
+  const found = shownLanguages(stack, planned.profile) || 'no language we know';
   const named = dropped.map(({ id }) => (id === FORMAT_ON_EDIT ? `${id} (no formatter found)` : id));
   const without = named.length === 0 ? '' : `, without ${named.join(', ')}`;
   const { stateDir } = run.brand;

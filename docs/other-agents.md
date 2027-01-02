@@ -17,14 +17,16 @@ Name only the ones you use. Two of them get files of their own:
 
 `update` and `remove` treat these files like every other file of archkeeper.
 
+**Your agent is not here?** [Add your agent](add-your-agent.md) says what works for it already, and how to add it.
+
 ## What works where
 
 | Agent          | Rules in `AGENTS.md`                             | archkeeper's skills                               | Guards and memory hooks | Checked               |
 | -------------- | ------------------------------------------------ | ------------------------------------------------- | ----------------------- | --------------------- |
 | Claude Code    | Yes, through `CLAUDE.md`                         | Yes                                               | Yes                     | Tested                |
 | Codex          | Yes                                              | Yes, in `.agents/skills/`, with `--agents codex`  | No                      | Per its documentation |
-| Cursor         | Yes                                              | Yes                                               | Do not count on them    | Per its documentation |
 | GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                                               | Do not count on them    | Per its documentation |
+| Cursor         | Yes                                              | Yes                                               | Do not count on them    | Per its documentation |
 | Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | Yes, in `.agents/skills/`, with `--agents gemini` | No                      | Per its documentation |
 
 "Per its documentation" means that we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves. [What other coding agents read](research/other-agents.md) has the sources and the open questions.

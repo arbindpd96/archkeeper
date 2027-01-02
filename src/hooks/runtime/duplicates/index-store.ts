@@ -4,10 +4,11 @@ import { isRecord } from '../../../core/text.js';
 import { gitRunner } from '../../../system/git.js';
 import { readProjectFile } from '../../../system/project.js';
 import { readJsonState, writeState } from '../state.js';
-import { functionsIn, type Language } from './functions.js';
+import { type Declaration, declarationsIn } from './declarations.js';
+import { functionsOf, type Language, tokenize } from './functions.js';
 import { hashOf, isComparable, type Keys, profileOf } from './profile.js';
 
-// The most source files the index holds; past it, the edited file comes first, then the ones in its top folder.
+// The most source files the index holds, the first ones of {@link sourceFilesOf}.
 const MAX_FILES = 3000;
 const MAX_FILE_BYTES = 200_000;
 // No one writes a line this long; a bundler or generator does.
@@ -30,7 +31,7 @@ export function languageOf(relative: string): Language | undefined {
 
 /**
  * The project's source files, as git lists them: tracked or new, never an ignored one, which may be private.
- * None without git, since nothing else says what is ignored.
+ * The edited file comes first, then the ones in its top folder. None without git, since nothing else says what is ignored.
  */
 export function sourceFilesOf(projectDir: string, edited: string): string[] {
   const git = gitRunner(projectDir, 1000, 16_000_000);
@@ -39,13 +40,14 @@ export function sourceFilesOf(projectDir: string, edited: string): string[] {
   const files = [...new Set(listed.stdout.split('\0'))].filter(languageOf);
   const top = edited.slice(0, edited.indexOf('/') + 1);
   const isNear = (file: string): number => Number(file === edited) + Number(file.startsWith(top));
-  return files.sort((a, b) => isNear(b) - isNear(a)).slice(0, MAX_FILES);
+  return files.sort((a, b) => isNear(b) - isNear(a));
 }
 
-// What tells one version of a file from the next, its size and modification time; undefined for a link or no file.
+// What tells one version of a file from the next, its size and change time; undefined for a link or no file. No archive
+// and no checkout can set a change time, so an index that came with the project never fits.
 function versionOf(projectDir: string, relative: string): string | undefined {
   const stats = lstatSync(path.join(projectDir, relative), { throwIfNoEntry: false });
-  return stats?.isFile() === true ? `${String(stats.size)} ${String(stats.mtimeMs)}` : undefined;
+  return stats?.isFile() === true ? `${String(stats.size)} ${String(stats.ctimeMs)}` : undefined;
 }
 
 /** A source file's text, or '' when it is a link, too large, outside the project, or looks generated. */
@@ -61,17 +63,18 @@ export interface IndexedFunction extends Keys {
   readonly name: string;
 }
 
-// A file as a shard holds it: its version, then each function's name, name keys and use keys.
+// A file as a shard holds it: its version, each function's name, name keys and use keys, then what the list shows.
 type Entry = readonly [
   version: string,
   functions: readonly (readonly [name: string, nameKeys: readonly number[], useKeys: readonly number[]])[],
+  declarations: readonly Declaration[],
 ];
 type Shard = Record<string, Entry | undefined>;
 
 // Raised whenever what a shard holds, or how code is read into it, changes, so an older one is built again.
-const FORMAT = 2;
+const FORMAT = 4;
 // State over 1 MB is not read back, so the index is split by path into parts that stay under it.
-const SHARDS = 8;
+const SHARDS = 24;
 const MAX_SHARD_LENGTH = 1_000_000;
 
 const shardName = (shard: number): string => `duplicates/index-${String(shard)}.json`;
@@ -80,7 +83,11 @@ const shardOf = (file: string): number => hashOf(file) % SHARDS;
 const isEntry = (value: unknown): boolean =>
   Array.isArray(value) &&
   Array.isArray(value[1]) &&
-  value[1].every((item: unknown) => Array.isArray(item) && Array.isArray(item[1]) && Array.isArray(item[2]));
+  value[1].every(
+    (item: unknown) => Array.isArray(item) && Array.isArray(item[1]) && Array.isArray(item[2]),
+  ) &&
+  Array.isArray(value[2]) &&
+  value[2].every((item: unknown) => isRecord(item) && typeof item.text === 'string');
 
 // A shard that is missing, damaged or of another format counts as empty, and is written again.
 function readShard(projectDir: string, shard: number): Shard {
@@ -91,52 +98,75 @@ function readShard(projectDir: string, shard: number): Shard {
 
 function readEntry(projectDir: string, file: string, version: string): Entry {
   const language = languageOf(file) ?? 'js';
-  return [
-    version,
-    functionsIn(readSource(projectDir, file), language).map((code) => {
-      const profile = profileOf(code, language);
-      const keys = isComparable(profile)
-        ? ([profile.nameKeys, profile.useKeys] as const)
-        : ([[], []] as const);
-      return [code.name, ...keys];
-    }),
-  ];
+  const source = readSource(projectDir, file);
+  const tokens = tokenize(source, language);
+  const functions = functionsOf(tokens, language).map((code) => {
+    const profile = profileOf(code, language);
+    const keys = isComparable(profile) ? ([profile.nameKeys, profile.useKeys] as const) : ([[], []] as const);
+    return [code.name, ...keys] as const;
+  });
+  return [version, functions, declarationsIn(source, tokens, language)];
 }
 
-/** The project's functions, and the names the edited file held before this edit, undefined where the index has no entry. */
+/** What the index knows of the project once it is up to date, or its time is up. */
 export interface ProjectIndex {
   readonly functions: readonly IndexedFunction[];
+  /** The names the edited file held before this edit, undefined where the index has no entry. */
   readonly namesBefore: readonly string[] | undefined;
+  /** What each file declares, without the files that changed since they were read. */
+  readonly declared: readonly (readonly [file: string, declarations: readonly Declaration[]])[];
+  /** How many source files are not read as they now stand, those past the most it holds included. */
+  readonly unread: number;
+}
+
+// Two sessions may write at once. Each shard is replaced whole, so the last one wins and what it lacks is read again.
+function writeShards(projectDir: string, shards: readonly Shard[], changed: ReadonlySet<number>): void {
+  for (const shard of changed) {
+    const text = JSON.stringify({ format: FORMAT, files: shards[shard] });
+    if (text.length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), text);
+  }
 }
 
 /**
- * The index of `files`, with new and changed files read again for at most `budgetMs`.
- * Those left when the time is up keep their old entry until the next edit.
+ * The index of the first `MAX_FILES` of `listed`, with new and changed files read again for at most `budgetMs`.
+ * Those left when the time is up keep their old entry for the duplicate check alone, which reads a file again before it
+ * names it. A file that is gone loses its entry.
  */
 export function projectIndex(
   projectDir: string,
-  files: readonly string[],
+  listed: readonly string[],
   edited: string,
   budgetMs: number,
 ): ProjectIndex {
-  const deadline = Date.now() + budgetMs;
+  const deadline = performance.now() + budgetMs;
+  const files = listed.slice(0, MAX_FILES);
   const shards = Array.from({ length: SHARDS }, (_, shard) => readShard(projectDir, shard));
-  const next = shards.map((): Shard => ({}));
-  const changed = new Set<number>();
-  const functions = files.flatMap((file) => {
-    const shard = shardOf(file);
-    const known = shards[shard]?.[file];
+  const entries = files.flatMap((file) => {
     const version = versionOf(projectDir, file);
-    const isCurrent = version === undefined || known?.[0] === version || Date.now() >= deadline;
-    const entry = isCurrent ? known : readEntry(projectDir, file, version);
-    if (!isCurrent) changed.add(shard);
-    Object.assign(next[shard] ?? {}, { [file]: entry });
-    return (entry?.[1] ?? []).map(([name, nameKeys, useKeys]) => ({ file, name, nameKeys, useKeys }));
+    if (version === undefined) return [];
+    const known = shards[shardOf(file)]?.[file];
+    const isKnown = known?.[0] === version;
+    const isRead = !isKnown && performance.now() < deadline;
+    const entry = isRead ? readEntry(projectDir, file, version) : known;
+    return [{ file, entry, isRead, isCurrent: isKnown || isRead }];
   });
-  // Two sessions may write at once. Each shard is replaced whole, so the last one wins and what it lacks is read again.
-  for (const shard of changed) {
-    const text = JSON.stringify({ format: FORMAT, files: next[shard] });
-    if (text.length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), text);
+  const next = shards.map((): Shard => ({}));
+  for (const { file, entry } of entries) Object.assign(next[shardOf(file)] ?? {}, { [file]: entry });
+  const changed = new Set(entries.filter(({ isRead }) => isRead).map(({ file }) => shardOf(file)));
+  // Past the limit another edit brings other files, so a file that is missing then need not be gone.
+  const isWhole = files.length === listed.length;
+  for (const [shard, before] of shards.entries()) {
+    const isGone = (file: string): boolean => !Object.hasOwn(next[shard] ?? {}, file);
+    if (isWhole && Object.keys(before).some(isGone)) changed.add(shard);
   }
-  return { functions, namesBefore: shards[shardOf(edited)]?.[edited]?.[1].map(([name]) => name) };
+  writeShards(projectDir, next, changed);
+  const current = entries.filter(({ isCurrent }) => isCurrent);
+  return {
+    functions: entries.flatMap(({ file, entry }) =>
+      (entry?.[1] ?? []).map(([name, nameKeys, useKeys]) => ({ file, name, nameKeys, useKeys })),
+    ),
+    namesBefore: shards[shardOf(edited)]?.[edited]?.[1].map(([name]) => name),
+    declared: current.map(({ file, entry }) => [file, entry?.[2] ?? []]),
+    unread: listed.length - files.length + entries.length - current.length,
+  };
 }

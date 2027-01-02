@@ -1,6 +1,6 @@
 {
   "name": "archkeeper",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Sets up your project for Claude Code with one command: rules it reads at every start, notes the next session starts from, and safety checks that block many dangerous commands. You see the plan first.",
   "keywords": [
     "claude-code",
@@ -30,6 +30,7 @@
     "!dist/**/*.map",
     "modules",
     "packs",
+    "!packs/**/language.json",
     "schema",
     "!schema/module.schema.json"
   ],
@@ -59,7 +60,7 @@
     "schema:check": "node scripts/build-schemas.mjs --check",
     "demos": "node scripts/check-demos.mjs",
     "gifs:pull": "node scripts/pull-gifs.mjs",
-    "build": "tsdown && node scripts/third-party-licenses.mjs",
+    "build": "node scripts/check-languages.mjs && tsdown && node scripts/third-party-licenses.mjs",
     "build:plugin": "node scripts/build-plugin.mjs",
     "context": "node scripts/context-budget.mjs",
     "latency": "node scripts/hook-latency.mjs",
@@ -69,6 +70,7 @@
     "test:watch": "vitest",
     "live-acceptance": "node scripts/live-acceptance.mjs",
     "live-permissions": "node scripts/live-permissions.mjs",
+    "live-proof": "node scripts/live-proof.mjs",
     "dogfood": "npm run build && node dist/cli.mjs update --yes && prettier --write .archkeeper/config.json .claude/settings.json",
     "coverage": "vitest run --coverage",
     "bench": "node benchmarks/run.mjs",

@@ -57,7 +57,7 @@ const shared = {
   alias: { 'jsonc-parser': 'jsonc-parser/lib/esm/main.js' },
   inputOptions: { experimental: { attachDebugInfo: 'none' } },
   outputOptions: { codeSplitting: false, comments: { legal: true, annotation: false, jsdoc: false } },
-  plugins: [inlinedModules(ROOT), oneLazyModule('guard-bash')],
+  plugins: [inlinedModules(ROOT), oneLazyModule('guard-bash', 'session-start')],
 } satisfies UserConfig;
 
 function hookFiles(): string[] {

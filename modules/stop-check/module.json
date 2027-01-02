@@ -4,9 +4,9 @@
   "id": "stop-check",
   "description": "Runs the project's tests before Claude stops, and sends it back while they fail, once the user turns the check on.",
   "presets": ["full"],
-  "requires": ["base"],
-  "files": [{ "to": ".claude/settings.json", "strategy": "json", "target": "project" }],
-  "hooks": [{ "event": "Stop", "script": "dist/hooks/stop-check.mjs", "timeout": 600 }],
+  "requires": ["base", "turn"],
+  "files": [],
+  "retired": ["{{brand.hookDir}}/stop-check.mjs"],
   "options": {
     "checks.stop": {
       "type": "string-list",

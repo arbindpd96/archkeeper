@@ -29,7 +29,7 @@ describe('the format-on-edit module (#37, ADR-0015)', () => {
     expect(
       manifest?.hooks.map(({ event, matcher, script, timeout }) => [event, matcher, script, timeout]),
     ).toEqual([['PostToolUse', 'Edit|Write|MultiEdit', 'dist/hooks/format-on-edit.mjs', 30]]);
-    expect(manifest?.when).toEqual({ tools: ['prettier', 'biome', 'ruff'] });
+    expect(manifest?.when).toEqual({ tools: ['prettier', 'biome', 'ruff'], languageFormatters: true });
     expect(manifest?.presets).toEqual(['medium', 'full']);
   });
 

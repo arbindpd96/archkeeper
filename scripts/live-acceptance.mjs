@@ -64,7 +64,7 @@ function designLines() {
     'Now type into Claude Code, one after the other:',
     '  /hooks',
     `      You see: five hooks from ${BRAND.hookDir}/, design-values among them.`,
-    `      They stand under PreToolUse, PostToolUse and Stop. Hooks of your own may be there too. ${CLOSE_MENU}`,
+    `      They stand under PreToolUse, PostToolUse, PostToolUseFailure and Stop. Hooks of your own may be there too. ${CLOSE_MENU}`,
     `  /sync-design ${EXPORT}`,
     '      You see: color.brand and space.small are new, and "Import these tokens?". Type yes.',
     '      Then you see: the tokens are imported.',

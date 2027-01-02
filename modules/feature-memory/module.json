@@ -4,7 +4,7 @@
   "id": "feature-memory",
   "description": "A MEMORY.md per feature, a mistakes log, memory hooks and the /start and /save skills.",
   "presets": ["small", "medium", "full"],
-  "requires": ["base"],
+  "requires": ["base", "turn"],
   "files": [
     {
       "from": "memory-template.md",
@@ -46,7 +46,8 @@
     ".claude/skills/new-feature/SKILL.md",
     ".claude/skills/handoff/SKILL.md",
     ".agents/skills/new-feature/SKILL.md",
-    ".agents/skills/handoff/SKILL.md"
+    ".agents/skills/handoff/SKILL.md",
+    "{{brand.hookDir}}/memory-stop.mjs"
   ],
   "blocks": [{ "file": "AGENTS.md", "id": "feature-memory", "template": "agents-feature-memory.md" }],
   "hooks": [
@@ -57,14 +58,13 @@
       "timeout": 10
     },
     { "event": "PreCompact", "script": "dist/hooks/pre-compact.mjs", "timeout": 10 },
-    { "event": "PostCompact", "script": "dist/hooks/pre-compact.mjs", "timeout": 10 },
-    { "event": "Stop", "script": "dist/hooks/memory-stop.mjs", "timeout": 10 }
+    { "event": "PostCompact", "script": "dist/hooks/pre-compact.mjs", "timeout": 10 }
   ],
   "options": {
     "sharedSkills": {
       "type": "boolean",
       "default": false,
-      "description": "Also write the skills to .agents/skills/, where Codex and Gemini CLI look for them. setup --agents sets it."
+      "description": "Also write the skills to .agents/skills/, where some other coding agents look for them. setup --agents sets it."
     },
     "staleAlerts": {
       "type": "boolean",

@@ -6,7 +6,7 @@ import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import type { TemplateScope } from '../core/template.js';
 import { lstatOrUndefined } from './project-files.js';
-import { projectView } from './project-view.js';
+import { mapView, projectView } from './project-view.js';
 import type { Run } from './run.js';
 import { type KitState, projectDesign } from './tokens-table.js';
 
@@ -30,8 +30,8 @@ export function initValues(
 ): TemplateScope {
   const tracked = seedsMap(run.rootReal, state) ? run.session.context.trackedFiles(run.rootReal) : undefined;
   return {
-    ...projectValues(profile, stack),
-    ...mapValues(profile, projectView(run.rootReal), tracked, run.brand),
+    ...projectValues(profile, stack, projectView(run.rootReal)),
+    ...mapValues(profile, mapView(run.rootReal), tracked, run.brand),
     ...projectDesign(run.rootReal, state, run.brand),
   };
 }

@@ -42,7 +42,11 @@ describe('hook-latency (ADR-0015, ADR-0017)', () => {
       .filter((file) => file.endsWith('.ts'))
       .map((file) => path.basename(file, '.ts'));
     expect(hooks).toContain('format-on-edit');
-    expect(latency(fixture({ p95Ms: 10_000 }, hooks)).status).toBe(0);
+    const { status, stdout } = latency(fixture({ p95Ms: 10_000 }, hooks));
+    expect(status).toBe(0);
+    expect(stdout).toMatch(
+      /\| Waited for \| [\d.]+ ms \| [\d.]+ ms \|\n\| In the background \| [\d.]+ ms \|/,
+    );
   });
 
   it('fails a built hook that has no sample payloads to time', () => {

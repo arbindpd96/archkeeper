@@ -209,7 +209,8 @@ function processIo() {
 		input: readInput,
 		context: () => ({
 			projectDir: projectDirOf(process.env, process.cwd()),
-			home: homeFolder()
+			home: homeFolder(),
+			startedAt: Math.floor(performance.timeOrigin)
 		}),
 		sampleRun: tempProject,
 		streams: {
@@ -276,15 +277,38 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+function withRetry(step) {
+	for (let delay = 10;; delay *= 2) try {
+		return step();
+	} catch (error) {
+		const { code } = error;
+		if (delay > 320 || code !== "EPERM" && code !== "EBUSY") throw error;
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+	}
+}
+function removeWithRetry(file) {
+	try {
+		withRetry(() => {
+			rmSync(file, { force: true });
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
+var init_busy_files = __esmMin((() => {}));
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
 function ensureRealFolder(folder, rootReal, create) {
-	const stats = lstatSync(folder, { throwIfNoEntry: false });
+	let stats = lstatSync(folder, { throwIfNoEntry: false });
 	if (stats === void 0) {
 		if (!create) refused(folder, "does not exist");
-		mkdirSync(folder, { mode: PRIVATE_FOLDER });
-		return;
+		mkdirSync(folder, {
+			mode: PRIVATE_FOLDER,
+			recursive: true
+		});
+		stats = lstatSync(folder);
 	}
 	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
@@ -305,15 +329,17 @@ function writeExclusively(file, content, rootReal) {
 		} finally {
 			closeSync(descriptor);
 		}
-		renameSync(temp, file);
+		withRetry(() => {
+			renameSync(temp, file);
+		});
 	} catch (error) {
-		rmSync(temp, { force: true });
+		removeWithRetry(temp);
 		throw error;
 	}
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readSmall(ignore) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -352,7 +378,7 @@ function writeState(projectDir, name, content, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
+		return readSmall(stateFile(projectDir, name, brand, false)[0]);
 	} catch {
 		return null;
 	}
@@ -364,9 +390,10 @@ function readJsonState(projectDir, name, brand = BRAND) {
 		return;
 	}
 }
-var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
+var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS, readSmall;
 var init_state = __esmMin((() => {
 	init_brand();
+	init_busy_files();
 	init_project();
 	PRIVATE_FOLDER = 448;
 	PRIVATE_FILE = 384;
@@ -375,6 +402,30 @@ var init_state = __esmMin((() => {
 	MAX_STATE_BYTES = 1e6;
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
+	readSmall = (file) => withRetry(() => readRegularFile(file, MAX_STATE_BYTES));
+}));
+function firstMatch(folder, file, pattern) {
+	const read = readProjectFile(folder, file, MAX_BYTES, true);
+	return "text" in read ? pattern.exec(read.text)?.[1] : void 0;
+}
+function checkedOut(folder) {
+	const git = lstatSync(path.join(folder, ".git"), { throwIfNoEntry: false });
+	const parent = path.dirname(folder);
+	if (git === void 0) return parent === folder ? { isSecond: false } : checkedOut(parent);
+	const isSecond = git.isFile();
+	const named = isSecond ? firstMatch(folder, ".git", GIT_FOLDER) : ".git";
+	if (named === void 0 || git.isSymbolicLink()) return { isSecond };
+	return {
+		branch: firstMatch(path.resolve(folder, named), "HEAD", BRANCH),
+		isSecond
+	};
+}
+var GIT_FOLDER, BRANCH, MAX_BYTES;
+var init_checked_out = __esmMin((() => {
+	init_project();
+	GIT_FOLDER = /^gitdir: (?![\\/]{2}|\s)(.+[\\/]worktrees[\\/][^\\/\r\n]+)\s*$/;
+	BRANCH = /^ref: refs\/heads\/([^.\s]\S*)/;
+	MAX_BYTES = 1024;
 }));
 function memoryInProgress(projectDir, name, foundBy) {
 	const file = `${FEATURES}/${name}/MEMORY.md`;
@@ -411,18 +462,31 @@ function featureFolders(projectDir) {
 	if (!isRealFolder(root)) return [];
 	return unlessAbsent(() => readdirSync(root), []).filter((name) => FEATURE_NAME.test(name)).sort(compareText).slice(0, MAX_SCANNED_FOLDERS).filter((name) => isRealFolder(path.join(root, name)));
 }
-function saysInProgress(projectDir, name) {
+function inProgressAt(projectDir, name) {
 	const read = readProjectFile(projectDir, `${FEATURES}/${name}/MEMORY.md`, STATUS_BYTES, true);
-	return "text" in read && IN_PROGRESS.test(read.text);
+	const line = "text" in read ? IN_PROGRESS.exec(read.text) : null;
+	return line === null ? [] : [{
+		name,
+		branch: line[1]
+	}];
+}
+function scannedFeature(projectDir, found) {
+	const here = checkedOut(projectDir);
+	const mine = found.filter(({ branch }) => branch !== void 0 && branch === here.branch);
+	const [only, another] = mine.length === 0 ? found : mine;
+	if (only === void 0 || another !== void 0) return void 0;
+	if (here.isSecond && here.branch !== void 0 && mine.length === 0 && only.branch !== void 0) return {
+		inProgress: [only.name],
+		elsewhere: only.branch
+	};
+	const memory = memoryInProgress(projectDir, only.name, mine.length === 0 ? "scan" : "branch");
+	return memory === void 0 ? { inProgress: [] } : { memory };
 }
 function activeFeature(projectDir) {
 	const pointed = pointedFeature(projectDir);
 	if (pointed !== void 0) return { memory: pointed };
-	const inProgress = featureFolders(projectDir).filter((name) => saysInProgress(projectDir, name));
-	const [only] = inProgress;
-	if (inProgress.length !== 1 || only === void 0) return { inProgress };
-	const memory = memoryInProgress(projectDir, only, "scan");
-	return memory === void 0 ? { inProgress: [] } : { memory };
+	const found = featureFolders(projectDir).flatMap((name) => inProgressAt(projectDir, name));
+	return (found.length === 0 ? void 0 : scannedFeature(projectDir, found)) ?? { inProgress: found.map(({ name }) => name) };
 }
 var POINTER_STATE, POINTER_FILE, FEATURES, FEATURE_NAME, IN_PROGRESS, MAX_MEMORY_BYTES, STATUS_BYTES, MAX_SCANNED_FOLDERS, ABSENT;
 var init_active_feature = __esmMin((() => {
@@ -430,11 +494,12 @@ var init_active_feature = __esmMin((() => {
 	init_text();
 	init_project();
 	init_state();
+	init_checked_out();
 	POINTER_STATE = "active-feature";
 	POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
 	FEATURES = "docs/features";
 	FEATURE_NAME = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.)[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
-	IN_PROGRESS = /^status:[ \t]*in progress\b/im;
+	IN_PROGRESS = /^status:[ \t]*in progress\b(?:[^\n]*?[|\n]\s*branch:[ \t]*`?([^\s|`<]{0,99}[^\s|`<,;:.])(?=[,;:.]*(?:[\s|`]|$)))?/im;
 	MAX_MEMORY_BYTES = 1e6;
 	STATUS_BYTES = 4096;
 	MAX_SCANNED_FOLDERS = 200;

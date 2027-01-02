@@ -1,10 +1,12 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
+import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import type { ProjectView } from '../core/stack-profile.js';
 import { compareText } from '../core/text.js';
-import { confinedPath, lstatOrUndefined, readConfined } from './project-files.js';
+import { confinedPath, lstatOrUndefined, readConfined, readFileBytes } from './project-files.js';
 
 const SOURCE = 'read to detect the stack';
+const MAX_MANIFEST_BYTES = 1024 * 1024;
 
 function folderView(rootReal: string): ProjectView {
   return {
@@ -44,6 +46,22 @@ export function foldersAbove(rootReal: string): string[] {
     folder = parent;
   }
   return folders;
+}
+
+/**
+ * The project as the map's seed reads it, which opens the manifests of many packages.
+ * One that is over 1 MiB, unreadable or outside the project counts as absent, since a map without it is still right.
+ */
+export function mapView(rootReal: string): ProjectView {
+  const read = (file: string): string | undefined => {
+    try {
+      const bytes = readFileBytes(confinedPath(rootReal, file, 'read for the map'), MAX_MANIFEST_BYTES);
+      return bytes === undefined ? undefined : STRICT_UTF8.decode(bytes);
+    } catch {
+      return undefined;
+    }
+  };
+  return { ...folderView(rootReal), read };
 }
 
 /**

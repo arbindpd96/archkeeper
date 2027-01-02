@@ -157,7 +157,7 @@ const modules = z.strictObject({
         reason: z.optional(z.string()),
       }),
     ),
-    'Every module, whether it is on here, and why the resolver leaves it out where it does.',
+    'Every module that can be turned on or off, whether it is on here, and why the resolver leaves it out where it does.',
   ),
 });
 

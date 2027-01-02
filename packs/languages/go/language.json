@@ -1,0 +1,15 @@
+{
+  "name": "Go",
+  "foundBy": ["go.mod"],
+  "formatter": { "program": "gofmt", "arguments": ["-w"], "takes": [".go"], "needs": [] },
+  "tests": {
+    "endWith": ["_test.go"],
+    "start": ["func Test", "func Fuzz"],
+    "skip": [".Skip(", ".Skipf(", ".SkipNow("]
+  },
+  "sources": {
+    "read": "2027-01-02",
+    "formatter": "https://go.dev/wiki/CodeReviewComments",
+    "tests": "https://pkg.go.dev/testing"
+  }
+}

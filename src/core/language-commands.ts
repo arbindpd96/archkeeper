@@ -1,0 +1,119 @@
+import { parseJson } from './json.js';
+import { type Commands, commandsNamed } from './runner-files.js';
+import { type Language, type ProjectView, recordOf } from './stack-profile.js';
+
+/** The names in a project's root, and the text of a file there, empty when it is absent. */
+interface RootFiles {
+  readonly names: readonly string[];
+  readonly has: (...files: readonly string[]) => boolean;
+  readonly text: (file: string) => string;
+}
+
+/** What a language's own files prove. A linter or formatter needs a file that names it. */
+type Reader = (root: RootFiles) => Commands | undefined;
+
+const CLIPPY_TABLE = /^\[(?:workspace\.)?lints\.clippy[.\]]/m;
+const GOLANGCI = ['yml', 'yaml', 'toml', 'json'].map((ending) => `.golangci.${ending}`);
+const GO_PROGRAM = /^package main\b/m;
+const NAMES_RUBOCOP = /^[^#\n]*\brubocop\b/m;
+const GRADLE = ['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'];
+const ZIG_TEST = /\bstep\(\s*"test"/;
+const RAKE_TEST =
+  /^(?:task[ (]+(?::test\b|["']test["']|test:)|Rake::TestTask\.new(?:\(:test\b|[ \t]*(?:do\b|\{|$)))/m;
+
+const when = (isProved: boolean, commands: Commands): Commands => (isProved ? commands : {});
+
+function rust({ has, text }: RootFiles): Commands | undefined {
+  if (!has('Cargo.toml')) return undefined;
+  const isLinted = has('clippy.toml', '.clippy.toml') || CLIPPY_TABLE.test(text('Cargo.toml'));
+  return {
+    build: 'cargo build',
+    test: 'cargo test',
+    ...when(isLinted, { lint: 'cargo clippy' }),
+    ...when(has('rustfmt.toml', '.rustfmt.toml'), { format: 'cargo fmt' }),
+  };
+}
+
+// A library has nothing to build. A program's main package stands in the root or below cmd.
+function go({ names, has, text }: RootFiles): Commands | undefined {
+  if (!has('go.mod')) return undefined;
+  const isProgram = has('cmd') || names.some((name) => name.endsWith('.go') && GO_PROGRAM.test(text(name)));
+  return {
+    ...when(isProgram, { build: 'go build ./...' }),
+    test: 'go test ./...',
+    ...when(has(...GOLANGCI), { lint: 'golangci-lint run' }),
+  };
+}
+
+// With two solutions the command would need a name from the project, and a build script of its own goes first.
+function dotnet({ names, has }: RootFiles): Commands | undefined {
+  const solutions = names.filter((name) => /\.slnx?$/.test(name));
+  const found = solutions.length > 0 ? solutions : names.filter((name) => /\.[cf]sproj$/.test(name));
+  if (found.length === 0) return undefined;
+  const isPlain = found.length === 1 && !has('build.sh', 'build.cmd');
+  return when(isPlain, { build: 'dotnet build', test: 'dotnet test' });
+}
+
+function java({ has }: RootFiles): Commands | undefined {
+  const [isMaven, isGradle] = [has('pom.xml'), has(...GRADLE)];
+  const maven = (program: string): Commands => ({ build: `${program} verify`, test: `${program} test` });
+  const gradle = (program: string): Commands => ({ build: `${program} build`, test: `${program} test` });
+  if (isMaven && has('mvnw')) return maven('./mvnw');
+  if (isGradle && has('gradlew')) return gradle('./gradlew');
+  if (isMaven) return maven('mvn');
+  return isGradle ? gradle('gradle') : undefined;
+}
+
+function zig({ has, text }: RootFiles): Commands | undefined {
+  if (!has('build.zig')) return undefined;
+  return { build: 'zig build', ...when(ZIG_TEST.test(text('build.zig')), { test: 'zig build test' }) };
+}
+
+function ruby({ names, has, text }: RootFiles): Commands | undefined {
+  if (!has('Gemfile')) return undefined;
+  const gems = ['Gemfile', 'Gemfile.lock', ...names.filter((name) => name.endsWith('.gemspec'))];
+  // The settings alone do not prove that `bundle exec` finds the gem.
+  const isLinted = has('.rubocop.yml') && gems.some((file) => NAMES_RUBOCOP.test(text(file)));
+  const rake = when(RAKE_TEST.test(text('Rakefile')), { test: 'bundle exec rake test' });
+  return {
+    ...(has('.rspec') ? { test: 'bundle exec rspec' } : rake),
+    ...when(isLinted, { lint: 'bundle exec rubocop' }),
+  };
+}
+
+function php({ has, text }: RootFiles): Commands | undefined {
+  if (!has('composer.json')) return undefined;
+  const parsed = parseJson(text('composer.json'));
+  const scripts = parsed.ok ? recordOf(recordOf(parsed.value)?.scripts) : undefined;
+  return commandsNamed('composer run', Object.keys(scripts ?? {}));
+}
+
+const READERS: readonly (readonly [Language, Reader])[] = [
+  ['rust', rust],
+  ['go', go],
+  ['dotnet', dotnet],
+  ['java', java],
+  ['zig', zig],
+  ['ruby', ruby],
+  ['php', php],
+];
+
+/** A language of the project, and the commands it gives. */
+export interface LanguageCommands {
+  readonly language: Language;
+  readonly commands: Commands;
+}
+
+/** The languages besides JavaScript, TypeScript and Python whose own files stand in the root, with their commands. */
+export function languageCommands(view: ProjectView): LanguageCommands[] {
+  const names = view.list('');
+  const root: RootFiles = {
+    names,
+    has: (...files) => files.some((file) => names.includes(file)),
+    text: (file) => (names.includes(file) ? (view.read(file) ?? '') : ''),
+  };
+  return READERS.flatMap(([language, read]) => {
+    const commands = read(root);
+    return commands === undefined ? [] : [{ language, commands }];
+  });
+}

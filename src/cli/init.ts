@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { CodingAgent } from '../core/agents.js';
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
@@ -12,7 +13,7 @@ import { escapeUnprintable } from '../core/text.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
 import type { GitState } from './git-state.js';
-import { type Agent, AGENTS, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
+import { agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import { confirmApply, warnWithoutGit } from './asking.js';
 import { checkInitFlags, stackFlag } from './init-answers.js';
 import {
@@ -73,7 +74,7 @@ function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
 // answers, the agents and the permission preset never set the same module.
 function optionAnswers(
   run: InitRun,
-  agents: readonly Agent[] | undefined,
+  agents: readonly CodingAgent[] | undefined,
   existing: ExistingConfig | undefined,
   remove: readonly string[],
 ): Pick<ConfigAnswers, 'options'> {
@@ -245,6 +246,7 @@ async function askAndApply(
 export const setupInit: CommandSetup = (command, session) => {
   const { catalog } = session;
   const presets = catalog.presets.map((preset) => preset.name).join(', ');
+  const agentIds = catalog.agents.map(({ id }) => id);
   command
     .option('--preset <name>', `The preset: ${presets} (default ${catalog.defaultPreset})`)
     .option('--parts <list>', 'Modules to add or leave out, such as +knowledge,-format-on-edit')
@@ -255,7 +257,9 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
-    .option('--agents <list>', `Other coding agents you use: ${AGENTS.join(', ')}`, agentsFlag)
+    .option('--agents <list>', `Other coding agents you use: ${agentIds.join(', ')}`, (value) =>
+      agentsFlag(value, catalog.agents),
+    )
     .option(
       '--permissions <preset>',
       'strict asks before a push, publish or release, normal (default) does not; relaxed lets your checks run unasked',

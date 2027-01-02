@@ -136,11 +136,12 @@ describe('update without a terminal (#40, #43)', () => {
     expect(lock.modules).toEqual([
       'base',
       'doctor-fix',
-      'feature-memory',
       'permissions',
-      'proof',
       'resolve',
       'safety',
+      'turn',
+      'feature-memory',
+      'proof',
     ]);
   });
 });

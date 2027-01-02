@@ -1,0 +1,1 @@
+- To find a function, class or type by name, search `{{brand.stateDir}}/local/code-index.txt` first, such as `^slugify `: it gives file, line and arguments. It can be missing or lag behind, so when a name is not there, search the code too.

@@ -143,9 +143,9 @@ describe('resolveModules', () => {
       plainManifest('a-python', { presets: ALL, requires: ['shared'], when: { stack: ['python'] } }),
       plainManifest('b-start', { presets: ALL, requires: ['b-middle'] }),
       plainManifest('b-middle', { requires: ['removed'] }),
-      plainManifest('removed', { requires: ['shared'] }),
+      plainManifest('removed', { presets: ['full'], requires: ['shared'] }),
       plainManifest('shared', { requires: ['also-removed'] }),
-      plainManifest('also-removed', {}),
+      plainManifest('also-removed', { presets: ['full'] }),
     ]);
     const request = { preset: 'small', stack: ['ts'], remove: ['removed', 'also-removed'] } as const;
     expect(resolveError(request, catalog).chain).toEqual([
@@ -189,7 +189,7 @@ describe('resolveModules errors', () => {
   const broken = catalogOf([
     plainManifest('base', { presets: ALL }),
     plainManifest('knowledge', { presets: MEDIUM_UP, requires: ['base', 'ghost'] }),
-    plainManifest('cycle-a', { requires: ['cycle-b'] }),
+    plainManifest('cycle-a', { presets: ['full'], requires: ['cycle-b'] }),
     plainManifest('cycle-b', { requires: ['cycle-a'] }),
     plainManifest('linter', { requires: ['base'], conflicts: ['formatter'] }),
     plainManifest('formatter', { requires: ['base'] }),
@@ -283,7 +283,7 @@ describe('resolveModules errors', () => {
     const conflicting = catalogOf([
       plainManifest('base', { presets: ALL }),
       plainManifest('linter', { presets: ALL, requires: ['base'], conflicts: ['formatter'] }),
-      plainManifest('formatter', { requires: ['base'] }),
+      plainManifest('formatter', { presets: ['full'], requires: ['base'] }),
       plainManifest('format-pack', { requires: ['formatter'] }),
       plainManifest('strict-a', { requires: ['base'], conflicts: ['strict-b'] }),
       plainManifest('strict-b', { requires: ['base'] }),

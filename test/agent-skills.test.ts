@@ -126,6 +126,16 @@ describe('init --agents and the shared skills', () => {
     expect(sharedFiles(dir)).toEqual([shared('decide'), shared('save'), shared('start'), shared('why')]);
   });
 
+  it.each(KIT.agents.map(({ id }) => id))(
+    'are reported for %s in the folder it gets them in',
+    async (agent) => {
+      const { dir } = fixtureCopy('ts-app');
+      const { stdout } = await runInit(dir, ['--yes', '--agents', agent]);
+      const folder = sharedFiles(dir).length > 0 ? '.agents/skills/' : '.claude/skills/';
+      expect(stdout).toContain(` and the skills in ${folder}`);
+    },
+  );
+
   it('records nothing when the agents named need no copy', async () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, ['--yes', '--agents', 'cursor']);

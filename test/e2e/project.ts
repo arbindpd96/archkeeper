@@ -97,18 +97,19 @@ function registrations(dir: string): Registration[] {
 const SMALL_HOOKS = [
   'guard-bash',
   'guard-secrets',
-  'memory-stop',
   'pre-compact',
   'pre-compact',
-  'proof-stop',
   'session-start',
+  'turn-checks',
+  'turn-checks',
+  'turn-checks',
 ];
 
-/** The hooks each preset installs where a formatter is found, by name, one on two events twice. */
+/** The hooks each preset installs where a formatter is found, by name, once for each event they are on. */
 export const PRESET_HOOKS = {
   small: SMALL_HOOKS,
   medium: ['format-on-edit', ...SMALL_HOOKS],
-  full: ['duplicates', 'format-on-edit', ...SMALL_HOOKS, 'stop-check'],
+  full: ['duplicates', 'duplicates', 'format-on-edit', ...SMALL_HOOKS],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** A payload for each hook as Claude Code sends it, and what its answer must say, if anything. */
@@ -126,11 +127,9 @@ export const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: 
     { tool_name: 'Write', tool_input: { file_path: 'src/a.ts', content: `const t = '${FAKE_TOKEN}';\n` } },
     '"deny"',
   ],
-  'memory-stop': [{ stop_hook_active: false }, ''],
   'pre-compact': [{ trigger: 'manual' }, ''],
-  'proof-stop': [{ stop_hook_active: false, last_assistant_message: 'Done.' }, ''],
   'session-start': [{ source: 'startup' }, 'additionalContext'],
-  'stop-check': [{ stop_hook_active: false }, ''],
+  'turn-checks': [{ hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: 'Done.' }, ''],
 };
 
 function startsOf(project: Project): string[] {

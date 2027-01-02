@@ -18,9 +18,11 @@ import {
   removalKey,
   serializeLock,
 } from './lock.js';
+import { SETTINGS_FILE } from './manifest-schema.js';
 import type { MergeContext } from './merge3/merge-step.js';
 import { type AfterPlan, leftConflicts, waitingConflicts } from './merge3/open-conflicts.js';
 import { rejectPath } from './merge3/reject-text.js';
+import { takenOutByHand } from './own-stop-plan.js';
 import { blocksJob, fileJob, jsonJob, type Planning } from './path-jobs.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
@@ -196,9 +198,8 @@ export function blobContents(entries: readonly RenderedEntry[], lock: Lock): Map
 
 function assemble(
   outcomes: readonly [string, PathOutcome][],
-  previous: Lock,
+  { lock: previous, snapshot, brand }: Pick<Planning, 'lock' | 'snapshot' | 'brand'>,
   context: PlanContext,
-  brand: Brand,
 ): Omit<Plan, 'blobs' | 'expected'> {
   const writes = new Map<string, string | null>();
   const files = new Map<string, FileEntry>();
@@ -214,6 +215,8 @@ function assemble(
     if (outcome.json !== undefined && outcome.json.size > 0) json.set(path, outcome.json);
     removed.push(...outcome.removed);
   }
+  const { modules } = context;
+  removed.push(...takenOutByHand(previous, json.get(SETTINGS_FILE), { snapshot, modules, brand }));
   const lock: Lock = {
     ...emptyLock(context.kit, context.modules),
     files,
@@ -270,7 +273,7 @@ export function planInstall(
     folded: foldedPaths(full.keys()),
   };
   const paths = [...new Set([...full.keys(), ...lockPaths(previous)])].sort(compareText);
-  const plan = assemble(planPaths(input, paths), previous, context, brand);
+  const plan = assemble(planPaths(input, paths), input, context);
   const expected = new Map([...plan.writes.keys()].map((path) => [path, stateHash(snapshot.get(path))]));
   const held = context.held === undefined ? {} : { held: context.held };
   const after = { tree: full, snapshot, writes: plan.writes, lock: plan.lock, brand };

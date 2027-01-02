@@ -1,3 +1,4 @@
+import { isLanguageFormatter } from './language-files.js';
 import type { ModuleManifest } from './manifest-schema.js';
 import type { ModuleOptions } from './options.js';
 import { type Stack, STACK_NAMES } from './schema-parts.js';
@@ -5,16 +6,20 @@ import { type Stack, STACK_NAMES } from './schema-parts.js';
 /** A `when` predicate from a manifest: on the module itself or on one of its files. */
 export type When = ModuleManifest['when'];
 
-// The reason names the stacks in effect, since a tool of another stack counts as not detected.
+// The reason names the stacks in effect, since a tool of another stack counts as not detected. It leaves the formatters
+// of the language files out: where one is missing, so is its language.
 function toolsMismatch(
-  wanted: readonly string[],
+  { tools: wanted, languageFormatters }: NonNullable<When>,
   tools: readonly string[],
   stack: readonly Stack[],
 ): string | undefined {
-  if (wanted.some((tool) => tools.includes(tool))) return undefined;
+  if (wanted === undefined || wanted.some((tool) => tools.includes(tool))) return undefined;
+  if (languageFormatters === true && tools.some(isLanguageFormatter)) return undefined;
   const needs =
     wanted.length === 1 ? wanted.join('') : `${wanted.slice(0, -1).join(', ')} or ${wanted.at(-1) ?? ''}`;
-  if (stack.length === 0) return `needs ${needs}, and the project stack is none`;
+  if (stack.length === 0) {
+    return `needs ${needs}, and the project stack has no ${Object.values(STACK_NAMES).join(' or ')}`;
+  }
   const none = wanted.length === 1 ? 'which was not detected' : 'and none was detected';
   return `needs ${needs}, ${none} for ${stack.map((name) => STACK_NAMES[name]).join(' and ')}`;
 }
@@ -32,7 +37,7 @@ export function whenMismatch(
     const wanted = when.stack.map((name) => STACK_NAMES[name]).join(' or ');
     return `needs ${wanted}, and the project stack is ${project}`;
   }
-  const missing = when.tools === undefined ? undefined : toolsMismatch(when.tools, tools, stack);
+  const missing = toolsMismatch(when, tools, stack);
   if (missing !== undefined) return missing;
   for (const [name, expected] of Object.entries(when.options ?? {})) {
     if (options[name] !== expected) return `needs option ${name} to be ${JSON.stringify(expected)}`;

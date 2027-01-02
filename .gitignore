@@ -32,6 +32,7 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/agent-memory/
 .claude/agent-memory-local/
+.claude/worktrees/
 .archkeeper/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 # archkeeper:end base

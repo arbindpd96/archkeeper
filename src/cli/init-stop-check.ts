@@ -18,7 +18,7 @@ import { GIT_WORDS } from './git-words.js';
 import type { ConfigAnswers, NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
-import { fold, toned } from './look/lines.js';
+import { type Content, fold, toned } from './look/lines.js';
 import { npmRunsSaid, npmSettingsSaid } from './npm-settings.js';
 import { hookRuns, isSelected, type Planned } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
@@ -207,6 +207,14 @@ function lineToPaste({ text }: NextConfig): readonly [place: string, line: strin
   const whole = `"${STOP_CHECK}": { ${command} }`;
   if (!isRecord(options)) return ['', `"options": { ${whole} }`];
   return isRecord(options[STOP_CHECK]) ? [` under "${STOP_CHECK}"`, command] : [' under "options"', whole];
+}
+
+const TO_PASTE = /(?<=with your command:) (".+[\]}]) (?=Then run )/;
+
+/** A Next step as a screen shows it: a line to paste stands alone and in one piece, so that it can be copied whole. */
+export function stepTexts(step: string): Content[] {
+  const [before = '', line, after = ''] = step.split(TO_PASTE);
+  return line === undefined ? [step] : [before, toned('command', line), after];
 }
 
 // The flag helps only where init finds a command for it to set. Elsewhere the step shows what to paste.

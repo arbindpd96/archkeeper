@@ -3,17 +3,16 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { npxLine } from '../src/core/command-words.js';
 import { exactHash } from '../src/core/hash.js';
+import { partsOf } from '../src/core/parts.js';
 import { reportSchema } from '../src/core/report-schema.js';
 import { fixtureCopy, tempDir } from './helpers.js';
 import { type InitRan, type InitSetup, KIT, runInit, runModules, runUpdate } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
-import { TEST_BRAND } from './kit-fixtures.js';
 import { offWords, project } from './modules-same.js';
-import { CONFIG, configure, edit, read, reportOf } from './update-helpers.js';
+import { CONFIG, configure, edit, LOCK, read, reportOf } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const DECISIONS = 'docs/decisions.md';
-const STOP_HOOK = `${TEST_BRAND.hookDir}/stop-check.mjs`;
 
 const onTerminal = (...answers: (string | boolean | undefined)[]): InitSetup => ({
   interactive: true,
@@ -41,8 +40,9 @@ describe('modules without words', () => {
     const { code, stdout } = await unchangedBy(dir, []);
     const lines = stdout.trimEnd().split('\n');
     expect(code).toBe(0);
-    expect(lines).toHaveLength(KIT.modules.size);
-    for (const { manifest, pack } of KIT.modules.values()) {
+    const parts = partsOf(KIT);
+    expect(lines).toHaveLength(parts.length);
+    for (const { manifest, pack } of parts) {
       const line = lines.find((text) => text.includes(` ${manifest.id} `));
       expect(line, manifest.id).toContain(manifest.description);
       const fits = pack === undefined || manifest.id === 'typescript-rules';
@@ -246,11 +246,15 @@ describe('a module another one needs', () => {
     expect(stderr).toContain(`run ${npxLine('remove')}`);
   });
 
-  it('is only ever base, but for the first task of a guided start, which needs feature-memory', () => {
-    const others = [...KIT.modules.values()].filter(({ manifest }) => manifest.id !== 'first-task');
-    const needed = others.flatMap(({ manifest }) => manifest.requires);
-    expect([...new Set(needed)]).toEqual(['base']);
-    expect(KIT.modules.get('first-task')?.manifest.requires).toEqual(['feature-memory']);
+  it('is base, turn for the three that speak at the end of a turn, and feature-memory for the first task', () => {
+    const needing = (id: string): string[] =>
+      [...KIT.modules.values()]
+        .map((kit) => kit.manifest)
+        .flatMap((one) => (one.requires.includes(id) ? [one.id] : []));
+    const needed = [...KIT.modules.values()].flatMap(({ manifest }) => manifest.requires);
+    expect([...new Set(needed)].sort()).toEqual(['base', 'feature-memory', 'turn']);
+    expect(needing('turn').sort()).toEqual(['feature-memory', 'proof', 'stop-check']);
+    expect(needing('feature-memory')).toEqual(['first-task']);
   });
 
   it('stays on while the first task needs it, and goes once that is off', async () => {
@@ -285,7 +289,9 @@ describe('modules enable stop-check', () => {
     expect(ran.asked[0]).toBe('Run npm run test each time Claude wants to stop?');
     expect(ran.defaults[0]).toBe(false);
     expect(configOf(dir).options['stop-check']).toEqual({ 'checks.stop': command });
-    expect(existsSync(path.join(dir, STOP_HOOK))).toBe(true);
+    expect(JSON.parse(read(dir, LOCK))).toMatchObject({
+      modules: expect.arrayContaining(['stop-check', 'turn']) as string[],
+    });
   });
 
   it('writes nothing when the question is cancelled', async () => {

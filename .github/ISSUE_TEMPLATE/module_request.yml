@@ -1,4 +1,4 @@
-name: A module or a pack I'd like to see
+name: Rules or a part I'd like to see
 description: Ask for rules for a language or framework, or for a new part of the setup
 labels: ['type:feature', 'status:triage']
 body:
@@ -7,8 +7,8 @@ body:
     attributes:
       label: What is it?
       options:
-        - 'A pack: rules for a language or framework'
-        - 'A module: a new part of the setup, such as a hook or a skill'
+        - Rules for a language or framework
+        - A new part of the setup, such as a check or a command
         - I am not sure
     validations:
       required: true
@@ -16,7 +16,7 @@ body:
     id: name
     attributes:
       label: For what?
-      description: The language or framework with its version, or the job the module would do.
+      description: The language or framework with its version, or the job the part would do.
       placeholder: 'Vue 3.5'
     validations:
       required: true

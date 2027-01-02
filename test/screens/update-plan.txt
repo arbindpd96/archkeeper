@@ -21,9 +21,9 @@
              Bash(rm -rf:*). The rule
              leaves
              .claude/settings.json.
-   New part  proof, asks Claude to
-             say what it changed and
-             ran
+   New part  proof, asks Claude for a
+             passed check and a
+             report
    Also      .‹name›/config.json,
              and what ‹name›
              wrote down
@@ -52,9 +52,9 @@
              Bash(rm -rf:*). The rule
              leaves
              .claude/settings.json.
-   ‹bold green›New part‹/›  proof, asks Claude to
-             say what it changed and
-             ran
+   ‹bold green›New part‹/›  proof, asks Claude for a
+             passed check and a
+             report
    ‹grey›Also‹/›      .‹name›/config.json,
              and what ‹name›
              wrote down
@@ -72,7 +72,7 @@
              line; both are kept in it
    Rules     No longer refused here: Bash(rm -rf:*). The rule leaves
              .claude/settings.json.
-   New part  proof, asks Claude to say what it changed and ran
+   New part  proof, asks Claude for a passed check and a report
    Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 80 columns, colour
@@ -88,7 +88,7 @@
              line; both are kept in it
    ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves
              .claude/settings.json.
-   ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
+   ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
    ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, plain
@@ -102,7 +102,7 @@
    Conflict  .claude/skills/why/SKILL.md: you and the update changed the same line; both are kept
              in it
    Rules     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
-   New part  proof, asks Claude to say what it changed and ran
+   New part  proof, asks Claude for a passed check and a report
    Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, colour
@@ -116,5 +116,5 @@
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md: you and the update changed the same line; both are kept
              in it
    ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
-   ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
+   ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
    ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down

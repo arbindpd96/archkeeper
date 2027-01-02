@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '../src/cli/look/theme.js';
+import { partsOf } from '../src/core/parts.js';
 import { type PartsFacts, partsPage } from '../src/cli/parts-screen.js';
 import { BRAND } from '../src/core/brand.js';
 import { fixtureCopy } from './helpers.js';
@@ -12,7 +13,7 @@ const ON = ['base', 'safety', 'knowledge', 'feature-memory', 'typescript-rules']
 const FACTS: PartsFacts = {
   folder: 'webshop',
   isSetUp: true,
-  parts: [...KIT.modules.keys()].map((id) => ({ id, on: ON.includes(id), description: '' })),
+  parts: partsOf(KIT).map(({ manifest: { id } }) => ({ id, on: ON.includes(id), description: '' })),
   verbose: false,
 };
 const LEFT_OUT = { id: 'format-on-edit', on: false, description: '', reason: 'needs a formatter' };

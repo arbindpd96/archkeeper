@@ -35,6 +35,7 @@ With `--verbose` and in the whole report, the code in brackets, such as `MEM-01`
 - Summaries of long conversations kept the next step of the feature in progress. If some lost it on this computer, a note says how many (`MEM-41`).
 - The config names no part that archkeeper no longer has. Such a name does nothing, and a note says so.
 - Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). `check` never opens them. It takes only the line `!.claude/agent-memory/` below archkeeper's block as your yes to sharing, not another pattern that does the same.
+- No two decisions in `docs/adr/` have the same number, as two branches leave them that each took the next one.
 - The notes Claude is sent to are short enough to read: the architecture map, `docs/decisions.md`, `docs/glossary.md`, `docs/mistakes.md` and the memory of each feature in progress. Over 16,000 characters, about 4,000 tokens, `check` leaves a note. Over 100,000 it warns, since one read no longer shows all of the file.
 
 **Your memory files**

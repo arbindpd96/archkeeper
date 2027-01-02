@@ -202,9 +202,9 @@ describe('readKit', () => {
 
   it('throws ManifestError for a shipped manifest that does not load', () => {
     const root = tempDir();
-    writeFiles(root, {
-      'modules/presets.json': readFileSync(path.join(REPO_ROOT, 'modules/presets.json'), 'utf8'),
-    });
+    for (const file of ['modules/presets.json', 'packs/agents/codex.json']) {
+      writeFiles(root, { [file]: readFileSync(path.join(REPO_ROOT, file), 'utf8') });
+    }
     writeFiles(root, { 'modules/base/module.json': '{"id": "base"}', 'packs/README.md': 'No pack.\n' });
     expect(() => readKit(root)).toThrow(ManifestError);
   });

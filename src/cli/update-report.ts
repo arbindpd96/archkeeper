@@ -3,6 +3,7 @@ import { configPath } from '../core/config.js';
 import { type HeldCause, heldCause } from '../core/held-cause.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
+import { ownStopHook, whyLeftOut } from '../core/own-stop-hook.js';
 import { condensePlan, type PathSummary, type PlanRow, summarizePlan } from '../core/plan-summary.js';
 import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
@@ -125,6 +126,21 @@ function choiceNotices(run: UpdateRun, planned: UpdatePlanned): Notice[] {
   return isOn ? leftOutNotices(planned, ids) : documentNotices(run.rootReal, planned, ids);
 }
 
+// A part that `turn` leaves out, since its user took out or changed the Stop hook it once had, and the way back.
+function quietPartNotices({ plan, modules }: UpdatePlanned, brand: Brand): Notice[] {
+  const owned = plan.lock.json.get(SETTINGS_FILE);
+  return modules.flatMap((id): Notice[] => {
+    const hook = ownStopHook(id, brand);
+    const why = hook && whyLeftOut(hook, (key) => owned?.has(key) === true, plan.lock.removed);
+    if (why === undefined) return [];
+    const text =
+      why === 'taken out'
+        ? `${id}: you took out its hook, so Claude hears nothing of it at the end of a turn; parts on ${id} brings it back`
+        : `${id}: its old hook in ${SETTINGS_FILE} goes on alone; to get the new one, delete that hook there and run parts on ${id}`;
+    return [['left out', 'yellow', text]];
+  });
+}
+
 // A conflict row says what happens in a few words, so it fits a terminal; --verbose gives each reason in full. A
 // blocks file whose unchanged blocks the plan updates is written too, beside its sidecar (ADR-0014).
 function rowLines(
@@ -177,6 +193,7 @@ export function updateNotices(run: UpdateRun, planned: UpdatePlanned): Notice[] 
     ...renameNotices(planned),
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),
+    ...quietPartNotices(planned, run.brand),
     ...choiceNotices(run, planned),
   ];
 }

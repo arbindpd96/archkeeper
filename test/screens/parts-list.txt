@@ -47,8 +47,8 @@
         how often Claude Code asks
         you
    off  proof
-        asks Claude to say what it
-        changed and ran
+        asks Claude for a passed
+        check and a report
    off  python-rules
         rules for Python
    off  react-rules
@@ -113,8 +113,8 @@
         ‹grey›how often Claude Code asks‹/›
         ‹grey›you‹/›
    ‹grey›off‹/›  proof
-        ‹grey›asks Claude to say what it‹/›
-        ‹grey›changed and ran‹/›
+        ‹grey›asks Claude for a passed‹/›
+        ‹grey›check and a report‹/›
    ‹grey›off‹/›  python-rules
         ‹grey›rules for Python‹/›
    ‹grey›off‹/›  react-rules
@@ -151,7 +151,7 @@
    off  format-on-edit    formats and checks each file Claude edits
    off  nextjs-rules      rules for Next.js
    off  permissions       how often Claude Code asks you
-   off  proof             asks Claude to say what it changed and ran
+   off  proof             asks Claude for a passed check and a report
    off  python-rules      rules for Python
    off  react-rules       rules for React
    off  resolve           /resolve, which settles conflicts with you
@@ -182,7 +182,7 @@
    ‹grey›off‹/›  format-on-edit    formats and checks each file Claude edits
    ‹grey›off‹/›  nextjs-rules      rules for Next.js
    ‹grey›off‹/›  permissions       how often Claude Code asks you
-   ‹grey›off‹/›  proof             asks Claude to say what it changed and ran
+   ‹grey›off‹/›  proof             asks Claude for a passed check and a report
    ‹grey›off‹/›  python-rules      rules for Python
    ‹grey›off‹/›  react-rules       rules for React
    ‹grey›off‹/›  resolve           /resolve, which settles conflicts with you
@@ -213,7 +213,7 @@
    off  format-on-edit    formats and checks each file Claude edits
    off  nextjs-rules      rules for Next.js
    off  permissions       how often Claude Code asks you
-   off  proof             asks Claude to say what it changed and ran
+   off  proof             asks Claude for a passed check and a report
    off  python-rules      rules for Python
    off  react-rules       rules for React
    off  resolve           /resolve, which settles conflicts with you
@@ -244,7 +244,7 @@
    ‹grey›off‹/›  format-on-edit    formats and checks each file Claude edits
    ‹grey›off‹/›  nextjs-rules      rules for Next.js
    ‹grey›off‹/›  permissions       how often Claude Code asks you
-   ‹grey›off‹/›  proof             asks Claude to say what it changed and ran
+   ‹grey›off‹/›  proof             asks Claude for a passed check and a report
    ‹grey›off‹/›  python-rules      rules for Python
    ‹grey›off‹/›  react-rules       rules for React
    ‹grey›off‹/›  resolve           /resolve, which settles conflicts with you

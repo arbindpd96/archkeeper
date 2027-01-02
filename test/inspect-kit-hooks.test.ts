@@ -87,11 +87,11 @@ describe("the kit's own hooks (ADR-0020, R7)", () => {
   });
 
   it.each([
-    ['a field added', '"timeout": 10', '"timeout": 10, "async": true'],
+    ['a field added', '"timeout": 10', '"timeout": 10, "statusMessage": "a"'],
     ['a value changed', '"timeout": 10', '"timeout": 11'],
     ['another program', '"command": "node"', '"command": "./node"'],
     ['another matcher', '"matcher": "Bash"', '"matcher": "Bas"'],
-    ['another event', '"PreToolUse"', '"PostToolUseFailure"'],
+    ['another event', '"PreToolUse"', '"UserPromptSubmit"'],
   ])('are not the kit’s with %s', async (_name, from, to) => {
     const root = await installed();
     edit(root, (text) => text.replaceAll(from, to));

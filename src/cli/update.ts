@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { UsageError } from '../core/errors.js';
+import { withoutHelpers } from '../core/parts.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { CANCELLED } from './cancelled.js';
@@ -100,7 +101,7 @@ function planLines(run: UpdateRun, planned: UpdatePlanned): string[] {
     ...kitLines(run, planned.from).map(escapeUnprintable),
     presetLine(planned.next.config.preset),
     stackLine(planned.stack),
-    folded(`Modules: ${planned.modules.join(', ')}`),
+    folded(`Modules: ${withoutHelpers(planned.modules, run.session.catalog).join(', ')}`),
     ...droppedLines(planned.dropped),
     ...newModuleLines(run, planned),
     '',

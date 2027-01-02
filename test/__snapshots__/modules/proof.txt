@@ -1,9 +1,40 @@
 ##### proof on examples/ts-app
-=== .claude/hooks/acmekit/proof-stop.mjs (owned, proof)
-// Stand-in for the proof-stop bundle that npm run build makes.
-=== .claude/settings.json (json, proof)
+=== .claude/hooks/acmekit/turn-checks.mjs (owned, turn)
+// Stand-in for the turn-checks bundle that npm run build makes.
+=== .claude/settings.json (json, turn)
 {
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/turn-checks.mjs"
+            ],
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/turn-checks.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -11,9 +42,9 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/proof-stop.mjs"
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/turn-checks.mjs"
             ],
-            "timeout": 10
+            "timeout": 600
           }
         ]
       }
@@ -25,11 +56,10 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/agent-memory/
 .claude/agent-memory-local/
+.claude/worktrees/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
-
-Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
 
@@ -57,13 +87,13 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Prove it works
 
-Before you say a task is done, end your message with:
+Before you call a task done, end your message, and any pull request, with:
 
-- **What changed:** the files and the behaviour, in a line or two.
+- **What changed:** files and behaviour, in 2 lines.
 - **What I ran:** each command and what it showed, or "not run" and why.
-- **Check it yourself:** one thing the person can do to see it work.
+- **Check it yourself:** one thing the person can do to see it.
 
-Never say that something works unless you ran it in this session.
+Never say that something works unless you ran it this session.
 
 === CLAUDE.md (blocks, base, block agents-import)
 
@@ -73,18 +103,49 @@ Never say that something works unless you ran it in this session.
 
 ## Claude Code
 
-- AGENTS.md holds the rules every AI tool shares: change shared rules there.
+- Change rules that every AI tool shares in AGENTS.md.
 - For a change that touches several files, propose plan mode before editing.
 - After a wrong turn, name `/rewind` to the user instead of patching on; it misses files only shell commands changed.
 - When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.
 
 
 ##### proof on examples/py-app
-=== .claude/hooks/acmekit/proof-stop.mjs (owned, proof)
-// Stand-in for the proof-stop bundle that npm run build makes.
-=== .claude/settings.json (json, proof)
+=== .claude/hooks/acmekit/turn-checks.mjs (owned, turn)
+// Stand-in for the turn-checks bundle that npm run build makes.
+=== .claude/settings.json (json, turn)
 {
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/turn-checks.mjs"
+            ],
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/turn-checks.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -92,9 +153,9 @@ Never say that something works unless you ran it in this session.
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/proof-stop.mjs"
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/turn-checks.mjs"
             ],
-            "timeout": 10
+            "timeout": 600
           }
         ]
       }
@@ -106,11 +167,10 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/agent-memory/
 .claude/agent-memory-local/
+.claude/worktrees/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
-
-Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
 
@@ -137,13 +197,13 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Prove it works
 
-Before you say a task is done, end your message with:
+Before you call a task done, end your message, and any pull request, with:
 
-- **What changed:** the files and the behaviour, in a line or two.
+- **What changed:** files and behaviour, in 2 lines.
 - **What I ran:** each command and what it showed, or "not run" and why.
-- **Check it yourself:** one thing the person can do to see it work.
+- **Check it yourself:** one thing the person can do to see it.
 
-Never say that something works unless you ran it in this session.
+Never say that something works unless you ran it this session.
 
 === CLAUDE.md (blocks, base, block agents-import)
 
@@ -153,7 +213,7 @@ Never say that something works unless you ran it in this session.
 
 ## Claude Code
 
-- AGENTS.md holds the rules every AI tool shares: change shared rules there.
+- Change rules that every AI tool shares in AGENTS.md.
 - For a change that touches several files, propose plan mode before editing.
 - After a wrong turn, name `/rewind` to the user instead of patching on; it misses files only shell commands changed.
 - When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.

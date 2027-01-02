@@ -29,15 +29,15 @@ If you use a screen reader, set `NO_COLOR=1`. The pages are then text only, and 
 
 ## Safety and quality
 
-| Part               | What it does                                                                                                                     | Details                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Safety checks      | Block many dangerous commands and likely secrets, and ask before others, such as one that deletes a database; also called guards | [Guards](guards.md)                               |
-| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                             | [Presets](guards.md#permission-presets)           |
-| Proof report       | Asks what changed, what was run and what you can check yourself                                                                  | [Proof](proof.md)                                 |
-| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                    | [Formatting](format-and-tests.md#format-on-edit)  |
-| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                               | [Standards](standards.md)                         |
-| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes    | [Tests](format-and-tests.md#tests-before-done)    |
-| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only      | [Duplicates](format-and-tests.md#duplicate-check) |
+| Part               | What it does                                                                                                                                                     | Details                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Safety checks      | Block many dangerous commands and likely secrets, and ask before others, such as one that deletes a database; also called guards                                 | [Guards](guards.md)                               |
+| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                                                             | [Presets](guards.md#permission-presets)           |
+| Proof              | Asks Claude to run a check before it stops, and to say what changed, what ran and what you can check yourself                                                    | [Proof](proof.md)                                 |
+| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                                                    | [Formatting](format-and-tests.md#format-on-edit)  |
+| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                                                               | [Standards](standards.md)                         |
+| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes                                    | [Tests](format-and-tests.md#tests-before-done)    |
+| Duplicate check    | Gives Claude a list of your functions, classes and types, and a hint when one it just wrote already exists (59% found in our test); never blocks, in `full` only | [Duplicates](format-and-tests.md#duplicate-check) |
 
 ## Commands and other tools
 
@@ -150,7 +150,7 @@ your-project/
 ├── .prettierignore                  a marked block, only where you use Prettier
 ├── .claude/
 │   ├── settings.json                permissions and hook registration
-│   ├── hooks/archkeeper/            guards, session memory, format on edit
+│   ├── hooks/archkeeper/            guards, session memory, format on edit, end of a turn
 │   ├── rules/archkeeper/            the standards for your languages
 │   └── skills/                      /start  /save  /why  /decide  /map  /resolve  /fix
 ├── docs/
@@ -160,5 +160,7 @@ your-project/
 │   └── features/<name>/MEMORY.md    goal, decisions, done, next step
 └── .archkeeper/                     your choices, and a record of what was installed
 ```
+
+The commands in `AGENTS.md` come from your project's own files: build, test, lint, format and type check, for TypeScript, JavaScript, Python, Rust, Go, .NET, Java, Zig, Ruby and PHP, and from a `Makefile`, `justfile` or `Taskfile.yml`. It names only what those files show. In an npm, pnpm or Yarn workspace where two or more packages have tests, one more line can say how to test a single one, and Claude then reads about 30 tokens more in every session.
 
 Commit them all, so that your team gets the same setup. Git ignores the parts that are only for your computer. With `--agents`, Codex and Gemini CLI get [files of their own](other-agents.md) too.

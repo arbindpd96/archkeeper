@@ -7,8 +7,6 @@
 === AGENTS.md
 <!-- acmekit:begin agent-rules -->
 
-Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
-
 ## Principles
 
 1. **Think hard before coding.** State your assumptions. When a request is ambiguous, offer options or ask.

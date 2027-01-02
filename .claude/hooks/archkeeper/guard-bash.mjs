@@ -206,7 +206,8 @@ function processIo() {
 		input: readInput,
 		context: () => ({
 			projectDir: projectDirOf(process.env, process.cwd()),
-			home: homeFolder()
+			home: homeFolder(),
+			startedAt: Math.floor(performance.timeOrigin)
 		}),
 		sampleRun: tempProject,
 		streams: {

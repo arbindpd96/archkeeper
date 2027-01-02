@@ -117,15 +117,18 @@ function shown(words: string, names: readonly string[], end = ''): string[] {
   return [`${words} ${name}${names.length > 1 ? ` and ${String(names.length - 1)} more` : ''}${end}`];
 }
 
+/** The command that brings the map up to date; empty where the project has no such skill of ours. */
+export const mapCommand = (projectDir: string): string => skillCommand(projectDir, SLASH.map, BRAND, '');
+
 function mapProblem({ file, text }: JudgedFile, since: Since): string[] {
   const markdown = readableMarkdown(text);
   const parts = [
     ...shown('still names', goneNames(markdown, since), ', now deleted'),
     ...shown('lacks the new folder', newFolders(markdown, since)),
   ];
-  return parts.length === 0
-    ? []
-    : [`${file} ${parts.join(' and ')}; offer ${skillCommand(since.projectDir, SLASH.map)}.`];
+  if (parts.length === 0) return [];
+  const command = mapCommand(since.projectDir);
+  return [`${file} ${parts.join(' and ')}${command && `; offer ${command}`}.`];
 }
 
 function memoryProblem({ file, text }: JudgedFile, since: Since): string[] {

@@ -4,7 +4,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
-import { proofStop } from '../src/hooks/runtime/proof/proof-stop.js';
+import { noteRuns } from '../src/hooks/runtime/proof/ledger.js';
+import { proofAnswer } from '../src/hooks/runtime/proof/proof-stop.js';
 import { changeFingerprint } from '../src/hooks/runtime/stop/fingerprint.js';
 import { git, tempDir, tempRepo, writeFiles } from './helpers.js';
 import { memoryText, setModified } from './hook-helpers.js';
@@ -38,11 +39,13 @@ describe('the text each Stop hook hashes for its change set', () => {
     expect(changeFingerprint(dir, ['npm', 'test'])).toBe(hashed(head, '["npm","test"]', ...files));
   });
 
-  it('is HEAD and every work file, new ones too, for proof-stop', () => {
+  it('is HEAD and every work file, new ones too, for the proof part', () => {
     const { dir, head } = changedRepo();
+    noteRuns(dir, []);
     const payload = { stop_hook_active: false, last_assistant_message: 'Done.' };
-    proofStop.answer({ payload }, { projectDir: dir, home: tempDir() });
-    expect(stateOf(dir, 'proof-stop')).toBe(hashed(head, 'src/New.ts', 'src/Z.ts', 'src/a.ts'));
+    proofAnswer({ payload }, { projectDir: dir, home: tempDir() });
+    const asked = hashed(head, 'src/New.ts', 'src/Z.ts', 'src/a.ts');
+    expect(JSON.parse(stateOf(dir, 'proof-stop'))).toMatchObject({ asked });
   });
 
   it('is HEAD, the memory file and every tracked work file, for memory-stop', () => {

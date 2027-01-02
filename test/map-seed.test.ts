@@ -12,7 +12,9 @@ import { TEST_BRAND } from './kit-fixtures.js';
 import { SECRET_SAMPLES } from './secret-samples.js';
 
 const NO_LAYOUT = ['List the project folders here.'];
-const NO_ENTRY_POINTS = ['None found in `package.json` or `pyproject.toml`.'];
+const NO_ENTRY_POINTS = [
+  'Nobody looked beyond `package.json` and `pyproject.toml` yet: fill them in, or run the command named at the top.',
+];
 const HEADER = ['| Path | Purpose |', '| --- | --- |'];
 const EMPTY = profileOf('empty');
 
@@ -26,7 +28,7 @@ function viewOf(files: Readonly<Record<string, string>> = {}): ProjectView {
 }
 
 interface Seed {
-  readonly stack: string;
+  readonly overview: readonly string[];
   readonly layout: readonly string[];
   readonly entryPoints: readonly string[];
 }
@@ -40,9 +42,7 @@ function unpadded(line: string): string {
   return /^\|[ |-]+\|$/.test(line) ? line.replace(/-+/g, '---') : line.replace(/ +\|/g, ' |');
 }
 
-function layoutOf(tracked: readonly string[]): readonly string[] {
-  return seedOf(tracked).layout.map(unpadded);
-}
+const layoutOf = (tracked: readonly string[]): readonly string[] => seedOf(tracked).layout.map(unpadded);
 
 function rows(...folders: string[]): string[] {
   return [...HEADER, ...folders.map((folder) => `| \`${folder}\` | |`)];
@@ -60,12 +60,13 @@ describe('the map stack line (#36)', () => {
     ['py-uv', 'Python (uv); frameworks: fastapi'],
     ['mixed', 'TypeScript and Python (npm, uv)'],
   ])('names the languages, managers and frameworks detected in %s', (fixture, line) => {
-    expect(mapValues(profileOf(fixture), viewOf(), [], TEST_BRAND).map).toMatchObject({ stack: line });
+    const { map } = mapValues(profileOf(fixture), viewOf(), [], TEST_BRAND);
+    expect(map).toMatchObject({ overview: [`- Stack: ${line}`] });
   });
 });
 
 describe('the map layout (#36)', () => {
-  it('lists folders of depth 1, then depth 2, each sorted, and no file or deeper folder', () => {
+  it('lists folders of depth 1 and 2, each below its parent, and no file or deeper folder', () => {
     const tracked = [
       'README.md',
       'src/cli/main.ts',
@@ -79,24 +80,41 @@ describe('the map layout (#36)', () => {
 
   it('lists a submodule, which the tracked list ends with a slash, as a folder at either depth', () => {
     expect(layoutOf(['shared/', 'libs/vendored-sdk/', 'README.md'])).toEqual(
-      rows('libs/', 'shared/', 'libs/vendored-sdk/'),
+      rows('libs/', 'libs/vendored-sdk/', 'shared/'),
     );
   });
 
   it('sorts by UTF-16 code units, the same on every OS and locale', () => {
     const tracked = ['b/x', 'a-b/x', 'a/x', 'B/x', '.github/x', 'é/x', 'a/b-c/x', 'a/b/x'];
-    expect(layoutOf(tracked)).toEqual(rows('.github/', 'B/', 'a-b/', 'a/', 'b/', 'é/', 'a/b-c/', 'a/b/'));
+    expect(layoutOf(tracked)).toEqual(rows('.github/', 'B/', 'a-b/', 'a/', 'a/b-c/', 'a/b/', 'b/', 'é/'));
   });
 
-  it('keeps 40 rows: 39 folders and a last row saying how many more, top-level folders first', () => {
+  it('keeps 40 rows: 39 folders and a last row saying how many more, every top-level folder among them', () => {
     const top = Array.from({ length: 30 }, (_, index) => `top${String(index).padStart(2, '0')}/f.ts`);
     const nested = Array.from({ length: 15 }, (_, index) => `top00/n${String(index).padStart(2, '0')}/f.ts`);
     const layout = layoutOf([...nested, ...top]);
     expect(layout).toHaveLength(2 + 40);
-    expect(layout.slice(2, 32)).toEqual(rows(...top.map((file) => file.replace('f.ts', ''))).slice(2));
-    expect(layout[32]).toBe('| `top00/n00/` | |');
-    expect(layout.at(-2)).toBe('| `top00/n08/` | |');
+    const kept = [...top, ...nested.slice(0, 9)].map((file) => file.replace('f.ts', '')).sort();
+    expect(layout.slice(2, -1)).toEqual(rows(...kept).slice(2));
+    expect(layout[3]).toBe('| `top00/n00/` | |');
     expect(layout.at(-1)).toBe('| … and 6 more folders | |');
+  });
+
+  it('keeps the folders with the most files when there are more than 40, in the order of their names', () => {
+    const small = Array.from({ length: 45 }, (_, index) => `app/a${String(index).padStart(2, '0')}/f.ts`);
+    const large = ['app/z-main/a.ts', 'app/z-main/deep/b.ts', 'app/y-core/a.ts', 'app/y-core/b.ts'];
+    const layout = layoutOf([...small, ...large, 'zoo/only.ts']);
+    expect(layout).toHaveLength(2 + 40);
+    expect(layout.slice(2, 4)).toEqual(rows('app/', 'app/a00/').slice(2));
+    expect(layout.slice(-4)).toEqual([
+      ...rows('app/y-core/', 'app/z-main/', 'zoo/').slice(2),
+      '| … and 10 more folders | |',
+    ]);
+  });
+
+  it('keeps the largest of more than 40 top-level folders too', () => {
+    const top = Array.from({ length: 50 }, (_, index) => `t${String(index).padStart(2, '0')}/f.ts`);
+    expect(layoutOf([...top, 't49/g.ts']).slice(-2)).toEqual(['| `t49/` | |', '| … and 11 more folders | |']);
   });
 
   it('shows exactly 40 folders with no row of more', () => {
@@ -285,7 +303,7 @@ describe('the map entry points (#36)', () => {
     expect(lines.at(-1)).toBe('- … and 6 more');
   });
 
-  it('says none were found where neither file declares one', () => {
+  it('says that nobody looked further where neither file declares one', () => {
     expect(entryPointsOf({})).toEqual(NO_ENTRY_POINTS);
   });
 });

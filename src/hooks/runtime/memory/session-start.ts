@@ -8,17 +8,11 @@ import { skillCommand } from '../skill-command.js';
 import { readProjectFile, slashed } from '../../../system/project.js';
 import { prepareLocalState } from '../state.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
+import { firstSessionLines } from './first-session.js';
 import { lastItems, readableMarkdown, sections, sectionText } from './markdown.js';
 import { readSnapshot, type Snapshot, SNAPSHOT_FILE } from './snapshot.js';
-import { type JudgedFile, staleLine } from './stale.js';
-
-/**
- * Each preset's SessionStart cap in characters, as `modules/presets.json` sets it (ADR-0015, ADR-0017).
- * A hook bundle cannot read that file, so a test keeps the two equal.
- */
-export const SESSION_START_CAPS = { small: 1200, medium: 3000, full: 4000 } as const;
-/** The presets whose context ends with the architecture Overview: those with the architecture-map module. */
-export const OVERVIEW_PRESETS: readonly string[] = ['medium', 'full'];
+import { type JudgedFile, mapCommand, staleLine } from './stale.js';
+import { OVERVIEW_PRESETS, SESSION_START_CAPS } from './start-caps.js';
 
 type Preset = keyof typeof SESSION_START_CAPS;
 
@@ -32,20 +26,31 @@ const PLACEHOLDER = /^(?:- )?(?:\.{3}|<[^<>]*>)$/;
 const SNAPSHOT_LINES = 20;
 const NAMES_SHOWN = 5;
 const ARCHITECTURE = 'docs/architecture.md';
+// A drawing costs Claude more than it tells. One that never ends goes on to the end of the text, as Markdown has it.
+const DRAWING = /^ {0,3}(```|~~~)[`~]*[ \t]*mermaid\b[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|$(?![\s\S]))\n*/gm;
+// A table of at least two folders under the head setup writes, where no row but the one of more folders follows.
+const NO_PURPOSES = /^\| Path +\| Purpose[ |\n-]+(?:\| `[^`\n]*`[ |]+\n){2,}(?!\| [^…])/m;
 const MAX_DOC_BYTES = 1_000_000;
+const FOUND_BY = {
+  pointer: '',
+  branch: ', whose notes name this branch',
+  scan: ', the only feature in progress, not chosen on this machine',
+};
 
 // Found by its status alone, a memory may be a teammate's committed one. Names go through the one-line escape, so
 // none can start a line, and with it a heading, of its own.
 function memoryHeader(memory: FeatureMemory, read: string): string {
-  const found =
-    memory.foundBy === 'pointer' ? '' : ', the only feature in progress, not chosen on this machine';
-  const where = `${escapeUnprintable(memory.file)}${found}`;
+  const where = `${escapeUnprintable(memory.file)}${FOUND_BY[memory.foundBy]}`;
   return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). ${read} ${confirmFirst('acting on its Next step')}`;
 }
 
-function noFeatureLine(inProgress: readonly string[], start: string): string {
-  if (inProgress.length === 0) {
-    return `${LABEL} No feature is in progress. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
+function noFeatureLine(inProgress: readonly string[], elsewhere: string | undefined, start: string): string {
+  if (inProgress.length === 0 || elsewhere !== undefined) {
+    const others =
+      elsewhere === undefined
+        ? ''
+        : ` on this branch. ${inProgress.map(escapeUnprintable).join('')} is, on \`${escapeUnprintable(elsewhere)}\`: leave its notes alone unless the user asks for it`;
+    return `${LABEL} No feature is in progress${others}. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
   }
   const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : '';
   const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
@@ -90,12 +95,21 @@ function leavesOutWhatBinds(memory: FeatureMemory): boolean {
   });
 }
 
+const fits = (text: string, cap: number): boolean => escapeUnprintableKeepingLines(text).length <= cap;
+
 // Notes that lack something are to be read in their file. Claude has the others already, so a second read costs twice.
-function notesText(memory: FeatureMemory, alert: readonly string[], cap: number): string {
-  const shown = memorySections(memory);
-  const withRead = (read: string): string => [memoryHeader(memory, read), ...alert, ...shown].join('\n\n');
+// The greeting of a first session gives way where the notes would not fit whole beside it.
+function notesText(
+  memory: FeatureMemory,
+  first: readonly string[],
+  alert: readonly string[],
+  cap: number,
+): string {
+  const shown = [...first, ...alert, ...memorySections(memory)];
+  const withRead = (read: string): string => [memoryHeader(memory, read), ...shown].join('\n\n');
   const notes = withRead('The rest of that file can wait until you need it.');
-  const isCut = escapeUnprintableKeepingLines(notes).length + TRUNCATED.length > cap;
+  const isCut = !fits(`${notes}${TRUNCATED}`, cap);
+  if (isCut && first.length > 0) return notesText(memory, [], alert, cap);
   return isCut || leavesOutWhatBinds(memory) ? withRead('Read that file fully before changing code.') : notes;
 }
 
@@ -124,28 +138,40 @@ function architectureMap(projectDir: string, preset: Preset): JudgedFile | undef
   return 'text' in read ? { file: ARCHITECTURE, text: read.text } : undefined;
 }
 
-function overviewSection(map: JudgedFile | undefined): string[] {
-  const overview = map === undefined ? undefined : sectionText(readableMarkdown(map.text), 'Overview');
-  return overview === undefined || overview === ''
-    ? []
-    : [`## Architecture overview (${ARCHITECTURE})\n${overview}`];
+function emptyMapLine(projectDir: string, map: JudgedFile | undefined): string[] {
+  const command = NO_PURPOSES.test(map?.text ?? '') && mapCommand(projectDir);
+  return command ? [`${ARCHITECTURE} has no purposes yet: offer ${command} to fill them.`] : [];
+}
+
+// Whole, or one line that says where it is: half an overview can mislead. Neither where there is no room for it.
+function withOverview(said: string, map: JudgedFile | undefined, cap: number): string {
+  const overview = sectionText(readableMarkdown(map?.text ?? ''), 'Overview') ?? '';
+  if (overview === '') return said;
+  const shown = overview.replace(DRAWING, '').trim();
+  const whole = `${said}\n\n## Architecture overview (${ARCHITECTURE})\n${shown}`;
+  if (shown !== '' && fits(whole, cap)) return whole;
+  const where = `${said}\n\n${ARCHITECTURE} has an overview of the project: read it when the task needs it.`;
+  return fits(where, cap) ? where : said;
 }
 
 // In priority order, so the cut at the cap drops the least important content first (ADR-0015). The stale alert comes
 // before the Next step it may question, and not after compaction, since the session has had it.
-function contextText(projectDir: string, compact: boolean, preset: Preset): string {
+function contextText(projectDir: string, compact: boolean, preset: Preset, first: readonly string[]): string {
   const found = activeFeature(projectDir);
   const memory = 'memory' in found ? found.memory : undefined;
   const map = architectureMap(projectDir, preset);
-  const stale = !compact && wantsAlerts(projectDir) ? staleLine(projectDir, map, memory) : undefined;
-  const alert = stale === undefined ? [] : [stale];
+  const alert =
+    !compact && wantsAlerts(projectDir)
+      ? [staleLine(projectDir, map, memory) ?? [], emptyMapLine(projectDir, map)].flat()
+      : [];
   const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
   if (!('memory' in found)) {
-    const line = noFeatureLine(found.inProgress, skillCommand(projectDir, SLASH.start));
-    return [line, ...alert, ...snapshot].join('\n\n');
+    const line = noFeatureLine(found.inProgress, found.elsewhere, skillCommand(projectDir, SLASH.start));
+    return [line, ...first, ...alert, ...snapshot].join('\n\n');
   }
-  const notes = notesText(found.memory, alert, SESSION_START_CAPS[preset]);
-  return [notes, ...snapshot, ...overviewSection(map)].join('\n\n');
+  const cap = SESSION_START_CAPS[preset];
+  const notes = notesText(found.memory, first, alert, cap);
+  return withOverview([notes, ...snapshot].join('\n\n'), map, cap);
 }
 
 const isPreset = (name: string | undefined): name is Preset =>
@@ -169,50 +195,49 @@ function answer(input: HookInput, context: HookContext): Answer {
   const preset = presetOf(context.projectDir);
   const compact = stringField(input.payload, 'source') === 'compact';
   const prepared = prepareLocalState(context.projectDir);
-  const text = escapeUnprintableKeepingLines(contextText(context.projectDir, compact, preset));
+  const isFirst = prepared.written && prepared.isNew && !compact;
+  const first = isFirst ? firstSessionLines(context.projectDir, process.env) : [];
+  const text = escapeUnprintableKeepingLines(contextText(context.projectDir, compact, preset, first));
   const answered = additionalContext('SessionStart', text, SESSION_START_CAPS[preset]);
   return prepared.written ? answered : { ...answered, note: `session-start: ${slashed(prepared.problem)}` };
 }
 
-const SAMPLE_MEMORY = [
-  '# Feature: self-test',
-  '',
-  'Status: in progress | Branch: main',
-  '',
-  '## Goal',
-  '',
-  'The session starts knowing this feature.',
-  '',
-  '## Decisions (never undo without asking)',
-  '',
-  '- 2026-10-17: Run the samples in a temp folder. Why: they must never touch the project.',
-  '',
-  '## Next step',
-  '',
-  'Run the self-test.',
-  '',
-].join('\n');
+const SAMPLE_MEMORY = `# Feature: self-test
+
+Status: in progress
+
+## Goal
+
+Know it.
+
+## Decisions
+
+- 2026-10-17: Use a temp folder.
+
+## Next step
+
+Run the self-test.
+`;
 const MEMORY_FILES = { [POINTER_FILE]: 'self-test\n', 'docs/features/self-test/MEMORY.md': SAMPLE_MEMORY };
 // Taken as the hook loads, so the sample's snapshot is as recent as one saved just before compaction.
 const SNAPSHOT = { savedAt: new Date().toISOString(), branch: 'main', status: [' M src/a.ts'], more: 0 };
 
 const SAMPLES: readonly Sample[] = [
-  { name: 'a session with no active feature', payload: { source: 'startup' }, expect: 'context' },
+  { name: 'no active feature', payload: { source: 'startup' }, expect: 'context' },
   {
-    name: 'a resumed session of the feature the pointer names',
+    name: 'a resumed session',
     payload: { source: 'resume' },
     expect: 'context',
     files: MEMORY_FILES,
   },
   {
-    name: 'the first turn after compaction',
+    name: 'after compaction',
     payload: { source: 'compact' },
     expect: 'context',
     files: { ...MEMORY_FILES, [SNAPSHOT_FILE]: JSON.stringify(SNAPSHOT) },
   },
-  { name: 'a payload with no source', payload: {}, expect: 'context' },
   {
-    name: 'a map and a memory to judge where git has no repository',
+    name: 'a map without git',
     payload: { source: 'startup' },
     expect: 'context',
     files: { ...MEMORY_FILES, [configFile()]: '{"preset":"full"}', [ARCHITECTURE]: '`src/gone/`\n' },

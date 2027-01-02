@@ -22,9 +22,9 @@
              Bash(rm -rf:*). The rule
              leaves
              .claude/settings.json.
-   New part  proof, asks Claude to
-             say what it changed and
-             ran
+   New part  proof, asks Claude for a
+             passed check and a
+             report
    Also      .‹name›/config.json,
              and what ‹name›
              wrote down
@@ -54,9 +54,9 @@
              Bash(rm -rf:*). The rule
              leaves
              .claude/settings.json.
-   ‹bold green›New part‹/›  proof, asks Claude to
-             say what it changed and
-             ran
+   ‹bold green›New part‹/›  proof, asks Claude for a
+             passed check and a
+             report
    ‹grey›Also‹/›      .‹name›/config.json,
              and what ‹name›
              wrote down
@@ -78,7 +78,7 @@
              stays
    Rules     No longer refused here: Bash(rm -rf:*). The rule leaves
              .claude/settings.json.
-   New part  proof, asks Claude to say what it changed and ran
+   New part  proof, asks Claude for a passed check and a report
    Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 80 columns, colour
@@ -98,7 +98,7 @@
              stays
    ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves
              .claude/settings.json.
-   ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
+   ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
    ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, plain
@@ -116,7 +116,7 @@
    Kept      docs/map.md; ours goes to docs/map.md.‹name›-new
    Kept      .claude/settings.json hooks.Stop a.mjs: you changed it, so it stays
    Rules     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
-   New part  proof, asks Claude to say what it changed and ran
+   New part  proof, asks Claude for a passed check and a report
    Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, colour
@@ -134,5 +134,5 @@
    ‹bold amber›Kept‹/›      docs/map.md; ours goes to docs/map.md.‹name›-new
    ‹bold amber›Kept‹/›      .claude/settings.json hooks.Stop a.mjs: you changed it, so it stays
    ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
-   ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
+   ‹bold green›New part‹/›  proof, asks Claude for a passed check and a report
    ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down

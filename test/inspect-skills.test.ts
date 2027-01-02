@@ -8,6 +8,7 @@ import { shownPath } from '../src/core/shown.js';
 import { addSkillFindings } from '../src/core/inspect/skill-findings.js';
 import type { InspectView } from '../src/core/inspect/view.js';
 import { canSymlink, foldsCase } from './helpers.js';
+import { KIT } from './init-helpers.js';
 import { buildProject, cannotBuild, type Made, recipe, type Recipe } from './inspect-recipes.js';
 import { processorTime, timeLimit } from './time-limit.js';
 
@@ -26,7 +27,7 @@ function inspected(project: Recipe): Inspected {
   const tally = findingTally();
   addSkillFindings(view, tally);
   addClaudeFolders(view, tally);
-  addOtherAgents(view, tally);
+  addOtherAgents(view, tally, KIT.agents);
   return { ...tally.listing(), view };
 }
 

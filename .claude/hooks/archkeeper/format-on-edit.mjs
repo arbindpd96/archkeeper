@@ -232,7 +232,8 @@ function processIo() {
 		input: readInput,
 		context: () => ({
 			projectDir: projectDirOf(process.env, process.cwd()),
-			home: homeFolder()
+			home: homeFolder(),
+			startedAt: Math.floor(performance.timeOrigin)
 		}),
 		sampleRun: tempProject,
 		streams: {
@@ -383,15 +384,38 @@ var init_edited_file = __esmMin((() => {
 		BRAND.stateDir.toLowerCase()
 	];
 }));
+function withRetry(step) {
+	for (let delay = 10;; delay *= 2) try {
+		return step();
+	} catch (error) {
+		const { code } = error;
+		if (delay > 320 || code !== "EPERM" && code !== "EBUSY") throw error;
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+	}
+}
+function removeWithRetry(file) {
+	try {
+		withRetry(() => {
+			rmSync(file, { force: true });
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
+var init_busy_files = __esmMin((() => {}));
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
 function ensureRealFolder(folder, rootReal, create) {
-	const stats = lstatSync(folder, { throwIfNoEntry: false });
+	let stats = lstatSync(folder, { throwIfNoEntry: false });
 	if (stats === void 0) {
 		if (!create) refused(folder, "does not exist");
-		mkdirSync(folder, { mode: PRIVATE_FOLDER });
-		return;
+		mkdirSync(folder, {
+			mode: PRIVATE_FOLDER,
+			recursive: true
+		});
+		stats = lstatSync(folder);
 	}
 	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
@@ -412,15 +436,17 @@ function writeExclusively(file, content, rootReal) {
 		} finally {
 			closeSync(descriptor);
 		}
-		renameSync(temp, file);
+		withRetry(() => {
+			renameSync(temp, file);
+		});
 	} catch (error) {
-		rmSync(temp, { force: true });
+		removeWithRetry(temp);
 		throw error;
 	}
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readSmall(ignore) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -459,7 +485,7 @@ function writeState(projectDir, name, content, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
+		return readSmall(stateFile(projectDir, name, brand, false)[0]);
 	} catch {
 		return null;
 	}
@@ -471,9 +497,10 @@ function readJsonState(projectDir, name, brand = BRAND) {
 		return;
 	}
 }
-var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
+var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS, readSmall;
 var init_state = __esmMin((() => {
 	init_brand();
+	init_busy_files();
 	init_project();
 	PRIVATE_FOLDER = 448;
 	PRIVATE_FILE = 384;
@@ -482,6 +509,7 @@ var init_state = __esmMin((() => {
 	MAX_STATE_BYTES = 1e6;
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
+	readSmall = (file) => withRetry(() => readRegularFile(file, MAX_STATE_BYTES));
 }));
 function shownHints(projectDir) {
 	const keys = readJsonState(projectDir, STATE);
@@ -495,6 +523,41 @@ var STATE;
 var init_hints = __esmMin((() => {
 	init_state();
 	STATE = "format-on-edit.json";
+}));
+var language_default = {
+	name: "Go",
+	foundBy: ["go.mod"],
+	formatter: {
+		"program": "gofmt",
+		"arguments": ["-w"],
+		"takes": [".go"],
+		"needs": []
+	},
+	tests: {
+		"endWith": ["_test.go"],
+		"start": ["func Test", "func Fuzz"],
+		"skip": [
+			".Skip(",
+			".Skipf(",
+			".SkipNow("
+		]
+	},
+	sources: {
+		"read": "2027-01-02",
+		"formatter": "https://go.dev/wiki/CodeReviewComments",
+		"tests": "https://pkg.go.dev/testing"
+	}
+};
+var LANGUAGE_FILES;
+var init_language_files = __esmMin((() => {
+	LANGUAGE_FILES = { go: language_default };
+}));
+function isRefusedProgram(name) {
+	return REFUSED.has(name.toLowerCase());
+}
+var REFUSED;
+var init_refused_programs = __esmMin((() => {
+	REFUSED = new Set(`bash sh zsh dash ksh fish csh tcsh cmd powershell pwsh env xargs sudo doas nohup timeout nice exec npm npx pnpm pnpx yarn yarnpkg bun bunx deno corepack uv uvx pip pip3 pipx poetry pipenv pdm hatch rye pixi conda mamba micromamba tox nox pre-commit make just`.split(" "));
 }));
 function isProgram(file) {
 	try {
@@ -588,6 +651,10 @@ function pythonTool(projectDir, name) {
 	const program = venvProgram(projectDir, name) ?? findProgram(name, projectDir);
 	return program === void 0 ? { missing: ".venv or PATH" } : { tool: { program } };
 }
+function pathTool(projectDir, name) {
+	const program = findProgram(name, projectDir);
+	return program === void 0 ? { missing: "PATH" } : { tool: { program } };
+}
 function scriptCommand(projectDir, args) {
 	const [script = "", ...rest] = args;
 	if (script.startsWith("-") || !/\.[cm]?js$/i.test(script)) return { refused: "node runs only a .js, .mjs or .cjs file of the project" };
@@ -603,7 +670,7 @@ function scriptCommand(projectDir, args) {
 function programTool(projectDir, name) {
 	const bare = name.replace(/\.exe$/i, "");
 	if (!PROGRAM_NAME.test(name) || SHIM.test(name)) return { refused: `${name} is not a program name` };
-	if (REFUSED.has(bare.toLowerCase())) return { refused: `${name} is a shell, wrapper or runner` };
+	if (isRefusedProgram(bare)) return { refused: `${name} is a shell, wrapper or runner` };
 	const node = nodeTool(projectDir, bare);
 	const found = "tool" in node ? node : pythonTool(projectDir, bare);
 	return "tool" in found ? found : { missing: "node_modules, .venv or PATH" };
@@ -620,21 +687,21 @@ function commandTool(projectDir, argv) {
 function runProjectTool(tool, args, options) {
 	return "entry" in tool ? runNodeTool(tool.entry, args, options) : runProgram(tool.program, args, options);
 }
-var PROGRAM_NAME, PACKAGE_OF, REFUSED;
+var PROGRAM_NAME, PACKAGE_OF;
 var init_project_tools = __esmMin((() => {
+	init_refused_programs();
 	init_text();
 	init_project();
 	init_tools();
 	PROGRAM_NAME = /^[A-Za-z0-9][\w.+-]*$/;
 	PACKAGE_OF = new Map([["biome", "@biomejs/biome"], ["tsc", "typescript"]]);
-	REFUSED = new Set(`bash sh zsh dash ksh fish csh tcsh cmd powershell pwsh env xargs sudo doas nohup timeout nice exec npm npx pnpm pnpx yarn yarnpkg bun bunx deno corepack uv uvx pip pip3 pipx poetry pipenv pdm hatch rye pixi conda mamba micromamba tox nox pre-commit make just`.split(" "));
 }));
 function toolJob(spec, projectDir) {
 	const lookup = () => {
-		const found = spec.node ? nodeTool(projectDir, spec.name) : pythonTool(projectDir, spec.name);
+		const found = spec.find(projectDir, spec.name);
 		return "tool" in found ? {
 			tool: found.tool,
-			args: spec.args.split(" ")
+			args: spec.args.split(" ").filter(Boolean)
 		} : found;
 	};
 	return {
@@ -654,6 +721,30 @@ function jobsFor(edited, settings, projectDir) {
 	}));
 	return [...tools, ...commands];
 }
+function isStarter(found, program, name) {
+	if (path.basename(found) === "shims" || path.parse(program).name.toLowerCase() !== name) return true;
+	try {
+		return readRegularFile(program, 2, true) === "#!";
+	} catch {
+		return true;
+	}
+}
+function startOf(job, tool, projectDir) {
+	if ("entry" in tool || job.list === "commands") return { cwd: projectDir };
+	const program = realOrUndefined(tool.program);
+	const root = realOrUndefined(projectDir) ?? projectDir;
+	const found = path.dirname(tool.program);
+	if (program === void 0 || isInside(root, program) || !isStarter(found, program, job.name)) return { cwd: projectDir };
+	return {
+		cwd: isInside(root, realOrUndefined(found) ?? root) ? path.dirname(program) : found,
+		env: {
+			...process.env,
+			RUFF_NO_CACHE: "true",
+			FORCE_COLOR: "0",
+			NO_COLOR: "1"
+		}
+	};
+}
 function runJob(job, { edited, projectDir, results }, remainingMs) {
 	const found = job.lookup();
 	if (!("tool" in found)) {
@@ -664,7 +755,7 @@ function runJob(job, { edited, projectDir, results }, remainingMs) {
 		return;
 	}
 	const run = runProjectTool(found.tool, [...found.args, edited.file], {
-		cwd: projectDir,
+		...startOf(job, found.tool, projectDir),
 		timeoutMs: remainingMs
 	});
 	if (run.status === 0) return;
@@ -697,43 +788,56 @@ function runJobs(jobs, edited, projectDir, budgetMs) {
 }
 var SCRIPTS, DATA, TOOLS;
 var init_jobs = __esmMin((() => {
+	init_language_files();
 	init_text();
+	init_project();
 	init_project_tools();
 	SCRIPTS = ".js .jsx .mjs .cjs .ts .tsx .mts .cts";
 	DATA = ".json .jsonc .css .graphql .gql";
 	TOOLS = [
+		...Object.values(LANGUAGE_FILES).flatMap(({ formatter }) => {
+			if (formatter === void 0) return [];
+			const [takes, args] = [formatter.takes.join(" "), formatter.arguments.join(" ")];
+			return [{
+				list: "formatters",
+				name: formatter.program,
+				find: pathTool,
+				takes,
+				args
+			}];
+		}),
 		{
 			list: "formatters",
 			name: "prettier",
-			node: true,
+			find: nodeTool,
 			takes: `${SCRIPTS} ${DATA} .json5 .scss .less .html .vue .yaml .yml`,
 			args: "--write --ignore-unknown --log-level warn"
 		},
 		{
 			list: "formatters",
 			name: "biome",
-			node: true,
+			find: nodeTool,
 			takes: `${SCRIPTS} ${DATA}`,
 			args: "format --write --no-errors-on-unmatched"
 		},
 		{
 			list: "formatters",
 			name: "ruff",
-			node: false,
+			find: pythonTool,
 			takes: ".py .pyi",
 			args: "format --force-exclude"
 		},
 		{
 			list: "linters",
 			name: "eslint",
-			node: true,
+			find: nodeTool,
 			takes: SCRIPTS,
 			args: "--quiet"
 		},
 		{
 			list: "linters",
 			name: "ruff",
-			node: false,
+			find: pythonTool,
 			takes: ".py .pyi",
 			args: "check --fix --no-unsafe-fixes --force-exclude"
 		}

@@ -39,7 +39,7 @@ export function mayJoin(age: number): boolean {
 `;
 
 /** The kit's hooks that each project ends with, by the name of their file. */
-const SHARED = ['format-on-edit', 'guard-bash', 'guard-secrets', 'proof-stop'];
+const SHARED = ['format-on-edit', 'guard-bash', 'guard-secrets', 'turn-checks'];
 export const HOOKS = { design: ['design-values', ...SHARED], teammate: SHARED };
 
 /** Runs a kit's CLI in `project` and returns its exit code and output. */
@@ -59,7 +59,8 @@ export function projectGit(project, ...args) {
   return git(args, { cwd: project, env: isolatedGitEnv(), action: `run ${args[0]}`, nextStep: NO_GIT });
 }
 
-function configureGit(project) {
+/** Gives the repository an author and keeps git from working in it unasked. */
+export function configureGit(project) {
   projectGit(project, 'config', 'user.name', 'Demo');
   projectGit(project, 'config', 'user.email', 'demo@example.com');
   projectGit(project, 'config', 'commit.gpgsign', 'false');
@@ -68,7 +69,8 @@ function configureGit(project) {
   projectGit(project, 'config', 'gc.auto', '0');
 }
 
-function commitAll(project, message) {
+/** Commits everything in the project. */
+export function commitAll(project, message) {
   projectGit(project, 'add', '-A');
   projectGit(project, 'commit', '-q', '-m', message);
 }
@@ -132,10 +134,10 @@ function prepareTeam(project, teammate) {
   cpSync(path.join(project, tools), path.join(teammate, tools), { recursive: true, verbatimSymlinks: true });
 }
 
-/** The hooks of the kit that the project's settings register, by the name of their file. */
+/** The hooks of the kit that the project's settings register, each once, by the name of their file. */
 export function registeredHooks(project) {
   const settings = readFileSync(path.join(project, SETTINGS), 'utf8');
-  return [...settings.matchAll(/([\w-]+)\.mjs"/g)].map(([, name]) => name).sort();
+  return [...new Set([...settings.matchAll(/([\w-]+)\.mjs"/g)].map(([, name]) => name))].sort();
 }
 
 /** The tests in the project that name `mayJoin` and are not committed. */

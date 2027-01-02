@@ -4,12 +4,16 @@
   "id": "proof",
   "description": "Asks every agent to end a task with what changed, what it ran and what you can check yourself.",
   "presets": ["small", "medium", "full"],
-  "requires": ["base"],
-  "files": [
-    { "to": ".claude/settings.json", "strategy": "json", "target": "project" },
-    { "to": "AGENTS.md", "strategy": "blocks", "target": "project" }
-  ],
+  "requires": ["base", "turn"],
+  "files": [{ "to": "AGENTS.md", "strategy": "blocks", "target": "project" }],
+  "retired": ["{{brand.hookDir}}/proof-stop.mjs"],
   "blocks": [{ "file": "AGENTS.md", "id": "proof", "template": "agents-proof.md" }],
-  "hooks": [{ "event": "Stop", "script": "dist/hooks/proof-stop.mjs", "timeout": 10 }],
+  "options": {
+    "checks": {
+      "type": "string-list",
+      "default": [],
+      "description": "Commands of your own that count as a test when Claude runs them, each written whole, such as \"node scripts/smoke.js\"; the kit never runs them itself."
+    }
+  },
   "internal": true
 }

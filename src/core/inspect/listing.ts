@@ -71,40 +71,44 @@ function firstOf<T>(max: number, compare: (left: T, right: T) => number): First<
 
 const slashes = (text: string): number => text.split('/').length;
 
-/** The folders that hold a configuration of the folder they lie in. */
-const CONFIG_FOLDERS = new Set([
-  ...'.claude .claude-plugin .codex .cursor .gemini .github .grok .vscode'.split(' '),
-  BRAND.stateDir,
-]);
+type Compare<T> = (left: T, right: T) => number;
+
+/** The folders that hold a configuration of the folder they lie in, beside those of other agents. */
+const CONFIG_FOLDERS = ['.claude', '.claude-plugin', BRAND.stateDir];
 /** The files that count for the folder they lie in, also below a configuration folder. */
 const OWN_PLACE = /^(?:\.mcp\.json|(?:CLAUDE|CLAUDE\.local|AGENTS)\.md|node\.(?:exe|com|bat|cmd))$/i;
 
 // How many folders lie above the file or the configuration folder it is in.
-function depthOf(file: string): number {
+function depthOf(file: string, configFolders: ReadonlySet<string>): number {
   const folders = file.split('/');
   const name = folders.pop() ?? '';
-  const config = folders.findLastIndex((folder) => CONFIG_FOLDERS.has(folder));
+  const config = folders.findLastIndex((folder) => configFolders.has(folder));
   const isBelow = config < folders.length - 1;
   return config === -1 || (isBelow && OWN_PLACE.test(name)) ? folders.length : config;
 }
 
 // First by how deep the folder lies whose configuration it is, so that no folder below pushes the root's files off.
-function compareFiles(left: string, right: string): number {
-  if (left === right) return 0;
-  return depthOf(left) - depthOf(right) || slashes(left) - slashes(right) || compareText(left, right);
+function fileOrder(agentFolders: readonly string[]): Compare<string> {
+  const configFolders = new Set([...CONFIG_FOLDERS, ...agentFolders]);
+  const depth = (file: string): number => depthOf(file, configFolders);
+  return (left, right) => {
+    if (left === right) return 0;
+    return depth(left) - depth(right) || slashes(left) - slashes(right) || compareText(left, right);
+  };
 }
 
-function comparePlaces(left: NotChecked | InspectFinding, right: NotChecked | InspectFinding): number {
-  return compareFiles(left.file, right.file) || (left.line ?? 0) - (right.line ?? 0);
+function placeOrder(files: Compare<string>): Compare<NotChecked | InspectFinding> {
+  return (left, right) => files(left.file, right.file) || (left.line ?? 0) - (right.line ?? 0);
 }
 
 // The kit's own hooks come last, so that they push nothing else off the list.
-function compareFindings(left: InspectFinding, right: InspectFinding): number {
-  return Number(left.kit) - Number(right.kit) || comparePlaces(left, right) || compareText(left.id, right.id);
+function findingOrder(places: Compare<InspectFinding>): Compare<InspectFinding> {
+  return (left, right) =>
+    Number(left.kit) - Number(right.kit) || places(left, right) || compareText(left.id, right.id);
 }
 
-function compareGaps(left: NotChecked, right: NotChecked): number {
-  return comparePlaces(left, right) || compareText(left.reason, right.reason);
+function gapOrder(places: Compare<NotChecked>): Compare<NotChecked> {
+  return (left, right) => places(left, right) || compareText(left.reason, right.reason);
 }
 
 function listed({ text, file, ...finding }: InspectFinding): ListedFinding {
@@ -116,20 +120,26 @@ function listed({ text, file, ...finding }: InspectFinding): ListedFinding {
   return { ...finding, file: shownPath(file), ...shown };
 }
 
-function leftOutOf(perFile: ReadonlyMap<string, number>, shown: readonly { file: string }[]): LeftOut[] {
+function leftOutOf(
+  perFile: ReadonlyMap<string, number>,
+  shown: readonly { file: string }[],
+  order: Compare<string>,
+): LeftOut[] {
   const left = new Map(perFile);
   for (const { file } of shown) left.set(file, (left.get(file) ?? 0) - 1);
   return [...left]
     .filter(([, count]) => count > 0)
-    .sort(([one], [other]) => compareFiles(one, other))
+    .sort(([one], [other]) => order(one, other))
     .map(([file, count]) => ({ file: shownPath(file), count }));
 }
 
-/** Starts an empty {@link Tally}. */
-export function findingTally(max = MAX_LISTED): Tally {
-  const kinds = INSPECT_KINDS.map((kind) => [kind, firstOf(max, compareFindings)] as const);
+/** Starts an empty {@link Tally}, which lists what lies in `agentFolders` with the folder above them. */
+export function findingTally(max = MAX_LISTED, agentFolders: readonly string[] = []): Tally {
+  const files = fileOrder(agentFolders);
+  const places = placeOrder(files);
+  const kinds = INSPECT_KINDS.map((kind) => [kind, firstOf(max, findingOrder(places))] as const);
   const byKind = new Map(kinds);
-  const gaps = firstOf(max, compareGaps);
+  const gaps = firstOf(max, gapOrder(places));
   const perFile = new Map<string, number>();
   const countOf = (kind: InspectKind): number => byKind.get(kind)?.count() ?? 0;
   const count = (file: string): unknown => perFile.set(file, (perFile.get(file) ?? 0) + 1);
@@ -144,7 +154,7 @@ export function findingTally(max = MAX_LISTED): Tally {
     },
     listing: () => {
       const findings = kinds.flatMap(([, first]) => first.items());
-      const leftOut = leftOutOf(perFile, [...findings, ...gaps.items()]);
+      const leftOut = leftOutOf(perFile, [...findings, ...gaps.items()], files);
       return {
         counts: {
           runs: countOf('runs'),

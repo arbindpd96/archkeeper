@@ -102,7 +102,7 @@ describe('what a manifest may let fail closed', () => {
   });
 
   it.each([
-    ['the stop check', { failClosed: { hooks: ['dist/hooks/stop-check.mjs'], when } }],
+    ['the hook at the end of a turn', { failClosed: { hooks: ['dist/hooks/turn-checks.mjs'], when } }],
     ['format-on-edit', { failClosed: { hooks: ['dist/hooks/format-on-edit.mjs'], when } }],
     ['no hook', { failClosed: { hooks: [], when } }],
     ['a guard in every preset', { failClosed: { hooks: [guard] } }],

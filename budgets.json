@@ -16,9 +16,15 @@
     "maxMs": 2000
   },
   "alwaysOnContext": {
-    "$comment": "Tokens (characters / 4) Claude Code loads in every session per preset, with SessionStart output counted at its cap (ADR-0017). scripts/context-budget.mjs and test/context-budget.test.ts enforce it; init shows it.",
+    "$comment": "Tokens (characters / 4) Claude Code loads in every session per preset, with SessionStart output counted at its cap (ADR-0017). scripts/context-budget.mjs and test/context-budget.test.ts enforce it.",
     "small": 1500,
     "medium": 3000,
     "full": 4500
+  },
+  "alwaysOnShown": {
+    "$comment": "No limit: the tokens setup names beside each size, the measured ones to the nearest hundred. scripts/context-budget.mjs holds them within 5% of what it measures, and test/context-budget.test.ts holds the README to them.",
+    "small": 1500,
+    "medium": 2200,
+    "full": 2500
   }
 }

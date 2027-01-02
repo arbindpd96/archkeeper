@@ -39,10 +39,10 @@ function namesIn(list: string): string[] {
   return [...new Set(names)];
 }
 
-/** The kit's hooks that a project's settings start, by the name of their file. */
+/** The kit's hooks that a project's settings start, by the name of their file, each once however many events start it. */
 function hooksOf(project: string): string[] {
   const text = JSON.stringify(readSettings(project).hooks);
-  return [...text.matchAll(/([\w-]+)\.mjs"/g)].map(([, name]) => name ?? '').sort();
+  return [...new Set([...text.matchAll(/([\w-]+)\.mjs"/g)].map(([, name]) => name ?? ''))].sort();
 }
 
 /** Runs a hook of the project on a tool call, as Claude Code does. */

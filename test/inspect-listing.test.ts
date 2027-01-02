@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import type { InspectFinding, NotChecked } from '../src/core/inspect/finding.js';
 import { findingTally, MAX_LISTED } from '../src/core/inspect/listing.js';
+import { agentFolders } from '../src/core/inspect/other-agents.js';
 import { shownText } from '../src/core/shown.js';
+import { KIT } from './init-helpers.js';
 import { recipeText, TOKEN } from './inspect-texts.js';
 
 const SETTINGS = '.claude/settings.json';
@@ -107,7 +109,7 @@ describe('the listing of what was found', () => {
     ['.github/hooks/a.json', '.mcp.json'],
   ])('lists %s of the root beside many %s in folders below, whatever their names', (file, below) => {
     for (const name of ['!', '!.claude', '!.vscode']) {
-      const tally = findingTally(2);
+      const tally = findingTally(2, agentFolders(KIT.agents));
       for (let index = 0; index < 5; index += 1) {
         tally.add(hook(1, { file: `${name.replace('!', `!${String(index)}`)}/${below}` }));
       }

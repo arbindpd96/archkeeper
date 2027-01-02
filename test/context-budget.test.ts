@@ -1,8 +1,8 @@
-import { chmodSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import budgets from '../budgets.json' with { type: 'json' };
-import { alwaysOnContext, importsOf } from '../scripts/context-rules.mjs';
+import { alwaysOnContext, importsOf, sessionStartChars } from '../scripts/context-rules.mjs';
 import { BRAND } from '../src/core/brand.js';
 import { fixtureCopy, REPO_ROOT, runScript, tempDir, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
@@ -129,6 +129,14 @@ describe('the always-on context budget (ADR-0017)', () => {
     },
   );
 
+  it('shows in setup what the README says, each to the nearest hundred', () => {
+    const readme = readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
+    const row = /^\| Read by Claude at every start \|.*$/m.exec(readme)?.[0] ?? '';
+    const said = [...row.matchAll(/\b\d,\d{3}\b/g)].map(([text]) => Number(text.replace(',', '')));
+    const { small, medium, full } = budgets.alwaysOnShown;
+    expect(said.map((tokens) => Math.round(tokens / 100) * 100)).toEqual([medium, small, full]);
+  });
+
   it('has a budget for every preset', () => {
     expect(KIT.presets.map((preset) => typeof BUDGETS.get(preset.name))).not.toContain('undefined');
   });
@@ -163,6 +171,16 @@ describe('the always-on context budget (ADR-0017)', () => {
       expect(alwaysOnContext(dir, injected, AGENTS).tokens).toBeLessThanOrEqual(BUDGETS.get(name) ?? 0);
     },
   );
+
+  it('counts what the built session-start really says in a project, not its cap', () => {
+    const hook = path.join(REPO_ROOT, 'dist/hooks/session-start.mjs');
+    const dir = tempDir();
+    writeFiles(dir, { 'docs/features/login/MEMORY.md': memoryText({ next: 'Short.' }) });
+    const short = sessionStartChars(dir, hook);
+    writeFiles(dir, { 'docs/features/login/MEMORY.md': memoryText({ next: 'Short, and 11.' }) });
+    expect(sessionStartChars(dir, hook) - short).toBe(', and 11'.length);
+    expect(short).toBeLessThan(1_200);
+  });
 
   it('is checked on the built CLI by scripts/context-budget.mjs, which needs a build first', () => {
     const result = runScript('scripts/context-budget.mjs', { cwd: tempDir() });

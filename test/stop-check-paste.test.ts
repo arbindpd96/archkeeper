@@ -29,6 +29,7 @@ it.each([
   const text = unfolded(first.stdout);
   const line = shown.exec(text)?.[1] ?? '';
   expect(text).toContain(`${line} Then run ${npxLine('update')}, which asks for your yes.`);
+  expect(first.stdout.split('\n').map((shownLine) => shownLine.trim())).toContain(line);
   const place = /under ("[\w-]+") in/u.exec(text)?.[1];
   const into = place === undefined ? '{' : `${place}: {`;
   edit(dir, CONFIG, (config) => config.replace(into, `${into} ${line},`).replace(/,(\s*\})/gu, '$1'));

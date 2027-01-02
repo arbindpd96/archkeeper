@@ -1,5 +1,3 @@
-Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
-
 ## Principles
 
 1. **Think before coding.** State your assumptions. When a request is ambiguous, offer options or ask.

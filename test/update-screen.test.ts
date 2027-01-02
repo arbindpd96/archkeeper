@@ -41,7 +41,7 @@ function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from =
     conflicts,
     writes: new Map(Object.entries(writes)),
     expected: new Map(isNew.map((file) => [file, null])),
-    lock: { files: new Map(), blocks: new Map() },
+    lock: { files: new Map(), blocks: new Map(), json: new Map(), removed: [] },
   };
   const modules = ['base', 'safety', 'proof'];
   return {
@@ -51,6 +51,7 @@ function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from =
       from,
       dropped: [],
       stack: ['ts'],
+      profile: { languages: ['typescript'] },
       lockFormat: undefined,
       existing: undefined,
     },

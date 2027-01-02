@@ -1,3 +1,4 @@
+import type { CodingAgent } from '../core/agents.js';
 import type { Brand } from '../core/brand.js';
 import type { KitId, Lock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
@@ -10,7 +11,6 @@ import { type Asking, askingOf } from './asking.js';
 import type { InstallOutcome } from './compose-program.js';
 import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
-import type { Agent } from './init-agents.js';
 import type { Settled } from './init-tools.js';
 import type { ExistingConfig, NextConfig } from './project-config.js';
 import { projectRoot } from './project-root.js';
@@ -68,7 +68,7 @@ export interface Planned {
   /** The optOut entries the lock does not record yet, as `<module>: <entry>`, which init warns about once. */
   readonly optedOut: readonly string[];
   /** The other coding agents this init run names, by flag or answer, which its report covers; update names none. */
-  readonly agents?: readonly Agent[];
+  readonly agents?: readonly CodingAgent[];
   /** How the offer to install Spec Kit ended, before this plan was made; undefined when there was none. */
   readonly specKit?: InstallOutcome | undefined;
   /** What git said before Spec Kit ran, since its own new files would make every project look changed. */

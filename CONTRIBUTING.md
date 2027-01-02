@@ -33,6 +33,7 @@ The commit hook formats and checks your files. Open a pull request on GitHub, an
 ## Workflow
 
 - To add coding rules for a framework or a language, follow [Write a standards pack](docs/packs.md): it needs no code.
+- To add another coding agent to `--agents`, follow [Add your agent](docs/add-your-agent.md).
 - For anything that is not small, agree on the approach in the issue first.
 - Branch names and commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat/<short-name>`, `feat(core): add module loader`. So does the PR title, which becomes the squash-merge message.
 - CI must be green. PRs merge by **rebase** (to keep atomic commits) or **squash** (for noisy histories).

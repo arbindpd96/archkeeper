@@ -1,0 +1,21 @@
+{
+  "name": "Cursor",
+  "foundBy": [".cursor"],
+  "rules": "AGENTS.md",
+  "skills": ".claude/skills/",
+  "claudeHooks": "unknown",
+  "runs": [
+    { "path": ".cursor/hooks.json", "holds": "hooks", "program": "Cursor, now Grok Build" },
+    { "path": ".cursor/mcp.json", "holds": "servers", "program": "Cursor, now Grok Build" },
+    { "path": ".cursor/permissions.json", "holds": "permissions", "program": "Cursor, now Grok Build" },
+    { "path": ".cursor/environment.json", "holds": "cloud setup", "program": "Cursor, now Grok Build" },
+    { "path": ".grok/config.toml", "holds": "server settings", "program": "Cursor, now Grok Build" },
+    { "path": ".grok/hooks", "holds": "hook folder", "program": "Cursor, now Grok Build" }
+  ],
+  "sources": {
+    "read": "2026-12-28",
+    "rules": "https://docs.grok.com/build/agents-window/rules",
+    "skills": "https://docs.grok.com/build/agents-window/skills",
+    "hooks": "https://docs.grok.com/build/agents-window/reference/third-party-hooks"
+  }
+}

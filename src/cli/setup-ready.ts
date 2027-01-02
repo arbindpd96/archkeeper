@@ -11,6 +11,7 @@ import { toolsLeft } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import { startCommand } from './init-report.js';
 import type { InitRun } from './init-run.js';
+import { stepTexts } from './init-stop-check.js';
 import { nextSteps, type Step } from './look/blocks.js';
 import { beside, type Content, fold, toned } from './look/lines.js';
 import { building } from './look/motion.js';
@@ -60,7 +61,7 @@ export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][
   return [
     ...besideYours(theme, sidecars, brand),
     nextSteps(theme, steps),
-    more.flatMap((text) => point(theme, text)),
+    more.flatMap((text) => point(theme, ...stepTexts(text))),
     ...tools.map((tool) => toolLines(theme, tool)),
     backupLine(theme, backup),
     namesExtras ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`)) : [],

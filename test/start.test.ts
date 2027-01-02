@@ -122,6 +122,7 @@ describe('the start screen in a project that is set up', () => {
     expect(ran.asked[1]).toContain('Which part?');
     expect(ran.asked[1]).toContain('knowledge (on)');
     expect(labels(ran.asked[1])).not.toContain('base');
+    expect(labels(ran.asked[1])).not.toContain('turn');
     const after = await runStart(dir, [], { ...PERSON, answers: ['parts', undefined] });
     expect(after.asked[1]).toContain('knowledge (off)');
     expect(after.code).toBe(1);

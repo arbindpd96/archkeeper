@@ -17,6 +17,7 @@ import {
   edit,
   LOCK,
   NEXT,
+  OWN_STOP_HOOKS,
   read,
   reportOf,
   SETTINGS,
@@ -172,7 +173,8 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
   });
 
   it("makes init's line true: once the config leaves the stop check out, update removes its hook", async () => {
-    const dir = await initialisedProject({ args: ['--preset', 'full', '--stop-check'] });
+    const args = ['--preset', 'full', '--stop-check'];
+    const dir = await initialisedProject({ args, catalog: OWN_STOP_HOOKS });
     const left = await runInit(dir, ['--yes', '--modules', '-stop-check']);
     expect(left.stdout).toContain('until update removes its hook');
     expect(existsSync(path.join(dir, TEST_BRAND.hookDir, 'stop-check.mjs'))).toBe(true);
@@ -184,7 +186,8 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
   });
 
   it('says why the stop check still runs while update keeps a hook whose registration the user changed', async () => {
-    const dir = await initialisedProject({ args: ['--preset', 'full', '--stop-check'] });
+    const args = ['--preset', 'full', '--stop-check'];
+    const dir = await initialisedProject({ args, catalog: OWN_STOP_HOOKS });
     configure(dir, { modules: { remove: ['stop-check'] } });
     edit(dir, SETTINGS, (text) => text.replace('"timeout": 600', '"timeout": 900'));
     const result = await runUpdate(dir, ['--yes']);

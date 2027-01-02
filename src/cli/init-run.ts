@@ -1,4 +1,4 @@
-import type { Agent } from './init-agents.js';
+import type { CodingAgent } from '../core/agents.js';
 import type { LintLeft } from './init-lint.js';
 import type { ConfigAnswers } from './project-config.js';
 import type { Planned, Run } from './run.js';
@@ -17,7 +17,7 @@ export interface InitFlags {
   /** Install Superpowers without a question: the yes a scripted run gives, which `--yes` alone never is. */
   readonly installSuperpowers?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
-  readonly agents?: readonly Agent[];
+  readonly agents?: readonly CodingAgent[];
   /** The permission preset, `strict`, `normal` or `relaxed`, which the config records (ADR-0023). */
   readonly permissions?: string;
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */

@@ -1,0 +1,54 @@
+name: Support my coding agent
+description: Tell us what your agent reads, so that setup can name it
+labels: ['type:feature', 'status:triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can also [add it yourself](https://github.com/arbindpd96/archkeeper/blob/main/docs/add-your-agent.md).
+  - type: input
+    id: name
+    attributes:
+      label: Which agent, and which version?
+    validations:
+      required: true
+  - type: dropdown
+    id: rules
+    attributes:
+      label: Does it read AGENTS.md by itself?
+      options:
+        - 'Yes'
+        - 'No, it reads another file'
+        - I am not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: skills
+    attributes:
+      label: Where does it look for skills?
+      options:
+        - .agents/skills/
+        - .claude/skills/
+        - In both
+        - Somewhere else, or it has no skills
+        - I am not sure
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Where does its documentation say so?
+      description: The address of each page. If it reads another file for rules, name that file here.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: Have you tried it with archkeeper?
+      description: What worked and what did not. Leave out anything private, since this issue is public.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to help?
+      options:
+        - label: I can add it, or try it on my computer

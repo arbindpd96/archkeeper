@@ -3,6 +3,7 @@ import { npxLine } from '../core/command-words.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { counted } from '../core/text.js';
+import { stepTexts } from './init-stop-check.js';
 import { badge, type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
@@ -125,9 +126,11 @@ function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting, noGi
 
 function numbered(theme: Theme, steps: readonly string[]): string[] {
   const [only] = steps;
-  if (steps.length === 1 && only !== undefined) return fold(theme, only);
+  if (steps.length === 1 && only !== undefined) return stepTexts(only).flatMap((text) => fold(theme, text));
   return rows(
     theme,
-    steps.map((text, i): Row => ({ label: String(i + 1), text })),
+    steps.flatMap((step, i) =>
+      stepTexts(step).map((text, part): Row => ({ label: part === 0 ? String(i + 1) : '', text })),
+    ),
   );
 }

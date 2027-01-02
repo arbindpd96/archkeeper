@@ -8,6 +8,7 @@ import { repeatedKeyFinding } from '../core/json-entries.js';
 import { withValue } from '../core/json-set.js';
 import type { Catalog } from '../core/loader.js';
 import { gitConflict } from '../core/merge3/marked-conflict.js';
+import { helperWords, isHelper, partIds } from '../core/parts.js';
 import type { Plan } from '../core/plan.js';
 import { RETIRED_MODULES } from '../core/retired-modules.js';
 import type { Stack } from '../core/schema-parts.js';
@@ -65,14 +66,12 @@ export function readExistingConfig(rootReal: string, brand: Brand): ExistingConf
 }
 
 function refuseUnknown(id: string, catalog: Catalog): void {
-  if (catalog.modules.has(id)) return;
-  const known = [...catalog.modules.keys()].join(', ');
-  throw new UsageError({
-    file: '--parts',
-    location: '',
-    problem: `${quoted(id)} is not a module`,
-    hint: `use +id or -id with one of ${known}`,
-  });
+  const known = partIds(catalog);
+  if (known.includes(id)) return;
+  const words = isHelper(id, catalog)
+    ? helperWords(id, catalog)
+    : { problem: `${quoted(id)} is not a module`, hint: `use +id or -id with one of ${known.join(', ')}` };
+  throw new UsageError({ file: '--parts', location: '', ...words });
 }
 
 interface ModuleLists {
@@ -84,16 +83,21 @@ function withItem({ add, remove }: ModuleLists, item: string, catalog: Catalog):
   const id = item.replace(/^[+-]/, '');
   const removing = item.startsWith('-');
   const without = (ids: readonly string[]): string[] => ids.filter((name) => name !== id);
-  if (removing && RETIRED_MODULES.has(id)) return { add: without(add), remove: without(remove) };
+  const isNamedHelper = isHelper(id, catalog) && [...add, ...remove].includes(id);
+  if (removing && (RETIRED_MODULES.has(id) || isNamedHelper)) {
+    return { add: without(add), remove: without(remove) };
+  }
   refuseUnknown(id, catalog);
-  return removing
-    ? { add: without(add), remove: [...new Set([...remove, id])] }
-    : { add: [...new Set([...add, id])], remove: without(remove) };
+  if (removing) return { add: without(add), remove: [...new Set([...remove, id])] };
+  const needed = catalog.modules.get(id)?.manifest.requires ?? [];
+  const isInTheWay = (name: string): boolean => needed.includes(name) && isHelper(name, catalog);
+  return { add: [...new Set([...add, id])], remove: without(remove).filter((name) => !isInTheWay(name)) };
 }
 
 /**
  * Applies `--parts +id,-id` to the config's own `add` and `remove` lists; an unknown id is refused.
- * A bare `id` adds a module, and an id moves out of the other list. A module that is gone only leaves both lists.
+ * A bare `id` adds a module, and an id moves out of the other list. A module that is gone only leaves both lists, and
+ * so does one that only comes with others.
  */
 export function moduleChanges(
   value: string | undefined,

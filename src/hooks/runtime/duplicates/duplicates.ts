@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { quoted } from '../../../core/text.js';
@@ -6,10 +7,12 @@ import type { HookContext, HookModule } from '../launch.js';
 import { realOrUndefined, slashed } from '../../../system/project.js';
 import { type FunctionCode, functionsIn, type Language } from './functions.js';
 import { languageOf, projectIndex, readSource, sourceFilesOf } from './index-store.js';
+import { keepsList, LIST_PATH, updateList } from './list.js';
 import { findMatches, type Match } from './matches.js';
 
 // With Node.js's start, git's listing and the answer itself, this keeps the hook inside its 200 ms (ADR-0017).
 const INDEX_BUDGET_MS = 40;
+const START_BUDGET_MS = 120;
 const MAX_MATCHES = 3;
 const MAX_NAMES = 300;
 const MAX_CONTEXT = 1500;
@@ -63,9 +66,12 @@ export function checkEdit(
   const real = realOrUndefined(path.resolve(projectDir, stringField(payload, 'cwd') ?? '', given ?? ''));
   const edited = slashed(path.relative(realOrUndefined(projectDir) ?? projectDir, real ?? projectDir));
   const language = languageOf(edited);
-  const files = language === undefined ? [] : sourceFilesOf(projectDir, edited);
-  if (language === undefined || !files.includes(edited)) return noAnswer();
-  const { functions, namesBefore } = projectIndex(projectDir, files, edited, budgetMs);
+  if (language === undefined) return noAnswer();
+  const files = sourceFilesOf(projectDir, edited);
+  if (!files.includes(edited)) return noAnswer();
+  const index = projectIndex(projectDir, files, edited, budgetMs);
+  updateList(projectDir, index);
+  const { functions, namesBefore } = index;
   const read = (file: string): string => readSource(projectDir, file);
   const written = addedFunctions(payload, read(edited), language, namesBefore);
   if (written.length === 0) return noAnswer();
@@ -73,16 +79,50 @@ export function checkEdit(
   return report(edited, findMatches(written, language, others, read));
 }
 
+// session-start greets whoever lacks this folder, so where that hook is, only it makes the folder at a start. If the
+// folder is not there by now, the list waits for the first edit.
+const isLeftToSessionStart = (projectDir: string): boolean =>
+  !existsSync(path.join(projectDir, BRAND.stateDir, 'local')) &&
+  existsSync(path.join(projectDir, BRAND.hookDir, 'session-start.mjs'));
+
+/**
+ * Brings the index and the lookup list up to date with what changed outside Claude Code.
+ * It says nothing, unless the list could not be written: Claude is told to look there first, and it may be anybody's.
+ */
+export function catchUp({ projectDir }: HookContext, budgetMs: number): Answer {
+  const isKept = keepsList(projectDir);
+  const files = isKept ? sourceFilesOf(projectDir, '') : [];
+  if (isLeftToSessionStart(projectDir)) return noAnswer();
+  // No files also when git did not answer in time: a list that is missing for a while is better than an old one.
+  const index = files.length > 0 ? projectIndex(projectDir, files, '', budgetMs) : undefined;
+  const saved = updateList(projectDir, index);
+  if (saved?.written !== false || !isKept) return noAnswer();
+  const text = `${BRAND.displayName} could not write ${LIST_PATH}, so what stands there may be wrong. Search the code instead.`;
+  return { ...additionalContext('SessionStart', text, MAX_CONTEXT), note: saved.problem };
+}
+
+// The time since the process began counts, so a slow start of Node.js or git leaves less for reading files.
+const answer: HookModule['answer'] = (input, context) =>
+  stringField(input.payload, 'hook_event_name') === 'SessionStart'
+    ? catchUp(context, START_BUDGET_MS - performance.now())
+    : checkEdit(input, context);
+
 const SAMPLE = 'const add = (a, b) => a + b;';
 
 /**
  * duplicates: tells Claude when a function it just added looks much like one the project already has.
  * It reads module-level functions in TypeScript, JavaScript and Python. It never blocks, and says nothing whenever it
- * cannot tell.
+ * cannot tell. At an edit and at a session's start it also keeps the lookup list up to date.
  */
 export const duplicates: HookModule = {
-  answer: checkEdit,
+  answer,
   samples: [
+    {
+      name: 'a session start in a folder without git',
+      payload: { hook_event_name: 'SessionStart', source: 'startup' },
+      expect: 'allow',
+      files: { 'a.ts': SAMPLE },
+    },
     {
       name: 'a function in a folder without git',
       payload: { tool_input: { file_path: 'a.ts', content: SAMPLE } },

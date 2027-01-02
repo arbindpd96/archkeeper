@@ -13,7 +13,7 @@ export const PART_LINES: Readonly<Record<string, string>> = {
   knowledge: 'decisions and words, /decide and /why',
   'nextjs-rules': 'rules for Next.js',
   permissions: 'how often Claude Code asks you',
-  proof: 'asks Claude to say what it changed and ran',
+  proof: 'asks Claude for a passed check and a report',
   'python-rules': 'rules for Python',
   'react-rules': 'rules for React',
   resolve: '/resolve, which settles conflicts with you',

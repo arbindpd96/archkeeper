@@ -5,13 +5,14 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   realpathSync,
   renameSync,
-  rmSync,
   writeSync,
 } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../../core/brand.js';
+import { removeWithRetry, withRetry } from '../../system/busy-files.js';
 import { isInside, NO_FOLLOW, readRegularFile } from '../../system/project.js';
 
 const PRIVATE_FOLDER = 0o700;
@@ -26,6 +27,10 @@ const CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL |
 /** The outcome of a state write: written, or skipped with the reason the hook reports on stderr. */
 export type StateWrite = { readonly written: true } | { readonly written: false; readonly problem: string };
 
+/** The outcome of {@link prepareLocalState}: as of a write, and whether the folder was not there before. */
+export type Prepared =
+  { readonly written: true; readonly isNew: boolean } | { readonly written: false; readonly problem: string };
+
 /** A path under `local/`, then the project's real root. */
 type Checked = readonly [checked: string, rootReal: string];
 
@@ -37,11 +42,12 @@ function refused(folder: string, problem: string): never {
 // Every folder on the way must be a real one that lies inside the project. A missing one is created only for a write,
 // so a read changes nothing on disk.
 function ensureRealFolder(folder: string, rootReal: string, create: boolean): void {
-  const stats = lstatSync(folder, { throwIfNoEntry: false });
+  let stats = lstatSync(folder, { throwIfNoEntry: false });
   if (stats === undefined) {
     if (!create) refused(folder, 'does not exist');
-    mkdirSync(folder, { mode: PRIVATE_FOLDER });
-    return;
+    // Recursive, so that it is no error when another hook makes the folder first.
+    mkdirSync(folder, { mode: PRIVATE_FOLDER, recursive: true });
+    stats = lstatSync(folder);
   }
   if (stats.isSymbolicLink()) refused(folder, 'is a symlink');
   if (!stats.isDirectory()) refused(folder, 'is not a folder');
@@ -68,18 +74,23 @@ function writeExclusively(file: string, content: string, rootReal: string): void
     } finally {
       closeSync(descriptor);
     }
-    renameSync(temp, file);
+    withRetry(() => {
+      renameSync(temp, file);
+    });
   } catch (error) {
-    rmSync(temp, { force: true });
+    removeWithRetry(temp);
     throw error;
   }
 }
+
+/** A list that cannot be opened for a moment must not count as missing: the next write would start it afresh. */
+const readSmall = (file: string): string | null => withRetry(() => readRegularFile(file, MAX_STATE_BYTES));
 
 // Whatever creates local/ writes its .gitignore of `*`, which ignores the folder and itself (ADR-0014). A read asks for
 // it too, so it never takes state that a refused write could not have made or replaced.
 function ensureIgnoreAll(local: string, rootReal: string, create: boolean): void {
   const ignore = path.join(local, IGNORE_FILE);
-  const text = hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null;
+  const text = hasFile(ignore) ? readSmall(ignore) : null;
   if (text?.replaceAll('\r', '').trim() === '*') return;
   if (!create) refused(ignore, 'does not ignore everything');
   writeExclusively(ignore, IGNORE_ALL, rootReal);
@@ -137,10 +148,12 @@ export function writeState(
  * What a skill writes there later, such as the active-feature pointer, is then ignored from the start.
  * A refused folder is left alone, and the reason returned for the hook to report.
  */
-export function prepareLocalState(projectDir: string, brand: Brand = BRAND): StateWrite {
+export function prepareLocalState(projectDir: string, brand: Brand = BRAND): Prepared {
   try {
+    const local = path.join(projectDir, brand.stateDir, 'local');
+    const isNew = lstatSync(local, { throwIfNoEntry: false }) === undefined;
     localFolder(projectDir, brand, true);
-    return { written: true };
+    return { written: true, isNew };
   } catch (error) {
     return { written: false, problem: error instanceof Error ? error.message : String(error) };
   }
@@ -152,9 +165,35 @@ export function prepareLocalState(projectDir: string, brand: Brand = BRAND): Sta
  */
 export function readState(projectDir: string, name: string, brand: Brand = BRAND): string | null {
   try {
-    return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
+    return readSmall(stateFile(projectDir, name, brand, false)[0]);
   } catch {
     return null;
+  }
+}
+
+/** Removes `<state dir>/local/<name>` if it is there, and says whether it could. An unsafe folder is left alone. */
+export function removeState(projectDir: string, name: string, brand: Brand = BRAND): boolean {
+  try {
+    return removeWithRetry(stateFile(projectDir, name, brand, false)[0]);
+  } catch {
+    return false;
+  }
+}
+
+/** The files in the folder `<state dir>/local/<folder>` and when each was saved; none where the folder is missing. */
+export function listState(
+  projectDir: string,
+  folder: string,
+  brand: Brand = BRAND,
+): { readonly name: string; readonly savedAt: number }[] {
+  try {
+    const dir = path.dirname(stateFile(projectDir, `${folder}/any`, brand, false)[0]);
+    return readdirSync(dir).flatMap((name) => {
+      const stats = lstatSync(path.join(dir, name), { throwIfNoEntry: false });
+      return stats?.isFile() === true ? [{ name, savedAt: stats.mtimeMs }] : [];
+    });
+  } catch {
+    return [];
   }
 }
 

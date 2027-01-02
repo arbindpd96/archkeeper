@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { exitWith } from './lib.mjs';
+import { announce, chosenCalls, claude, say, signedInVersion, testOf, UNANSWERED } from './live-claude.mjs';
 import {
   ASKED,
   GUARDED,
@@ -24,10 +23,6 @@ const USAGE = 'Usage: node scripts/live-permissions.mjs [--dry-run] [--only T1|T
 const MINUTES_PER_CALL = 3;
 const MAX_TURNS = 12;
 const MAX_USD_PER_CALL = 0.5;
-const UNANSWERED = "can't be answered this way";
-// A Claude Code or npm that started this script must not change how the runs behave.
-const INHERITED =
-  /^(npm_.*|CLAUDECODE|CLAUDE_CODE_CHILD_SESSION|CLAUDE_CODE_ENTRYPOINT|CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR)$/i;
 
 // The log names a check only when Claude Code asks the classifier itself, and `0` makes it do so. From 16 February
 // 2027 newer versions ignore the `0`: https://code.claude.com/docs/en/auto-mode-classifier-billing
@@ -112,7 +107,6 @@ const CLAIMS = [
   },
 ];
 
-const testOf = (id) => id.slice(0, 2);
 const debugLog = (project) => path.join(project, 'debug.log');
 
 /** The arguments of one run. Every flag is on https://code.claude.com/docs/en/cli-reference */
@@ -139,31 +133,6 @@ function claudeArgs(project, { commands, auto }) {
     ],
     ...(auto ? ['--debug-file', debugLog(project)] : []),
   ];
-}
-
-/** Starts claude without a shell. */
-function claude(args, { env = {}, ...options }) {
-  const kept = Object.entries(process.env).filter(([name]) => !INHERITED.test(name));
-  return spawnSync('claude', args, {
-    encoding: 'utf8',
-    env: { ...Object.fromEntries(kept), ...env },
-    ...options,
-  });
-}
-
-/** Returns the version of a signed-in Claude Code. The account's details in the status are never read. */
-function signedInVersion() {
-  const version = /\d+\.\d+\.\d+/.exec(claude(['--version'], { timeout: 30_000 }).stdout ?? '')?.[0];
-  if (version === undefined) {
-    exitWith('live-permissions: `claude --version` did not answer. Is it on PATH?', 1);
-  }
-  if (claude(['auth', 'status'], { stdio: 'ignore', timeout: 30_000 }).status !== 0) {
-    exitWith(
-      'live-permissions: Claude Code is not signed in. Run `claude`, sign in, then start this again.',
-      1,
-    );
-  }
-  return version;
 }
 
 /** What the hook logged in one run, in order. */
@@ -269,35 +238,22 @@ function runAll(calls, projects) {
   return new Map(runs);
 }
 
-const say = (...lines) => process.stdout.write(`${lines.join('\n')}\n`);
-
-/** Says what will happen, before anything is started. */
-function announce(work, count) {
-  say(
-    `This works only in a new temporary folder: ${work}`,
-    'It changes none of your settings or projects. Claude Code and npm may keep their usual records in your home folder.',
-    `It makes ${count} calls to Claude (model haiku), one after the other. Each stops after ${MAX_TURNS} turns,`,
-    `${MINUTES_PER_CALL} minutes or about $${MAX_USD_PER_CALL}: together at most ${count * MINUTES_PER_CALL} minutes and about $${count * MAX_USD_PER_CALL}.`,
-    'The folder stays, so you can look at it. A debug.log in it can hold private details: send it to nobody.',
-    'You can stop it with Ctrl+C; then there is no result to copy.',
-    '',
-  );
-}
-
 /** Prepares the projects, then prints the calls or makes them and prints the result. */
 function main({ dryRun, only }) {
   const isChosen = (id) => only === undefined || testOf(id) === only;
   const calls = CALLS.filter(({ id }) => isChosen(id));
   const claims = CLAIMS.filter(({ call }) => isChosen(call));
   const work = realpathSync(mkdtempSync(path.join(tmpdir(), 'live-permissions-')));
-  announce(work, calls.length);
+  const limits = { minutes: MINUTES_PER_CALL, turns: MAX_TURNS, usd: MAX_USD_PER_CALL };
+  const warning = 'A debug.log in it can hold private details: send it to nobody.';
+  announce({ work, calls: calls.length, ...limits, warning });
   const projects = new Map(calls.map((call) => [call.id, prepare(work, call)]));
   if (dryRun) {
     for (const call of calls) say(JSON.stringify(['claude', ...claudeArgs(projects.get(call.id), call)]));
     say('Dry run: nothing was started.');
     return;
   }
-  const version = signedInVersion();
+  const version = signedInVersion('live-permissions');
   const runs = runAll(calls, projects);
   say(
     '',
@@ -312,12 +268,4 @@ function main({ dryRun, only }) {
   );
 }
 
-/** Reads the arguments, or exits with the usage. */
-function parseArguments(args) {
-  const [flag, only, ...more] = args.filter((arg) => arg !== '--dry-run');
-  const isKnown = flag === '--only' && CALLS.some(({ id }) => testOf(id) === only) && more.length === 0;
-  if (flag !== undefined && !isKnown) exitWith(USAGE, 2);
-  return { dryRun: args.includes('--dry-run'), only };
-}
-
-main(parseArguments(process.argv.slice(2)));
+main(chosenCalls(CALLS, USAGE));

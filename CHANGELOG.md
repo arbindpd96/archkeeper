@@ -1,5 +1,47 @@
 # archkeeper
 
+## 0.4.0
+
+### What you get
+
+- **One command to remember.** `npx archkeeper` looks at your folder, says what it found and asks what you want to do. It has a new look, and nothing is written before your yes.
+- **Plain names.** In the terminal: `setup`, `check`, `scan`, `parts` and `remove`. In Claude Code: `/start`, `/save`, `/decide`, `/map` and `/fix`. `check` shows the three findings that matter most; `--verbose` shows all.
+- **The commands live in your project,** as `/why` and never as `/archkeeper:why`, so a teammate has them after a pull.
+- **Set up from inside Claude Code.** The plugin's one command, `/archkeeper:setup`, shows the plan, asks which size you want, and writes only after your yes. It also brings five agents, and nothing else.
+- **archkeeper asks you before many commands that delete what git cannot bring back:** a database, cloud resources, a container's data, or the history of a repository. For example `terraform destroy`, `docker compose down -v`, `prisma migrate reset`, a `drop table` or `git filter-repo`. [The whole list](https://github.com/arbindpd96/archkeeper/blob/main/docs/guards.md#databases-cloud-and-containers).
+- **No is picked where a yes takes protection away:** before `remove`, and before `parts off` or `update` when a guard or a protecting rule goes.
+- **A session starts with what you ask.** While no feature is in progress, Claude is told to answer first, and to offer `/start` once after that, when the work will clearly take more than one session.
+- **For long conversations:** when Claude Code shortens one, archkeeper asks for a summary that keeps your next step, your decisions and what failed. `check` tells you when a next step was lost anyway.
+- **Your own checks without a question.** `setup --permissions relaxed` lets Claude run your project's build, test, lint and type check commands without asking. It shows each command with its script before your yes. The permission stays when somebody changes the script later.
+- **Less for Claude to read.** The rules archkeeper writes ask Claude to read only the part it needs and to keep the output of test runs short. `check` says when the map, the decisions or the notes of a feature have grown too big.
+- **A page that starts from your trouble:** [What is bothering you?](https://github.com/arbindpd96/archkeeper/blob/main/docs/problems.md)
+
+### What changes for a project with 0.3.x
+
+**Update the project first, then the plugin.**
+
+```sh
+npx archkeeper@latest update
+```
+
+It shows the plan and asks before it writes. Commit the result and restart Claude Code.
+
+- **Then the plugin, if you installed it:** `claude plugin marketplace update archkeeper`, then `claude plugin update archkeeper@archkeeper --scope <scope>`. `check` prints both with your scope. Between the updates you see each command twice.
+- **If you use the plugin in several projects, update all of them first, then the plugin.** The new plugin no longer brings the commands, so a project that still takes them from there has none until you update it.
+- **The new name of each slash command:** `/new-feature` is now `/start`, `/handoff` is `/save`, `/adr` is `/decide`, `/update-map` is `/map` and `/doctor-fix` is `/fix`.
+- **The slash commands get their short names.** One you changed stays and keeps working under its old name, and one you deleted does not come back. If your project has a command of its own called `/start`, `/save`, `/decide`, `/map` or `/fix`, yours stays and archkeeper's keeps its old name there. `update` says so, and `check` lists it.
+- **If your project took its commands from the plugin,** `update` writes them into the project as files. It also takes archkeeper's offer of the plugin out of `.claude/settings.json`. Claude Code then turns the plugin off for everybody who installed it for the project, and `update` names the two commands that bring the five agents back.
+- **Three options are gone:** `--skills`, `--offer-plugin` and `--no-offer-plugin`. A script that passes one stops with "unknown option" and writes nothing. Everything else in scripts and CI is as before: the old names `init`, `doctor`, `uninstall`, `inspect`, `modules` and `tokens`, the exit codes, and the fields of `--json`.
+- **In a team, update together.** One person updates and commits; the others pull and restart Claude Code. From then on an older archkeeper stops in this project with an error and changes nothing, so everyone uses `npx archkeeper@latest`.
+  - **If a build server runs `npx archkeeper check --strict` or `update --check`,** it takes the newest version. So both fail from this release until someone has updated the project and committed. To choose the day, write the version into both: [For a team](https://github.com/arbindpd96/archkeeper/blob/main/docs/check.md#for-a-team).
+- **The new questions before a delete** only ask and never block. To block one for everybody, add it to [`denyCommands`](https://github.com/arbindpd96/archkeeper/blob/main/docs/guards.md#options). Where nobody can answer, as in a `claude -p` run, a command it would ask about does not run.
+- **The guard, archkeeper's check of each command, reads a value written in the same command,** as in `D=/tmp/work; $D/run.sh`. This one now passes, and a delete is judged by the folder the variable names. [Counted once](https://github.com/arbindpd96/archkeeper/blob/main/benchmarks/agent-commands/README.md) on 2,000 commands that Claude Code typed in public projects, 0.4.0 asks about 61 (0.3.2: 109), lets 1,912 through (1,861) and blocks 27 (30). That is one list from 15 projects, most from one company and mostly Go, and a command that passes is not proven harmless.
+- **The wait before each command is a little longer:** 55 ms now, 48 ms in 0.3.2, measured on one Mac, because the guard looks at more.
+- **No question for an edit that cannot happen.** When the text Claude wants to replace is no longer in the file, archkeeper leaves it to Claude Code, which refuses the edit. A secret in the new text is still blocked.
+- **More secret keys are stopped:** a random-looking value under a name such as `apiKey`, `clientSecret` or `accessToken` is now blocked too.
+- **Each question with choices says which answer Enter takes.**
+- **`setup` asks differently.** In a folder without git, making only new files needs no extra question. Superpowers and Spec Kit moved from a question to `setup --help`. Before you agree to a test command, `setup` and `update` show what it runs; a yes to the plan no longer covers it.
+
 ## 0.3.2
 
 Better answers from `inspect` and `doctor`, and a clearer description of what archkeeper is. To move from 0.3.1:

@@ -10,7 +10,7 @@ import { read, SETTINGS } from './update-helpers.js';
 const LOCAL = '.claude/settings.local.json';
 const WARNING = 'already has hooks of its own';
 const SECRET = 'my-private-script';
-const KIT_ARG = `\${CLAUDE_PROJECT_DIR}/${TEST_BRAND.hookDir}/memory-stop.mjs`;
+const KIT_ARG = `\${CLAUDE_PROJECT_DIR}/${TEST_BRAND.hookDir}/turn-checks.mjs`;
 
 const own = { type: 'command', command: `node ${SECRET}.mjs --token ${SECRET}` };
 const kit = { type: 'command', command: 'node', args: [KIT_ARG] };

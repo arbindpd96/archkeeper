@@ -1,0 +1,26 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": 1,
+  "id": "turn",
+  "description": "The one hook behind proof, feature-memory and stop-check: notes which checks ran, and speaks once when Claude stops.",
+  "presets": [],
+  "requires": ["base"],
+  "files": [{ "to": ".claude/settings.json", "strategy": "json", "target": "project" }],
+  "hooks": [
+    {
+      "event": "PostToolUse",
+      "matcher": "Bash",
+      "script": "dist/hooks/turn-checks.mjs",
+      "timeout": 10,
+      "async": true
+    },
+    {
+      "event": "PostToolUseFailure",
+      "matcher": "Bash",
+      "script": "dist/hooks/turn-checks.mjs",
+      "timeout": 10
+    },
+    { "event": "Stop", "script": "dist/hooks/turn-checks.mjs", "timeout": 600 }
+  ],
+  "internal": true
+}

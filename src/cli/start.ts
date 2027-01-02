@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { NEWEST_LINE, npxLine, WORDS } from '../core/command-words.js';
+import { partIds } from '../core/parts.js';
 import { NO_LANGUAGE } from '../core/stack-profile.js';
 import { counted } from '../core/text.js';
 import type { Session } from './context.js';
@@ -177,7 +178,7 @@ async function downloadedFolder({ context, flags }: Session, theme: Theme): Prom
 
 async function partLine({ context, catalog }: Session, facts: StartFacts): Promise<string[] | undefined> {
   const on = facts.kind === 'known' ? (facts.written?.on ?? []) : [];
-  const parts = [...catalog.modules.keys()].filter((id) => id !== BASE);
+  const parts = partIds(catalog).filter((id) => id !== BASE);
   const choices = parts.map((id): Choice<string> => {
     const about = PART_LINES[id];
     const hint = on.includes(id) ? 'on' : 'off';

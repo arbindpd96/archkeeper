@@ -68,7 +68,7 @@ describe('the test guard keeps Claude working on failing tests, a limited number
     const last = stop(dir, true);
     expect(blockReason(last)).toBeUndefined();
     expect(messageOf(last)).toBe(
-      `${BRAND.displayName} stop check: "checker" still fails after 3 tries. Claude may stop, but the task is not done.`,
+      `${BRAND.displayName} stop check: "checker" still fails after 3 tries. Claude may stop, but the task is not done. /rewind (or Esc twice) takes the files and the conversation back to an earlier point; it does not undo what a shell command changed.`,
     );
     writeFiles(dir, { 'a.js': 'broken 5' });
     expect(blockReason(stop(dir, true))).toBeUndefined();

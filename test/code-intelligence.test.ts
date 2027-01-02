@@ -6,6 +6,10 @@ import { LANGUAGE_NAMES } from '../src/core/stack-profile.js';
 import { REPO_ROOT } from './helpers.js';
 
 const HEADING = '### 4.4 Code intelligence plugins';
+/** What Claude Code's table calls a language that detection names otherwise. */
+const OTHER_NAMES: ReadonlyMap<string, string> = new Map([['.NET', 'C#']]);
+/** The languages detection finds and Claude Code has no plugin for. */
+const WITHOUT_PLUGIN: readonly string[] = ['Zig'];
 
 /** The rows of the reference's table, without its header. */
 function referenceRows(): string[][] {
@@ -32,10 +36,26 @@ describe('CODE_INTELLIGENCE', () => {
     expect(rows).toHaveLength(13);
   });
 
-  it.each(Object.values(LANGUAGE_NAMES))('has one plugin for %s, which detection can find', (name) => {
-    const found = CODE_INTELLIGENCE.filter(({ language }) => language.split(' and ').includes(name));
+  const pluginsFor = (name: string): string[] =>
+    CODE_INTELLIGENCE.filter(({ language }) =>
+      language.split(' and ').includes(OTHER_NAMES.get(name) ?? name),
+    ).map(({ plugin }) => plugin);
+  const names = Object.values(LANGUAGE_NAMES);
 
-    expect(found).toHaveLength(1);
+  it.each(names.filter((name) => !WITHOUT_PLUGIN.includes(name)))(
+    'has one plugin for %s, which detection can find',
+    (name) => {
+      expect(pluginsFor(name)).toHaveLength(1);
+    },
+  );
+
+  it.each(WITHOUT_PLUGIN)('has none for %s, which detection can find', (name) => {
+    expect(names).toContain(name);
+    expect(pluginsFor(name)).toEqual([]);
+  });
+
+  it('has the plugin of C# for .NET', () => {
+    expect(pluginsFor(LANGUAGE_NAMES.dotnet)).toEqual(['csharp-lsp']);
   });
 });
 

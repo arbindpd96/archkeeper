@@ -12,14 +12,15 @@ All three are hooks: small programs that Claude Code starts by itself ([ADR-0015
 
 ## Format on edit
 
-`setup` installs format-on-edit where it finds prettier, biome or ruff, and records the tools it finds as the part's `formatters` and `linters` in `.archkeeper/config.json`; it never changes a value the config already has. After each Edit, Write or MultiEdit of a file inside the project, the hook runs the tools that take the file's extension:
+`setup` installs format-on-edit where it finds prettier, biome or ruff, or a `go.mod` in the project's root, and records the tools it finds as the part's `formatters` and `linters` in `.archkeeper/config.json`; it never changes a value the config already has. After each Edit, Write or MultiEdit of a file inside the project, the hook runs the tools that take the file's extension:
 
 - prettier formats scripts (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`), JSON, CSS, SCSS, Less, GraphQL, HTML, Vue and YAML, but no Markdown, so archkeeper's marked blocks in `CLAUDE.md` and `AGENTS.md` keep their shape. biome formats scripts, JSON, CSS and GraphQL where prettier is not recorded.
 - eslint lints scripts, reporting errors only and fixing nothing.
 - For `.py` and `.pyi` files, `ruff format`, then `ruff check --fix`, or only `ruff check --fix` where black formats the project. ruff applies only the fixes it counts as safe, even where your ruff config sets `unsafe-fixes = true`.
+- gofmt formats `.go` files. It comes with Go and needs no settings. Where your config already has a list of `formatters`, add `"gofmt"` to it yourself.
 - Your own checks go in the part's `commands`, each a list of arguments that runs on every edited file with the file's absolute path added, such as `["node", "scripts/check.mjs"]`.
 
-Formatting happens silently. Lint errors that remain go back to Claude, quoted as data and cut to 40 lines, and Claude fixes them before moving on; a tool that failed or crashed on that edit is named on a line of its own as not Claude's to fix. No tool runs on a secrets file such as `.env`. Nothing is downloaded or run through a shell: a Node.js tool runs from its own package in `node_modules` with the Node.js that runs the hook, and ruff from `.venv` or PATH. A tool that is not installed is skipped with a one-time hint, and the tools share 25 seconds per edit: one still running then is killed, but a program it started, such as the native formatter biome's npm package starts, can keep running and may still write the file after the hook has answered, over an edit Claude makes next.
+Formatting happens silently. Lint errors that remain go back to Claude, quoted as data and cut to 40 lines, and Claude fixes them before moving on; a tool that failed or crashed on that edit is named on a line of its own as not Claude's to fix. No tool runs on a secrets file such as `.env`. Nothing is downloaded or run through a shell: a Node.js tool runs from its own package in `node_modules` with the Node.js that runs the hook, ruff from `.venv` or PATH, and gofmt from PATH alone, never from a folder of the project. A version manager's starter, such as that of asdf or mise, runs in its own folder, so your own default version formats, and the Python version comes from ruff's settings, not from `requires-python`. The same holds for ruff from scoop on Windows, which also starts from a folder named `shims`. Everything else starts in the project, a command you name in `commands` too. A tool that is not installed is skipped with a one-time hint, and the tools share 25 seconds per edit: one still running then is killed, but a program it started, such as the native formatter biome's npm package starts, can keep running and may still write the file after the hook has answered, over an edit Claude makes next.
 
 ### Your own ESLint, Prettier and Biome
 
@@ -42,6 +43,17 @@ The `duplicate-check` part, in `full`, runs none of your tools. After an Edit, W
 - Its index is a cache in `.archkeeper/local/duplicates/`, which git ignores and you can delete.
 - To turn it off: `npx archkeeper parts off duplicate-check`. In a new project, `setup --parts -duplicate-check` leaves it out from the start.
 
+The same hook keeps a lookup list in `.archkeeper/local/code-index.txt`: each function, class, type and exported constant with its file, line and arguments, and the methods of each class. One point in `CLAUDE.md` tells Claude to look a name up there first, and to search the code when it is not there.
+
+- It is brought up to date when a session starts and after each edit, for a fraction of a second each time. In a big project it fills over the first sessions and edits; its first line says how many files are still missing. So a name that is not in it may still exist.
+- A change that Claude makes with a shell command, such as `git switch`, gets into it at the next edit or session start.
+- It holds at most 3,000 files and 2,000,000 characters. A longer one leaves the methods out, then the last names, and says so in its first line.
+- A text in quotes, such as a default value, stands there as `"…"`. Only one short word that says what an argument may be is kept, as in `mode: "r" | "w"`.
+- The names of functions in a file that Claude may not read can stand in the list.
+- If archkeeper cannot write it, for example because it is a link, Claude is told at the session's start to search the code instead.
+- It stays on your computer.
+- To do without it, set `"options": { "duplicate-check": { "codeList": false } }` in `.archkeeper/config.json` and run `npx archkeeper update`.
+
 ## Tests before done
 
 - It is off until you say yes to your test command.
@@ -51,13 +63,14 @@ The `duplicate-check` part, in `full`, runs none of your tools. After an Edit, W
 
 ### Turn it on
 
-`setup` shows the test command it found and sets it only if you say yes, or when you pass `--stop-check`. It proposes `npm run test` where `package.json` has a test script that exits on its own, whatever your package manager, else `pytest`. Yarn Plug'n'Play installs no `node_modules`, so npm cannot run your test script's tools there and `setup` proposes no npm command; set `nodeLinker: node-modules` in `.yarnrc.yml` to use the check.
+`setup` shows the test command it found and sets it only if you say yes, or when you pass `--stop-check`. It proposes `npm run test` where `package.json` has a test script that exits on its own, whatever your package manager, else `pytest`. For any other project, such as one in Go or Rust, it proposes nothing, even where `AGENTS.md` names a test command: it prints the line for `.archkeeper/config.json`, you put [your command](#the-command) in, and `update` asks for your yes. Yarn Plug'n'Play installs no `node_modules`, so npm cannot run your test script's tools there and `setup` proposes no npm command; set `nodeLinker: node-modules` in `.yarnrc.yml` to use the check.
 
 Your yes covers the command as your project defines it at that moment, in that folder on that computer. For npm that includes every script in the project's own `package.json`, and the `.npmrc` there and in each folder above up to your home folder, since npm takes a workspace root's. It does not include the scripts of workspace packages below the project. `setup` and `update` show the script before they ask. When any of these changes, or in a new clone or worktree, the check runs nothing and tells you once; run `update` in a terminal to see the command and agree again. No hook can agree for you, and neither can a scripted `setup` or `update` without `--stop-check`. That flag agrees only to the command `setup` detects itself, so another one your config names needs your yes in a terminal.
 
 ### When it runs
 
 - **Only for new changes.** A set of changes that has passed or failed before is not checked again. Work Claude commits before it stops is not checked; when the check had just failed on that work, you are told.
+- **Not a second time.** When Claude ran the very same command by itself after its last change and it passed, the check does not run it again. That needs the part `proof`, which every size has.
 - **Twice, if there is time.** A failing command is run once more. When it then passes, you are told that a test may be flaky and Claude stops as usual.
 - **What Claude gets.** The last lines of a failure, quoted as data. When Claude changed nothing since the last failure, it may stop before the third try.
 - **Your own changes count too.** A failure in your work, such as a test you wrote before the code, reaches Claude as well: it fixes what its changes caused and tells you about any other.

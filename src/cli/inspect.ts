@@ -55,7 +55,7 @@ function runInspect(session: Session, folder: string, verbose: boolean): number 
   const { context, info, catalog } = session;
   const [root, rootReal] = folderOf(session, folder);
   const view = inspectView(rootReal);
-  const listing = inspectFolder(view, kitHooksOf(catalog.modules.values(), context.brand));
+  const listing = inspectFolder(view, kitHooksOf(catalog.modules.values(), context.brand), catalog.agents);
   const isClean = Object.values(listing.counts).every((count) => count === 0);
   const report: InspectReport = {
     reportVersion: REPORT_VERSION,

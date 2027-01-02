@@ -55,8 +55,6 @@ The full guide is in `CONTRIBUTING.md`.
 
 <!-- archkeeper:begin agent-rules -->
 
-Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
-
 ## Principles
 
 1. **Think before coding.** State your assumptions. When a request is ambiguous, offer options or ask.
@@ -93,7 +91,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 `docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
 
-- Before creating anything new, check the map for code that already does the job.
+- Before creating anything new, check the map first.
 - After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/map`).
 
 <!-- archkeeper:end architecture-map -->
@@ -102,7 +100,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Feature memory
 
-Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step. The active feature is the one named in `.archkeeper/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
+Each feature's memory is `docs/features/<feature>/MEMORY.md`. The active feature is the one named in `.archkeeper/local/active-feature`, else, of those that say `Status: in progress`, the only one whose `Branch:` names the current git branch, else the only one, but in a second worktree not another branch's.
 
 - Before changing code, read the active feature's MEMORY.md fully, unless the session start says the rest can wait. With none in progress, do what the user asks; for work over several sessions, offer once, afterwards, to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/start <name>`). With several, take the one that fits and say so, or ask once.
 - Append each important decision to **Decisions** with date and reason.
@@ -119,7 +117,7 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 `docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
 
 - Before changing an established pattern, look up why it is so in these records (in Claude Code, `/why <topic>`).
-- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/decide <title>`).
+- Never contradict an accepted ADR: ask the user, then record a new one that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/decide <title>`).
 - Use the glossary's terms, and add one when a new term starts to matter.
 
 <!-- archkeeper:end knowledge -->
@@ -128,9 +126,9 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 
 ## Safety guards
 
-Ask the user before any destructive or irreversible shell command, and before reading or editing a `.env` file. In Claude Code, hooks guard this repository unless its config opts one out: guard-bash denies destructive shell commands and asks before irreversible ones, and guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
+Ask the user before any destructive or irreversible shell command, and before reading or editing a `.env` file. In Claude Code, hooks guard this repository unless its config opts one out. When a guard blocks a call, change the approach; never work around it.
 
-- Only Claude Code's deny rules still apply when a hook cannot run. Unless opted out, `Bash(rm -rf:*)` denies every `rm -rf`, even `rm -rf dist`: ask the user to run those.
+- Only Claude Code's deny rules still apply when a hook cannot run. Unless opted out, `Bash(rm -rf:*)` denies every command that begins with `rm -rf`, even `rm -rf dist`: ask the user to run those.
 - Unless opted out, Claude Code's `Read(**/.env.*)` rule also blocks reading templates such as `.env.example`.
 - Claude Code's guards ask when a loop, variable or `$(…)` picks a program, file, push target, API path or file mode: write it out.
 - Put long text, never a script, in a file with the Write tool.
@@ -143,13 +141,13 @@ Ask the user before any destructive or irreversible shell command, and before re
 
 ## Prove it works
 
-Before you say a task is done, end your message with:
+Before you call a task done, end your message, and any pull request, with:
 
-- **What changed:** the files and the behaviour, in a line or two.
+- **What changed:** files and behaviour, in 2 lines.
 - **What I ran:** each command and what it showed, or "not run" and why.
-- **Check it yourself:** one thing the person can do to see it work.
+- **Check it yourself:** one thing the person can do to see it.
 
-Never say that something works unless you ran it in this session.
+Never say that something works unless you ran it this session.
 
 <!-- archkeeper:end proof -->
 

@@ -171,13 +171,15 @@ describe('init, scripted', () => {
     });
     expect(read(dir, 'AGENTS.md')).not.toContain('npm run');
     expect(result.stdout).toContain(
-      'Modules: base, architecture-map, doctor-fix, feature-memory, format-on-edit, permissions, proof, python-rules, resolve, safety, stop-check',
+      'Modules: base, architecture-map, doctor-fix, format-on-edit, permissions, python-rules, resolve, safety, feature-memory, proof, stop-check',
     );
   });
 
   it.each([
     [['--stack', 'rust'], '--stack: "rust" is not a stack'],
     [['--parts', '+nope'], '--parts: "nope" is not a module'],
+    [['--parts', '+turn'], '--parts: turn is no part of its own'],
+    [['--parts', '-turn'], '--parts: turn is no part of its own'],
     [['--preset', 'huge'], '--preset: "huge" is not a preset'],
     [['--cwd', 'missing'], 'is not a folder'],
   ])('refuses %j before it asks or writes anything', async (args, message) => {
@@ -230,9 +232,9 @@ describe('init, interactive', () => {
     const positions = order.map((text) => result.transcript.indexOf(text));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
-    expect(result.asked[0]).toContain('small   the basics: notes, guards, memory - up to 1,500 tokens');
+    expect(result.asked[0]).toContain('small   the basics: notes, guards, memory - about 1,500 tokens');
     expect(result.asked[0]).toContain(
-      'full    all that, and test and double-code checks - up to 4,500 tokens',
+      'full    all that, and test and double-code checks - about 2,500 tokens',
     );
     expect(JSON.parse(read(dir, CONFIG))).toMatchObject({ preset: 'full' });
   });

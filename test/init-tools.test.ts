@@ -58,7 +58,7 @@ describe('init records the tools format-on-edit runs (#37)', () => {
 
   it.each([
     ['python', 'none was detected for Python'],
-    ['none', 'the project stack is none'],
+    ['none', 'the project stack has no TypeScript/JavaScript or Python'],
   ])(
     'names the stack in effect when --stack %s leaves out the one prettier was found for',
     async (stack, why) => {

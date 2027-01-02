@@ -1,6 +1,8 @@
+import { namedCommands } from './command-table.js';
 import { markdownTable } from './markdown-table.js';
+import { packageTest, testsJavaScript } from './package-commands.js';
 import type { Stack } from './schema-parts.js';
-import type { CommandPurpose, StackProfile } from './stack-profile.js';
+import { type CommandPurpose, LANGUAGE_NAMES, type ProjectView, type StackProfile } from './stack-profile.js';
 import type { TemplateScope } from './template.js';
 
 const PURPOSE_TEXT: Readonly<Record<CommandPurpose, string>> = {
@@ -18,13 +20,30 @@ const NONE_FOR_STACKS =
 // A backtick would close the code span a command sits in, and a bar would split its table row.
 const BREAKS_MARKDOWN = /[`|]/;
 
-function commandRows(profile: StackProfile, stack: readonly Stack[]): string[] {
-  const commands = profile.commands.filter(
-    (command) => stack.includes(command.stack) && !BREAKS_MARKDOWN.test(command.command),
+// A line of its own: in the table it would widen every row, which costs about four times as many tokens.
+function packageLines(view: ProjectView): string[] {
+  const found = packageTest(view);
+  if (found === undefined) return [];
+  const { command, example, tested, all, isCut } = found;
+  const count = isCut ? `at least ${String(tested)}` : `${String(tested)} of ${String(all)}`;
+  return [`Test one package with \`${command}\`, such as \`${example}\` (${count} have a test script).`];
+}
+
+function commandRows(profile: StackProfile, stack: readonly Stack[], view: ProjectView): string[] {
+  const commands = namedCommands(profile, stack, view).filter(
+    ({ command }) => !BREAKS_MARKDOWN.test(command),
   );
-  if (commands.length === 0) return [profile.commands.length === 0 ? NO_COMMANDS : NONE_FOR_STACKS];
-  const rows = commands.map((command) => [`\`${command.command}\``, PURPOSE_TEXT[command.purpose]]);
-  return markdownTable([['Command', 'What it does'], ...rows]);
+  const onePackage = stack.includes('ts') && testsJavaScript(profile, commands) ? packageLines(view) : [];
+  if (commands.length === 0) {
+    const none = profile.commands.length === 0 ? NO_COMMANDS : NONE_FOR_STACKS;
+    return onePackage.length === 0 ? [none] : onePackage;
+  }
+  const rows = commands.map(({ command, purpose, language }) => {
+    const name = language === undefined ? '' : ` (${LANGUAGE_NAMES[language]})`;
+    return [`\`${command}\``, `${PURPOSE_TEXT[purpose]}${name}`];
+  });
+  const table = markdownTable([['Command', 'What it does'], ...rows]);
+  return onePackage.length === 0 ? table : [...table, '', ...onePackage];
 }
 
 function docLines(profile: StackProfile): string[] {
@@ -33,11 +52,15 @@ function docLines(profile: StackProfile): string[] {
 }
 
 /**
- * The template value `project.reference`: the commands of the stacks in effect, then the project's docs.
+ * The template value `project.reference`: the commands {@link namedCommands} finds, then the project's docs.
  * Each name from the project sits in a code span, where Claude Code reads no `@` import (reference §2.1).
  */
-export function projectValues(profile: StackProfile, stack: readonly Stack[]): TemplateScope {
+export function projectValues(
+  profile: StackProfile,
+  stack: readonly Stack[],
+  view: ProjectView,
+): TemplateScope {
   return {
-    project: { reference: ['## Commands', '', ...commandRows(profile, stack), ...docLines(profile)] },
+    project: { reference: ['## Commands', '', ...commandRows(profile, stack, view), ...docLines(profile)] },
   };
 }

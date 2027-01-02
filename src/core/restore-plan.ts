@@ -7,6 +7,8 @@ import { findEntry, parseDocument } from './json-entries.js';
 import { entryKey, SCHEMA_KEY } from './json-keys.js';
 import { planJson } from './json-plan.js';
 import { type BlockEntry, type Lock, removalKey, serializeLock } from './lock.js';
+import { SETTINGS_FILE } from './manifest-schema.js';
+import { spokenForAgain } from './own-stop-plan.js';
 import { assertSafePath } from './path-safety.js';
 import { blobContents, type Plan, type PlanContext, scriptStateOf, withStateBlock } from './plan.js';
 import {
@@ -204,6 +206,21 @@ function restoringJob(path: string, { tree, snapshot, lock }: RestoreInput, bran
   return { path, entries, state, snapshot, tree: full, lock, brand };
 }
 
+// The Stop hooks that `turn` took over are in no render, so what comes back of them is a line in the lock. The settings
+// are written as they are then, since a restore without a write leaves the lock alone.
+function withStopHooksBack(
+  job: Restoring,
+  outcome: PathOutcome,
+  modules: readonly string[],
+): { readonly outcome: PathOutcome; readonly lock: Lock } {
+  const next = nextLock(job, outcome);
+  if (job.path !== SETTINGS_FILE || job.state === undefined) return { outcome, lock: next };
+  const { lock, ops } = spokenForAgain(next, { snapshot: job.snapshot, modules, brand: job.brand });
+  if (ops.length === 0) return { outcome, lock };
+  const others = outcome.ops.filter(({ reason }) => reason !== NOTHING);
+  return { outcome: { content: job.state.content, ...outcome, ops: [...others, ...ops] }, lock };
+}
+
 /**
  * Plans `update --restore <path>`: the running kit's content goes back at that one path (ADR-0014).
  * In a blocks or JSON file only what the user deleted comes back; a doc is rewritten whole, edits included.
@@ -212,8 +229,7 @@ function restoringJob(path: string, { tree, snapshot, lock }: RestoreInput, bran
 export function planRestore(path: string, input: RestoreInput, context: PlanContext): Plan {
   const brand = context.brand ?? BRAND;
   const job = restoringJob(path, input, brand);
-  const outcome = restored(job);
-  const next = nextLock(job, outcome);
+  const { outcome, lock: next } = withStopHooksBack(job, restored(job), context.modules);
   const writes = new Map<string, string | null>(
     outcome.content === undefined ? [] : [[path, outcome.content]],
   );

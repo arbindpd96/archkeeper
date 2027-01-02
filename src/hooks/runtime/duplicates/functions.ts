@@ -6,6 +6,9 @@ export interface Token {
   readonly kind: string;
   readonly text: string;
   readonly line: number;
+  /** Where it starts in the source, and the place after its last character. */
+  readonly at: number;
+  readonly end: number;
   /** Whether it starts at column 0, where a module's own statements start. */
   readonly first: boolean;
 }
@@ -15,10 +18,10 @@ export const setOf = (list: string): ReadonlySet<string> => new Set(list.split('
 
 /** The operators before a property. */
 export const MEMBER = setOf('. ?.');
-// The brackets that open a group.
-const OPENERS = setOf('( [ {');
-// The brackets that close a group.
-const CLOSERS = setOf(') ] }');
+/** The brackets that open a group. */
+export const OPENERS = setOf('( [ {');
+/** The brackets that close a group. */
+export const CLOSERS = setOf(') ] }');
 
 /** Whether a token is this operator or bracket, never a string that holds its text. */
 export function isOp(token: Token | undefined, text: string): boolean {
@@ -90,7 +93,8 @@ export function tokenize(source: string, language: Language): Token[] {
     const kind = kindOf(match);
     const first = at === 0 || source[at - 1] === '\n';
     if (kind !== 'skip') {
-      tokens.push({ kind, text: kind === 'string' ? text.replace(QUOTES, '') : text, line, first });
+      const bare = kind === 'string' ? text.replace(QUOTES, '') : text;
+      tokens.push({ kind, text: bare, line, at, end: at + text.length, first });
     }
     if (kind === 'op') depth += Number(text === '{') - Number(text === '}');
     line += text.split('\n').length - 1;
@@ -109,7 +113,7 @@ export interface FunctionCode {
 
 type Tokens = readonly Token[];
 /** The index of a span's first token, and the one after its last. */
-type Span = readonly [start: number, end: number];
+export type Span = readonly [start: number, end: number];
 
 // What a `{` follows when it opens an object type in a return type, not the function's body.
 const TYPE_GOES_ON = setOf(': | & => < , ? is keyof extends');
@@ -118,12 +122,15 @@ const ARROW_STARTS = setOf(': =>');
 
 const isWord = (token: Token | undefined, text: string): boolean =>
   token?.kind === 'word' && token.text === text;
-const isFirst = (token: Token): boolean => token.first;
-const endsStatement = (token: Token): boolean =>
-  isOp(token, ';') || (token.first && !isOneOf(token, CLOSERS));
+/** Whether a token starts at column 0. */
+export const isFirst = (token: Token): boolean => token.first;
+const GOES_ON = setOf(') ] } >');
+/** Whether a statement ends before or with this token. */
+export const endsStatement = (token: Token): boolean =>
+  isOp(token, ';') || (token.first && !isOneOf(token, GOES_ON));
 
-// The index after the group that the token at `from` opens, or after that token alone when it opens none.
-function step(tokens: Tokens, from: number, openers = OPENERS, closers = CLOSERS): number {
+/** The index after the group that the token at `from` opens, or after that token alone when it opens none. */
+export function step(tokens: Tokens, from: number, openers = OPENERS, closers = CLOSERS): number {
   let depth = 0;
   for (let index = from; index < tokens.length; index += 1) {
     if (isOneOf(tokens[index], openers)) depth += 1;
@@ -148,20 +155,29 @@ export function seek(
   return tokens.length;
 }
 
-// The parameters of a function whose type parameters or parameters start at `from`.
-function paramsAt(tokens: Tokens, from: number): Span | undefined {
+/** The parameters of a function whose type parameters or parameters start at `from`. */
+export function paramsAt(tokens: Tokens, from: number): Span | undefined {
   if (tokens[from]?.kind === 'word' && isOp(tokens[from + 1], '=>')) return [from, from + 1];
   const open = isOp(tokens[from], '<') ? step(tokens, from, setOf('<'), setOf('>')) : from;
   return isOp(tokens[open], '(') ? [open + 1, step(tokens, open) - 1] : undefined;
+}
+
+/** Whether the token at an index is a `{` that opens a body, not an object type. */
+export function opensBody(tokens: Tokens, index: number): boolean {
+  return isOp(tokens[index], '{') && !TYPE_GOES_ON.has(tokens[index - 1]?.text ?? '');
+}
+
+/** The index of the `{` that opens a body, from `from` on; -1 when the statement ends first. */
+export function bodyAt(tokens: Tokens, from: number): number {
+  return seek(tokens, from, (_token, index) => opensBody(tokens, index), endsStatement);
 }
 
 // The body of a function whose parameters end at `end`: a block after a return type or none, or what an arrow gives.
 function jsBody(tokens: Tokens, end: number, isArrow: boolean): Span | undefined {
   const from = isOp(tokens[end], ')') ? end + 1 : end;
   if (isArrow && !isOneOf(tokens[from], ARROW_STARTS)) return undefined;
-  const opensBody = (token: Token, index: number): boolean =>
-    isArrow ? isOp(token, '=>') : isOp(token, '{') && !TYPE_GOES_ON.has(tokens[index - 1]?.text ?? '');
-  const found = seek(tokens, from, opensBody, endsStatement);
+  const isArrowSign = (token: Token): boolean => isOp(token, '=>');
+  const found = isArrow ? seek(tokens, from, isArrowSign, endsStatement) : bodyAt(tokens, from);
   const start = isArrow ? found + 1 : found;
   if (found === -1 || start >= tokens.length) return undefined;
   return isOp(tokens[start], '{')
@@ -180,8 +196,8 @@ function valueAt(tokens: Tokens, from: number): number {
   return isWord(tokens[value], 'async') ? value + 1 : value;
 }
 
-// `function name() {}`, `const name = function () {}` and `const name = () => ...`.
-function jsFunctionAt(tokens: Tokens, index: number): Found {
+/** Reads `function name() {}`, `const name = function () {}` and `const name = () => ...`. */
+export function jsFunctionAt(tokens: Tokens, index: number): Found {
   const name = isOp(tokens[index + 1], '*') ? index + 2 : index + 1;
   const value = DECLARES.has(tokens[index]?.text ?? '') ? valueAt(tokens, name + 1) : index;
   const isArrow = !isWord(tokens[value], 'function');
@@ -208,7 +224,11 @@ const MAX_DECLARATIONS = 500;
 
 /** The functions a source file declares at module level, in order; methods and nested functions are left out. */
 export function functionsIn(source: string, language: Language): FunctionCode[] {
-  const tokens = tokenize(source, language);
+  return functionsOf(tokenize(source, language), language);
+}
+
+/** The same functions, for a caller that has split the source into tokens already. */
+export function functionsOf(tokens: Tokens, language: Language): FunctionCode[] {
   const functions: FunctionCode[] = [];
   let index = 0;
   let declarations = 0;

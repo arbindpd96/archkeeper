@@ -5,7 +5,9 @@ import { judgeCommand } from '../src/hooks/runtime/bash/guard.js';
 import type { BashOptions, JudgeContext } from '../src/hooks/runtime/bash/judge-context.js';
 import type { Answer, Payload } from '../src/hooks/runtime/io.js';
 import { type HookModule, outcomeOf } from '../src/hooks/runtime/launch.js';
+import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
 import { commandMeaning, recordAgreement } from '../src/hooks/runtime/stop/agreement.js';
+import { tempDir } from './helpers.js';
 
 /** guard-bash's options when the project config sets none. */
 const DEFAULT_OPTIONS: BashOptions = {
@@ -72,6 +74,7 @@ export function hookAnswer(
 /** The parts of a feature MEMORY.md a memory hook reads; each has a default. */
 export interface MemoryParts {
   readonly status?: string;
+  readonly branch?: string;
   readonly goal?: string;
   readonly decisions?: readonly string[];
   readonly next?: string;
@@ -82,7 +85,7 @@ export function memoryText(parts: MemoryParts = {}): string {
   return [
     '# Feature: x',
     '',
-    `Status: ${parts.status ?? 'in progress'} | Branch: main`,
+    `Status: ${parts.status ?? 'in progress'} | Branch: ${parts.branch ?? 'main'}`,
     '',
     '## Goal',
     '',
@@ -109,6 +112,11 @@ export function injectedContext(answer: Answer): string {
   const specific = output?.hookSpecificOutput as { additionalContext?: unknown } | undefined;
   if (typeof specific?.additionalContext !== 'string') throw new Error('the hook injected no context');
   return specific.additionalContext;
+}
+
+/** What session-start injects for a project, given the event's payload. */
+export function contextOf(projectDir: string, payload: Payload = { source: 'startup' }): string {
+  return injectedContext(sessionStart.answer({ payload }, { projectDir, home: tempDir() }));
 }
 
 // Each tag character is U+E0000 plus an ASCII code: it spells text no terminal shows, though a model reads it.

@@ -1,6 +1,6 @@
 import type { ProblemReport } from './errors.js';
 import { isRecord } from './json.js';
-import type { Stack } from './schema-parts.js';
+import { type Stack, stackNames } from './schema-parts.js';
 
 /** How detection reads a project, passed in so that the core touches no disk. */
 export interface ProjectView {
@@ -16,7 +16,18 @@ export interface ProjectView {
 }
 
 /** Languages detection reports, in this order (ADR-0006). */
-export const LANGUAGES = ['typescript', 'javascript', 'python'] as const;
+export const LANGUAGES = [
+  'typescript',
+  'javascript',
+  'python',
+  'rust',
+  'go',
+  'dotnet',
+  'java',
+  'zig',
+  'ruby',
+  'php',
+] as const;
 
 /** A language from {@link LANGUAGES}. */
 export type Language = (typeof LANGUAGES)[number];
@@ -26,6 +37,13 @@ export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = {
   typescript: 'TypeScript',
   javascript: 'JavaScript',
   python: 'Python',
+  rust: 'Rust',
+  go: 'Go',
+  dotnet: '.NET',
+  java: 'Java',
+  zig: 'Zig',
+  ruby: 'Ruby',
+  php: 'PHP',
 };
 
 /** What a screen says it found in a project with none of {@link LANGUAGES}. */
@@ -120,6 +138,15 @@ export function stackSummary(profile: StackProfile): string {
   const languages = profile.languages.map((language) => LANGUAGE_NAMES[language]).join(' and ');
   const managers = [profile.packageManager, profile.pythonManager].filter((name) => name !== null);
   return languages === '' || managers.length === 0 ? languages : `${languages} (${managers.join(', ')})`;
+}
+
+const WITH_RULES: readonly Language[] = ['typescript', 'javascript', 'python'];
+
+/** The stack in effect as a screen names it, then each language that has no rules of its own; empty for none. */
+export function shownLanguages(stack: readonly Stack[], { languages }: StackProfile): string {
+  const others = languages.filter((language) => !WITH_RULES.includes(language));
+  const named = others.map((language) => `${LANGUAGE_NAMES[language]} (without rules of its own)`);
+  return [stackNames(stack), ...named].filter((name) => name !== '').join(', ');
 }
 
 /** The value as an object, or undefined when it is none, since project files may hold anything. */

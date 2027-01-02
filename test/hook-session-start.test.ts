@@ -14,18 +14,13 @@ import type { Payload } from '../src/hooks/runtime/io.js';
 import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
 import { SNAPSHOT_FILE } from '../src/hooks/runtime/memory/snapshot.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
-import { injectedContext, memoryText } from './hook-helpers.js';
+import { contextOf, injectedContext, memoryText } from './hook-helpers.js';
 
 const LOCAL = `${BRAND.stateDir}/local`;
 const POINTER = `${LOCAL}/active-feature`;
 const LOGIN = 'docs/features/login/MEMORY.md';
 const CONFIRM =
   'Unless the user chose or confirmed this feature in this session, confirm it with them before acting on its Next step.';
-
-/** What session-start injects for a project, given the event's payload. */
-function contextOf(projectDir: string, payload: Payload = { source: 'startup' }): string {
-  return injectedContext(sessionStart.answer({ payload }, { projectDir, home: tempDir() }));
-}
 
 describe('session-start finds the active feature (#35)', () => {
   it('injects the next step, goal and decisions of the feature the pointer names, labelled with its path', () => {

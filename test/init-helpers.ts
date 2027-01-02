@@ -4,12 +4,12 @@ import { expect } from 'vitest';
 import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
-import { kitReader, readPacks } from '../src/cli/kit.js';
+import { kitReader, loadKit } from '../src/cli/kit.js';
 import { canAsk, type Terminal, terminalOf } from '../src/cli/look/terminal.js';
 import { main } from '../src/cli/main.js';
 import type { Choice, Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
-import { type Catalog, type KitModule, loadCatalog, type ReadKitFile } from '../src/core/loader.js';
+import type { Catalog, KitModule, ReadKitFile } from '../src/core/loader.js';
 import { render, type RenderTree } from '../src/core/render.js';
 import { fixtureCopy, REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 import { filesUnder } from './install-helpers.js';
@@ -49,13 +49,14 @@ export function standInReader(root: string): ReadKitFile {
   };
 }
 
-const MODULE_IDS = readdirSync(path.join(REPO_ROOT, 'modules'), { withFileTypes: true })
+/** The ids of this repository's modules, without the packs. */
+export const MODULE_IDS = readdirSync(path.join(REPO_ROOT, 'modules'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
-/** This repository's modules and packs, with every file read through `read`. */
+/** This repository's modules, packs and agents, with every file read through `read`. */
 export function kitFrom(read: ReadKitFile): Catalog {
-  return loadCatalog(MODULE_IDS, read, readPacks(REPO_ROOT, read));
+  return loadKit(REPO_ROOT, MODULE_IDS, read);
 }
 
 /** The kit as this repository ships it, loaded once, with stand-ins for its hook bundles. */
@@ -73,14 +74,14 @@ export function doneCode(fixture: string, preset: string): number {
 /** The template values {@link renderedKit} renders with: no detected command, stack, folder or entry point. */
 export const EMPTY_VALUES = {
   project: { reference: [] },
-  map: { stack: 'not detected', layout: [], entryPoints: [] },
+  map: { overview: ['- Stack: not detected'], layout: [], entryPoints: [] },
   design: { tokens: ['No tokens yet.'] },
 } as const;
 
 /** The kit's modules named by `ids` rendered for the test brand, on a TS stack with {@link EMPTY_VALUES}. */
-export function renderedKit(ids: readonly string[]): RenderTree {
+export function renderedKit(ids: readonly string[], catalog = KIT): RenderTree {
   const modules = ids.map((id): KitModule => {
-    const kit = KIT.modules.get(id);
+    const kit = catalog.modules.get(id);
     if (kit === undefined) throw new Error(`modules/${id} is missing`);
     return kit;
   });
@@ -333,9 +334,10 @@ export async function initialisedProject({
   fixture = 'ts-app',
   args = [],
   brand = TEST_BRAND,
-}: { fixture?: string; args?: readonly string[]; brand?: Brand } = {}): Promise<string> {
+  catalog = KIT,
+}: { fixture?: string; args?: readonly string[]; brand?: Brand; catalog?: Catalog } = {}): Promise<string> {
   const { dir } = fixtureCopy(fixture);
-  expect((await runInit(dir, ['--yes', ...args], { brand })).code).toBe(0);
+  expect((await runInit(dir, ['--yes', ...args], { brand, catalog })).code).toBe(0);
   return dir;
 }
 

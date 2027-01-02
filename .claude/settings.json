@@ -58,6 +58,17 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/duplicates.mjs"],
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PreCompact": [
@@ -78,28 +89,8 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/memory-stop.mjs"],
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/stop-check.mjs"],
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/turn-checks.mjs"],
             "timeout": 600
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/proof-stop.mjs"],
-            "timeout": 10
           }
         ]
       }
@@ -124,6 +115,18 @@
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/duplicates.mjs"],
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/turn-checks.mjs"],
+            "timeout": 10,
+            "async": true
           }
         ]
       }
@@ -159,6 +162,19 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/pre-compact.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/archkeeper/turn-checks.mjs"],
             "timeout": 10
           }
         ]

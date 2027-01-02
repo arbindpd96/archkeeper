@@ -1,3 +1,4 @@
+import { adrFindings } from '../core/doctor/adr-checks.js';
 import { HERE_ONLY } from '../core/doctor/check-traits.js';
 import { driftFindings, skillFindings } from '../core/doctor/drift-checks.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
@@ -37,6 +38,7 @@ import { foreignFindings, hasForeignMarketplace } from './plugin-offer.js';
 import { readExistingConfig } from './project-config.js';
 import { readConfined } from './project-files.js';
 import { presetFindings } from './permission-warnings.js';
+import { projectView } from './project-view.js';
 import { reporterFor } from './reporter.js';
 import { kitOf } from './run.js';
 import { planUpdateRun } from './update-project.js';
@@ -120,7 +122,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
-  const values = projectValues(planned.profile, planned.stack);
+  const values = projectValues(planned.profile, planned.stack, projectView(rootReal));
   const pending = {
     written: planned.written,
     fromProject: renderTemplate('{{project.reference}}', values, SETTINGS_FILE),
@@ -199,6 +201,7 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
     ...settingsFindings(view, run.brand.hookDir),
     ...mcpFindings(view),
     ...lengthFindings(view),
+    ...adrFindings(view),
     ...localFindings(session, rootReal),
     ...compactionFindings(rootReal, run.brand),
   ];

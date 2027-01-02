@@ -3,6 +3,7 @@ import { detectStack } from '../core/detect.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { UsageError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
+import { helperWords, isHelper, partIds, partsOf } from '../core/parts.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import type { StackProfile } from '../core/stack-profile.js';
@@ -60,14 +61,20 @@ function editsBetween(from: string, to: string): number {
   return row.at(-1) ?? 0;
 }
 
-// Turning off a module that is gone takes its name out of the config.
+function refuseHelper(id: string, catalog: Catalog): never {
+  const { problem, hint } = helperWords(id, catalog);
+  refuse(problem, hint);
+}
+
+// Turning off a module that is gone, or that only comes with others, takes its name out of the config.
 function checkId(id: string, catalog: Catalog, isOn: boolean): void {
+  if (isHelper(id, catalog) && isOn) refuseHelper(id, catalog);
   if (catalog.modules.has(id)) return;
   if (RETIRED_MODULES.has(id)) {
     if (isOn) refuse(`${id} is no module any more`, RETIRED_HINT);
     return;
   }
-  const near = [...catalog.modules.keys()]
+  const near = partIds(catalog)
     .map((name) => [editsBetween(id, name), name] as const)
     .sort(([left], [right]) => left - right)
     .slice(0, 3);
@@ -132,9 +139,14 @@ async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number
   const existing = configOf(run);
   // update says how to get a missing config back.
   if (existing === undefined) return runUpdate(run);
-  if (!isOn) return runUpdate({ ...run, choice: { ids: [id], isOn } });
-  const { remove } = existing.config.modules;
-  const needed = [...needsOf(id, run.session.catalog)].filter((need) => remove.includes(need));
+  const { catalog } = run.session;
+  const { add, remove } = existing.config.modules;
+  if (!isOn) {
+    if (isHelper(id, catalog) && ![...add, ...remove].includes(id)) refuseHelper(id, catalog);
+    return runUpdate({ ...run, choice: { ids: [id], isOn } });
+  }
+  const parts = partIds(catalog);
+  const needed = [...needsOf(id, catalog)].filter((need) => remove.includes(need) && parts.includes(need));
   if (!(await agreesToNeeded(run, id, needed))) return cancelled(run);
   const answered = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
   return answered === CANCELLED ? cancelled(run) : runUpdate({ ...run, ...answered });
@@ -151,7 +163,7 @@ function moduleRows(run: UpdateRun, existing: ExistingConfig | undefined): Modul
         }).resolution;
   const on = new Set(resolution.modules.map((kit) => kit.manifest.id));
   const why = new Map(resolution.dropped.map(({ id, reason }) => [id, reason]));
-  return [...run.session.catalog.modules.values()].map(({ manifest: { id, description } }) => {
+  return partsOf(run.session.catalog).map(({ manifest: { id, description } }) => {
     const reason = why.get(id);
     return { id, on: on.has(id), description, ...(reason === undefined ? {} : { reason }) };
   });

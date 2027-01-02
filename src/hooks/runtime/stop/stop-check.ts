@@ -17,12 +17,14 @@ import {
   readModuleOptions,
   stringListOption,
 } from '../options.js';
-import { forgetAsked, keepingProof } from '../change-set.js';
+import { forgetAsked } from '../change-set.js';
 import type { CommandLookup, ProjectTool } from '../project-tools.js';
 import { commandMeaning, isAgreed } from './agreement.js';
 import { changeFingerprint } from './fingerprint.js';
 import { blocksOf, readMemory, remember, type StopMemory, withBlocks } from './memory.js';
 import { quotedOutput } from './output.js';
+import { hasPassed, noteOwnRun } from './own-run.js';
+import { REWIND } from './rewind.js';
 import { runSupervised, stopCommand } from './runner.js';
 import type { SupervisedRun } from './supervise.js';
 
@@ -98,7 +100,9 @@ function answerOf(check: Check, result: Result): Answer {
   if (status === null) return say(`${howItEnded(check, result)}, so Claude may stop untested`);
   if (status !== 0) {
     if (check.blocks < MAX_BLOCKS) return failure(check, result);
-    return say(`${check.name} still fails after ${String(MAX_BLOCKS)} tries. ${NOT_DONE}`);
+    return systemMessage(
+      `${BRAND.displayName} stop check: ${check.name} still fails after ${String(MAX_BLOCKS)} tries. ${NOT_DONE}. ${REWIND}`,
+    );
   }
   if (retried !== true) return noAnswer();
   return say(`${check.name} failed, then passed when run again, so a test may be flaky`);
@@ -108,17 +112,22 @@ function answerOf(check: Check, result: Result): Answer {
 // never blocks, since nothing would then count the tries (ADR-0015).
 function runAndRecord(check: Check, found: FoundCommand): Answer {
   const { projectDir, blocks, session } = check;
-  const result = keepingProof(projectDir, () => resultOf(check, found));
+  const result = resultOf(check, found);
   const { status } = result;
   if (status) forgetAsked(projectDir);
+  const unnoted =
+    status === null
+      ? undefined
+      : noteOwnRun(projectDir, { session, command: check.command, ok: status === 0 });
   const fingerprint = changeFingerprint(projectDir, check.command) ?? check.fingerprint;
   const kind = status === null ? 'unknown' : status === 0 ? 'green' : 'blocked';
   const count = kind === 'blocked' ? Math.min(blocks + 1, MAX_BLOCKS) : blocks;
-  const problem = remember(projectDir, {
+  const unsaved = remember(projectDir, {
     ...withBlocks(check.memory, session, count),
     last: kind,
     [kind]: fingerprint,
   });
+  const problem = unsaved ?? unnoted;
   return problem === undefined
     ? answerOf(check, result)
     : noAnswer(`${problem}: ${howItEnded(check, result)}`);
@@ -143,7 +152,12 @@ function settledAnswer({ projectDir, memory, fingerprint, blocks, name }: Check)
 }
 
 function decide(check: Check): Answer {
-  const { projectDir, command } = check;
+  const { projectDir, command, fingerprint, memory } = check;
+  // Claude ran the very same command after the last change, and it passed.
+  if (fingerprint !== undefined && fingerprint !== memory.green && hasPassed(projectDir, command)) {
+    remember(projectDir, { ...memory, last: 'green', green: fingerprint });
+    return noAnswer();
+  }
   const known = settledAnswer(check);
   if (known !== undefined) return known;
   const found = stopCommand(projectDir, command);

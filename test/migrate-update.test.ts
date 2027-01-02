@@ -129,7 +129,7 @@ describe('update on files in an older format', () => {
     const before = treeOf(dir);
     expect(onlyFinding(dir, 'INS-04')).toMatchObject({
       severity: 'info',
-      problem: `in an older format: ${CONFIG}, ${LOCK}; update would change only the kit’s own records.`,
+      problem: `in an older format: ${CONFIG}, ${LOCK}; update would change only our own records.`,
     });
     const check = await runUpdate(dir, ['--check'], SETUP);
     expect(check.code).toBe(1);
