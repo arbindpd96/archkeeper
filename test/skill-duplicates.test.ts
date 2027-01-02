@@ -5,62 +5,82 @@ import { claudePlugins } from '../src/cli/compose-install.js';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { contentHash } from '../src/core/hash.js';
-import { pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
-import { editLock, installAt, installed, type InstallSetup, WHY } from './doctor-install-helpers.js';
+import { skillsPluginId } from '../src/core/skill-delivery.js';
+import {
+  CONFIG,
+  editLock,
+  installAt,
+  installed,
+  type InstallSetup,
+  SETTINGS,
+  WHY,
+} from './doctor-install-helpers.js';
 import { canSymlink, realTemp, stubEnv, tempDir, writeFiles } from './helpers.js';
+import { edit } from './update-helpers.js';
 
 const ID = skillsPluginId(BRAND);
-const SKILL_FILES = ['decide', 'fix', 'map', 'resolve', 'save', 'start', 'why'].map(
-  (skill) => `.claude/skills/${skill}/SKILL.md`,
-);
 type Plugin = NonNullable<InstallSetup['plugin']>;
 const pluginAt =
-  (version?: string): Plugin =>
+  (version?: string, scope = 'user', only = ID): Plugin =>
   (id) =>
-    id === ID ? { scope: 'user', version } : undefined;
+    id === only ? { scope, version } : undefined;
 
-function duplicates(dir: string, plugin = pluginAt(), setup: InstallSetup = {}): DoctorFinding[] {
-  return installAt(dir, { ...setup, plugin }).findings.filter(({ id }) => id === 'INS-16');
+function oldPlugin(dir: string, plugin: Plugin): DoctorFinding[] {
+  return installAt(dir, { plugin }).findings.filter(({ id }) => id === 'INS-16');
 }
 
-describe('INS-16: a skill that Claude Code has twice (ADR-0016)', () => {
-  it('names each skill of the project as both, with the fix, once the plugin is installed', async () => {
-    const dir = await installed();
-    const found = duplicates(dir);
-    expect(found.map(({ file }) => file).sort()).toEqual(SKILL_FILES);
-    const why = found.find(({ file }) => file === WHY);
-    expect(why).toMatchObject({ severity: 'warn', local: true });
-    expect(why?.problem).toContain(`as /why and as /${BRAND.pluginName}:why`);
-    expect(why?.why).toContain('A plugin you turned off counts');
-    expect(why?.why).toContain(`comes from ${pluginRepository(BRAND)} on GitHub`);
-    expect(why?.fix).toMatch(
-      /^run claude plugin uninstall \S+ --scope user, or npx .+ setup --skills plugin, which changes the project for everyone/u,
+describe('INS-16: a plugin that still brings the commands', () => {
+  it('says once that each command is there twice, and how to update the plugin in its scope', async () => {
+    const found = oldPlugin(await installed(), pluginAt('0.3.2', 'project'));
+    expect(found).toHaveLength(1);
+    const [only] = found;
+    expect(only).toMatchObject({ severity: 'warn', file: CONFIG, local: true });
+    expect(only?.problem).toContain('your plugin has version 0.3.2');
+    expect(only?.problem).toContain(`with ${BRAND.pluginName}: in front of its name`);
+    expect(only?.fix).toBe(
+      `run claude plugin marketplace update ${BRAND.marketplaceName}, then ` +
+        `claude plugin update ${ID} --scope project, and restart Claude Code.`,
     );
   });
 
-  it('counts no skill the kit could not have written, whatever the lock claims', async () => {
+  it.each([
+    ['the first version without the commands', pluginAt('0.4.0')],
+    ['a later version', pluginAt('1.0.0')],
+    ['a version the record does not say', pluginAt()],
+    ['no plugin', () => undefined],
+    ['only another plugin', pluginAt('0.3.2', 'user', `other@${BRAND.marketplaceName}`)],
+  ] satisfies [string, Plugin][])('is silent with %s', async (_name, plugin) => {
+    expect(oldPlugin(await installed(), plugin)).toEqual([]);
+  });
+
+  it('is silent where another marketplace has the name of the kit, since the update would be its', async () => {
+    const dir = await installed();
+    const source = { source: 'github', repo: 'someone/else' };
+    const settings = { extraKnownMarketplaces: { [BRAND.marketplaceName]: { source } } };
+    edit(dir, SETTINGS, (text) => JSON.stringify({ ...(JSON.parse(text) as object), ...settings }));
+    expect(oldPlugin(dir, pluginAt('0.3.2'))).toEqual([]);
+  });
+
+  it('never looks for the plugin where the project has no command of the kit', async () => {
     const dir = await installed();
     const mine = '.claude/skills/mine/SKILL.md';
     writeFiles(dir, { [mine]: 'Mine.\n' });
     const claimed = { module: 'knowledge', strategy: 'owned', base: contentHash('Mine.\n') };
-    editLock(dir, (lock) => ({ ...lock, files: { ...lock.files, [mine]: claimed } }));
-    const files = duplicates(dir).map(({ file }) => file);
-    expect(files.sort()).toEqual(SKILL_FILES);
+    editLock(dir, (lock) => ({ ...lock, files: { [mine]: claimed } }));
+    const asked: string[] = [];
+    oldPlugin(dir, (id) => {
+      asked.push(id);
+      return undefined;
+    });
+    expect(asked).not.toContain(ID);
   });
 
-  it.runIf(canSymlink)('counts a skill the user made a link', async () => {
+  it.runIf(canSymlink)('counts a command the user made a link', async () => {
     const dir = await installed();
     renameSync(path.join(dir, WHY), path.join(dir, 'why.md'));
     symlinkSync(path.join(dir, 'why.md'), path.join(dir, WHY));
-    expect(duplicates(dir).map(({ file }) => file)).toContain(WHY);
-  });
-
-  it('is silent without the plugin, and with another one installed', async () => {
-    const dir = await installed();
-    const other: Plugin = (id) =>
-      id === `other@${BRAND.marketplaceName}` ? { scope: 'user', version: undefined } : undefined;
-    expect(duplicates(dir, () => undefined)).toEqual([]);
-    expect(duplicates(dir, other)).toEqual([]);
+    editLock(dir, ({ files, ...lock }) => ({ ...lock, files: { [WHY]: files[WHY] } }));
+    expect(oldPlugin(dir, pluginAt('0.3.2'))).toHaveLength(1);
   });
 });
 
