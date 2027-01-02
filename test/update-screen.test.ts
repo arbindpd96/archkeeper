@@ -50,7 +50,7 @@ function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from =
       modules,
       from,
       dropped: [],
-      stack: ['typescript'],
+      stack: ['ts'],
       lockFormat: undefined,
       existing: undefined,
     },
@@ -194,6 +194,7 @@ describe('update at a terminal', () => {
     const ran = await runUpdate(dir, [], { ...NEXT, ...answers('every', 'yes') });
     expect(ran.code).toBe(0);
     expect(ran.stdout).toContain(WHY);
+    expect(ran.stdout).toMatch(/^ +Found +TypeScript and JavaScript$/mu);
     expect(ran.stdout).toContain('Updated. Everything fits.');
     const again = await runUpdate(dir, [], { ...NEXT, ...answers() });
     expect([again.code, again.asked]).toEqual([0, []]);

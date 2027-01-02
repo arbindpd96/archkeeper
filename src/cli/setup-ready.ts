@@ -4,6 +4,7 @@ import { CODE_INTELLIGENCE, pluginInstallLine } from '../core/code-intelligence.
 import { npxLine } from '../core/command-words.js';
 import type { ComposeTool } from '../core/compose-schema.js';
 import { lockFilePath } from '../core/lock.js';
+import { stackNames, STACKS } from '../core/schema-parts.js';
 import type { ApplyResult } from './apply.js';
 import type { GitState } from './git-state.js';
 import { toolsLeft } from './init-compose.js';
@@ -21,7 +22,6 @@ import { besideYours } from './updated-screen.js';
 
 const POINT = 2;
 const BUILD_FIRST = 'Build your first feature: type in Claude Code';
-const LANGUAGES = ['Python', 'TypeScript and JavaScript'];
 
 /** What is left to do and to know once setup has written its files. */
 export interface Ready {
@@ -68,7 +68,8 @@ export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][
 
 /** What `setup --help` says about the extras, which setup's last screen only points to. */
 export function extrasHelp(): string {
-  const plugins = CODE_INTELLIGENCE.filter(({ language }) => LANGUAGES.includes(language));
+  const languages = STACKS.map((name) => stackNames([name]));
+  const plugins = CODE_INTELLIGENCE.filter(({ language }) => languages.includes(language));
   return [
     '',
     'Extras for later, to type in Claude Code:',
