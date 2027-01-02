@@ -10,7 +10,6 @@ function configWith(add: string[], remove: string[]): ProjectConfig {
     preset: 'medium',
     modules: { add, remove },
     options: {},
-    skills: 'local',
     compose: { superpowers: false, specKit: false },
   };
 }

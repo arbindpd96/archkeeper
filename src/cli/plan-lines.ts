@@ -1,7 +1,7 @@
 import budgets from '../../budgets.json' with { type: 'json' };
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
-import { configVersionFor } from '../core/config-schema.js';
+import { WRITTEN_CONFIG_VERSION } from '../core/config-schema.js';
 import { lockFilePath } from '../core/lock.js';
 import { LOCKFILE_VERSION } from '../core/lock-schema.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
@@ -113,11 +113,11 @@ export function condensedPlanLines(rows: readonly PlanRow[], paint: Reporter['pa
 
 /** A line under the plan for the config and the lock when the plan moves its format, which an older kit refuses. */
 export function formatLines(
-  { written, existing, next, lockFormat }: Pick<Planned, 'written' | 'existing' | 'next' | 'lockFormat'>,
+  { written, existing, lockFormat }: Pick<Planned, 'written' | 'existing' | 'lockFormat'>,
   brand: Brand,
 ): string[] {
   const formats: [file: string, from: number | undefined, to: number][] = [
-    [configPath(brand), existing?.format, configVersionFor(next.config.skills)],
+    [configPath(brand), existing?.format, WRITTEN_CONFIG_VERSION],
     [lockFilePath(brand), lockFormat, LOCKFILE_VERSION],
   ];
   return formats

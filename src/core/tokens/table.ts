@@ -1,9 +1,7 @@
 import type { Brand } from '../brand.js';
 import { WORDS } from '../command-words.js';
-import type { SkillSource } from '../config-schema.js';
 import { markdownTable, measuredAsPrettier, writable } from '../markdown-table.js';
 import { shownPath } from '../shown.js';
-import { skillCommand } from '../skill-delivery.js';
 import type { TemplateScope } from '../template.js';
 import { isRecord } from '../text.js';
 import { type DesignToken, readTokens, type TokenFile } from './read.js';
@@ -95,9 +93,9 @@ export function isEmptyDesign({ tokens, misread, problems }: TokenFile): boolean
   return tokens.length + misread.size + problems.length === 0;
 }
 
-function firstSteps(command: string, { npmName }: Brand): string {
+function firstSteps({ npmName }: Brand): string {
   const byHand = `by hand, save that file with a first token as its whole text, such as \`${EXAMPLE_TOKENS}\`, then run \`npx ${npmName} update\``;
-  return `No tokens yet. To start, run \`${command}\` in Claude Code with an export of your design tool, or, ${byHand}. Until then, write values as the project does.`;
+  return `No tokens yet. To start, run \`/sync-design\` in Claude Code with an export of your design tool, or, ${byHand}. Until then, write values as the project does.`;
 }
 
 function reason({ npmName }: Brand): string {
@@ -124,13 +122,13 @@ function notUnderstood({ tokens, misread, problems }: TokenFile, brand: Brand): 
  * The token file may come from anyone, so its text is escaped, cut and put in code spans.
  * A token that fails the check is named without its value, and prose is only counted.
  */
-export function designValues(text: string, brand: Brand, skills: SkillSource = 'local'): TemplateScope {
-  return { design: { tokens: designLines(text, brand, skills) } };
+export function designValues(text: string, brand: Brand): TemplateScope {
+  return { design: { tokens: designLines(text, brand) } };
 }
 
-function designLines(text: string, brand: Brand, skills: SkillSource): string[] {
+function designLines(text: string, brand: Brand): string[] {
   const file = readTokens(text);
   if (!file.ok) return [`The token file cannot be read. ${reason(brand)}`];
-  if (isEmptyDesign(file)) return [firstSteps(skillCommand('sync-design', skills, brand), brand)];
+  if (isEmptyDesign(file)) return [firstSteps(brand)];
   return [...tableLines(file.tokens, brand), ...notUnderstood(file, brand)];
 }

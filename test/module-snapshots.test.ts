@@ -47,7 +47,7 @@ function renderedOn(id: string, fixture: string): string {
   const values = {
     ...projectValues(profile, profile.stack),
     ...mapValues(profile, projectView(dir), filesUnder(dir), TEST_BRAND),
-    ...projectDesign(dir, { kits: withRequires(id), lock: undefined, skills: 'local' }, TEST_BRAND),
+    ...projectDesign(dir, { kits: withRequires(id), lock: undefined }, TEST_BRAND),
   };
   return `##### ${id} on examples/${fixture}\n${treeText(render(withRequires(id), { stack: profile.stack, values }, TEST_BRAND))}`;
 }

@@ -1,18 +1,17 @@
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
-import type { SkillSource } from '../core/config-schema.js';
 import { offerKeys } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
 import type { Ownable } from '../core/plan-types.js';
 import { checkRulesOwnable, RELAXED } from '../core/relaxed-rules.js';
-import { skillsOwnable } from '../core/skill-delivery.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { CANCELLED } from './cancelled.js';
+import { commandsMovedWarnings, offerKeptWarnings } from './commands-moved.js';
 import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, AGENTS, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
@@ -51,16 +50,16 @@ import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun } from './init-run.js';
 import { ownedHooks, type Planned, startRun } from './run.js';
-import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
-import { chooseOffer } from './plugin-offer.js';
+import { foreignWarnings } from './plugin-offer.js';
 import { projectView } from './project-view.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
 import { renderProject } from './render-project.js';
+import { clashWarnings } from './slash-clashes.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { kitSchema, movedSchema } from './update-config.js';
@@ -98,16 +97,13 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
-// Init removes only what the config itself gives up: an optOut entry, skill copies or an offer taken back.
+// Init removes only what the config itself gives up: an optOut entry, or the offer the kit no longer makes.
 // It also removes an allow rule whose command the config no longer lets run unasked.
-function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
-  const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
+function ownableBy(run: InitRun, optOuts: readonly OptedOut[]): Ownable {
   const optedOut = optOutOwnable(optOuts);
-  const skillCopy = skillsOwnable(manifests, source, run.brand);
   const offer = offerKeys(run.brand);
   return (path, entry) =>
     optedOut(path, entry) ||
-    skillCopy(path, entry) ||
     checkRulesOwnable(path, entry) ||
     (path === SETTINGS_FILE && offer.includes(entry ?? ''));
 }
@@ -122,11 +118,9 @@ async function planInit(
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
   if (agents === CANCELLED) return CANCELLED;
-  const offerPlugin = await chooseOffer(run, existing);
-  if (offerPlugin === CANCELLED) return CANCELLED;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), offerPlugin };
-  const answers = { preset, ...changes, ...stackAnswer, ...recorded, skills: run.flags.skills };
+  const recorded = optionAnswers(run, agents, existing, changes.remove);
+  const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === CANCELLED) return CANCELLED;
   const next = movedSchema(settled.next, run.kit.version, run.brand);
@@ -137,7 +131,7 @@ async function planInit(
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const rendered = renderProject(run, { ...settled, next }, { profile, lock });
   const { tree, modules, optOuts, lintLeft, slashClashes } = rendered;
-  const ownable = ownableBy(run, optOuts, next.config.skills);
+  const ownable = ownableBy(run, optOuts);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
   const optedOut = unrecordedOptOuts(optOuts, lock, installPlan.ops);
   const plan = withConfig(installPlan, next, existing, run.brand);
@@ -198,8 +192,10 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
     );
   }
   const warnings = [
-    ...skillWarnings(planned, run),
+    ...foreignWarnings(run),
+    ...commandsMovedWarnings(planned, run),
     ...offerKeptWarnings(planned, run.brand),
+    ...clashWarnings(planned.slashClashes),
     ...leftConflictWarnings(planned.plan),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
@@ -287,13 +283,6 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
     .option('--agents <list>', `Other coding agents you use: ${AGENTS.join(', ')}`, agentsFlag)
-    .option(
-      '--skills <from>',
-      'Where the skills come from: local (default) or plugin; kept in the config',
-      skillsFlag,
-    )
-    .option('--offer-plugin', 'With --skills plugin: offer it to everyone on the project')
-    .option('--no-offer-plugin', 'Take the offer back')
     .option(
       '--permissions <preset>',
       'strict asks before a push, publish or release, normal (default) does not; relaxed lets your checks run unasked',

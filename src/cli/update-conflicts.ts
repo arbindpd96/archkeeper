@@ -19,16 +19,13 @@ export interface Waiting {
   readonly resolveCommand: string | undefined;
 }
 
-type Settled = Pick<UpdatePlanned, 'modules' | 'next' | 'plan'>;
+type Settled = Pick<UpdatePlanned, 'plan'>;
 
 const REJECT_SUFFIX = rejectPath('');
 const RESOLVE = 'resolve';
 const RESOLVE_SKILL = `.claude/skills/${RESOLVE}/SKILL.md`;
 
-function resolveCommand({ modules, next, plan }: Settled, brand: Brand): string | undefined {
-  if (next.config.skills === 'plugin') {
-    return modules.includes(RESOLVE) ? `/${brand.pluginName}:${RESOLVE}` : undefined;
-  }
+function resolveCommand({ plan }: Settled): string | undefined {
   // A skill the user deleted has no lock entry, and one of their own that the kit never wrote has no base.
   return typeof plan.lock.files.get(RESOLVE_SKILL)?.base === 'string' ? `/${RESOLVE}` : undefined;
 }
@@ -40,7 +37,7 @@ export function waitingAfter(planned: Settled, brand: Brand): Waiting {
     sidecars: pendingSidecars(plan, brand),
     conflicts: plan.conflicts ?? [],
     gitConflicts: plan.gitConflicts ?? [],
-    resolveCommand: resolveCommand(planned, brand),
+    resolveCommand: resolveCommand(planned),
   };
 }
 
