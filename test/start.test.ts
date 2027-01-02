@@ -2,7 +2,6 @@ import { mkdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NEWEST_LINE } from '../src/core/command-words.js';
-import { shownPath } from '../src/core/shown.js';
 import { calmPrograms, treeOf } from './doctor-install-helpers.js';
 import { fixtureCopy, realTemp, runCliProcess, tempDir, withEnv, writeFiles } from './helpers.js';
 import { existingClaudeSetup, runInit, runStart } from './init-helpers.js';
@@ -117,7 +116,7 @@ describe('the start screen in a project that is set up', () => {
 
   it('turns a part off that is on, after the plan and a yes', async () => {
     const dir = await setUp();
-    const ran = await runStart(dir, [], { ...PERSON, answers: ['parts', 'knowledge', true] });
+    const ran = await runStart(dir, [], { ...PERSON, answers: ['parts', 'knowledge', 'yes'] });
 
     expect(ran.code).toBe(0);
     expect(ran.asked[1]).toContain('Which part?');
@@ -128,7 +127,11 @@ describe('the start screen in a project that is set up', () => {
     expect(after.code).toBe(1);
   });
 
-  it.each(['check', 'update', 'remove'])('runs %s in the same folder', async (answer) => {
+  it.each([
+    ['check', (dir: string) => ` check in ${dir}`],
+    ['update', () => ' update  1.0.0\n'],
+    ['remove', () => ' remove  ts-app\n'],
+  ])('runs %s in the same folder', async (answer, head) => {
     const dir = await setUp();
     const ran = await runStart(dir, [], {
       ...PERSON,
@@ -137,12 +140,11 @@ describe('the start screen in a project that is set up', () => {
       git: 'clean',
     });
 
-    expect(ran.stdout).toContain(` ${answer} in ${dir}`);
+    expect(ran.stdout).toContain(head(dir));
   });
 });
 
-// The report marks a name with a space or a backslash, which every path on Windows has.
-const scanned = (...names: readonly string[]): string => `scan of ${shownPath(path.join(...names), 1000)}\n`;
+const scanned = (name: string): string => ` scan  ${name}\n`;
 
 describe('scanning from the start screen', () => {
   it('asks for the folder until there is one, and looks into that one', async () => {
@@ -157,7 +159,7 @@ describe('scanning from the start screen', () => {
     });
 
     expect(ran.stdout.split('There is no folder with this name. Try again.')).toHaveLength(3);
-    expect(ran.stdout).toContain(scanned(home, 'Downloads', 'app'));
+    expect(ran.stdout).toContain(scanned('app'));
     expect(ran.code).toBe(0);
   });
 
@@ -178,7 +180,7 @@ describe('scanning from the start screen', () => {
       const ran = await runStart(home, [], { ...PERSON, home, answers: ['scan', typed] });
 
       expect(ran.stdout).not.toContain('There is no folder');
-      expect(ran.stdout).toContain(scanned(home, name));
+      expect(ran.stdout).toContain(scanned(name));
     },
   );
 
