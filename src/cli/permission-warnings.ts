@@ -12,7 +12,7 @@ import { lostScriptFindings } from './relaxed-checks.js';
 import type { Planned, Run } from './run.js';
 
 const FOR_EVERYONE =
-  'strict applies to everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
+  'everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
   'Without Node.js, Claude Code refuses every shell command and every edit';
 const NO_RULE = `relaxed lets no command run without asking here: it needs guard-bash on and a check command in options.${GUARDS}.${CHECKS_OPTION}, which ${npxLine('setup', '--permissions', RELAXED)} records`;
 const IGNORED_FIX = `run ${npxLine('parts', 'on', PERMISSIONS)}, or delete the option`;
@@ -83,11 +83,16 @@ export function autoModeSteps({ session }: Pick<PresetRun, 'session'>, planned: 
  * Says that strict binds the whole team, or what relaxed still needs (ADR-0023).
  * Either has no effect while the config leaves its module out, which this says too.
  */
-export function presetWarnings({ session, brand }: PresetRun, planned: Planned): string[] {
+export function presetWarnings({ session, brand }: PresetRun, planned: Planned, hasRow = false): string[] {
   const off = ignored(planned);
   if (off !== undefined) return [`${configPath(brand)}: ${off.problem}; ${IGNORED_FIX}`];
   if (allowsNothing(planned)) return [NO_RULE];
-  return turnsStrictOn(planned, session.catalog) ? [FOR_EVERYONE] : [];
+  return !hasRow && turnsStrictOn(planned, session.catalog) ? [`strict applies to ${FOR_EVERYONE}`] : [];
+}
+
+/** What {@link presetWarnings} says of strict, for a row of the plan that a person reads. */
+export function strictRow({ session }: Pick<PresetRun, 'session'>, planned: Planned): string | undefined {
+  return turnsStrictOn(planned, session.catalog) ? `for ${FOR_EVERYONE}.` : undefined;
 }
 
 /** Init removes nothing, so the ask rules of a strict project stay when it leaves that preset; this says so. */

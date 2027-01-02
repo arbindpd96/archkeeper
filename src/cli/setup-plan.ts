@@ -14,7 +14,7 @@ import { ownHooksRow, ownHooksWarnings } from './init-own-hooks.js';
 import type { InitPlanned, InitRun } from './init-run.js';
 import { rows } from './look/blocks.js';
 import { fold } from './look/lines.js';
-import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
+import { presetWarnings, rulesKeptWarnings, strictRow } from './permission-warnings.js';
 import {
   condensedPlanLines,
   droppedLines,
@@ -69,7 +69,7 @@ function hookWarnings(run: InitRun, planned: InitPlanned, agreement: StopAgreeme
   const writes = planned.written.length > 0;
   const chance = { asks, interactive, seen: planned.stopSeen, brand: run.brand };
   return [
-    ...presetWarnings(run, planned),
+    ...presetWarnings(run, planned, run.inPerson),
     ...rulesKeptWarnings(run, planned),
     ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
     ...(run.inPerson || interactive ? [] : ownHooksWarnings(run, planned)),
@@ -168,6 +168,7 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     found: `${found}, ${next.config.preset}${without}`,
     records: written.some((file) => file.startsWith(`${stateDir}/`)) ? stateDir : undefined,
     hooks: ownHooksRow(run, planned),
+    strict: strictRow(run, planned),
     git,
   };
   show(

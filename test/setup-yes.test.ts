@@ -90,6 +90,14 @@ describe('setup --yes at a terminal', () => {
     expect([person.code, person.stderr]).toEqual([0, '']);
   });
 
+  it('says in a row of the plan what strict asks of everyone, where a script gets a warning', async () => {
+    const { person, script } = await both(['--permissions', 'strict']);
+    expect(script.stderr).toContain('Warning: strict applies to everyone who uses this project');
+    expect([person.code, person.stderr]).toEqual([0, '']);
+    expect(unfolded(person.stdout)).toContain('Strict for everyone who uses this project: each person needs');
+    expect(person.stdout).toMatch(/\b2\.1\.295\b/u);
+  });
+
   it('does not promise that git can undo what happens to a file that is there', async () => {
     const own = (dir: string): Promise<void> => {
       writeFiles(dir, { 'CLAUDE.md': '# Ours\n' });
