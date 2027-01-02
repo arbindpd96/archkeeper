@@ -30,7 +30,7 @@ const changeScript = (dir: string): void => {
 describe('init and update record the yes the stop check needs (HOOK-1)', () => {
   it('records a yes to the question, and --stop-check', async () => {
     const asked = fixtureCopy('ts-app').dir;
-    const setup = { interactive: true, answers: ['full', 'no', true, true] };
+    const setup = { interactive: true, answers: ['full', true, true] };
     expect((await runInit(asked, [], setup)).code).toBe(0);
     const flagged = fixtureCopy('ts-app').dir;
     expect((await runInit(flagged, [...FULL, '--stop-check'])).code).toBe(0);
@@ -42,12 +42,12 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
       const { dir } = fixtureCopy('ts-app');
       const result = await runInit(dir, [], {
         interactive: true,
-        answers: ['full', 'no', true, true, answer],
+        answers: ['full', true, true, answer],
         whileAsking: (question) => {
           if (question === STOP_QUESTION) changeScript(dir);
         },
       });
-      expect(result.asked.slice(2)).toEqual([STOP_QUESTION, 'Apply this plan?', UNASKED_QUESTION]);
+      expect(result.asked.slice(1)).toEqual([STOP_QUESTION, 'Write these files?', UNASKED_QUESTION]);
       expect(result.stdout).toContain('Runs  "node hostile.js", says package.json');
       expect(agreed(dir)).toBe(answer);
     }
@@ -55,7 +55,7 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
 
   it('records nothing after a cancel or a dry run', async () => {
     const cancelled = fixtureCopy('ts-app').dir;
-    const setup = { interactive: true, answers: ['full', 'no', true, false] };
+    const setup = { interactive: true, answers: ['full', true, false] };
     expect((await runInit(cancelled, [], setup)).code).toBe(1);
     const dry = fixtureCopy('ts-app').dir;
     expect((await runInit(dry, [...FULL, '--stop-check', '--dry-run'])).code).toBe(0);
@@ -134,9 +134,9 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runInit(dir, [], {
       interactive: true,
-      answers: ['full', 'no', true, true],
+      answers: ['full', true, true],
       whileAsking: (question) => {
-        if (question === 'Apply this plan?') changeScript(dir);
+        if (question === 'Write these files?') changeScript(dir);
       },
     });
     expect(result.code).toBe(0);

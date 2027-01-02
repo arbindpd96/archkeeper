@@ -1,0 +1,205 @@
+== 40 columns, plain
+   /^\  ‹name›
+   setup
+
+   + Ready. 28 files in place.
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it
+      again if it is open
+      claude
+
+   3  Type in Claude Code
+      /start
+
+   Optional: Claude can jump to
+   definitions in TypeScript and
+   JavaScript. It needs
+   typescript-language-server on this
+   computer. Then type in Claude
+   Code:
+   /plugin install typescript-lsp@claude-plugins-official
+
+   Optional: the sandbox limits what
+   commands can reach. Type in Claude
+   Code:
+   /sandbox
+
+   Optional, by others: Superpowers
+   and Spec Kit. --with adds them,
+   see:
+   npx ‹name› setup --help
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›setup‹/›
+
+   ‹bold green›✓ Ready.‹/› 28 files in place.
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it
+      again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹grey›Optional: Claude can jump to‹/›
+   ‹grey›definitions in TypeScript and‹/›
+   ‹grey›JavaScript. It needs‹/›
+   ‹grey›typescript-language-server on this‹/›
+   ‹grey›computer. Then type in Claude‹/›
+   ‹grey›Code:‹/›
+   ‹bold teal›/plugin install typescript-lsp@claude-plugins-official‹/›
+
+   ‹grey›Optional: the sandbox limits what‹/›
+   ‹grey›commands can reach. Type in Claude‹/›
+   ‹grey›Code:‹/›
+   ‹bold teal›/sandbox‹/›
+
+   ‹grey›Optional, by others: Superpowers‹/›
+   ‹grey›and Spec Kit. --with adds them,‹/›
+   ‹grey›see:‹/›
+   ‹bold teal›npx ‹name› setup --help‹/›
+
+== 80 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + Ready. 28 files in place.                                #####
+   #####                                                              #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it again if it is open
+      claude
+
+   3  Type in Claude Code
+      /start
+
+   Optional: Claude can jump to definitions in TypeScript and JavaScript. It
+   needs typescript-language-server on this computer. Then type in Claude
+   Code:
+   /plugin install typescript-lsp@claude-plugins-official
+
+   Optional: the sandbox limits what commands can reach. Type in Claude Code:
+   /sandbox
+
+   Optional, by others: Superpowers and Spec Kit. --with adds them, see:
+   npx ‹name› setup --help
+
+== 80 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 28 files in place.                                ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹grey›Optional: Claude can jump to definitions in TypeScript and JavaScript. It‹/›
+   ‹grey›needs typescript-language-server on this computer. Then type in Claude‹/›
+   ‹grey›Code:‹/›
+   ‹bold teal›/plugin install typescript-lsp@claude-plugins-official‹/›
+
+   ‹grey›Optional: the sandbox limits what commands can reach. Type in Claude Code:‹/›
+   ‹bold teal›/sandbox‹/›
+
+   ‹grey›Optional, by others: Superpowers and Spec Kit. --with adds them, see:‹/›
+   ‹bold teal›npx ‹name› setup --help‹/›
+
+== 120 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + Ready. 28 files in place.                                #####
+   #####                                                              #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it again if it is open
+      claude
+
+   3  Type in Claude Code
+      /start
+
+   Optional: Claude can jump to definitions in TypeScript and JavaScript. It needs
+   typescript-language-server on this computer. Then type in Claude Code:
+   /plugin install typescript-lsp@claude-plugins-official
+
+   Optional: the sandbox limits what commands can reach. Type in Claude Code:
+   /sandbox
+
+   Optional, by others: Superpowers and Spec Kit. --with adds them, see:
+   npx ‹name› setup --help
+
+== 120 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 28 files in place.                                ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹grey›Optional: Claude can jump to definitions in TypeScript and JavaScript. It needs‹/›
+   ‹grey›typescript-language-server on this computer. Then type in Claude Code:‹/›
+   ‹bold teal›/plugin install typescript-lsp@claude-plugins-official‹/›
+
+   ‹grey›Optional: the sandbox limits what commands can reach. Type in Claude Code:‹/›
+   ‹bold teal›/sandbox‹/›
+
+   ‹grey›Optional, by others: Superpowers and Spec Kit. --with adds them, see:‹/›
+   ‹bold teal›npx ‹name› setup --help‹/›

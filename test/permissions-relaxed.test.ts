@@ -45,7 +45,7 @@ describe('init --permissions relaxed (ADR-0023)', () => {
 
   it('shows each script with its body and the three sentences before it asks, and defaults to no', async () => {
     const dir = project({ pretest: 'node prepare.js', test: 'vitest run', build: 'tsc && ./deploy.sh' });
-    const setup = { interactive: true, answers: ['no', true, true] };
+    const setup = { interactive: true, answers: [true, true] };
     const result = await runInit(dir, ['--preset', 'small', '--permissions', 'relaxed'], setup);
     expect(result.code, result.stderr).toBe(0);
     const shown = inOneLine(result.stderr);
@@ -72,7 +72,7 @@ describe('init --permissions relaxed (ADR-0023)', () => {
 
   it.each([false, undefined])('writes nothing at all when the answer is %s', async (answer) => {
     const dir = project({ test: 'vitest run' });
-    const setup = { interactive: true, answers: ['no', answer] };
+    const setup = { interactive: true, answers: [answer] };
     const result = await runInit(dir, ['--preset', 'small', '--permissions', 'relaxed'], setup);
     expect(result.code).toBe(1);
     expect(result.stdout).toContain('Nothing was written');

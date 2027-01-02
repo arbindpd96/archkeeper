@@ -67,10 +67,10 @@ describe('init and a config edited while it waits', () => {
     await runInit(dir, ['--yes', '--preset', 'small']);
     const edited = '{ "preset": "full" }\n';
     const whileAsking = (question: string): void => {
-      if (question === 'Apply this plan?') writeFileSync(path.join(dir, CONFIG), edited);
+      if (question === 'Write these files?') writeFileSync(path.join(dir, CONFIG), edited);
     };
     const before = projectText(dir).replace(read(dir, CONFIG), edited);
-    const answers = ['no', true];
+    const answers = [true];
     const result = await runInit(dir, ['--preset', 'medium'], { interactive: true, answers, whileAsking });
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('config.json');
@@ -81,11 +81,11 @@ describe('init and a config edited while it waits', () => {
   it('writes the config in the same transaction as the files, so a fresh init leaves both or neither', async () => {
     const { dir } = fixtureCopy('ts-app');
     const whileAsking = (question: string): void => {
-      if (question === 'Apply this plan?') writeFileSync(path.join(dir, 'AGENTS.md'), '# Mine\n');
+      if (question === 'Write these files?') writeFileSync(path.join(dir, 'AGENTS.md'), '# Mine\n');
     };
     const result = await runInit(dir, [], {
       interactive: true,
-      answers: ['medium', 'no', true],
+      answers: ['medium', true],
       whileAsking,
     });
     expect(result.code).toBe(1);
@@ -95,12 +95,12 @@ describe('init and a config edited while it waits', () => {
 });
 
 describe('init with the safety guards left out', () => {
-  it('warns and, on a terminal, asks before going on, writing nothing on a no', async () => {
+  it('says so on a terminal and asks before going on, writing nothing on a no', async () => {
     const { dir } = fixtureCopy('ts-app');
     const args = ['--preset', 'medium', '--modules', '-safety'];
-    const result = await runInit(dir, args, { interactive: true, answers: ['no', false] });
-    expect(result.stderr).toContain('leaves out safety');
-    expect(result.asked.slice(1)).toEqual(['Continue without safety?']);
+    const result = await runInit(dir, args, { interactive: true, answers: [false] });
+    expect(result.stdout).toContain('Your settings leave out the guards against dangerous commands.');
+    expect([result.asked, result.defaults]).toEqual([['Go on without the guards?'], [false]]);
     expect(result.code).toBe(1);
     expect(existsSync(path.join(dir, CONFIG))).toBe(false);
   });

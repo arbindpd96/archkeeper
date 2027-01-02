@@ -1,0 +1,73 @@
+== 40 columns, plain
+   /^\  ‹name›
+   setup
+
+   Writing  3 of 28 files
+   .claude/settings.json
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›setup‹/›
+
+   Writing  3 of 28 files
+   ‹grey›.claude/settings.json‹/›
+
+== 80 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::                          setup                           :::::::
+   #####                                                              #####
+   #####   Writing  3 of 28 files                                     #####
+   #####   .claude/settings.json                                      #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 80 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›                          ‹grey›setup‹/›                           ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   Writing  3 of 28 files                                     ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›.claude/settings.json‹/›                                      ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+== 120 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::                          setup                           :::::::
+   #####                                                              #####
+   #####   Writing  3 of 28 files                                     #####
+   #####   .claude/settings.json                                      #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 120 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›                          ‹grey›setup‹/›                           ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   Writing  3 of 28 files                                     ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›.claude/settings.json‹/›                                      ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›

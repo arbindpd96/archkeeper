@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { runInit } from './init-helpers.js';
+import { runInit, unfolded } from './init-helpers.js';
 import { npxLine } from '../src/core/command-words.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
@@ -21,6 +21,8 @@ function withTestScript(test: string): string {
 }
 const step = (command: string): string =>
   `The stop check runs "${command}" before Claude stops (checks.stop in ${CONFIG}).`;
+
+const OFF = `The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.`;
 
 interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];
@@ -41,21 +43,21 @@ function writeConfig(dir: string, stop: readonly string[]): void {
 describe('init asks to turn on the stop check in full (#38, ADR-0015)', () => {
   it('asks after the preset, showing the exact command and defaulting to no, and records a yes', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', true, true] });
+    const result = await runInit(dir, [], { interactive: true, answers: ['full', true, true] });
     expect(result.code).toBe(0);
-    expect(result.asked[2]).toBe(question('npm run test'));
-    expect(result.defaults[2]).toBe(false);
+    expect(result.asked[1]).toBe(question('npm run test'));
+    expect(result.defaults[1]).toBe(false);
     expect(result.transcript.indexOf(`[? ${question('npm run test')}]`)).toBeLessThan(
-      result.transcript.indexOf('Plan:'),
+      result.transcript.indexOf('your own lines stay as they are'),
     );
     expect(stopCheckOf(dir)).toEqual({ 'checks.stop': ['npm', 'run', 'test'] });
-    expect(result.stdout).toContain(`\n  3. ${step('npm run test')}\n`);
+    expect(unfolded(result.stdout)).toContain(step('npm run test'));
   });
 
   it('records a no as an empty command, says nothing of it, and asks nothing on the next init', async () => {
     const { dir } = fixtureCopy('py-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', false, true] });
-    expect(result.asked[2]).toBe(question('pytest'));
+    const result = await runInit(dir, [], { interactive: true, answers: ['full', false, true] });
+    expect(result.asked[1]).toBe(question('pytest'));
     expect(stopCheckOf(dir)).toEqual({ 'checks.stop': [] });
     expect(result.stdout).not.toContain('The stop check');
     const again = await runInit(dir, [], { interactive: true });
@@ -67,37 +69,33 @@ describe('init asks to turn on the stop check in full (#38, ADR-0015)', () => {
     ['pytest where Python is the stack in effect', ['--stack', 'python'], 'pytest'],
   ])('proposes %s', async (_name, args, command) => {
     const { dir } = fixtureCopy('mixed');
-    const result = await runInit(dir, args, { interactive: true, answers: ['full', 'no', true, true] });
-    expect(result.asked[2]).toBe(question(command));
+    const result = await runInit(dir, args, { interactive: true, answers: ['full', true, true] });
+    expect(result.asked[1]).toBe(question(command));
     expect(stopCheckOf(dir)).toEqual({ 'checks.stop': command.split(' ') });
   });
 
   it('never asks with the medium preset, which has no stop check', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'no', true] });
-    expect(result.asked).toHaveLength(3);
-    expect(result.asked[2]).toBe('Apply this plan?');
+    const result = await runInit(dir, [], { interactive: true, answers: ['medium', true] });
+    expect(result.asked).toHaveLength(2);
+    expect(result.asked[1]).toBe('Write these files?');
   });
 
-  it('asks nothing where it detects no test command, and offers no --stop-check under Next steps', async () => {
+  it('asks nothing where it detects no test command, and offers no --stop-check at the end', async () => {
     const dir = tempDir();
     writeFiles(dir, { 'package.json': JSON.stringify({ devDependencies: { prettier: '^3.0.0' } }) });
-    const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', true] });
-    expect(result.asked.slice(2)).toEqual(['Apply this plan?']);
-    expect(result.stdout).toContain(
-      `\n  4. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.\n`,
-    );
+    const result = await runInit(dir, [], { interactive: true, answers: ['full', true] });
+    expect(result.asked.slice(1)).toEqual(['Write these files?']);
+    expect(unfolded(result.stdout)).toContain(OFF);
     expect(result.stdout).not.toContain('--stop-check');
   });
 
   it("asks nothing in a Yarn Plug'n'Play project, which leaves no node_modules for npm to run the script from", async () => {
     const { dir } = fixtureCopy('ts-app');
     writeFiles(dir, { '.pnp.cjs': '' });
-    const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', true] });
-    expect(result.asked.slice(2)).toEqual(['Apply this plan?']);
-    expect(result.stdout).toContain(
-      `The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.\n`,
-    );
+    const result = await runInit(dir, [], { interactive: true, answers: ['full', true] });
+    expect(result.asked.slice(1)).toEqual(['Write these files?']);
+    expect(unfolded(result.stdout)).toContain(OFF);
   });
 
   it.each(['react-scripts test', 'ng test', 'jest --watch'])(
@@ -105,12 +103,10 @@ describe('init asks to turn on the stop check in full (#38, ADR-0015)', () => {
     async (script) => {
       const result = await runInit(withTestScript(script), [], {
         interactive: true,
-        answers: ['full', 'no', true],
+        answers: ['full', true],
       });
-      expect(result.asked.slice(2)).toEqual(['Apply this plan?']);
-      expect(result.stdout).toContain(
-        `The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.\n`,
-      );
+      expect(result.asked.slice(1)).toEqual(['Write these files?']);
+      expect(unfolded(result.stdout)).toContain(OFF);
     },
   );
 
@@ -121,17 +117,17 @@ describe('init asks to turn on the stop check in full (#38, ADR-0015)', () => {
     };
     const scripts = { ...manifest.scripts, test: 'jest --watchAll' };
     writeFiles(dir, { 'package.json': JSON.stringify({ ...manifest, scripts }) });
-    const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', true, true] });
-    expect(result.asked[2]).toBe(question('pytest'));
+    const result = await runInit(dir, [], { interactive: true, answers: ['full', true, true] });
+    expect(result.asked[1]).toBe(question('pytest'));
     expect(stopCheckOf(dir)).toEqual({ 'checks.stop': ['pytest'] });
   });
 
   it('writes nothing when the question is cancelled', async () => {
     const { dir } = fixtureCopy('ts-app');
     const before = projectText(dir);
-    const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', undefined] });
+    const result = await runInit(dir, [], { interactive: true, answers: ['full', undefined] });
     expect(result.code).toBe(1);
-    expect(result.stdout).toContain('Cancelled. Nothing was written.');
+    expect(result.stdout).toContain('Stopped. Nothing was written.');
     expect(projectText(dir)).toBe(before);
   });
 });
@@ -283,8 +279,8 @@ describe('init says where git cannot list the changes the stop check runs on (#3
     const yes = fixtureCopy('py-app').dir;
     const no = fixtureCopy('py-app').dir;
     const setup = { interactive: true, git: 'not-a-repo' } as const;
-    const said = await runInit(yes, [], { ...setup, answers: ['full', 'no', ...answers(true)] });
-    const quiet = await runInit(no, [], { ...setup, answers: ['full', 'no', ...answers(false)] });
+    const said = await runInit(yes, [], { ...setup, answers: ['full', ...answers(true)] });
+    const quiet = await runInit(no, [], { ...setup, answers: ['full', ...answers(false)] });
     expect([said.code, quiet.code]).toEqual([0, 0]);
     expect(said.stderr).toContain(RUNS_NOTHING);
     expect(quiet.stderr).not.toContain(RUNS_NOTHING);

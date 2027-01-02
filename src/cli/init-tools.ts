@@ -6,7 +6,7 @@ import { type Resolution, resolveModules } from '../core/resolve.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
-import { chooseCompose } from './init-compose.js';
+import { composeChoice } from './init-compose.js';
 import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import { chooseStopCheck } from './init-stop-check.js';
@@ -61,15 +61,14 @@ export function recordedTools(settled: Settled, profile: StackProfile): ConfigAn
   return { [FORMAT_ON_EDIT]: { formatters: [...formatters], linters: [...linters] } };
 }
 
-/** Settles the config and the modules as {@link settle} does, asking about other tools and the stop check first. */
+/** Settles the config and the modules as {@link settle} does, asking about the stop check first. */
 export async function settleModules(
   run: InitRun,
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   answers: ConfigAnswers,
 ): Promise<Settled | Cancelled> {
-  const compose = await chooseCompose(run, existing);
-  if (compose === CANCELLED) return CANCELLED;
+  const compose = composeChoice(run, existing);
   const answered = compose === undefined ? answers : { ...answers, compose };
   const settled = settle(run, profile, existing, answered);
   const stopCheck = await chooseStopCheck(run, settled, profile);

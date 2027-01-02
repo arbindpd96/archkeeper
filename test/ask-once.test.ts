@@ -5,7 +5,7 @@ import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { runInit, runModules, runUpdate, UNASKED_QUESTION as QUESTION } from './init-helpers.js';
 import { CONFIG, edit } from './update-helpers.js';
 
-const APPLY = 'Apply this plan?';
+const WRITE = 'Write these files?';
 const LATER = { version: '1.1.0', interactive: true };
 const COMMAND = '"npm run test"';
 
@@ -15,7 +15,7 @@ async function agreedProject(): Promise<string> {
   const options = { 'stop-check': { 'checks.stop': ['npm', 'run', 'test'] } };
   writeFiles(dir, { [CONFIG]: `${JSON.stringify({ preset: 'full', options, compose: {} }, null, 2)}\n` });
   const first = await runInit(dir, [], { interactive: true, answers: [true, true] });
-  expect([first.code, first.asked]).toEqual([0, [QUESTION, APPLY]]);
+  expect([first.code, first.asked]).toEqual([0, [QUESTION, WRITE]]);
   return dir;
 }
 
@@ -28,7 +28,7 @@ async function firstQuestion(dir: string, run: typeof runInit): Promise<string |
 
 describe('a run that writes, once the user agreed to the stop command here', () => {
   it.each([
-    { name: 'init', run: runInit, args: [], yes: true, question: APPLY },
+    { name: 'init', run: runInit, args: [], yes: 'yes', question: WRITE },
     { name: 'update', run: runUpdate, args: [], yes: 'yes', question: 'Update these files?' },
     {
       name: 'modules disable',

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
@@ -6,17 +7,14 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
 import type { Ownable } from '../core/plan-types.js';
 import { checkRulesOwnable, RELAXED } from '../core/relaxed-rules.js';
-import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
-import { agentNoteWarnings } from './agent-notes.js';
-import { CANCELLED } from './cancelled.js';
-import { commandsMovedWarnings, offerKeptWarnings } from './commands-moved.js';
-import { installPlanLine } from './compose-install.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
+import type { GitState } from './git-state.js';
 import { type Agent, AGENTS, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
-import { confirmApply, goOnWithoutGit, goOnWithoutGuards, guardsLeftOut } from './asking.js';
-import { checkInitFlags, choosePreset, guardsOffWarning, stackFlag } from './init-answers.js';
+import { confirmApply, warnWithoutGit } from './asking.js';
+import { checkInitFlags, stackFlag } from './init-answers.js';
 import {
   type ConfigAnswers,
   type ExistingConfig,
@@ -24,42 +22,30 @@ import {
   readExistingConfig,
   withConfig,
 } from './project-config.js';
-import { shownCommandWarnings, toolRisks } from './init-config-commands.js';
+import { toolRisks } from './init-config-commands.js';
 import { plannedWrites } from './apply-changes.js';
-import { applyPlanned, finishDryRun } from './init-finish.js';
+import { applyPlanned, finishDryRun, sayInPlace } from './init-finish.js';
 import { guidedRun } from './init-guided.js';
 import { detectedLines } from './init-report.js';
-import {
-  condensedPlanLines,
-  droppedLines,
-  formatLines,
-  planLines,
-  presetLine,
-  stackLine,
-  stateLines,
-  verboseHintLines,
-} from './plan-lines.js';
+import { mark } from './look/banner.js';
 import { warnProblems } from './reporter.js';
-import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
-import { lintHint, lintLines, withoutKitLint } from './init-lint.js';
+import { withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun } from './init-run.js';
 import { ownedHooks, type Planned, startRun } from './run.js';
-import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
+import { offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
-import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
-import { foreignWarnings } from './plugin-offer.js';
 import { projectView } from './project-view.js';
-import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
+import { goOnWithChecks } from './relaxed-checks.js';
 import { renderProject } from './render-project.js';
-import { clashWarnings } from './slash-clashes.js';
-import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
-import { tableWarnings } from './tokens-table.js';
-import { goOnWithCommands, type Unasked, unaskedCommands } from './unasked-commands.js';
+import { sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
+import { sizeGate } from './setup-screens.js';
+import { askSize, goAheadInPerson, sayStopped } from './setup-talk.js';
+import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
+import { type Halt, type Unasked, unaskedCommands } from './unasked-commands.js';
 import { kitSchema, movedSchema } from './update-config.js';
-import { leftConflictWarnings } from './update-conflicts.js';
 
 interface PartsFlag {
   readonly parts?: string;
@@ -74,7 +60,11 @@ function withParts({ parts, ...flags }: InitFlags & PartsFlag): InitFlags {
 function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
   const flags = withParts(given);
   checkInitFlags(flags, session.catalog);
-  return { ...startRun(session, WORDS.setup), flags };
+  const run = startRun(session, WORDS.setup);
+  const inPerson = run.asking.interactive;
+  const asks = inPerson && (flags.dryRun !== true || flags.guided === true);
+  const asking = { ...run.asking, interactive: asks };
+  return { ...run, asking, flags, inPerson, agreesByFlag: flags.stopCheck === true };
 }
 
 // One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
@@ -142,124 +132,89 @@ async function planInit(
   return { ...planned, ...before, agents: agents ?? [], lintLeft, stopSeen, ...risks, ...composed };
 }
 
-function planListing(run: InitRun, planned: InitPlanned): string[] {
-  const { paint } = run.asking.report;
-  const summaries = summarizePlan(planned.plan);
-  const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
-  const { lintLeft } = planned;
-  if (run.flags.verbose === true) {
-    return [...planLines(summaries, paint), ...state, ...lintLines(run, lintLeft)];
-  }
-  const rows = condensePlan(summaries);
-  const short = [...condensedPlanLines(rows, paint), ...state];
-  return [...short, ...lintHint(verboseHintLines(rows), lintLeft)];
-}
-
-// --stop-check is a yes too, to the command init detects.
-function hookWarnings(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): string[] {
-  const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
-  const { interactive } = run.asking;
-  const asks = (interactive || byFlag) && run.flags.dryRun !== true;
-  return [
-    ...presetWarnings(run, planned),
-    ...rulesKeptWarnings(run, planned),
-    ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
-    ...ownHooksWarnings(run, planned),
-    ...shownCommandWarnings(planned, run.brand, agreement, interactive && asks && planned.written.length > 0),
-    ...agreementWarnings(agreement, { asks, interactive, seen: planned.stopSeen, brand: run.brand }),
-  ];
-}
-
-function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
-  const { say, paint, fold } = run.asking.report;
-  say(presetLine(planned.next.config.preset));
-  say(stackLine(planned.stack));
-  say(fold(`Modules: ${planned.modules.join(', ')}`));
-  for (const line of droppedLines(planned.dropped)) say(line);
-  say();
-  say(paint('bold', 'Plan:'));
-  for (const line of planListing(run, planned)) say(line);
-  if (run.flags.installSuperpowers === true) say(installPlanLine(run.session.catalog.compose.superpowers));
-  const guards = guardsLeftOut(planned.next.config);
-  const installed = planned.hooksKept.length > 0;
-  if (guards.length > 0) run.asking.report.warn(guardsOffWarning(guards, installed, run.brand));
-  if (planned.optedOut.length > 0) {
-    run.asking.report.warn(
-      `optOut in ${configPath(run.brand)} leaves out ${planned.optedOut.join(', ')}, so these protections are ` +
-        `off for everyone who runs ${WORDS.setup} with this config`,
-    );
-  }
-  const warnings = [
-    ...foreignWarnings(run),
-    ...commandsMovedWarnings(planned, run),
-    ...offerKeptWarnings(planned, run.brand),
-    ...clashWarnings(planned.slashClashes, run.brand),
-    ...leftConflictWarnings(planned.plan),
-    ...hookWarnings(run, planned, agreement),
-    ...agentNoteWarnings(run, planned),
-    ...tableWarnings(run, planned),
-  ];
-  for (const warning of warnings) run.asking.report.warn(warning);
-}
-
-function cancelled(run: InitRun, specKit?: Planned['specKit'] | SpecKitCancelled): number {
-  const left = leftBySpecKit(specKit);
-  const wrote =
-    left === undefined ? 'Nothing was written.' : `${run.brand.displayName} wrote nothing. ${left}`;
-  run.asking.report.say(`Cancelled. ${wrote}`);
+function stopped(run: InitRun, specKit?: Planned['specKit'] | SpecKitCancelled, instead?: Halt): number {
+  sayStopped(run, specKit, instead);
   return 1;
 }
 
 function detect(run: InitRun): StackProfile {
-  const { say, paint } = run.asking.report;
-  say(paint('bold', `${run.brand.displayName} ${WORDS.setup} in ${escapeUnprintable(run.root)}`));
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const profile = detectStack(withoutKitLint(projectView(run.rootReal), lock));
-  for (const line of detectedLines(profile)) say(escapeUnprintable(line));
+  if (!run.inPerson) {
+    const { say, paint } = run.asking.report;
+    say(paint('bold', `${run.brand.displayName} ${WORDS.setup} in ${escapeUnprintable(run.root)}`));
+    for (const line of detectedLines(profile)) say(escapeUnprintable(line));
+  }
   warnProblems(run.asking.report, profile.warnings);
   return profile;
 }
 
-// Only a plan that writes asks anything.
-async function goAhead(run: InitRun, planned: Planned, unasked: Unasked | undefined): Promise<boolean> {
-  const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
-  if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
-  if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return false;
-  const halt = await goOnWithCommands(run, unasked);
-  if (halt !== undefined) {
-    run.asking.report.show(halt);
-    return false;
+function configOf(run: InitRun): ExistingConfig | undefined {
+  const existing = readExistingConfig(run.rootReal, run.brand);
+  if (existing === undefined) return undefined;
+  // Throws for a config of a newer kit, which must stop init before its first question.
+  kitSchema(existing.text, run.kit.version, run.brand);
+  if (!run.inPerson) {
+    run.asking.report.say(`Using ${escapeUnprintable(configPath(run.brand))}, as update would.`);
   }
-  const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
-  const guided = run.flags.guided === true;
-  return (await goOnWithoutGit(run.asking, git, run.root, guided)) && confirmApply(run.asking);
+  return existing;
+}
+
+async function choosePreset(run: InitRun, existing: ExistingConfig | undefined): Promise<string | Cancelled> {
+  const { asking, session, brand } = run;
+  const known = run.flags.preset ?? existing?.config.preset;
+  if (known !== undefined || !asking.interactive) return known ?? session.catalog.defaultPreset;
+  asking.report.show(sizeGate(asking.report.theme, brand));
+  return askSize(asking, session.catalog);
+}
+
+// Only a plan that writes asks anything; a run without a person either has its yes in a flag or stops here.
+async function goAhead(
+  run: InitRun,
+  planned: InitPlanned,
+  given: { readonly unasked: Unasked | undefined; readonly git: GitState },
+): Promise<Halt | undefined> {
+  if (run.inPerson) return goAheadInPerson(run, planned, given);
+  await goOnWithChecks(run, planned, run.flags.permissions === RELAXED);
+  warnWithoutGit(run.asking, given.git, run.root);
+  await confirmApply(run.asking);
+  return undefined;
+}
+
+// Whoever is not asked for the size sees at least which command runs, and where.
+function showWhere({ asking, flags, root, brand }: InitRun, existing: ExistingConfig | undefined): void {
+  const asksSize = asking.interactive && flags.preset === undefined && existing === undefined;
+  if (asksSize && flags.guided !== true) return;
+  const { theme, show } = asking.report;
+  show(mark(theme, WORDS.setup, path.basename(root), brand));
 }
 
 async function runInit(started: InitRun): Promise<number> {
-  const { asking, session } = started;
   const profile = detect(started);
-  const existing = readExistingConfig(started.rootReal, started.brand);
-  if (existing !== undefined) {
-    // Throws for a config of a newer kit, which must stop init before its first question.
-    kitSchema(existing.text, started.kit.version, started.brand);
-    asking.report.say(`Using ${escapeUnprintable(configPath(started.brand))}, as update would.`);
-  }
+  const existing = configOf(started);
+  if (started.inPerson) showWhere(started, existing);
   const run = started.flags.guided === true ? await guidedRun(started, profile, existing) : started;
-  if (run === CANCELLED) return cancelled(started);
-  const preset = await choosePreset(asking, session.catalog, {
-    flag: run.flags.preset,
-    configured: existing?.config.preset,
-  });
-  if (preset === CANCELLED) return cancelled(run);
+  if (run === CANCELLED) return stopped(started);
+  const preset = await choosePreset(run, existing);
+  if (preset === CANCELLED) return stopped(run);
   const planned = await planInit(run, profile, existing, preset);
-  if (typeof planned !== 'object') return cancelled(run, planned);
+  if (typeof planned !== 'object') return stopped(run, planned);
   const agreement = stopAgreement(run, planned);
-  const show = (): void => {
-    showPlan(run, planned, agreement);
-  };
-  if (run.flags.dryRun === true) return finishDryRun(run, planned, show);
-  show();
+  if (run.flags.dryRun === true) {
+    return finishDryRun(run, planned, () => {
+      printPlan(run, planned, agreement);
+    });
+  }
+  // A person first answers what is open, then sees the plan.
+  if (run.inPerson) warnOfPlan(run, planned, agreement);
+  else printPlan(run, planned, agreement);
   return askAndApply(run, planned, agreement);
+}
+
+function printPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
+  if (run.inPerson) showPlan(run, planned);
+  else sayPlan(run, planned);
+  warnOfPlan(run, planned, agreement);
 }
 
 async function askAndApply(
@@ -269,9 +224,12 @@ async function askAndApply(
 ): Promise<number> {
   const writes = planned.written.length > 0;
   const unasked = writes ? unaskedCommands(run, planned, agreement) : undefined;
-  if (writes && !(await goAhead(run, planned, unasked))) return cancelled(run, planned.specKit);
-  const given = { byFlag: run.flags.stopCheck === true, seen: unasked?.stopId ?? planned.stopSeen };
-  return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
+  const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
+  const halt = writes ? await goAhead(run, planned, { unasked, git }) : undefined;
+  if (halt !== undefined) return stopped(run, planned.specKit, halt);
+  if (run.inPerson && !writes) sayInPlace(run, planned);
+  const given = { byFlag: run.agreesByFlag, seen: unasked?.stopId ?? planned.stopSeen };
+  return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) }, git);
 }
 
 /** `setup`: detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */

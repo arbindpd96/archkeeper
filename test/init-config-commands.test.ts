@@ -5,7 +5,7 @@ import { configCommandWarnings } from '../src/cli/init-config-commands.js';
 import type { Planned } from '../src/cli/run.js';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { runInit, UNASKED_QUESTION as QUESTION } from './init-helpers.js';
+import { runInit, UNASKED_QUESTION as QUESTION, unfolded } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
@@ -76,7 +76,7 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
       answers: [true, true],
     });
     expect(result.code).toBe(0);
-    expect(result.asked).toEqual([QUESTION, 'Apply this plan?']);
+    expect(result.asked).toEqual([QUESTION, 'Write these files?']);
   });
 
   it('names no format-on-edit commands from a value the hook would not run, such as one with an empty command', () => {
@@ -97,12 +97,12 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
     unlinkSync(path.join(dir, TEST_BRAND.stateDir, 'local/stop-agreed'));
     const result = await runInit(dir, ['--modules', '-stop-check'], {
       interactive: true,
-      answers: ['no', true, true],
+      answers: [true, true],
     });
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(stopBlock('pytest'));
-    expect(result.asked.slice(1)).toEqual([QUESTION, 'Apply this plan?']);
-    expect(result.stdout).toContain(
+    expect(result.asked).toEqual([QUESTION, 'Write these files?']);
+    expect(unfolded(result.stdout)).toContain(
       `The stop check still runs "pytest" before Claude stops, until update removes its hook; to turn it off now, set checks.stop under options.stop-check in ${CONFIG} to [].`,
     );
   });
@@ -111,13 +111,13 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
     const { dir } = fixtureCopy('py-app');
     writeFiles(dir, { '.venv/bin/ruff': '#!/bin/sh\n' });
     const before = projectText(dir);
-    const setup = { interactive: true, answers: ['no', false], shipped: ['.venv'] };
+    const setup = { interactive: true, answers: [false], shipped: ['.venv'] };
     const result = await runInit(dir, ['--preset', 'medium'], setup);
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(
       '   the tools in .venv/\n     When  each time Claude edits a file\n     From  this project, which brought them along\n',
     );
-    expect(result.asked.slice(1)).toEqual([QUESTION]);
+    expect(result.asked).toEqual([QUESTION]);
     expect(projectText(dir)).toBe(before);
     const scripted = await runInit(dir, ['--yes', '--dry-run'], { shipped: ['.venv'] });
     expect(scripted.stderr).toContain(SHIPPED_WARNING);
@@ -136,11 +136,11 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
     const { dir } = fixtureCopy('py-app');
     writeFiles(dir, { '.venv/bin/ruff': '#!/bin/sh\n' });
     const before = projectText(dir);
-    const setup = { interactive: true, answers: ['no', false], shipped: null };
+    const setup = { interactive: true, answers: [false], shipped: null };
     const result = await runInit(dir, ['--preset', 'medium'], setup);
     expect(result.code).toBe(1);
     expect(result.stdout).toContain("     From  unknown: git can't say who put them there\n");
-    expect(result.asked.slice(1)).toEqual([QUESTION]);
+    expect(result.asked).toEqual([QUESTION]);
     expect(projectText(dir)).toBe(before);
     const scripted = await runInit(dir, ['--yes', '--dry-run'], { shipped: null });
     expect(scripted.stderr).toContain(UNANSWERED_WARNING);
@@ -182,11 +182,11 @@ describe("init warns while Claude Code's sandbox is on, since hooks run outside 
     expect(scripted.stderr).toContain(
       `${sandboxWarning('.claude/settings.local.json', 'format-on-edit and the stop check')} leave them out with --parts -format-on-edit,-stop-check unless you accept that`,
     );
-    const setup = { interactive: true, answers: ['no', false] };
+    const setup = { interactive: true, answers: [false] };
     const result = await runInit(dir, ['--preset', 'medium'], setup);
     expect(result.code).toBe(1);
-    expect(result.asked.slice(1)).toEqual([QUESTION]);
-    expect(result.stdout.replace(/\s+/g, ' ')).toContain(
+    expect(result.asked).toEqual([QUESTION]);
+    expect(unfolded(result.stdout)).toContain(
       'the formatter and linter of this project When each time Claude edits a file From what is installed in this project ' +
         'The sandbox is on in .claude/settings.local.json, but this runs outside it. ' +
         'So what Claude writes in the sandbox could then run with all your rights.',

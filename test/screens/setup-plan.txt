@@ -1,0 +1,97 @@
+== 40 columns, plain
+   /^\  ‹name›
+   25 files to write, all of them
+   new.
+
+   new    CLAUDE.md and 1 more
+   new    17 files in .claude/
+   new    6 files in docs/
+   yours  your own lines stay as they
+          are
+   undo   one command takes it out
+          again
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›25 files to write, all of them‹/›
+   ‹grey›new.‹/›
+
+   ‹bold green›new‹/›    CLAUDE.md and 1 more
+   ‹bold green›new‹/›    17 files in .claude/
+   ‹bold green›new‹/›    6 files in docs/
+   ‹grey›yours‹/›  your own lines stay as they
+          are
+   ‹grey›undo‹/›   one command takes it out
+          again
+
+== 80 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::           25 files to write, all of them new.            :::::::
+   #####                                                              #####
+   #####   new    CLAUDE.md and 1 more                                #####
+   #####   new    17 files in .claude/                                #####
+   #####   new    6 files in docs/                                    #####
+   #####   yours  your own lines stay as they are                     #####
+   #####   undo   one command takes it out again                      #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 80 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›           ‹grey›25 files to write, all of them new.‹/›            ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›new‹/›    CLAUDE.md and 1 more                                ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold green›new‹/›    17 files in .claude/                                ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄‹/›   ‹bold green›new‹/›    6 files in docs/                                    ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹grey›yours‹/›  your own lines stay as they are                     ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›undo‹/›   one command takes it out again                      ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+== 120 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::           25 files to write, all of them new.            :::::::
+   #####                                                              #####
+   #####   new    CLAUDE.md and 1 more                                #####
+   #####   new    17 files in .claude/                                #####
+   #####   new    6 files in docs/                                    #####
+   #####   yours  your own lines stay as they are                     #####
+   #####   undo   one command takes it out again                      #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 120 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›           ‹grey›25 files to write, all of them new.‹/›            ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›new‹/›    CLAUDE.md and 1 more                                ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold green›new‹/›    17 files in .claude/                                ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄‹/›   ‹bold green›new‹/›    6 files in docs/                                    ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹grey›yours‹/›  your own lines stay as they are                     ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›undo‹/›   one command takes it out again                      ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›

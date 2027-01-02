@@ -1,0 +1,315 @@
+== 40 columns, plain
+   /^\  ‹name›
+   setup
+
+   + Ready. 28 files in place.
+   3 files wait for your decision,
+   see below
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it
+      again if it is open
+      claude
+
+   3  Type in Claude Code
+      /start
+
+   docs/architecture.md
+   Yours is unchanged. Ours is next
+   to it and ends in .‹name›-new.
+
+   CLAUDE.md
+   Ours is next to it and ends in
+   .‹name›-new.
+
+   Take what you want from ours,
+   delete it, then run:
+   npx ‹name› update
+
+   .claude/settings.json.‹name›-new
+   The kit adds JSON entries only to
+   a regular UTF-8 text file, never
+   to a symlink or a folder.
+   Replace yours with such a file,
+   delete the sidecar, then run npx
+   ‹name› update and commit
+   the change together with
+   .‹name›/lock.json; or keep the
+   sidecar and commit it as it is.
+
+   - A backup of what changed is in
+     .‹name›/local/backup/
+     20270102T052534710Z-0d834caa.
+
+   - Add Superpowers:
+     claude plugin install superpowers@claude-plugins-official --scope project
+
+   - Add Spec Kit:
+     uv tool install specify-cli==1.2.1
+     specify init --here --integration claude
+     Commit first: specify init
+     --here may replace files. Read
+     specify init --help before
+     --force.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›setup‹/›
+
+   ‹bold green›✓ Ready.‹/› 28 files in place.
+   ‹bold amber›3 files wait for your decision,‹/›
+   ‹bold amber›see below‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it
+      again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹bold amber›docs/architecture.md‹/›
+   Yours is unchanged. Ours is next
+   to it and ends in .‹name›-new.
+
+   ‹bold amber›CLAUDE.md‹/›
+   Ours is next to it and ends in
+   .‹name›-new.
+
+   Take what you want from ours,
+   delete it, then run:
+   ‹bold teal›npx ‹name› update‹/›
+
+   .claude/settings.json.‹name›-new
+   The kit adds JSON entries only to
+   a regular UTF-8 text file, never
+   to a symlink or a folder.
+   Replace yours with such a file,
+   delete the sidecar, then run npx
+   ‹name› update and commit
+   the change together with
+   .‹name›/lock.json; or keep the
+   sidecar and commit it as it is.
+
+   · A backup of what changed is in
+     .‹name›/local/backup/
+     20270102T052534710Z-0d834caa.
+
+   · Add Superpowers:
+     ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
+
+   · Add Spec Kit:
+     ‹bold teal›uv tool install specify-cli==1.2.1‹/›
+     ‹bold teal›specify init --here --integration claude‹/›
+     Commit first: specify init
+     --here may replace files. Read
+     specify init --help before
+     --force.
+
+== 80 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + Ready. 28 files in place.                                #####
+   #####   3 files wait for your decision, see below                  #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it again if it is open
+      claude
+
+   3  Type in Claude Code
+      /start
+
+   docs/architecture.md
+   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
+
+   CLAUDE.md
+   Ours is next to it and ends in .‹name›-new.
+
+   Take what you want from ours, delete it, then run:
+   npx ‹name› update
+
+   .claude/settings.json.‹name›-new
+   The kit adds JSON entries only to a regular UTF-8 text file, never to a
+   symlink or a folder.
+   Replace yours with such a file, delete the sidecar, then run npx
+   ‹name› update and commit
+   the change together with .‹name›/lock.json; or keep the sidecar and
+   commit it as it is.
+
+   - A backup of what changed is in
+     .‹name›/local/backup/20270102T052534710Z-0d834caa.
+
+   - Add Superpowers:
+     claude plugin install superpowers@claude-plugins-official --scope project
+
+   - Add Spec Kit:
+     uv tool install specify-cli==1.2.1
+     specify init --here --integration claude
+     Commit first: specify init --here may replace files. Read specify init
+     --help before --force.
+
+== 80 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 28 files in place.                                ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹bold amber›docs/architecture.md‹/›
+   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
+
+   ‹bold amber›CLAUDE.md‹/›
+   Ours is next to it and ends in .‹name›-new.
+
+   Take what you want from ours, delete it, then run:
+   ‹bold teal›npx ‹name› update‹/›
+
+   .claude/settings.json.‹name›-new
+   The kit adds JSON entries only to a regular UTF-8 text file, never to a
+   symlink or a folder.
+   Replace yours with such a file, delete the sidecar, then run npx
+   ‹name› update and commit
+   the change together with .‹name›/lock.json; or keep the sidecar and
+   commit it as it is.
+
+   · A backup of what changed is in
+     .‹name›/local/backup/20270102T052534710Z-0d834caa.
+
+   · Add Superpowers:
+     ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
+
+   · Add Spec Kit:
+     ‹bold teal›uv tool install specify-cli==1.2.1‹/›
+     ‹bold teal›specify init --here --integration claude‹/›
+     Commit first: specify init --here may replace files. Read specify init
+     --help before --force.
+
+== 120 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + Ready. 28 files in place.                                #####
+   #####   3 files wait for your decision, see below                  #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add it"
+
+   2  Start Claude Code, or start it again if it is open
+      claude
+
+   3  Type in Claude Code
+      /start
+
+   docs/architecture.md
+   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
+
+   CLAUDE.md
+   Ours is next to it and ends in .‹name›-new.
+
+   Take what you want from ours, delete it, then run:
+   npx ‹name› update
+
+   .claude/settings.json.‹name›-new
+   The kit adds JSON entries only to a regular UTF-8 text file, never to a symlink or a folder.
+   Replace yours with such a file, delete the sidecar, then run npx ‹name› update and commit
+   the change together with .‹name›/lock.json; or keep the sidecar and commit it as it is.
+
+   - A backup of what changed is in .‹name›/local/backup/20270102T052534710Z-0d834caa.
+
+   - Add Superpowers:
+     claude plugin install superpowers@claude-plugins-official --scope project
+
+   - Add Spec Kit:
+     uv tool install specify-cli==1.2.1
+     specify init --here --integration claude
+     Commit first: specify init --here may replace files. Read specify init --help before
+     --force.
+
+== 120 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 28 files in place.                                ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add it"‹/›
+
+   ‹grey›2‹/›  Start Claude Code, or start it again if it is open
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type in Claude Code
+      ‹bold teal›/start‹/›
+
+   ‹bold amber›docs/architecture.md‹/›
+   Yours is unchanged. Ours is next to it and ends in .‹name›-new.
+
+   ‹bold amber›CLAUDE.md‹/›
+   Ours is next to it and ends in .‹name›-new.
+
+   Take what you want from ours, delete it, then run:
+   ‹bold teal›npx ‹name› update‹/›
+
+   .claude/settings.json.‹name›-new
+   The kit adds JSON entries only to a regular UTF-8 text file, never to a symlink or a folder.
+   Replace yours with such a file, delete the sidecar, then run npx ‹name› update and commit
+   the change together with .‹name›/lock.json; or keep the sidecar and commit it as it is.
+
+   · A backup of what changed is in .‹name›/local/backup/20270102T052534710Z-0d834caa.
+
+   · Add Superpowers:
+     ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
+
+   · Add Spec Kit:
+     ‹bold teal›uv tool install specify-cli==1.2.1‹/›
+     ‹bold teal›specify init --here --integration claude‹/›
+     Commit first: specify init --here may replace files. Read specify init --help before
+     --force.
