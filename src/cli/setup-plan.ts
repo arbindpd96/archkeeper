@@ -25,6 +25,7 @@ import {
   stateLines,
   verboseHintLines,
 } from './plan-lines.js';
+import { noticeRows } from './plan-rows.js';
 import { foreignWarnings } from './plugin-offer.js';
 import { newCheckWarnings } from './relaxed-checks.js';
 import type { ExistingConfig } from './project-config.js';
@@ -34,6 +35,7 @@ import { agreementWarnings, type StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { stopLines } from './unasked-commands.js';
 import { leftConflictWarnings } from './update-conflicts.js';
+import { waitingNotices } from './update-report.js';
 import { fileRows, stateRows } from './update-screen.js';
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -135,6 +137,7 @@ export function sayPlan(run: InitRun, planned: InitPlanned): void {
 export function everyFileLines(run: InitRun, planned: InitPlanned): string[] {
   return rows(run.asking.report.theme, [
     ...fileRows(planned, run.brand),
+    ...noticeRows(waitingNotices(planned, run.brand)),
     ...planned.lintLeft.map(({ file }) => ({ label: 'Kept', text: `${file} stays as it is` })),
     ...stateRows(run, planned),
   ]);
