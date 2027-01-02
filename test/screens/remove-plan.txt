@@ -1,71 +1,87 @@
 == 40 columns, plain
    /^\  ‹name› remove  webshop
 
-   Gone      3 files of ‹name›
-             its lines in CLAUDE.md,
-             .claude/settings.json,
-             .gitignore and 1 file
-             more
-   Rule out  .claude/settings.json
-             permissions.deny:
-             Bash(rm -rf:*),
-             Read(**/id_rsa)
-   Kept      everything you wrote
-   Backup    .‹name›/local/backup
-             /
+   Gone    3 files of ‹name›
+           its lines in CLAUDE.md,
+           .claude/settings.json,
+           .gitignore and 1 file more
+   Rules   No longer refused here:
+           Bash(rm -rf:*),
+           Read(**/id_rsa). The rules
+           leave
+           .claude/settings.json.
+   Rules   No longer needs your yes
+           here: Bash(git push:*).
+           The rule leaves
+           .claude/settings.json.
+   Kept    everything you wrote
+   Backup  .‹name›/local/backup/
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›Gone‹/›      3 files of ‹name›
-             its lines in CLAUDE.md,
-             .claude/settings.json,
-             .gitignore and 1 file
-             more
-   ‹bold red›Rule out‹/›  .claude/settings.json
-             permissions.deny:
-             Bash(rm -rf:*),
-             Read(**/id_rsa)
-   ‹bold green›Kept‹/›      everything you wrote
-   ‹grey›Backup‹/›    .‹name›/local/backup
-             /
+   ‹bold red›Gone‹/›    3 files of ‹name›
+           its lines in CLAUDE.md,
+           .claude/settings.json,
+           .gitignore and 1 file more
+   ‹bold red›Rules‹/›   No longer refused here:
+           Bash(rm -rf:*),
+           Read(**/id_rsa). The rules
+           leave
+           .claude/settings.json.
+   ‹bold red›Rules‹/›   No longer needs your yes
+           here: Bash(git push:*).
+           The rule leaves
+           .claude/settings.json.
+   ‹bold green›Kept‹/›    everything you wrote
+   ‹grey›Backup‹/›  .‹name›/local/backup/
 
 == 80 columns, plain
    /^\  ‹name› remove  webshop
 
-   Gone      3 files of ‹name›
-             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
-             file more
-   Rule out  .claude/settings.json permissions.deny: Bash(rm -rf:*),
-             Read(**/id_rsa)
-   Kept      everything you wrote
-   Backup    .‹name›/local/backup/
+   Gone    3 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
+           file more
+   Rules   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules
+           leave .claude/settings.json.
+   Rules   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   Kept    everything you wrote
+   Backup  .‹name›/local/backup/
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›Gone‹/›      3 files of ‹name›
-             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
-             file more
-   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny: Bash(rm -rf:*),
-             Read(**/id_rsa)
-   ‹bold green›Kept‹/›      everything you wrote
-   ‹grey›Backup‹/›    .‹name›/local/backup/
+   ‹bold red›Gone‹/›    3 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
+           file more
+   ‹bold red›Rules‹/›   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules
+           leave .claude/settings.json.
+   ‹bold red›Rules‹/›   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   ‹bold green›Kept‹/›    everything you wrote
+   ‹grey›Backup‹/›  .‹name›/local/backup/
 
 == 120 columns, plain
    /^\  ‹name› remove  webshop
 
-   Gone      3 files of ‹name›
-             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
-   Rule out  .claude/settings.json permissions.deny: Bash(rm -rf:*), Read(**/id_rsa)
-   Kept      everything you wrote
-   Backup    .‹name›/local/backup/
+   Gone    3 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
+   Rules   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules leave
+           .claude/settings.json.
+   Rules   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   Kept    everything you wrote
+   Backup  .‹name›/local/backup/
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›Gone‹/›      3 files of ‹name›
-             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
-   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny: Bash(rm -rf:*), Read(**/id_rsa)
-   ‹bold green›Kept‹/›      everything you wrote
-   ‹grey›Backup‹/›    .‹name›/local/backup/
+   ‹bold red›Gone‹/›    3 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
+   ‹bold red›Rules‹/›   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules leave
+           .claude/settings.json.
+   ‹bold red›Rules‹/›   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   ‹bold green›Kept‹/›    everything you wrote
+   ‹grey›Backup‹/›  .‹name›/local/backup/

@@ -4,6 +4,7 @@ import { failClosedScripts } from '../core/fail-closed.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
+import { GUARDS } from '../core/relaxed-rules.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './asking.js';
@@ -13,9 +14,6 @@ import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
 import type { StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
-
-/** The module that holds the guards and deny rules. */
-export const SAFETY = 'safety';
 
 /** What {@link gapWords} calls the settings file at the start of a problem, and the command that a fix runs. */
 export interface GapNames {
@@ -31,7 +29,7 @@ export function gapWords(
 ): readonly [problem: string, fix: string] {
   const isGuard = !gap.key.startsWith('permissions.deny ');
   const what = `the safety ${isGuard ? 'guard' : 'deny rule'} ${gap.name}`;
-  const optOut = `options.${SAFETY}.optOut in ${configPath(brand)}`;
+  const optOut = `options.${GUARDS}.optOut in ${configPath(brand)}`;
   // The kit registers a guard only while its script is there and the kit's own, so that comes back first.
   const script = gap.key.slice(gap.key.indexOf(' ') + 1);
   const first = isGuard ? `run ${update} --restore ${script}, then ` : '';
@@ -76,8 +74,8 @@ export function gapsIn(
   settings: string | undefined,
   lock: Lock,
 ): SafetyGap[] {
-  const safety = run.session.catalog.modules.get(SAFETY)?.manifest;
-  if (safety === undefined || !planned.modules.includes(SAFETY)) return [];
+  const safety = run.session.catalog.modules.get(GUARDS)?.manifest;
+  if (safety === undefined || !planned.modules.includes(GUARDS)) return [];
   const options = moduleOptions(planned.options, safety);
   const failClosed = failClosedIn(run, planned);
   return safetyGaps({ safety, options, failClosed, settings, lock }, run.brand);

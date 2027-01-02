@@ -1,8 +1,7 @@
 == 40 columns, plain
    + Updated. Everything fits.
    The files as they were:
-   .‹name›/local/backup/2027-01-0
-   2
+   .‹name›/local/backup/2027-01-02
 
    Commit, then start Claude Code
    again.
@@ -10,8 +9,7 @@
 == 40 columns, colour
    ‹bold green›✓ Updated. Everything fits.‹/›
    The files as they were:
-   ‹bold›.‹name›/local/backup/2027-01-0‹/›
-   ‹bold›2‹/›
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    Commit, then start Claude Code
    again.

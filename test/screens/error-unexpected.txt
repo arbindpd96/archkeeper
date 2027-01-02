@@ -4,9 +4,11 @@
    x Stopped. Something went wrong
    that we did not expect.
 
-   Why      x is undefined
-   Way out  Run it again with --debug
-            and send us what it says.
+   Why  x is undefined
+
+   Run it again with --debug, and
+   open an issue with what it says:
+   https://github.com/arbindpd96/‹name›/issues
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
@@ -14,38 +16,48 @@
    ‹bold red›✗ Stopped. Something went wrong‹/›
    ‹bold red›that we did not expect.‹/›
 
-   ‹grey›Why‹/›      x is undefined
-   ‹grey›Way out‹/›  Run it again with --debug
-            and send us what it says.
+   ‹grey›Why‹/›  x is undefined
+
+   Run it again with --debug, and
+   open an issue with what it says:
+   ‹bold teal›https://github.com/arbindpd96/‹name›/issues‹/›
 
 == 80 columns, plain
    /^\  ‹name›
 
    x Stopped. Something went wrong that we did not expect.
 
-   Why      x is undefined
-   Way out  Run it again with --debug and send us what it says.
+   Why  x is undefined
+
+   Run it again with --debug, and open an issue with what it says:
+   https://github.com/arbindpd96/‹name›/issues
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
 
    ‹bold red›✗ Stopped. Something went wrong that we did not expect.‹/›
 
-   ‹grey›Why‹/›      x is undefined
-   ‹grey›Way out‹/›  Run it again with --debug and send us what it says.
+   ‹grey›Why‹/›  x is undefined
+
+   Run it again with --debug, and open an issue with what it says:
+   ‹bold teal›https://github.com/arbindpd96/‹name›/issues‹/›
 
 == 120 columns, plain
    /^\  ‹name›
 
    x Stopped. Something went wrong that we did not expect.
 
-   Why      x is undefined
-   Way out  Run it again with --debug and send us what it says.
+   Why  x is undefined
+
+   Run it again with --debug, and open an issue with what it says:
+   https://github.com/arbindpd96/‹name›/issues
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
 
    ‹bold red›✗ Stopped. Something went wrong that we did not expect.‹/›
 
-   ‹grey›Why‹/›      x is undefined
-   ‹grey›Way out‹/›  Run it again with --debug and send us what it says.
+   ‹grey›Why‹/›  x is undefined
+
+   Run it again with --debug, and open an issue with what it says:
+   ‹bold teal›https://github.com/arbindpd96/‹name›/issues‹/›

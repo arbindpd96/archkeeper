@@ -111,7 +111,9 @@ describe('the lock uninstall reads (#41, ADR-0014)', () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(1);
-    expect(result.stderr).toContain(`${LOCK}: is missing, so remove cannot tell what the kit wrote`);
+    const wrote = `cannot tell what ${TEST_BRAND.displayName} wrote`;
+    expect(result.stderr).toContain(`${LOCK}: is missing, so remove ${wrote}`);
+    expect(result.stderr).toContain(`git restore ${LOCK};`);
   });
 
   it('refuses a lock a newer kit wrote, and changes nothing', async () => {

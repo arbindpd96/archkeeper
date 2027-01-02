@@ -2,8 +2,9 @@ import type { Brand } from '../core/brand.js';
 import { npxLine } from '../core/command-words.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
+import { commandLines } from './command-lines.js';
 import { badge, type Row, rows } from './look/blocks.js';
-import { type Content, fold, page, toned } from './look/lines.js';
+import { fold, page, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
@@ -24,96 +25,103 @@ export interface UpdatedFacts {
 
 /** The last screen of an update: that everything fits, or each file to settle and how. */
 export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): string {
-  const { backup, waiting, steps, staysOff } = facts;
-  const files = waitingFiles(waiting);
-  const isMine = files.length === 0;
+  const { backup, waiting, steps } = facts;
+  const files = waiting.sidecars.length + waiting.conflicts.length;
+  const off = facts.staysOff.filter((line) => line !== '');
+  const [why] = files === 0 && facts.changed ? off : [];
+  const end =
+    why === undefined
+      ? endOf(theme, facts, files)
+      : badge(theme, 'look', why.replace(' stays off', ' stays off for now'));
   return page(
     [
-      ...fold(theme, endOf(theme, facts, files.length)),
+      ...fold(theme, end),
       ...(backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)])),
     ],
-    ...files.map(([file, what]) => [...fold(theme, toned('strong', file)), ...fold(theme, what)]),
     ...howToSettle(theme, waiting, brand),
-    staysOff.filter((line) => line !== '').flatMap((line) => fold(theme, line)),
-    stepRows(theme, steps, isMine),
+    off.slice(why === undefined ? 0 : 1).flatMap((line) => commandLines(theme, line)),
+    stepRows(theme, steps, waiting),
   );
 }
 
-function endOf(theme: Theme, { changed, choice, staysOff }: UpdatedFacts, waiting: number): Content {
+function endOf(theme: Theme, { changed, choice }: UpdatedFacts, waiting: number): Toned {
   if (waiting > 0) {
-    const open = `${countOf(waiting)} to settle`;
-    return badge(theme, 'look', changed ? `Updated, with ${open}.` : `Nothing new, but ${open}.`);
+    const open = `${countOf(waiting)} ${waiting === 1 ? 'waits' : 'wait'} for your decision.`;
+    return badge(theme, 'look', `${changed ? 'Updated' : 'Nothing new'}. ${open}`);
   }
   if (!changed) return badge(theme, 'done', 'Up to date. Nothing was written.');
   const [part] = choice?.ids ?? [];
   if (choice === undefined || part === undefined) return badge(theme, 'done', 'Updated. Everything fits.');
-  if (staysOff.length > 0) return badge(theme, 'look', `${part} stays off for now.`);
   return badge(theme, 'done', choice.isOn ? `${part} is on.` : `${part} is off. What you wrote stays.`);
 }
 
-/** Each file that waits for the person, with what is in it. */
-function waitingFiles({ sidecars, conflicts, gitConflicts }: Waiting): (readonly [string, string])[] {
-  const what = (file: string): string => {
-    if (gitConflicts.includes(file)) return 'Git left a conflict in it. Settle it first.';
-    return isReject(file)
-      ? 'You and the update changed the same line. Yours stands, and this file holds ours.'
-      : 'You and the update changed the same line. Both are kept.';
-  };
-  return [
-    ...conflicts.map((file) => [file, what(file)] as const),
-    ...sidecars.map((file) => [file, 'Our new version, beside yours, which stays as it is.'] as const),
-  ];
-}
+const SAME = 'You and the update changed the same line.';
+const KEEP = ' Keep what you want of each side, and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.';
+const TAKE_REJECT = ' Take what you want of it into the file beside it, then delete the .rej file.';
+const TAKE = 'Our new version, beside yours. Take what you want of it into your file, then delete ours.';
 
-const KEEP = 'Keep what you want of each, and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.';
+const notAdded = (target: string): string =>
+  `Our new version. We could not add to ${target}: it is a link or a folder here. ` +
+  'Make it a plain file and delete ours, or keep both.';
 
-const TAKE_REJECT = 'Take what you want of each .rej file into the file beside it, then delete it.';
-const TAKE = 'Take what you want of our new version into your file, and delete ours. Then run:';
-const REPLACE =
-  'We add to a JSON file only where it is a plain text file, no link and no folder. Put such a file in its place, ' +
-  'delete our new version, then run the line below; or keep both as they are.';
-
-/** How to settle what waits, one way a block. */
+/** Each file that waits for the person, with how to settle it right below; what git left comes first. */
 function howToSettle(theme: Theme, waiting: Waiting, brand: Brand): string[][] {
-  const { sidecars, conflicts, gitConflicts, resolveCommand } = waiting;
+  const { sidecars, conflicts, gitConflicts, resolveCommand: resolve } = waiting;
   const ours = conflicts.filter((file) => !gitConflicts.includes(file));
-  const json = new Set([SETTINGS_FILE, MCP_FILE].map((file) => sidecarPath(file, brand)));
-  const way = (isNeeded: boolean, words: string, command?: string): string[][] =>
-    isNeeded
-      ? [[...fold(theme, words), ...(command === undefined ? [] : fold(theme, toned('command', command)))]]
-      : [];
-  const byHand = resolveCommand === undefined;
+  const json = new Map([SETTINGS_FILE, MCP_FILE].map((file) => [sidecarPath(file, brand), file]));
+  const names = (files: readonly string[]): string[] =>
+    files.flatMap((file) => fold(theme, toned('strong', file)));
+  const block = (files: readonly string[], words: string): string[][] =>
+    files.length === 0 ? [] : [[...names(files), ...fold(theme, words)]];
+  const byHand = (words: string): string => (resolve === undefined ? words : '');
+  const these = ours.length === 1 ? 'this file' : `these ${countOf(ours.length)}`;
+  const help = `For ${these}, type in Claude Code. It shows both sides, you decide.`;
+  const marked = ours.filter((file) => !isReject(file));
+  const besides = sidecars.filter((file) => !json.has(file));
   return [
-    ...way(
-      !byHand && ours.length > 0,
-      'Type in Claude Code. It shows both sides, you decide.',
-      resolveCommand,
+    ...block(gitConflicts, `Git left a conflict here.${KEEP}`),
+    ...block(marked, `${SAME} Both are kept.${byHand(KEEP)}`),
+    ...block(
+      ours.filter(isReject),
+      `${SAME} Yours stands, and the .rej file holds ours.${byHand(TAKE_REJECT)}`,
     ),
-    ...way(byHand && ours.some((file) => !isReject(file)), KEEP),
-    ...way(byHand && ours.some(isReject), TAKE_REJECT),
-    ...way(gitConflicts.length > 0, `For the conflict that git left: ${KEEP} Then run:`, npxLine('update')),
-    ...way(
-      sidecars.some((file) => !json.has(file)),
-      TAKE,
-      npxLine('update'),
-    ),
-    ...way(
-      sidecars.some((file) => json.has(file)),
-      REPLACE,
-      npxLine('update'),
-    ),
+    resolve === undefined || ours.length === 0
+      ? []
+      : [...fold(theme, help), ...fold(theme, toned('command', resolve))],
+    ...block(besides, TAKE),
+    ...sidecars.flatMap((file) => {
+      const target = json.get(file);
+      return target === undefined ? [] : block([file], notAdded(target));
+    }),
   ];
 }
 
-function stepRows(theme: Theme, steps: readonly string[], isMine: boolean): string[] {
-  const restart = isMine
-    ? 'Commit, then start Claude Code again.'
-    : 'Settle that and commit, then start Claude Code again.';
-  const said = steps.map((step) => (step === RESTART_STEP ? restart : step));
-  const [only] = said;
-  if (said.length === 1 && only !== undefined) return fold(theme, only);
+function stepRows(theme: Theme, steps: readonly string[], waiting: Waiting): string[] {
+  const { sidecars, conflicts, gitConflicts } = waiting;
+  if (sidecars.length + gitConflicts.length > 0) {
+    const others = steps.filter((step) => step !== RESTART_STEP);
+    const then = others.length < steps.length ? ', commit, and start Claude Code again' : ' and commit';
+    return [
+      ...numbered(theme, others),
+      ...fold(theme, `Then run this once${then}:`),
+      ...fold(theme, toned('command', npxLine('update'))),
+    ];
+  }
+  const restart =
+    conflicts.length === 0
+      ? 'Commit, then start Claude Code again.'
+      : 'Settle the files above and commit, then start Claude Code again.';
+  return numbered(
+    theme,
+    steps.map((step) => (step === RESTART_STEP ? restart : step)),
+  );
+}
+
+function numbered(theme: Theme, steps: readonly string[]): string[] {
+  const [only] = steps;
+  if (steps.length === 1 && only !== undefined) return fold(theme, only);
   return rows(
     theme,
-    said.map((text, i): Row => ({ label: String(i + 1), text })),
+    steps.map((text, i): Row => ({ label: String(i + 1), text })),
   );
 }

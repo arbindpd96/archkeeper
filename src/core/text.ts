@@ -31,9 +31,9 @@ export function quoted(text: string): string {
   return escapeUnprintable(JSON.stringify(text));
 }
 
-/** Shows each long run of blanks as a count, so that it cannot push what follows out of sight. */
-export function countedBlanks(text: string): string {
-  return text.replace(/[\p{Zs}\t]{41,}/gu, (run) => `[${String(run.length)} blanks]`);
+/** Shows each run of more than `most` blanks as a count, so that it cannot push what follows out of sight. */
+export function countedBlanks(text: string, most = 40): string {
+  return text.replace(/[\p{Zs}\t]+/gu, (run) => (run.length > most ? `[${String(run.length)} blanks]` : run));
 }
 
 /** True when a parsed JSON value is an object, not an array or null. */

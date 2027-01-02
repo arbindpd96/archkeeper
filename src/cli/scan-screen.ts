@@ -8,12 +8,14 @@ import { mark } from './look/banner.js';
 import { badge, finding, type Kind, rows } from './look/blocks.js';
 import { fold, page, shortened, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { meaningOf, wholeMeaning } from './scan-words.js';
+import { meaningOf, OURS, wholeMeaning } from './scan-words.js';
 
 const LONGEST_FOLDER = 24;
 const SHOWN = 5;
-const PLAIN_PATH = /^[A-Za-z0-9._/\\:~-]+$/;
-const QUOTABLE_PATH = /^[^'\p{C}]+$/u;
+const PLAIN_PATH = /^[A-Za-z0-9._/:~-]+$/;
+const PLAIN_WINDOWS_PATH = /^[A-Za-z0-9._/\\:~-]+$/;
+// PowerShell ends a quote at a curly one as well, and fish reads a backslash inside it.
+const QUOTABLE_PATH = /^(?!.*(?: {9}|\p{M}{5}))(?:[^'\\\u2018-\u201b\p{C}\p{Z}]| )+$/u;
 
 const KINDS: Readonly<Record<InspectKind, readonly [kind: Kind, word: string]>> = {
   runs: ['danger', 'runs'],
@@ -97,7 +99,7 @@ function findingBlock(theme: Theme, found: ListedFinding, verbose: boolean): str
     word,
     place: placeOf(found),
     what: quote,
-    meaning: found.kit && verbose ? `Ours, unchanged. ${meaning}` : meaning,
+    meaning: found.kit && verbose ? `${OURS} ${meaning}` : meaning,
     ...(verbose ? { remedy: fix } : {}),
   });
 }
@@ -127,28 +129,35 @@ function firstFindings(theme: Theme, report: InspectReport, screen: ScanScreen):
 
 // The name of the folder comes from a stranger, and the person pastes this line into a shell.
 function folderWord(root: string, platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'win32') return PLAIN_WINDOWS_PATH.test(root) ? root : '<folder>';
   if (PLAIN_PATH.test(root)) return root;
-  return platform !== 'win32' && QUOTABLE_PATH.test(root) ? `'${root}'` : '<folder>';
+  return QUOTABLE_PATH.test(root) ? `'${root}'` : '<folder>';
 }
 
 function everything(theme: Theme, report: InspectReport): string[][] {
   const { notChecked, leftOut, filesNotNamed, sandbox } = report;
   const left = [
-    ...leftOut.map(({ file, count }) => `${file}: ${String(count)} more`),
-    ...(filesNotNamed > 0 ? [`files not named here: ${String(filesNotNamed)}`] : []),
+    ...leftOut.map(({ file, count }) => `${String(count)} more in ${file}; read the file itself`),
+    ...(filesNotNamed > 0 ? [`more files: ${String(filesNotNamed)}`] : []),
   ];
+  const problemOf = (problem: string): string => problem.replace('1 MiB', '1 MB, so it was not read');
   return [
     ...inOrder(report).map((found) => findingBlock(theme, found, true)),
     ...notChecked.map((place) =>
-      finding(theme, { kind: 'look', word: 'unread', place: placeOf(place), what: place.problem }),
+      finding(theme, {
+        kind: 'look',
+        word: 'unread',
+        place: placeOf(place),
+        what: problemOf(place.problem),
+      }),
     ),
-    left.flatMap((line) => rows(theme, [{ label: 'More', text: line }])),
+    left.flatMap((line) => rows(theme, [{ label: 'Not shown', text: line }])),
     rows(theme, [
       {
         label: 'Sandbox',
         text: `${SANDBOX[sandbox.user]}${FOLDER_SANDBOX[sandbox.folder]} Hooks and local MCP servers run outside it.`,
       },
-      { label: 'Read as', text: `Claude Code's documentation of ${report.docs} describes it` },
+      { label: 'Based on', text: `Claude Code's documentation of ${report.docs}` },
       { label: 'Quotes', text: report.dataNotice },
     ]),
   ];

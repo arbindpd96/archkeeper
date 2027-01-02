@@ -1,6 +1,7 @@
 import type { ReadStream, WriteStream } from 'node:tty';
-import { CANCEL_SYMBOL, ConfirmPrompt, getRows, SelectPrompt, type State, TextPrompt } from '@clack/core';
+import { CANCEL_SYMBOL, getRows, SelectPrompt, type State, TextPrompt } from '@clack/core';
 import type { Choice, Prompter } from '../prompts.js';
+import { withKeyboard } from './keyboard.js';
 import { beside, fold, indented, toned } from './lines.js';
 import { inRole, MARGIN, type Theme, within } from './theme.js';
 
@@ -47,52 +48,61 @@ async function select<Value extends string>(
 ): Promise<Value | undefined> {
   const { theme, streams } = question;
   const around = LINES_AROUND + Math.max(0, ...choices.map((choice) => aboutLines(theme, choice).length));
-  const prompt = new SelectPrompt<Choice<Value>>({
-    ...streams,
-    options: [...choices],
-    initialValue,
-    render() {
-      const picked = choices[this.cursor];
-      const shown = nearCursor(choices, this.cursor, getRows(streams.output) - around);
-      const open = shown.flatMap((choice) =>
-        choice === picked
-          ? [...answerLines(theme, choice, true), ...aboutLines(theme, choice)]
-          : answerLines(theme, choice, false),
-      );
-      return drawn(question, this.state, open, picked?.label);
-    },
+  return withKeyboard(streams.input, 'keys', async (input) => {
+    const prompt = new SelectPrompt<Choice<Value>>({
+      input,
+      output: streams.output,
+      options: [...choices],
+      initialValue,
+      render() {
+        const picked = choices[this.cursor];
+        const shown = nearCursor(choices, this.cursor, getRows(streams.output) - around);
+        const open = shown.flatMap((choice) =>
+          choice === picked
+            ? [...answerLines(theme, choice, true), ...aboutLines(theme, choice)]
+            : answerLines(theme, choice, false),
+        );
+        return drawn(question, this.state, open, picked?.label);
+      },
+    });
+    prompt.on('key', (key) => {
+      const named = choices.findIndex(({ label }) => key !== undefined && isNamedBy(key, label));
+      if (named === -1) return;
+      prompt.cursor = named;
+      prompt.value = choices[named]?.value;
+    });
+    return answered(await prompt.prompt());
   });
-  return answered(await prompt.prompt());
 }
 
-async function confirm(question: Question, initialValue: boolean): Promise<boolean | undefined> {
-  const { theme, streams } = question;
-  const prompt = new ConfirmPrompt({
-    ...streams,
-    active: 'Yes',
-    inactive: 'No',
-    initialValue,
-    render() {
-      const yes = this.value === true;
-      const open = [
-        ...answerLines(theme, { label: 'Yes' }, yes),
-        ...answerLines(theme, { label: 'No' }, !yes),
-      ];
-      return drawn(question, this.state, open, yes ? 'Yes' : 'No');
-    },
-  });
-  return answered(await prompt.prompt());
+const ANSWER_OF_KEY: Readonly<Record<string, RegExp>> = { y: /^Yes\b/, n: /^No\b/ };
+
+// The letter only moves the mark, and Enter alone decides.
+function isNamedBy(key: string, label: string): boolean {
+  return ANSWER_OF_KEY[key.toLowerCase()]?.test(label) === true;
+}
+
+async function confirm(question: Question, initial: boolean): Promise<boolean | undefined> {
+  const choices = [
+    { value: 'yes', label: 'Yes' },
+    { value: 'no', label: 'No' },
+  ] as const;
+  const answer = await select(question, choices, initial ? 'yes' : 'no');
+  return answer === undefined ? undefined : answer === 'yes';
 }
 
 async function text(question: Question): Promise<string | undefined> {
-  const prompt = new TextPrompt({
-    ...question.streams,
-    defaultValue: '',
-    render() {
-      return drawn(question, this.state, [this.userInputWithCursor], this.userInput);
-    },
+  return withKeyboard(question.streams.input, 'text', async (input) => {
+    const prompt = new TextPrompt({
+      input,
+      output: question.streams.output,
+      defaultValue: '',
+      render() {
+        return drawn(question, this.state, [this.userInputWithCursor], this.userInput);
+      },
+    });
+    return answered(await prompt.prompt());
   });
-  return answered(await prompt.prompt());
 }
 
 function answered<Value>(answer: Value | typeof CANCEL_SYMBOL | undefined): Value | undefined {
@@ -111,7 +121,8 @@ function drawn({ theme, message }: Question, state: State, open: readonly string
     quietBar,
     ...beside(inRole(theme, 'accent', signs.step), MARGIN, [first]),
     ...[...rest, ...(isOpen ? open : answer)].flatMap((line) => beside(bar, MARGIN, [line])),
-    ...(isOpen ? [inRole(theme, 'accent', signs.end), ''] : []),
+    ...(isOpen ? [inRole(theme, 'accent', signs.end)] : []),
+    '',
   ].join('\n');
 }
 

@@ -83,8 +83,8 @@ function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }:
   throw new UsageError({
     file: '--restore',
     location: quoted(restore),
-    problem: `belongs to ${owner.id}, a module that is off`,
-    hint: `run ${npxLine('parts', 'on', owner.id)}`,
+    problem: `belongs to ${owner.id}, a part that is off`,
+    hint: `to turn it on, run ${npxLine('parts', 'on', owner.id)}`,
   });
 }
 

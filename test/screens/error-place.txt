@@ -1,45 +1,55 @@
 == 40 columns, plain
    /^\  ‹name› update
 
-   x Stopped. package.json: line 12:
-   a comma is missing.
+   x Stopped. package.json: a comma
+   is missing.
 
-   Way out  Add the comma, then run
-            it again.
+   Where  package.json:12
+
+   Add the comma, then run it again.
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›
 
-   ‹bold red›✗ Stopped. package.json: line 12:‹/›
-   ‹bold red›a comma is missing.‹/›
+   ‹bold red›✗ Stopped. package.json: a comma‹/›
+   ‹bold red›is missing.‹/›
 
-   ‹grey›Way out‹/›  Add the comma, then run
-            it again.
+   ‹grey›Where‹/›  package.json:12
+
+   Add the comma, then run it again.
 
 == 80 columns, plain
    /^\  ‹name› update
 
-   x Stopped. package.json: line 12: a comma is missing.
+   x Stopped. package.json: a comma is missing.
 
-   Way out  Add the comma, then run it again.
+   Where  package.json:12
+
+   Add the comma, then run it again.
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›
 
-   ‹bold red›✗ Stopped. package.json: line 12: a comma is missing.‹/›
+   ‹bold red›✗ Stopped. package.json: a comma is missing.‹/›
 
-   ‹grey›Way out‹/›  Add the comma, then run it again.
+   ‹grey›Where‹/›  package.json:12
+
+   Add the comma, then run it again.
 
 == 120 columns, plain
    /^\  ‹name› update
 
-   x Stopped. package.json: line 12: a comma is missing.
+   x Stopped. package.json: a comma is missing.
 
-   Way out  Add the comma, then run it again.
+   Where  package.json:12
+
+   Add the comma, then run it again.
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›
 
-   ‹bold red›✗ Stopped. package.json: line 12: a comma is missing.‹/›
+   ‹bold red›✗ Stopped. package.json: a comma is missing.‹/›
 
-   ‹grey›Way out‹/›  Add the comma, then run it again.
+   ‹grey›Where‹/›  package.json:12
+
+   Add the comma, then run it again.

@@ -1,119 +1,121 @@
 == 40 columns, plain
-   /^\  ‹name› update  0.3.2 ->
-        0.4.0
+   /^\  ‹name› update
+        0.3.2 -> 0.4.0
 
    New       1 file
-   Better    2 files
+   Changed   2 files
    Gone      1 file that ‹name›
              no longer needs
    Both      1 file changed by you
              and by us, put together:
              AGENTS.md
-   Yours     2 files you changed,
+   Kept      2 files you changed,
              left as they are:
              docs/map.md,
              .claude/settings.json
-   Conflict  .claude/skills/why/SKILL
-             .md: you and we changed
-             the same line; both are
-             kept in it
-   Rule out  .claude/settings.json
-             permissions.deny Bash(rm
-             -rf:*): the kit no
-             longer writes it
+   Conflict  .claude/skills/why/
+             SKILL.md: you and the
+             update changed the same
+             line; both are kept in
+             it
+   Rules     No longer refused here:
+             Bash(rm -rf:*). The rule
+             leaves
+             .claude/settings.json.
    New part  proof, asks Claude to
              say what it changed and
              ran
-   Config    .‹name›/config.json
-   Records   our own, in .‹name›/
+   Also      .‹name›/config.json,
+             and what ‹name›
+             wrote down
 
 == 40 columns, colour
-   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 →‹/›
-        ‹grey›0.4.0‹/›
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›
+        ‹grey›0.3.2 → 0.4.0‹/›
 
    ‹bold green›New‹/›       1 file
-   ‹bold green›Better‹/›    2 files
+   ‹bold green›Changed‹/›   2 files
    ‹bold red›Gone‹/›      1 file that ‹name›
              no longer needs
    ‹bold amber›Both‹/›      1 file changed by you
              and by us, put together:
              AGENTS.md
-   ‹bold amber›Yours‹/›     2 files you changed,
+   ‹bold amber›Kept‹/›      2 files you changed,
              left as they are:
              docs/map.md,
              .claude/settings.json
-   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL
-             .md: you and we changed
-             the same line; both are
-             kept in it
-   ‹bold red›Rule out‹/›  .claude/settings.json
-             permissions.deny Bash(rm
-             -rf:*): the kit no
-             longer writes it
+   ‹bold red›Conflict‹/›  .claude/skills/why/
+             SKILL.md: you and the
+             update changed the same
+             line; both are kept in
+             it
+   ‹bold red›Rules‹/›     No longer refused here:
+             Bash(rm -rf:*). The rule
+             leaves
+             .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude to
              say what it changed and
              ran
-   ‹grey›Config‹/›    .‹name›/config.json
-   ‹grey›Records‹/›   our own, in .‹name›/
+   ‹grey›Also‹/›      .‹name›/config.json,
+             and what ‹name›
+             wrote down
 
 == 80 columns, plain
    /^\  ‹name› update  0.3.2 -> 0.4.0
 
    New       1 file
-   Better    2 files
+   Changed   2 files
    Gone      1 file that ‹name› no longer needs
    Both      1 file changed by you and by us, put together: AGENTS.md
-   Yours     2 files you changed, left as they are: docs/map.md,
+   Kept      2 files you changed, left as they are: docs/map.md,
              .claude/settings.json
-   Conflict  .claude/skills/why/SKILL.md: you and we changed the same line;
-             both are kept in it
-   Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
-             no longer writes it
+   Conflict  .claude/skills/why/SKILL.md: you and the update changed the same
+             line; both are kept in it
+   Rules     No longer refused here: Bash(rm -rf:*). The rule leaves
+             .claude/settings.json.
    New part  proof, asks Claude to say what it changed and ran
-   Config    .‹name›/config.json
-   Records   our own, in .‹name›/
+   Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
 
    ‹bold green›New‹/›       1 file
-   ‹bold green›Better‹/›    2 files
+   ‹bold green›Changed‹/›   2 files
    ‹bold red›Gone‹/›      1 file that ‹name› no longer needs
    ‹bold amber›Both‹/›      1 file changed by you and by us, put together: AGENTS.md
-   ‹bold amber›Yours‹/›     2 files you changed, left as they are: docs/map.md,
+   ‹bold amber›Kept‹/›      2 files you changed, left as they are: docs/map.md,
              .claude/settings.json
-   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md: you and we changed the same line;
-             both are kept in it
-   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
-             no longer writes it
+   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md: you and the update changed the same
+             line; both are kept in it
+   ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves
+             .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
-   ‹grey›Config‹/›    .‹name›/config.json
-   ‹grey›Records‹/›   our own, in .‹name›/
+   ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, plain
    /^\  ‹name› update  0.3.2 -> 0.4.0
 
    New       1 file
-   Better    2 files
+   Changed   2 files
    Gone      1 file that ‹name› no longer needs
    Both      1 file changed by you and by us, put together: AGENTS.md
-   Yours     2 files you changed, left as they are: docs/map.md, .claude/settings.json
-   Conflict  .claude/skills/why/SKILL.md: you and we changed the same line; both are kept in it
-   Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
+   Kept      2 files you changed, left as they are: docs/map.md, .claude/settings.json
+   Conflict  .claude/skills/why/SKILL.md: you and the update changed the same line; both are kept
+             in it
+   Rules     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
    New part  proof, asks Claude to say what it changed and ran
-   Config    .‹name›/config.json
-   Records   our own, in .‹name›/
+   Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
 
    ‹bold green›New‹/›       1 file
-   ‹bold green›Better‹/›    2 files
+   ‹bold green›Changed‹/›   2 files
    ‹bold red›Gone‹/›      1 file that ‹name› no longer needs
    ‹bold amber›Both‹/›      1 file changed by you and by us, put together: AGENTS.md
-   ‹bold amber›Yours‹/›     2 files you changed, left as they are: docs/map.md, .claude/settings.json
-   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md: you and we changed the same line; both are kept in it
-   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
+   ‹bold amber›Kept‹/›      2 files you changed, left as they are: docs/map.md, .claude/settings.json
+   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md: you and the update changed the same line; both are kept
+             in it
+   ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
-   ‹grey›Config‹/›    .‹name›/config.json
-   ‹grey›Records‹/›   our own, in .‹name›/
+   ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down

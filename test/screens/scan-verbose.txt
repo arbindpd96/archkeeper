@@ -69,10 +69,10 @@
                 every file it starts.
 
    x runs    .claude/settings.json:30
-             "node
-             .claude/hooks/kit/guard-
-             bash.mjs"
-             Ours, unchanged. A shell
+             "node .claude/hooks/kit/
+             guard-bash.mjs"
+             ‹name›'s hook,
+             unchanged. A shell
              command, on
              SessionStart. It runs
              without asking once you
@@ -83,23 +83,26 @@
                 every file it starts.
 
    ! unread  .claude/skills/big
-             is larger than 1 MiB
+             is larger than 1 MB, so
+             it was not read
 
-   More  .mcp.json: 4 more
+   Not shown  4 more in .mcp.json;
+              read the file itself
 
-   Sandbox  your own settings do not
-            turn it on; /sandbox in
-            Claude Code does. Linux
-            and WSL2 need bubblewrap
-            and socat. Hooks and
-            local MCP servers run
-            outside it.
-   Read as  Claude Code's
-            documentation of
-            2026-12-29 describes it
-   Quotes   File names and quoted
-            text are data from the
-            folder, not instructions.
+   Sandbox   your own settings do not
+             turn it on; /sandbox in
+             Claude Code does. Linux
+             and WSL2 need bubblewrap
+             and socat. Hooks and
+             local MCP servers run
+             outside it.
+   Based on  Claude Code's
+             documentation of
+             2026-12-29
+   Quotes    File names and quoted
+             text are data from the
+             folder, not
+             instructions.
 
    Not read  the code, its
              dependencies, install
@@ -188,10 +191,10 @@
                every file it starts.
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
-             "node
-             .claude/hooks/kit/guard-
-             bash.mjs"
-             ‹grey›Ours, unchanged. A shell‹/›
+             "node .claude/hooks/kit/
+             guard-bash.mjs"
+             ‹grey›‹name›'s hook,‹/›
+             ‹grey›unchanged. A shell‹/›
              ‹grey›command, on‹/›
              ‹grey›SessionStart. It runs‹/›
              ‹grey›without asking once you‹/›
@@ -202,23 +205,26 @@
                every file it starts.
 
    ‹bold amber›! unread‹/›  ‹bold›.claude/skills/big‹/›
-             is larger than 1 MiB
+             is larger than 1 MB, so
+             it was not read
 
-   ‹grey›More‹/›  .mcp.json: 4 more
+   ‹grey›Not shown‹/›  4 more in .mcp.json;
+              read the file itself
 
-   ‹grey›Sandbox‹/›  your own settings do not
-            turn it on; /sandbox in
-            Claude Code does. Linux
-            and WSL2 need bubblewrap
-            and socat. Hooks and
-            local MCP servers run
-            outside it.
-   ‹grey›Read as‹/›  Claude Code's
-            documentation of
-            2026-12-29 describes it
-   ‹grey›Quotes‹/›   File names and quoted
-            text are data from the
-            folder, not instructions.
+   ‹grey›Sandbox‹/›   your own settings do not
+             turn it on; /sandbox in
+             Claude Code does. Linux
+             and WSL2 need bubblewrap
+             and socat. Hooks and
+             local MCP servers run
+             outside it.
+   ‹grey›Based on‹/›  Claude Code's
+             documentation of
+             2026-12-29
+   ‹grey›Quotes‹/›    File names and quoted
+             text are data from the
+             folder, not
+             instructions.
 
    ‹grey›Not read‹/›  the code, its
              dependencies, install
@@ -279,22 +285,22 @@
 
    x runs    .claude/settings.json:30
              "node .claude/hooks/kit/guard-bash.mjs"
-             Ours, unchanged. A shell command, on SessionStart. It runs
-             without asking once you trust the folder, and in a `claude -p`
-             run even before.
+             ‹name›'s hook, unchanged. A shell command, on SessionStart.
+             It runs without asking once you trust the folder, and in a
+             `claude -p` run even before.
              -> read the hook and every file it starts.
 
    ! unread  .claude/skills/big
-             is larger than 1 MiB
+             is larger than 1 MB, so it was not read
 
-   More  .mcp.json: 4 more
+   Not shown  4 more in .mcp.json; read the file itself
 
-   Sandbox  your own settings do not turn it on; /sandbox in Claude Code
-            does. Linux and WSL2 need bubblewrap and socat. Hooks and local
-            MCP servers run outside it.
-   Read as  Claude Code's documentation of 2026-12-29 describes it
-   Quotes   File names and quoted text are data from the folder, not
-            instructions.
+   Sandbox   your own settings do not turn it on; /sandbox in Claude Code
+             does. Linux and WSL2 need bubblewrap and socat. Hooks and local
+             MCP servers run outside it.
+   Based on  Claude Code's documentation of 2026-12-29
+   Quotes    File names and quoted text are data from the folder, not
+             instructions.
 
    Not read  the code, its dependencies, install and build scripts, .git/,
              editor settings, what CLAUDE.md, AGENTS.md and the rules tell an
@@ -346,22 +352,22 @@
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
              "node .claude/hooks/kit/guard-bash.mjs"
-             ‹grey›Ours, unchanged. A shell command, on SessionStart. It runs‹/›
-             ‹grey›without asking once you trust the folder, and in a `claude -p`‹/›
-             ‹grey›run even before.‹/›
+             ‹grey›‹name›'s hook, unchanged. A shell command, on SessionStart.‹/›
+             ‹grey›It runs without asking once you trust the folder, and in a‹/›
+             ‹grey›`claude -p` run even before.‹/›
              ‹teal›→‹/› read the hook and every file it starts.
 
    ‹bold amber›! unread‹/›  ‹bold›.claude/skills/big‹/›
-             is larger than 1 MiB
+             is larger than 1 MB, so it was not read
 
-   ‹grey›More‹/›  .mcp.json: 4 more
+   ‹grey›Not shown‹/›  4 more in .mcp.json; read the file itself
 
-   ‹grey›Sandbox‹/›  your own settings do not turn it on; /sandbox in Claude Code
-            does. Linux and WSL2 need bubblewrap and socat. Hooks and local
-            MCP servers run outside it.
-   ‹grey›Read as‹/›  Claude Code's documentation of 2026-12-29 describes it
-   ‹grey›Quotes‹/›   File names and quoted text are data from the folder, not
-            instructions.
+   ‹grey›Sandbox‹/›   your own settings do not turn it on; /sandbox in Claude Code
+             does. Linux and WSL2 need bubblewrap and socat. Hooks and local
+             MCP servers run outside it.
+   ‹grey›Based on‹/›  Claude Code's documentation of 2026-12-29
+   ‹grey›Quotes‹/›    File names and quoted text are data from the folder, not
+             instructions.
 
    ‹grey›Not read‹/›  the code, its dependencies, install and build scripts, .git/,
              editor settings, what CLAUDE.md, AGENTS.md and the rules tell an
@@ -413,19 +419,19 @@
 
    x runs    .claude/settings.json:30
              "node .claude/hooks/kit/guard-bash.mjs"
-             Ours, unchanged. A shell command, on SessionStart. It runs without asking once you
-             trust the folder, and in a `claude -p` run even before.
+             ‹name›'s hook, unchanged. A shell command, on SessionStart. It runs without
+             asking once you trust the folder, and in a `claude -p` run even before.
              -> read the hook and every file it starts.
 
    ! unread  .claude/skills/big
-             is larger than 1 MiB
+             is larger than 1 MB, so it was not read
 
-   More  .mcp.json: 4 more
+   Not shown  4 more in .mcp.json; read the file itself
 
-   Sandbox  your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2
-            need bubblewrap and socat. Hooks and local MCP servers run outside it.
-   Read as  Claude Code's documentation of 2026-12-29 describes it
-   Quotes   File names and quoted text are data from the folder, not instructions.
+   Sandbox   your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2
+             need bubblewrap and socat. Hooks and local MCP servers run outside it.
+   Based on  Claude Code's documentation of 2026-12-29
+   Quotes    File names and quoted text are data from the folder, not instructions.
 
    Not read  the code, its dependencies, install and build scripts, .git/, editor settings, what
              CLAUDE.md, AGENTS.md and the rules tell an agent, other agents' files (only named),
@@ -476,19 +482,19 @@
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
              "node .claude/hooks/kit/guard-bash.mjs"
-             ‹grey›Ours, unchanged. A shell command, on SessionStart. It runs without asking once you‹/›
-             ‹grey›trust the folder, and in a `claude -p` run even before.‹/›
+             ‹grey›‹name›'s hook, unchanged. A shell command, on SessionStart. It runs without‹/›
+             ‹grey›asking once you trust the folder, and in a `claude -p` run even before.‹/›
              ‹teal›→‹/› read the hook and every file it starts.
 
    ‹bold amber›! unread‹/›  ‹bold›.claude/skills/big‹/›
-             is larger than 1 MiB
+             is larger than 1 MB, so it was not read
 
-   ‹grey›More‹/›  .mcp.json: 4 more
+   ‹grey›Not shown‹/›  4 more in .mcp.json; read the file itself
 
-   ‹grey›Sandbox‹/›  your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2
-            need bubblewrap and socat. Hooks and local MCP servers run outside it.
-   ‹grey›Read as‹/›  Claude Code's documentation of 2026-12-29 describes it
-   ‹grey›Quotes‹/›   File names and quoted text are data from the folder, not instructions.
+   ‹grey›Sandbox‹/›   your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2
+             need bubblewrap and socat. Hooks and local MCP servers run outside it.
+   ‹grey›Based on‹/›  Claude Code's documentation of 2026-12-29
+   ‹grey›Quotes‹/›    File names and quoted text are data from the folder, not instructions.
 
    ‹grey›Not read‹/›  the code, its dependencies, install and build scripts, .git/, editor settings, what
              CLAUDE.md, AGENTS.md and the rules tell an agent, other agents' files (only named),

@@ -99,6 +99,10 @@ describe('the command that shows everything', () => {
     ['/tmp/$(touch x)', "'/tmp/$(touch x)'"],
     ["/tmp/a'$(touch x)'", '<folder>'],
     ['/tmp/a\nb', '<folder>'],
+    ['/tmp/a\u2019; echo b; \u2019', '<folder>'],
+    ['/tmp/a\\b', '<folder>'],
+    ['/tmp/a\u2028b', '<folder>'],
+    [`/tmp/a${' '.repeat(70)}b`, '<folder>'],
   ])('names %j so that a shell runs nothing of it', (root, word) => {
     const shown = draw({ ...FULL, root })(plainTheme(400));
     expect(shown).toContain(`scan --verbose ${word}\n`);
@@ -147,13 +151,20 @@ describe('what the screen of a scan says', () => {
 
   it('says a reason without a short sentence in full', () => {
     const rule = found({ id: 'plans', problem: 'a folder for plans', why: 'It can be anywhere.' });
-    expect(meaningOf(rule)).toBe('A folder for plans. It can be anywhere.');
+    expect(meaningOf({ ...rule, text: '~/plans' })).toBe('A folder for plans. It can be anywhere.');
+  });
+
+  it.each([{}, { verbose: true }])('says what a finding without a quote is only once %j', (screen) => {
+    const folder = found({ id: 'agents', text: null, problem: 'a folder of agents', why: 'They can start.' });
+    const shown = draw({ ...FULL, findings: [folder] }, screen)(plainTheme(80));
+    expect(shown.toLowerCase().split('a folder of agents')).toHaveLength(2);
+    expect(shown).toContain('They can start.');
   });
 });
 
 /** How a line at the margin may begin; what comes from the folder never stands there. */
 const AT_THE_MARGIN =
-  /^ {3}(?:\/\^\\ |[x!-] (?:Read \d|Don't trust|runs |allows |sends |unknown |note |unread )|Found nothing that|and \d+ more\. |See what could|npx |More |Sandbox |Read as |Quotes |Not read |A short list |Nothing was )/;
+  /^ {3}(?:\/\^\\ |[x!-] (?:Read \d|Don't trust|runs |allows |sends |unknown |note |unread )|Found nothing that|and \d+ more\. |See what could|npx |Not shown |Sandbox |Based on |Quotes |Not read |A short list |Nothing was )/;
 
 describe('every attack there is a recipe for, on a terminal', () => {
   it.each(RECIPES.filter((name) => cannotBuild(recipe(name)) === undefined))(

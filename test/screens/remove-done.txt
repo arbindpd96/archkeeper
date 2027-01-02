@@ -2,8 +2,10 @@
    + Removed. Your project is yours
    alone again.
    The files as they were:
-   .‹name›/local/backup/2027-01-0
-   2
+   .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code
+   again.
 
    Thank you for building with us.
    The way back:
@@ -13,8 +15,10 @@
    ‹bold green›✓ Removed. Your project is yours‹/›
    ‹bold green›alone again.‹/›
    The files as they were:
-   ‹bold›.‹name›/local/backup/2027-01-0‹/›
-   ‹bold›2‹/›
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code
+   again.
 
    Thank you for building with us.
    The way back:
@@ -24,6 +28,8 @@
    + Removed. Your project is yours alone again.
    The files as they were: .‹name›/local/backup/2027-01-02
 
+   Commit, then start Claude Code again.
+
    Thank you for building with us.
    The way back:
    npx ‹name›
@@ -31,6 +37,8 @@
 == 80 columns, colour
    ‹bold green›✓ Removed. Your project is yours alone again.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.
 
    Thank you for building with us.
    The way back:
@@ -40,6 +48,8 @@
    + Removed. Your project is yours alone again.
    The files as they were: .‹name›/local/backup/2027-01-02
 
+   Commit, then start Claude Code again.
+
    Thank you for building with us.
    The way back:
    npx ‹name›
@@ -47,6 +57,8 @@
 == 120 columns, colour
    ‹bold green›✓ Removed. Your project is yours alone again.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.
 
    Thank you for building with us.
    The way back:
