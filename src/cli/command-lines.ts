@@ -3,7 +3,8 @@ import { fold, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 
 const COMMAND = new RegExp(
-  `"?(${npxLine()}(?: (?:${Object.values(WORDS).join('|')}|import|(?:on|off|--skills) [\\w<>-]+|--[\\w-]+|<\\w+>))*` +
+  // Not behind a letter or a slash, where it is a part of a file's name.
+  `(?<![\\w./-])"?(${npxLine()}(?: (?:${Object.values(WORDS).join('|')}|import|(?:on|off|--skills) [\\w<>-]+|--[\\w-]+|<\\w+>))*` +
     '|git restore [\\w./-]+|claude plugin disable [\\w@.-]+ --scope project)"?',
 );
 

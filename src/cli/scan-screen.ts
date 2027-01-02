@@ -12,8 +12,10 @@ import { meaningOf, OURS, wholeMeaning } from './scan-words.js';
 
 const LONGEST_FOLDER = 24;
 const SHOWN = 5;
-const PLAIN_PATH = /^[A-Za-z0-9._/\\:~-]+$/;
-const QUOTABLE_PATH = /^[^'\p{C}]+$/u;
+const PLAIN_PATH = /^[A-Za-z0-9._/:~-]+$/;
+const PLAIN_WINDOWS_PATH = /^[A-Za-z0-9._/\\:~-]+$/;
+// PowerShell ends a quote at a curly one as well, and fish reads a backslash inside it.
+const QUOTABLE_PATH = /^(?!.*(?: {9}|\p{M}{5}))(?:[^'\\\u2018-\u201b\p{C}\p{Z}]| )+$/u;
 
 const KINDS: Readonly<Record<InspectKind, readonly [kind: Kind, word: string]>> = {
   runs: ['danger', 'runs'],
@@ -127,8 +129,9 @@ function firstFindings(theme: Theme, report: InspectReport, screen: ScanScreen):
 
 // The name of the folder comes from a stranger, and the person pastes this line into a shell.
 function folderWord(root: string, platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'win32') return PLAIN_WINDOWS_PATH.test(root) ? root : '<folder>';
   if (PLAIN_PATH.test(root)) return root;
-  return platform !== 'win32' && QUOTABLE_PATH.test(root) ? `'${root}'` : '<folder>';
+  return QUOTABLE_PATH.test(root) ? `'${root}'` : '<folder>';
 }
 
 function everything(theme: Theme, report: InspectReport): string[][] {

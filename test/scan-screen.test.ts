@@ -99,6 +99,10 @@ describe('the command that shows everything', () => {
     ['/tmp/$(touch x)', "'/tmp/$(touch x)'"],
     ["/tmp/a'$(touch x)'", '<folder>'],
     ['/tmp/a\nb', '<folder>'],
+    ['/tmp/a\u2019; echo b; \u2019', '<folder>'],
+    ['/tmp/a\\b', '<folder>'],
+    ['/tmp/a\u2028b', '<folder>'],
+    [`/tmp/a${' '.repeat(70)}b`, '<folder>'],
   ])('names %j so that a shell runs nothing of it', (root, word) => {
     const shown = draw({ ...FULL, root })(plainTheme(400));
     expect(shown).toContain(`scan --verbose ${word}\n`);

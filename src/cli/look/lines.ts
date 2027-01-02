@@ -1,5 +1,5 @@
 import { stripVTControlCharacters } from 'node:util';
-import { escapeUnprintable } from '../../core/text.js';
+import { countedBlanks, escapeUnprintable } from '../../core/text.js';
 import { inRole, MARGIN, type Role, type Theme } from './theme.js';
 
 /** A text with a role. */
@@ -40,16 +40,24 @@ export function padded(text: string, columns: number): string {
   return text + ' '.repeat(Math.max(0, columns - columnsOf(text)));
 }
 
+const MOST_BLANKS = 8;
+const TOO_MANY_MARKS = /(\p{M}{4})\p{M}+/gu;
+
+// Many blanks would start a line with words of the project's choice, and many marks on a letter paint over other lines.
+function printable(text: string): string {
+  return countedBlanks(escapeUnprintable(text), MOST_BLANKS).replace(TOO_MANY_MARKS, '$1');
+}
+
 /** A text of a project on one line, escaped, and cut with a sign when it is too long. */
 export function cut(theme: Theme, text: string, columns = theme.width): string {
-  const line = escapeUnprintable(text);
+  const line = printable(text);
   if (columnsOf(line) <= columns) return line;
   return beginningOf(Array.from(line), columns - columnsOf(theme.signs.more)).join('') + theme.signs.more;
 }
 
 /** A name of a project on one line, escaped, and cut in its middle, since its end tells names apart as well. */
 export function shortened(theme: Theme, name: string, columns: number): string {
-  const line = escapeUnprintable(name);
+  const line = printable(name);
   if (columnsOf(line) <= columns) return line;
   const characters = Array.from(line);
   const room = columns - columnsOf(theme.signs.more);
@@ -87,7 +95,11 @@ function partsOf(content: Content): Part[] {
     : [content as string | Toned];
   return parts
     .map((part): Part => (typeof part === 'string' ? { text: part } : part))
-    .map((part) => ({ ...part, text: escapeUnprintable(part.text) }));
+    .map(({ role, text }) => {
+      // A command is copied, so a name in it has to stay as it is.
+      const shown = role === 'command' ? escapeUnprintable(text) : printable(text);
+      return role === undefined ? { text: shown } : { role, text: shown };
+    });
 }
 
 // Two parts without a space between them, such as a command and its full stop, share a word.

@@ -10,7 +10,7 @@ import { npxLine } from '../src/core/command-words.js';
 import { ApplyError, ConfigError, UsageError } from '../src/core/errors.js';
 import { tempDir } from './helpers.js';
 import { INFO, KIT } from './init-helpers.js';
-import { shownLines, terminal } from './look-helpers.js';
+import { plainTheme, shownLines, terminal } from './look-helpers.js';
 import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
 
 const MISSING = new UsageError({
@@ -30,6 +30,19 @@ const PLACED = new ConfigError({
   location: 'line 12',
   problem: 'a comma is missing',
   hint: 'add the comma, then run it again',
+});
+
+describe('a command in a hint', () => {
+  it('gets no line to copy where it is a part of a file name', () => {
+    const hint = `remove the broken link docs/${npxLine('remove')} --force`;
+    const page = errorPage(
+      plainTheme(200),
+      new UsageError({ file: 'a', location: '', problem: 'b', hint }),
+      'parts',
+      BRAND,
+    );
+    expect(page).toContain(`Remove the broken link docs/${npxLine('remove')} --force.`);
+  });
 });
 
 const draw =

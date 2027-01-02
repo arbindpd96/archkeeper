@@ -60,23 +60,35 @@ export function ruleLists(ops: readonly PlanOp[]): Map<string, string[]> {
   return lists;
 }
 
+const isGuard = ({ kind, entry = '' }: PlanOp): boolean =>
+  kind === 'delete' && entry.startsWith('hooks.PreToolUse ');
+
 /** Whether a plan takes out protection, a deny or ask rule or a hook that guards, so that No is picked before the yes. */
 export function takesProtection(ops: readonly PlanOp[]): boolean {
-  const isGuard = ({ kind, entry = '' }: PlanOp): boolean =>
-    kind === 'delete' && entry.startsWith('hooks.PreToolUse ');
   return ruleLists(ops).size > 0 || ops.some(isGuard);
 }
 
-/** What {@link ruleLists} means for a person: what is no longer refused, or no longer needs a yes. */
+/** What leaves with the protection, for a person: what no guard stops, what is not refused, what needs no yes. */
 export function ruleRows(ops: readonly PlanOp[]): Row[] {
-  return [...ruleLists(ops)].map(([place, rules]) => {
+  const rules = [...ruleLists(ops)].map(([place, names]): Row => {
     const [file, list] = place.split(' permissions.');
     const lead = list === 'deny' ? 'No longer refused here' : 'No longer needs your yes here';
-    const leave = rules.length === 1 ? 'The rule leaves' : 'The rules leave';
-    return {
-      label: 'Rules',
-      role: 'danger',
-      text: `${lead}: ${rules.join(', ')}. ${leave} ${file ?? ''}.`,
-    };
+    const leave = names.length === 1 ? 'The rule leaves' : 'The rules leave';
+    return { label: 'Rules', role: 'danger', text: `${lead}: ${names.join(', ')}. ${leave} ${file ?? ''}.` };
   });
+  return [...guardRows(ops), ...rules];
+}
+
+const GUARDED: Readonly<Record<string, string>> = {
+  'guard-bash': 'dangerous commands',
+  'guard-secrets': 'passwords and keys in files',
+};
+
+function guardRows(ops: readonly PlanOp[]): Row[] {
+  const names = ops
+    .filter((op) => isGuard(op) && op.reason !== UNINSTALL_REASONS.forced)
+    .map(({ entry = '' }) => entry.replace(/^.*\/|\.mjs$/g, ''));
+  if (names.length === 0) return [];
+  const work = [...new Set(names)].map((name) => GUARDED[name] ?? name);
+  return [{ label: 'Guards', role: 'danger', text: `No longer stopped here: ${work.join(', ')}.` }];
 }
