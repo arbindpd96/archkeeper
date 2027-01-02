@@ -76,7 +76,7 @@ export function walk(tokens: readonly WalkedToken[], found: FoundImport[]): void
 }
 
 /**
- * The `@` imports Claude Code reads in a memory file (reference §2.1), or none where it may skip the file.
+ * The `@` imports Claude Code reads in a memory file (reference §2.1), or none where the kit cannot tell.
  * The caller checks the paths: it has to refuse each one that starts with a separator.
  */
 export function memoryImports(text: string): string[] {
