@@ -10,22 +10,28 @@ const STRONGEST = 12;
 const GZIP_HEADER = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 2, 0xff]);
 
 const BLOCK = 512;
-const HOOK = /^package\/dist\/hooks\/[^/]+\.mjs$/;
 /**
- * The hooks in the order that packs best.
- * All carry the same runtime, which gzip finds again only within 32 kB. The alphabet puts the large guard-bash between.
+ * The order of the files that packs best: gzip finds a text again only within 32 kB, so files that share text go together.
+ * A file without a line stands where `*` is, in npm's order.
  */
-export const HOOK_ORDER = [
-  'design-values',
-  'duplicates',
-  'format-on-edit',
-  'pre-compact',
-  'session-start',
-  'proof-stop',
-  'memory-stop',
-  'stop-check',
-  'guard-secrets',
-  'guard-bash',
+export const ORDER = [
+  'LICENSE',
+  'dist/THIRD_PARTY_LICENSES.md',
+  'schema/config.schema.json',
+  'schema/lock.schema.json',
+  'schema/module.schema.json',
+  'schema/report.schema.json',
+  '*',
+  'dist/hooks/design-values.mjs',
+  'dist/hooks/duplicates.mjs',
+  'dist/hooks/format-on-edit.mjs',
+  'dist/hooks/pre-compact.mjs',
+  'dist/hooks/session-start.mjs',
+  'dist/hooks/proof-stop.mjs',
+  'dist/hooks/memory-stop.mjs',
+  'dist/hooks/stop-check.mjs',
+  'dist/hooks/guard-secrets.mjs',
+  'dist/hooks/guard-bash.mjs',
 ];
 
 /**
@@ -75,44 +81,44 @@ export function tightGzip(gzipped, deflate = strongDeflate) {
   return tight;
 }
 
-/** Splits a tar archive into its files, each with its headers, and the zeros that end it. */
+/** Splits a tar archive into its files, each with its header, and the zeros that end it. Throws on all but plain files. */
 function tarFiles(tar) {
   const files = [];
-  let start = 0;
-  for (let at = 0; at < tar.length && tar[at] !== 0;) {
-    if (tar.toString('latin1', at + 257, at + 262) !== 'ustar') throw new Error('npm packed no tar archive');
-    const name = tar.toString('utf8', at, at + 100).split('\0', 1)[0];
-    const size = parseInt(tar.toString('latin1', at + 124, at + 136), 8);
-    const isFile = tar.toString('latin1', at + 156, at + 157) === '0';
-    at += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
-    // A header of another kind, such as one for a long name, describes the file behind it.
-    if (!isFile) continue;
-    files.push({ name, bytes: tar.subarray(start, at) });
-    start = at;
+  let at = 0;
+  while (at < tar.length && tar[at] !== 0) {
+    const field = (start, end) => tar.toString('latin1', at + start, at + end).split('\0', 1)[0];
+    const end = at + BLOCK + Math.ceil(parseInt(field(124, 136), 8) / BLOCK) * BLOCK;
+    if (field(257, 262) !== 'ustar' || field(156, 157) !== '0' || !(end <= tar.length)) {
+      throw new Error('npm packed something else than a tar archive of plain files');
+    }
+    files.push({ name: field(0, 100).replace('package/', ''), bytes: tar.subarray(at, end) });
+    at = end;
   }
-  return { files, end: tar.subarray(start) };
+  return { files, end: tar.subarray(at) };
 }
 
-/**
- * Puts the hooks of a packed tar archive in `HOOK_ORDER`, where the first of them was; a hook the list lacks comes last.
- * No file changes, and every other one keeps its place.
- */
-export function hooksInOrder(tar) {
+/** Throws unless two tar archives hold the same files, each with the same header and content, in any order. */
+export function assertSameFiles(before, after) {
+  const [given, made] = [before, after].map((tar) => {
+    const { files, end } = tarFiles(tar);
+    return Buffer.concat([...files.map(({ bytes }) => bytes).sort(Buffer.compare), end]);
+  });
+  if (!given.equals(made)) throw new Error('the new order changed what the package holds');
+}
+
+/** Puts the files of a tar archive in `order`, and proves that each is still there, byte for byte. */
+export function placedTar(tar, order = ORDER) {
   const { files, end } = tarFiles(tar);
-  const place = ({ name }) => {
-    const at = HOOK_ORDER.indexOf(path.posix.basename(name, '.mjs'));
-    return at === -1 ? HOOK_ORDER.length : at;
-  };
-  const hooks = files.filter(({ name }) => HOOK.test(name)).toSorted((a, b) => place(a) - place(b));
-  const first = files.findIndex(({ name }) => HOOK.test(name));
-  const others = files.filter(({ name }) => !HOOK.test(name));
-  const ordered = others.toSpliced(Math.max(first, 0), 0, ...hooks);
-  return Buffer.concat([...ordered.map(({ bytes }) => bytes), end]);
+  const placeOf = ({ name }) => order.indexOf(order.includes(name) ? name : '*');
+  const placed = files.toSorted((a, b) => placeOf(a) - placeOf(b)).map(({ bytes }) => bytes);
+  const result = Buffer.concat([...placed, end]);
+  assertSameFiles(tar, result);
+  return result;
 }
 
 /** Replaces the tarball npm packed by the tighter one, and returns its new size, integrity and shasum. */
 export function tightenTarball(file) {
-  const tight = tightGzip(gzipSync(hooksInOrder(gunzipSync(readFileSync(file)))));
+  const tight = tightGzip(gzipSync(placedTar(gunzipSync(readFileSync(file)))));
   writeFileSync(file, tight);
   return {
     size: tight.length,

@@ -56,7 +56,7 @@ From the announcement on, the live acceptance is the maintainer's again, and so 
 
 ## The tighter tarball
 
-A release does not upload the file `npm pack` writes. `scripts/tight-tarball.mjs` puts the hooks next to each other in the order that packs best, about 6 kB smaller, and changes no file. It then compresses the archive again with [libdeflate](https://github.com/ebiggers/libdeflate), about 10 kB smaller, and stops unless Node.js's own zlib reads exactly the same archive from the result. The size limit, the end-to-end tests, the clean rebuild and the stage all use that file, so its size and shasum differ from what a plain `npm pack` prints. To get the file yourself, run `node scripts/pack-tight.mjs <folder>` after a build.
+A release does not upload the file `npm pack` writes. The release's file holds npm's files, each byte for byte, in an order that packs better. `scripts/tight-tarball.mjs` puts them in that order, about 8 kB smaller, and stops unless every file is still there with the same header and content. It then compresses the archive again with [libdeflate](https://github.com/ebiggers/libdeflate), about 10 kB smaller, and stops unless Node.js's own zlib reads exactly that archive from the result. The size limit, the end-to-end tests, the clean rebuild and the stage all use that file, so its size and shasum differ from what a plain `npm pack` prints. To get the file yourself, run `node scripts/pack-tight.mjs <folder>` after a build.
 
 ## Updates that skip a version
 
