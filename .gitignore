@@ -4,6 +4,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .turbo/
+__pycache__/
 
 # env & secrets
 .env
