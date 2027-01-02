@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { npxLine } from '../src/core/command-words.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { existingClaudeSetup, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -19,7 +20,7 @@ describe('GEMINI.md once --agents drops gemini', () => {
     async (fixture) => {
       const dir = fixture === 'existing-claude-setup' ? existingClaudeSetup() : fixtureCopy(fixture).dir;
       await runInit(dir, ['--yes', '--agents', 'gemini']);
-      const leftover = `GEMINI.md keeps the kit's block until ${TEST_BRAND.binName} update takes out what you did not change.`;
+      const leftover = `GEMINI.md keeps the kit's block until ${npxLine('update')} takes out what you did not change.`;
       expect((await runInit(dir, ['--yes', '--agents', 'codex'])).stdout).toContain(leftover);
       expect(read(dir, GEMINI)).toBe(BLOCK);
       expect((await runUpdate(dir, ['--yes'])).stdout).toContain('\n  removes   GEMINI.md\n');

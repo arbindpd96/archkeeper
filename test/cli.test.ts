@@ -85,7 +85,7 @@ describe('main', () => {
       const result = await run(args);
       expect(result.code).toBe(1);
       expect(result.stderr).toMatch(/^error: .+\n/);
-      expect(result.stderr).toContain(`Try: ${BRAND.binName} --help\n`);
+      expect(result.stderr).toContain(`Try: npx ${BRAND.npmName} --help\n`);
     },
   );
 
@@ -189,7 +189,7 @@ describe('the bin process', () => {
     const uncoloured = runCliProcess(['--bogus'], { env: plain });
     expect(uncoloured.status).toBe(1);
     expect(uncoloured.stderr).not.toContain('\u001b[');
-    expect(uncoloured.stderr).toContain(`Try: ${BRAND.binName} --help`);
+    expect(uncoloured.stderr).toContain(`Try: npx ${BRAND.npmName} --help`);
   });
 });
 

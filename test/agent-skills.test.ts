@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { npxLine } from '../src/core/command-words.js';
 import { kitScope, renderTemplate } from '../src/core/template.js';
 import { fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { existingClaudeSetup, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
@@ -99,7 +100,7 @@ describe.each(FIXTURES)('init --agents codex on %s', (fixture) => {
     await runInit(dir, ['--yes', '--agents', 'codex']);
     edit(dir, shared('decide'), (text) => `${text}\nMine.\n`);
     const { stdout } = await runInit(dir, ['--yes', '--agents', 'cursor']);
-    expect(stdout).toContain(`.agents/skills/ keeps the kit's skills until ${TEST_BRAND.binName} update`);
+    expect(stdout).toContain(`.agents/skills/ keeps the kit's skills until ${npxLine('update')}`);
     expect(sharedFiles(dir)).toEqual(SKILLS.map(shared));
     await runUpdate(dir, ['--yes']);
     expect(sharedFiles(dir)).toEqual([shared('decide')]);

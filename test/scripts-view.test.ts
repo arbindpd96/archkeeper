@@ -5,12 +5,9 @@ import { toLf } from '../src/core/text.js';
 import { fixtureCopy, runCliProcess, SCRIPT_TIMEOUT_MS, tempDir, withEnv } from './helpers.js';
 import { jsonRuns } from './scripts-view-runs.js';
 
-const STORED = path.join(import.meta.dirname, '__snapshots__/scripts-view/0.3.2.txt');
-/** The only sentences of a report that changed since 0.3.2, each because it named a renamed command. */
-const RENAMED: readonly (readonly [before: string, after: string])[] = [
-  ['is outside the project, so doctor did not check it.', 'is outside the project, so it was not checked.'],
-  ['guides one small change; init --guided adds it.', 'guides one small change; setup --guided adds it.'],
-];
+const STORED = path.join(import.meta.dirname, '__snapshots__/scripts-view');
+/** The fields whose words a script compares; the other texts change with the files and sentences of a version. */
+const WORDS_OF_A_SCRIPT = /\.(?:command|mode|group|kind|severity|preset)$/u;
 /** What a script runs one after the other in one project, with the exit code of each. */
 const LINES: readonly (readonly [line: string, code: number])[] = [
   ['', 0],
@@ -25,12 +22,36 @@ const LINES: readonly (readonly [line: string, code: number])[] = [
   ['remove --yes', 0],
 ];
 
+/** Each field of a value with its type, and with its value where a script compares that. */
+function fieldsOf(value: unknown, at = ''): string[] {
+  if (Array.isArray(value)) return [`${at}[]`, ...value.flatMap((one) => fieldsOf(one, `${at}[]`))];
+  if (typeof value === 'object' && value !== null) {
+    return Object.entries(value).flatMap(([key, one]) => fieldsOf(one, `${at}.${key}`));
+  }
+  return [
+    `${at}: ${WORDS_OF_A_SCRIPT.test(at) ? JSON.stringify(value) : value === null ? 'null' : typeof value}`,
+  ];
+}
+
+/** The runs of a stored text, each with its exit code and the fields of its report. */
+function shapeOf(runs: string): (readonly [run: string, fields: readonly string[]])[] {
+  return toLf(runs)
+    .trim()
+    .split('\n\n')
+    .map((run) => {
+      const [name = '', report = ''] = run.split('\n');
+      return [name, [...new Set(fieldsOf(JSON.parse(report)))].sort()] as const;
+    });
+}
+
 describe('what a script sees', () => {
-  it('is the --json output of 0.3.2, but for the sentences that name a renamed command', async () => {
-    const stored = toLf(readFileSync(STORED, 'utf8'));
-    for (const [before] of RENAMED) expect(stored).toContain(before);
-    const expected = RENAMED.reduce((text, [before, after]) => text.replaceAll(before, after), stored);
-    expect(await jsonRuns()).toBe(expected);
+  it('has the exit codes and the --json fields of 0.3.2', async () => {
+    const before = readFileSync(path.join(STORED, '0.3.2.txt'), 'utf8');
+    expect(shapeOf(await jsonRuns())).toEqual(shapeOf(before));
+  });
+
+  it('says in --json what is stored', async () => {
+    await expect(await jsonRuns()).toMatchFileSnapshot(path.join(STORED, 'now.txt'));
   });
 
   it.each([{ CI: '1' }, { NO_COLOR: '1' }, { TERM: 'dumb' }])(

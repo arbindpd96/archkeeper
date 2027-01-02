@@ -168,7 +168,7 @@ function geminiFix(run: InitRun, { plan }: Planned): string {
   const isText = plan.writes.has('AGENTS.md') || textAt(run.rootReal, 'AGENTS.md') !== undefined;
   const isGone = readConfined(run.rootReal, GEMINI_FILE, 'read for the report') === undefined;
   return isText && isGone
-    ? `if you deleted the file, run ${run.brand.binName} update --restore ${GEMINI_FILE}`
+    ? `if you deleted the file, run ${npxLine('update', '--restore', GEMINI_FILE)}`
     : `make ${GEMINI_FILE} and AGENTS.md regular files in this project, then run ${npxLine('setup')} again`;
 }
 
@@ -209,7 +209,7 @@ function leftoverLines(run: InitRun, planned: Planned): string[] {
       : []),
     ...(skills ? [`${SHARED_SKILLS} keeps the kit's skills`] : []),
   ];
-  return left.map((what) => `  ${what} until ${run.brand.binName} update takes out what you did not change.`);
+  return left.map((what) => `  ${what} until ${npxLine('update')} takes out what you did not change.`);
 }
 
 /** init's "Other agents" lines: a note per agent the run names and where the guards stop; none without agents. */
