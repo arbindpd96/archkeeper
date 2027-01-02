@@ -91,6 +91,13 @@ export function takesProtection(ops: readonly PlanOp[]): boolean {
   return ruleLists(ops).size > 0 || ops.some(isGuard);
 }
 
+/** Whether a plan takes out a guard or a deny rule, which only the safety part brings. */
+export function takesGuards(ops: readonly PlanOp[]): boolean {
+  const isDenyRule = ({ kind, entry = '' }: PlanOp): boolean =>
+    kind === 'delete' && entry.startsWith('permissions.deny ');
+  return ops.some((op) => isGuard(op) || isDenyRule(op));
+}
+
 /** What leaves with the protection, for a person: what no guard stops, what is not refused, what needs no yes. */
 export function ruleRows(ops: readonly PlanOp[]): Row[] {
   const rules = [...ruleLists(ops)].map(([place, names]): Row => {

@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { UsageError } from '../core/errors.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
-import { GUARDS } from '../core/relaxed-rules.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { CANCELLED } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
@@ -22,7 +21,7 @@ import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
-import type { UpdateFlags, UpdatePlanned, UpdateRun } from './update-run.js';
+import { turnsGuardsOff, type UpdateFlags, type UpdatePlanned, type UpdateRun } from './update-run.js';
 import { everyFile, updatePage } from './update-screen.js';
 import { type Unasked, unaskedCommands } from './unasked-commands.js';
 import { goAheadUpdate, updateWarnings } from './update-warnings.js';
@@ -148,7 +147,7 @@ async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: The
   const show = (text: string): void => {
     run.session.context.output.stdout(text);
   };
-  const isSafetyOff = run.choice?.isOn === false && run.choice.ids.includes(GUARDS);
+  const isSafetyOff = turnsGuardsOff(run);
   if (isSafetyOff) show(`\n${page(fold(theme, badge(theme, 'danger', SAFETY_OFF)))}`);
   return agreesToPlan(run.asking, show, {
     command: run.command,

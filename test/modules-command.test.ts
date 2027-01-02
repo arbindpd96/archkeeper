@@ -199,10 +199,10 @@ describe("modules disable keeps what is the user's", () => {
   });
 
   it('asks before it takes the guards out', async () => {
-    const ran = await unchangedBy(await project('medium'), ['disable', 'safety'], onTerminal(false));
-    expect(ran.stderr).toContain('leaves out safety, so this run removes the guards');
-    expect(ran.asked).toEqual(['Continue without safety?']);
-    expect(ran.defaults).toEqual([false]);
+    const ran = await unchangedBy(await project('medium'), ['disable', 'safety'], onTerminal('no'));
+    expect(ran.stderr).toBe('');
+    expect(ran.asked).toEqual([expect.stringMatching(/^Turn safety off\?/u)]);
+    expect(ran.defaults).toEqual(['no']);
   });
 });
 

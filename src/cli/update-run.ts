@@ -1,5 +1,6 @@
 import type { ConflictStyle } from '../core/merge3/merge-step.js';
 import type { ResolvedOptions } from '../core/options.js';
+import { GUARDS } from '../core/relaxed-rules.js';
 import type { DroppedModule } from '../core/resolve.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { Planned, Run } from './run.js';
@@ -48,6 +49,11 @@ export interface UpdatedFacts {
   readonly choice?: ModuleChoice | undefined;
   /** Whether the folder is in no git repository, so that nothing can be committed; only a page asks git. */
   readonly noGit?: boolean;
+}
+
+/** Whether the person asked for the guards to go, as `parts off safety` does. */
+export function turnsGuardsOff({ choice }: Pick<UpdateRun, 'choice'>): boolean {
+  return choice?.isOn === false && choice.ids.includes(GUARDS);
 }
 
 /** What update planned, in init's shape, with what only update's report and warnings read. */
