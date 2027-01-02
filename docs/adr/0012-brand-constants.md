@@ -81,3 +81,9 @@ Because `check-brand` also searches for legacy slugs, the old name cannot creep 
 - **Reading the name from `package.json` at run time.** Adds IO to core, and the CLI and the hooks it wrote could disagree about the name.
 - **A case-insensitive check.** Would need an exception list for code identifiers that never reach users' files, for no gain.
 - **Moving the plugin-name validator rules into `src/core` now.** Nothing in product code needs them before the v0.3 plugin build, so they stay a test oracle until then.
+
+## Notes
+
+- **2027-01-02, 0.4.0: the notice is `DISCLAIMER`, a constant of its own beside `BRAND` in `src/core/brand.ts`, and no longer a field of it.** The wording stays ADR-0010's, and the slug is still written in that one file.
+  - Why: a bundler keeps every field of an object it bundles. Each of the ten hooks carried the notice, which only the CLI's help and the plugin's description show. A constant that a hook never imports stays out of it with no build step.
+  - Measured on macOS at 80af36da: the tarball is 352,485 bytes, against 353,976 with the notice in every hook ([ADR-0017](0017-lightness-budgets.md)). A build plugin that cut the fields a hook never names out of it gave 352,167 and is gone: it decided by text patterns which fields a hook reads.

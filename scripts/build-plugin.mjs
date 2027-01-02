@@ -12,7 +12,7 @@ import {
 } from './plugin-rules.mjs';
 import './ts-resolve.mjs';
 
-const { BRAND } = await import('../src/core/brand.ts');
+const { BRAND, DISCLAIMER } = await import('../src/core/brand.ts');
 const { brandScope, renderTemplate } = await import('../src/core/template.ts');
 const { asLfText } = await import('../src/core/text.ts');
 
@@ -45,7 +45,7 @@ function packageFacts() {
 
 /** Renders the skill that starts the setup, the README its listing shows and the agents. */
 function renderedFiles({ slug }) {
-  const scope = { brand: brandScope(BRAND), repository: slug };
+  const scope = { brand: brandScope(BRAND), disclaimer: DISCLAIMER, repository: slug };
   return Object.entries(TARGETS).map(([source, target]) => {
     const text = readFileSync(path.join(OWN_SOURCES, source), 'utf8');
     return [target, asLfText(renderTemplate(text, scope, `scripts/plugin/${source}`))];
@@ -86,7 +86,7 @@ function manifestFiles(description, { version, license, url, slug }) {
   const marketplace = {
     name: BRAND.marketplaceName,
     owner,
-    description: `The ${BRAND.displayName} plugin for Claude Code. ${BRAND.disclaimer}`,
+    description: `The ${BRAND.displayName} plugin for Claude Code. ${DISCLAIMER}`,
     plugins: [{ name: BRAND.pluginName, source: `./${PLUGIN_FOLDER}`, description }],
   };
   const json = (value) => `${JSON.stringify(value, null, 2)}\n`;

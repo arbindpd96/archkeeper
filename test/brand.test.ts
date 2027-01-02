@@ -1,6 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pluginNameProblems } from '../scripts/plugin-rules.mjs';
-import { BRAND } from '../src/core/brand.js';
+import { BRAND, DISCLAIMER } from '../src/core/brand.js';
+import { REPO_ROOT } from './helpers.js';
 
 describe('BRAND', () => {
   it('is frozen', () => {
@@ -23,10 +26,23 @@ describe('BRAND', () => {
     expect(BRAND.markerPrefix).toBe(BRAND.npmName);
     expect(BRAND.sidecarSuffix).toBe(`.${BRAND.npmName}-new`);
   });
+});
 
-  it('carries the non-affiliation disclaimer', () => {
-    expect(BRAND.disclaimer).toMatch(/^Independent community project; not affiliated with, endorsed by/);
-    expect(BRAND.disclaimer).toContain('Claude and Claude Code are trademarks of Anthropic, PBC.');
+describe('DISCLAIMER', () => {
+  it('is the non-affiliation notice', () => {
+    expect(DISCLAIMER).toMatch(/^Independent community project; not affiliated with, endorsed by/);
+    expect(DISCLAIMER).toContain('Claude and Claude Code are trademarks of Anthropic, PBC.');
+  });
+
+  it('is in no hook the kit ships, since only the CLI shows it', () => {
+    const folder = path.join(REPO_ROOT, 'dist/hooks');
+    const hooks = readdirSync(folder).filter((name) => name.endsWith('.mjs'));
+    expect(hooks).not.toEqual([]);
+    for (const name of hooks) {
+      const hook = readFileSync(path.join(folder, name), 'utf8');
+      expect(hook, name).toContain('BRAND = Object.freeze({');
+      expect(hook, name).not.toContain('Independent community project');
+    }
   });
 });
 
