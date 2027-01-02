@@ -5,8 +5,10 @@ const SEQUENCE = new RegExp(
 );
 /** What changes no sign on the screen: colours, questions to the terminal, the cursor, and two modes Windows sets. */
 const HARMLESS = new RegExp(`^${ESC}(?:\\[[0-9;?<=>]*[mtcnq]|\\[\\?(?:25|1004|9001)[hl]|\\]|[()=>])`);
-/** The colours that end others: all of them, or one kind. */
-const ENDS_COLOUR = /^(?:0?|2[2-9]|[3-5]9)$/;
+/** What ends a colour: everything off, or the colour of the signs or of what is behind them. */
+const ENDS_COLOUR = /^(?:0?|[34]9)$/;
+/** What ends only bold, underlined and the like, and leaves a colour as it is. */
+const ENDS_STYLE = /^2[2-9]$/;
 
 type Row = string[];
 
@@ -110,9 +112,13 @@ export class TerminalScreen {
     this.#column = Math.min(Math.max(0, column), this.#columns - 1);
   }
 
-  #obey(whole: string, parameters: string, command: string): void {
+  #noteLook(parameters: string, command: string): void {
     if (parameters === '?25') this.#isCursorShown = command === 'h';
-    if (command === 'm') this.#isPlain = ENDS_COLOUR.test(parameters);
+    if (command === 'm' && !ENDS_STYLE.test(parameters)) this.#isPlain = ENDS_COLOUR.test(parameters);
+  }
+
+  #obey(whole: string, parameters: string, command: string): void {
+    this.#noteLook(parameters, command);
     if (HARMLESS.test(whole)) return;
     const [first = 0, second = 0] = parameters.split(';').map(Number);
     const moved = this.#movedBy(command, Math.max(1, first), Math.max(1, second));
