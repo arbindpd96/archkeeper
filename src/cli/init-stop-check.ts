@@ -47,7 +47,7 @@ const TEST_COMMANDS: Readonly<Record<Stack, TestCommand>> = {
 };
 
 /**
- * The test command init proposes for the stop check: the npm test script, else pytest.
+ * The test command setup proposes for the stop check: the npm test script, else pytest.
  * It is npm under every package manager, since npm ships with Node.js.
  */
 export function proposedStopCommand(
