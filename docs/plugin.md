@@ -19,6 +19,6 @@ Up to version 0.3, a project could take its commands from the plugin and offer t
 
 - **The commands become files in your project,** and their names get shorter: `/archkeeper:why` is now `/why`.
 - **The offer leaves `.claude/settings.json`.** An entry you changed stays, and `update` names it. For everyone who installed the plugin with `--scope project`, it goes off, and the five agents with it. To have them again, each person runs the two commands that `update` prints.
-- **`--skills` and `--offer-plugin` are unknown options now.** Take them out of your scripts.
+- **`--skills`, `--offer-plugin` and `--no-offer-plugin` are unknown options now.** A run that passes one stops and writes nothing, so take them out of your scripts.
 
 If you still have an older plugin, you see each command twice. `check` says so and names the two commands that update it. It also says when a project still waits for its commands from the plugin.
