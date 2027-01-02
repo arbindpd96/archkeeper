@@ -5,9 +5,11 @@ import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { FORMER_SLASH, SLASH } from '../src/core/slash-names.js';
 import { installAt } from './doctor-install-helpers.js';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { commitFiles, fixtureCopy, git, writeFiles } from './helpers.js';
+import { blockReason, memoryText, setModified } from './hook-helpers.js';
 import { type InitRan, runInit, runUpdate } from './init-helpers.js';
 import { edit, kitWith, read } from './update-helpers.js';
+import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
 import { skillCommand } from '../src/hooks/runtime/skill-command.js';
 
 const skillOf = (name: string): string => `.claude/skills/${name}/SKILL.md`;
@@ -258,6 +260,21 @@ describe('the command the hooks name', () => {
     const { dir } = await init(files);
     expect(skillCommand(dir, SLASH.save)).toBe('/save');
     expect(read(dir, 'AGENTS.md')).toContain('(in Claude Code, `/save`)');
+  });
+
+  it('is none where the project has an own command of both names, so that memory-stop names neither', async () => {
+    const { dir } = await init({ [HANDOFF]: DEPLOY, '.claude/commands/save.md': 'Commit.\n' });
+    const memory = 'docs/features/login/MEMORY.md';
+    writeFiles(dir, { [memory]: memoryText(), 'src/auth.ts': 'export {};\n' });
+    git(dir, 'init', '-q');
+    commitFiles(dir, {}, { message: 'init' });
+    setModified(dir, memory, -3_600_000);
+    edit(dir, 'src/auth.ts', (text) => `${text}export const refresh = 1;\n`);
+    const reason = blockReason(
+      memoryStop.answer({ payload: { session_id: 's1' } }, { projectDir: dir, home: dir }),
+    );
+    expect(reason).toContain('was last saved. Record Done and Next step there, or tell the user why');
+    expect(reason).not.toMatch(/\/(?:save|handoff)\b/);
   });
 
   it('is never an own /handoff that an older kit left beside its own', async () => {

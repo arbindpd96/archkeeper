@@ -14,13 +14,19 @@ function isKits(lock: string, name: string): boolean {
 /**
  * The command that runs a kit skill in this project; the plugin puts its own name first (ADR-0016).
  * A skill keeps its old name where the short one is the user's own command. Only the lock knows whose it is.
+ * Where the lock knows neither name, both are the user's, and the answer is `none`.
  */
-export function skillCommand(projectDir: string, skill: string, brand: Brand = BRAND): string {
+export function skillCommand(
+  projectDir: string,
+  skill: string,
+  brand: Brand = BRAND,
+  none = `/${skill}`,
+): string {
   const config = readConfig(projectDir, brand);
   const isPlugin = 'config' in config && isRecord(config.config) && config.config.skills === 'plugin';
   if (isPlugin) return `/${brand.pluginName}:${skill}`;
-  const former = formerName(skill);
   const read = readProjectFile(projectDir, `${brand.stateDir}/lock.json`, MAX_LOCK_BYTES);
-  const lock = 'text' in read ? read.text : '';
-  return `/${former !== undefined && !isKits(lock, skill) && isKits(lock, former) ? former : skill}`;
+  if (!('text' in read)) return `/${skill}`;
+  const name = [skill, formerName(skill)].find((one) => one !== undefined && isKits(read.text, one));
+  return name === undefined ? none : `/${name}`;
 }

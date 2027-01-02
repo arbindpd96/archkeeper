@@ -51,9 +51,9 @@ function askedBefore(projectDir: string, changeSet: string): boolean {
 function reason(projectDir: string, memory: FeatureMemory, files: readonly string[]): string {
   const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : '';
   const changed = `${files.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
-  const ask =
-    `Run ${skillCommand(projectDir, SLASH.save)} to record Done and Next step there, or tell the user why this ` +
-    'needs no memory update.';
+  const command = skillCommand(projectDir, SLASH.save, BRAND, '');
+  const record = command === '' ? 'Record' : `Run ${command} to record`;
+  const ask = `${record} Done and Next step there, or tell the user why this needs no memory update.`;
   const file = escapeUnprintable(memory.file);
   return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst('editing that file')}`;
 }
