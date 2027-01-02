@@ -1,41 +1,41 @@
 == 40 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 100 of 100  #####
+   Your notes: 100 of 100 points
 
    + All good. Nothing to do.
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›100‹/› of 100  ‹teal›█████‹/›
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›███‹/›
 
    ‹bold green›✓ All good. Nothing to do.‹/›
 
 == 80 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 100 of 100  #########################
+   Your notes: 100 of 100 points
 
    + All good. Nothing to do.
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›100‹/› of 100  ‹teal›█████████████████████████‹/›
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
 
    ‹bold green›✓ All good. Nothing to do.‹/›
 
 == 120 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 100 of 100  #########################
+   Your notes: 100 of 100 points
 
    + All good. Nothing to do.
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›100‹/› of 100  ‹teal›█████████████████████████‹/›
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
 
    ‹bold green›✓ All good. Nothing to do.‹/›

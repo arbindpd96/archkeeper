@@ -1,7 +1,7 @@
 == 40 columns, plain
    /^\  ‹name› parts  webshop
 
-   On (5)
+   On: 5 parts
    on   base
         CLAUDE.md, AGENTS.md and the
         basic rules
@@ -18,7 +18,7 @@
         rules for TypeScript and
         JavaScript
 
-   Off (15)
+   Off: 15 parts
    off  architecture-map
         a map of your project, and
         /map
@@ -67,7 +67,7 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›On (5)‹/›
+   ‹bold›On: 5 parts‹/›
    ‹bold green›on‹/›   base
         ‹grey›CLAUDE.md, AGENTS.md and the‹/›
         ‹grey›basic rules‹/›
@@ -84,7 +84,7 @@
         ‹grey›rules for TypeScript and‹/›
         ‹grey›JavaScript‹/›
 
-   ‹bold›Off (15)‹/›
+   ‹bold›Off: 15 parts‹/›
    ‹grey›off‹/›  architecture-map
         ‹grey›a map of your project, and‹/›
         ‹grey›/map‹/›
@@ -133,14 +133,14 @@
 == 80 columns, plain
    /^\  ‹name› parts  webshop
 
-   On (5)
+   On: 5 parts
    on  base              CLAUDE.md, AGENTS.md and the basic rules
    on  feature-memory    notes for each feature, /start and /save
    on  knowledge         decisions and words, /decide and /why
    on  safety            guards for dangerous commands and passwords
    on  typescript-rules  rules for TypeScript and JavaScript
 
-   Off (15)
+   Off: 15 parts
    off  architecture-map  a map of your project, and /map
    off  design-system     colours and sizes in one file, /sync-design
    off  django-rules      rules for Django
@@ -164,14 +164,14 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›On (5)‹/›
+   ‹bold›On: 5 parts‹/›
    ‹bold green›on‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
    ‹bold green›on‹/›  feature-memory    notes for each feature, /start and /save
    ‹bold green›on‹/›  knowledge         decisions and words, /decide and /why
    ‹bold green›on‹/›  safety            guards for dangerous commands and passwords
    ‹bold green›on‹/›  typescript-rules  rules for TypeScript and JavaScript
 
-   ‹bold›Off (15)‹/›
+   ‹bold›Off: 15 parts‹/›
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
    ‹grey›off‹/›  django-rules      rules for Django
@@ -195,14 +195,14 @@
 == 120 columns, plain
    /^\  ‹name› parts  webshop
 
-   On (5)
+   On: 5 parts
    on  base              CLAUDE.md, AGENTS.md and the basic rules
    on  feature-memory    notes for each feature, /start and /save
    on  knowledge         decisions and words, /decide and /why
    on  safety            guards for dangerous commands and passwords
    on  typescript-rules  rules for TypeScript and JavaScript
 
-   Off (15)
+   Off: 15 parts
    off  architecture-map  a map of your project, and /map
    off  design-system     colours and sizes in one file, /sync-design
    off  django-rules      rules for Django
@@ -226,14 +226,14 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›On (5)‹/›
+   ‹bold›On: 5 parts‹/›
    ‹bold green›on‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
    ‹bold green›on‹/›  feature-memory    notes for each feature, /start and /save
    ‹bold green›on‹/›  knowledge         decisions and words, /decide and /why
    ‹bold green›on‹/›  safety            guards for dangerous commands and passwords
    ‹bold green›on‹/›  typescript-rules  rules for TypeScript and JavaScript
 
-   ‹bold›Off (15)‹/›
+   ‹bold›Off: 15 parts‹/›
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
    ‹grey›off‹/›  django-rules      rules for Django

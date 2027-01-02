@@ -1,7 +1,7 @@
 == 40 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 76 of 100  ####.
+   Your notes: 76 of 100 points
    4 findings
 
    ! look    Node.js 20 is too old
@@ -33,7 +33,7 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›76‹/› of 100  ‹teal›████‹/›‹grey›░‹/›
+   Your notes: ‹bold›76‹/› of 100 points  ‹teal›███‹/›‹grey›░‹/›
    4 findings
 
    ‹bold amber›! look‹/›    Node.js 20 is too old
@@ -65,7 +65,7 @@
 == 80 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 76 of 100  ###################......
+   Your notes: 76 of 100 points
    4 findings
 
    ! look    Node.js 20 is too old for the hooks.
@@ -88,7 +88,7 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
+   Your notes: ‹bold›76‹/› of 100 points  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
    4 findings
 
    ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.
@@ -111,7 +111,7 @@
 == 120 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 76 of 100  ###################......
+   Your notes: 76 of 100 points
    4 findings
 
    ! look    Node.js 20 is too old for the hooks.
@@ -134,7 +134,7 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
+   Your notes: ‹bold›76‹/› of 100 points  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›
    4 findings
 
    ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.

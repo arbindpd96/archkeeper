@@ -1,7 +1,7 @@
 == 40 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 100 of 100  #####
+   Your notes: 100 of 100 points
 
    No errors or warnings. 1 note to
    read:
@@ -10,7 +10,7 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›100‹/› of 100  ‹teal›█████‹/›
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›███‹/›
 
    No errors or warnings. 1 note to
    read:
@@ -19,7 +19,7 @@
 == 80 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 100 of 100  #########################
+   Your notes: 100 of 100 points
 
    No errors or warnings. 1 note to read:
    npx ‹name› check --verbose
@@ -27,7 +27,7 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›100‹/› of 100  ‹teal›█████████████████████████‹/›
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
 
    No errors or warnings. 1 note to read:
    ‹bold teal›npx ‹name› check --verbose‹/›
@@ -35,7 +35,7 @@
 == 120 columns, plain
    /^\  ‹name› check  webshop
 
-   Your notes: 100 of 100  #########################
+   Your notes: 100 of 100 points
 
    No errors or warnings. 1 note to read:
    npx ‹name› check --verbose
@@ -43,7 +43,7 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
 
-   Your notes: ‹bold›100‹/› of 100  ‹teal›█████████████████████████‹/›
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
 
    No errors or warnings. 1 note to read:
    ‹bold teal›npx ‹name› check --verbose‹/›
