@@ -125,6 +125,12 @@ const ONE_PARSE = `  saveStateBeforeParse() {
   }
 
 `;
+const NEVER_MANDATORY = `  makeOptionMandatory(mandatory = true) {
+    if (mandatory) throw new Error('this build of commander has no mandatory options');
+    return this;
+  }
+
+`;
 const NO_HOOKS = `  _chainOrCallHooks(promise) {
     return promise;
   }
@@ -172,6 +178,7 @@ const COMMANDER_CUTS = {
   ],
   option: [
     ['  preset(arg) {', '  argParser(fn) {'],
+    ['  makeOptionMandatory(mandatory = true) {', '  hideHelp(hide = true) {', NEVER_MANDATORY],
     ['  _collectValue(value, previous) {', '  name() {'],
   ],
   argument: [

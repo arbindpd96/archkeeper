@@ -205,6 +205,13 @@ describe('the commander that the CLI bundles', () => {
     await expect(program.parseAsync(['b'], { from: 'user' })).rejects.toThrow('parses only once');
   });
 
+  it('refuses to make an option mandatory, since nothing would ask for it', async () => {
+    const small = await smallCommander();
+    const option = new small.Command().createOption('--one <word>');
+    expect(() => option.makeOptionMandatory()).toThrow('has no mandatory options');
+    expect(option.makeOptionMandatory(false)).toBe(option);
+  });
+
   it('runs a command as an action, and cannot start one as a program of its own', async () => {
     const small = await smallCommander();
     const greeted: string[] = [];
