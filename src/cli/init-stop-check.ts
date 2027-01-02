@@ -7,6 +7,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { HELD_REASONS } from '../core/held-scripts.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
+import { quotedCommand } from '../core/shown.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
 import { commandMeaning } from '../hooks/runtime/stop/agreement.js';
@@ -93,7 +94,7 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
 
 function warnKept(run: InitRun, kept: readonly string[], detected: readonly string[] | undefined): void {
   if (detected === undefined || JSON.stringify(kept) === JSON.stringify(detected)) return;
-  const [keptText, detectedText] = [quoted(kept.join(' ')), quoted(detected.join(' '))];
+  const [keptText, detectedText] = [quotedCommand(kept), quotedCommand(detected)];
   run.asking.report.warn(
     `--stop-check keeps ${keptText} from ${STOP_OPTION} in ${configPath(run.brand)}, not the detected ${detectedText}`,
   );
@@ -244,7 +245,7 @@ export function stopCheckSteps(planned: Planned, brand: Brand, updating = false)
   if (selected && command === undefined) return [offStep(planned, where)];
   if (command === undefined || command.length === 0) return [];
   if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
-  const runs = quoted(command.join(' '));
+  const runs = quotedCommand(command);
   // The short name of the option keeps this line within the 100 columns of the recorded demo.
   return selected
     ? [`The stop check runs ${runs} before Claude stops (${STOP_OPTION} in ${configPath(brand)}).`]
