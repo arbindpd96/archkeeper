@@ -1,5 +1,5 @@
 import type { Brand } from '../core/brand.js';
-import { ArchkeeperError, UsageError } from '../core/errors.js';
+import { ArchkeeperError, problemLine, UsageError } from '../core/errors.js';
 import { pluginRepository } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { commandLines, sentence } from './command-lines.js';
@@ -13,7 +13,6 @@ import { printError } from './output.js';
 import { screenFor } from './screen.js';
 import { reasonOf } from './thrown.js';
 
-const TRY = '\nTry: ';
 const LINE = /^line (\d+)/;
 
 /** An error as a screen: what stopped, where, the way out, and that nothing was written where that is sure. */
@@ -44,12 +43,9 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
 }
 
 // A problem is mostly worded as what the file does or is, so the file's name makes it a sentence.
-function reasonIn({ message, file, location }: ArchkeeperError): string {
-  const split = message.indexOf(TRY);
-  const whole = split === -1 ? message : message.slice(0, split);
-  const lead = `${file}: ${LINE.test(location) ? `${location}: ` : ''}`;
-  if (!whole.startsWith(lead) || (location !== '' && !LINE.test(location))) return whole;
-  const problem = whole.slice(lead.length);
+function reasonIn(error: ArchkeeperError): string {
+  const { file, location, problem } = error;
+  if (location !== '' && !LINE.test(location)) return problemLine(error);
   return `${file}${location === '' || /^(?:is|has|holds) /.test(problem) ? '' : ':'} ${problem}`;
 }
 
