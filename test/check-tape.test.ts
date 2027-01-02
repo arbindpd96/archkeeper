@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Programs } from '../src/cli/doctor-programs.js';
-import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { calmPrograms } from './doctor-install-helpers.js';
 import {
   MAX_TYPED_AND_SLEPT,
@@ -36,7 +36,7 @@ function played(): Promise<Played> {
 }
 
 async function checkRuns(): Promise<readonly Ran[]> {
-  return (await played()).runs.filter((ran) => ran.command === `${BRAND.binName} check`);
+  return (await played()).runs.filter((ran) => ran.command === npxLine('check'));
 }
 
 describe('check.tape shows a broken memory file found and fixed, within its frame (#42)', () => {

@@ -11,7 +11,7 @@
 # fixture: design-app
 Set Height 860
 Set TypingSpeed 15ms
-Type "{{brand.binName}} setup --yes --preset small --parts=+design-system,-feature-memory"
+Type "npx {{brand.npmName}} setup --yes --preset small --parts=+design-system,-feature-memory"
 Enter
 Wait+Screen /Extras for later/
 Sleep 1s

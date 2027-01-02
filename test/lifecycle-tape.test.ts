@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { git } from './helpers.js';
 import {
   MAX_TYPED_AND_SLEPT,
@@ -50,7 +51,7 @@ function played(): Promise<Lifecycle> {
 }
 
 function commandOf(runs: readonly Ran[], command: string): Ran {
-  const found = runs.find((ran) => ran.command === `${BRAND.binName} ${command}`);
+  const found = runs.find((ran) => ran.command === `${npxLine()} ${command}`);
   if (found === undefined) throw new Error(`lifecycle.tape never runs ${command}`);
   return found;
 }

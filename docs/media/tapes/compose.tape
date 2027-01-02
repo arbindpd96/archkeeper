@@ -7,7 +7,7 @@
 # adds it to ~/.claude/plugins. There, have uv and claude on PATH, start claude once first, which registers Anthropic's
 # plugin marketplace, and have no Superpowers installed for the user, or setup says that it is there and asks nothing.
 # fixture: ts-app
-Type "clear && {{brand.binName}} setup --preset medium --with superpowers,speckit"
+Type "clear && npx {{brand.npmName}} setup --preset medium --with superpowers,speckit"
 Sleep 800ms
 Enter
 Wait+Screen /Install Spec Kit now/
