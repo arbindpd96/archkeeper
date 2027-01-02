@@ -11,6 +11,7 @@ import {
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { agentsFlag, detectedAgents } from '../src/cli/init-agents.js';
+import { npxLine } from '../src/core/command-words.js';
 import { fixtureCopy, REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
 import { AGENTS_QUESTION, existingClaudeSetup, runInit, runUninstall, runUpdate } from './init-helpers.js';
@@ -145,7 +146,7 @@ describe('GEMINI.md once init wrote it', () => {
     unlinkSync(path.join(dir, GEMINI));
     for (let run = 0; run < 2; run += 1) {
       const { stdout } = await runInit(dir, ['--yes', '--agents', 'gemini']);
-      expect(stdout).toContain(`run ${TEST_BRAND.binName} update --restore GEMINI.md`);
+      expect(stdout).toContain(`run ${npxLine('update')} --restore GEMINI.md`);
     }
     await runUpdate(dir, ['--yes', '--restore', GEMINI]);
     expect(read(dir, GEMINI)).toBe(BLOCK);

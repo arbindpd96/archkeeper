@@ -295,7 +295,7 @@ describe('tokens import with the design-system module', () => {
     const lock = read(dir, LOCK);
     const ran = await importing(dir);
     expect(ran.code).toBe(0);
-    expect(ran.stderr).toContain(`: run ${TEST_BRAND.binName} update`);
+    expect(ran.stderr).toContain(`: run ${npxLine('update')}`);
     expect(read(dir, TOKENS)).toContain('"brand"');
     expect([read(dir, DESIGN), read(dir, LOCK)]).toEqual([table, lock]);
   });

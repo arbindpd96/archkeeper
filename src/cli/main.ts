@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { Command, CommanderError, Help } from 'commander';
 import { BRAND } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
 import { ArchkeeperError } from '../core/errors.js';
 import { escapeUnprintable } from '../core/text.js';
 import { COMMANDS } from './commands.js';
@@ -144,7 +145,7 @@ function programOf(context: CliContext, info: PackageInfo): Command {
     .option('-y, --yes', 'Answer yes to every question, so nothing prompts')
     .option('--json', 'Print the result as JSON and run without prompts')
     .option('--debug', 'Print the stack trace of an error')
-    .showHelpAfterError(`Try: ${brand.binName} --help`)
+    .showHelpAfterError(`Try: ${npxLine()} --help`)
     .configureHelp(helpSettings())
     .exitOverride()
     .configureOutput({

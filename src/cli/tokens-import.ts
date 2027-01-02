@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
-import { WORDS } from '../core/command-words.js';
+import { npxLine, WORDS } from '../core/command-words.js';
 import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import { exactHash } from '../core/hash.js';
 import { shownPath } from '../core/shown.js';
@@ -142,7 +142,7 @@ function dryRun({ context }: Session, report: Reporter, { rootReal, text, plan }
 function rewriteOf(session: Session, { say, warn }: Reporter, write: TokensWrite): Rewrite {
   const plan = write.text === write.ours ? undefined : renewedTable(session, write);
   if (plan === 'stale') {
-    warn(`You changed the table in ${DESIGN_FILE}: run ${session.context.brand.binName} update`);
+    warn(`You changed the table in ${DESIGN_FILE}: run ${npxLine('update')}`);
     return { ...write, plan: undefined };
   }
   if (plan !== undefined) say(`${DESIGN_FILE} gets the new table.`);
