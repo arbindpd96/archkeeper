@@ -10,12 +10,12 @@ import {
   stringListOption,
 } from '../options.js';
 import { realOrUndefined } from '../../../system/project.js';
-import { parseCommands } from '../shell/commands.js';
+import { parseLine } from '../shell/commands.js';
 import { ShellSyntaxError } from '../shell/syntax.js';
 import { pathContext } from './dangerous-paths.js';
 import type { BashOptions, JudgeContext } from './judge-context.js';
 import { judgeCommands } from './rules.js';
-import { ask, deny, type Verdict } from './verdicts.js';
+import { ask, deny, strictest, type Verdict } from './verdicts.js';
 
 const MAX_COMMAND_LENGTH = 8000;
 // Every command of a line is compared with every entry, and the hook has to answer in time.
@@ -72,7 +72,8 @@ export function judgeCommand(command: string, context: JudgeContext): Verdict | 
   const attributed = WRITES_AUTHORED_TEXT.test(command) && AI_ATTRIBUTION.test(command);
   if (context.options.blockAiAttribution && attributed) return AI_AUTHORED;
   try {
-    return judgeCommands(parseCommands(command), context);
+    const lines = parseLine(command, context.paths.home);
+    return strictest(lines.map((commands) => judgeCommands(commands, context)));
   } catch (error) {
     if (error instanceof ShellSyntaxError) return unreadable(`it has ${error.message}`);
     throw error;

@@ -51,6 +51,7 @@ describe('guard-bash on a download that fixed Python code reads', () => {
     python('import sys; sys.settrace(f)'),
     python('import sys; s=[sys]'),
     python('import re; re.enum.sys.meta_path'),
+    python('import re,sys; print(re.enum.types, sys.stdin.read())'),
     `${GET} | node -e "console.log(1)"`,
   ])('asks before %j, which can do more', (command) => {
     expect(bashDecision(command)).toBe('ask');

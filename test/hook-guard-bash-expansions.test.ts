@@ -53,6 +53,7 @@ describe('guard-bash asks before an array or "$@" that runs as a command, whatev
     'retry() { local n=0; until "$@"; do n=$((n+1)); [ $n -ge 3 ] && return 1; done; }; retry npm ci',
     'cmd=(node scripts/x.mjs --out dist); echo "${cmd[@]}"; "${cmd[@]}"',
     'if [ -n "$CI" ]; then a=(npm ci); fi; "${a[@]}"',
+    `${RUN}"$x" git push -f`,
     `${RUN}x=run; "$x" git push -f`,
     `${RUN}x=ls; run npm test; "$x"`,
     `${RUN}run $x`,
