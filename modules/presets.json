@@ -3,17 +3,17 @@
   "presets": [
     {
       "name": "small",
-      "description": "CLAUDE.md and AGENTS.md, the safety guards and feature memory.",
+      "description": "the basics: notes, guards, memory",
       "defaults": { "sessionStartCap": 1200 }
     },
     {
       "name": "medium",
-      "description": "Small plus decision records, the architecture map, format-on-edit and coding standards.",
+      "description": "the basics, decisions, a map, tidy code",
       "defaults": { "sessionStartCap": 3000 }
     },
     {
       "name": "full",
-      "description": "Medium plus a duplicate check and an opt-in test check before Claude stops.",
+      "description": "all that, and test and double-code checks",
       "defaults": { "sessionStartCap": 4000 }
     }
   ]

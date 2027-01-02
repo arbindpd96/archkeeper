@@ -3,16 +3,10 @@ import { BUILT, UNBUILT } from '../src/cli/look/banner.js';
 import { page } from '../src/cli/look/lines.js';
 import type { Theme } from '../src/cli/look/theme.js';
 import { type Ready, readyBlocks } from '../src/cli/setup-ready.js';
-import {
-  everyFile,
-  planPage,
-  type PlanWords,
-  sizeGate,
-  type Written,
-  writingGate,
-} from '../src/cli/setup-screens.js';
+import { planPage, type PlanWords, sizeGate, type Written, writingGate } from '../src/cli/setup-screens.js';
 import { BRAND } from '../src/core/brand.js';
 import type { PathSummary } from '../src/core/plan-summary.js';
+import { sidecarPath } from '../src/core/sidecar.js';
 import { KIT } from './init-helpers.js';
 import { plainTheme } from './look-helpers.js';
 import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
@@ -52,7 +46,7 @@ const plan =
   (files: readonly PathSummary[], words: Partial<PlanWords> = {}) =>
   (theme: Theme): string =>
     page(...planPage(theme, files, { ...WORDS, ...words }, BRAND));
-const NO_GIT = 'not used here yet; the first step afterwards shows how';
+const NO_GIT = 'not used here yet; type git init to be able to undo later changes';
 const ended =
   (written: Written, ready: Ready) =>
   (theme: Theme): string =>
@@ -67,8 +61,7 @@ const READY: Ready = {
     { label: 'Start Claude Code, or start it again if it is open', command: 'claude' },
     { label: 'Build your first feature: type in Claude Code', command: '/start' },
   ],
-  waiting: [],
-  waitingJson: [],
+  sidecars: [],
   more: [],
   tools: [],
   backup: undefined,
@@ -76,11 +69,9 @@ const READY: Ready = {
 };
 const WAITING: Ready = {
   ...READY,
-  waiting: [
-    { file: 'docs/architecture.md', isChanged: false },
-    { file: 'CLAUDE.md', isChanged: true },
-  ],
-  waitingJson: ['.claude/settings.json'],
+  sidecars: ['docs/architecture.md', 'CLAUDE.md', '.claude/settings.json'].map((file) =>
+    sidecarPath(file, BRAND),
+  ),
   more: ['Install what the new eslint.config.mjs needs: npm install --save-dev eslint'],
   tools: [KIT.compose.superpowers, KIT.compose.specKit],
   backup: `${BRAND.stateDir}/local/backup/20270102T052534710Z-0d834caa`,
@@ -92,8 +83,6 @@ checkScreens({
   'setup-plan': plan(FRESH),
   'setup-plan-no-git': plan(FRESH, { isNamed: true, git: NO_GIT }),
   'setup-plan-mixed': plan(MIXED),
-  'setup-every-file': (theme) =>
-    page(everyFile(theme, MIXED, [{ label: 'Kept', text: 'eslint.config.js stays as it is' }])),
   'setup-writing': (theme) =>
     page(
       writingGate(
@@ -116,6 +105,13 @@ describe('the height of the screens', () => {
     const many = [...MIXED, ...inGroup('modify', numbered('src', 30))];
     const height = heightOf(plan(many, { isNamed: false, git: NO_GIT })(plainTheme(80)));
     expect(height + QUESTION).toBeLessThan(24);
+  });
+
+  it('names what waits for a decision before the commit', () => {
+    const written = { folder: 'webshop', files: 28, replaced: 2, waiting: 3 };
+    const screen = ended(written, WAITING)(plainTheme(80));
+    expect(screen.indexOf('Our new version')).toBeGreaterThan(0);
+    expect(screen.indexOf('Our new version')).toBeLessThan(screen.indexOf('git add -A'));
   });
 
   it('keeps the word that it is ready and every step in such a window', () => {
@@ -159,7 +155,6 @@ const HOSTILE = [...IN_EACH_GROUP, removed(NASTY)];
 checkHostile({
   'setup-size': (theme) => page(sizeGate(theme, NASTY, BRAND)),
   'setup-plan': plan(HOSTILE),
-  'setup-every-file': (theme) => page(everyFile(theme, HOSTILE, [])),
   'setup-writing': (theme) =>
     page(
       writingGate(
@@ -171,6 +166,6 @@ checkHostile({
     ),
   'setup-ready': ended(
     { folder: NASTY, files: 1, replaced: 1, waiting: 1 },
-    { ...WAITING, waiting: [{ file: NASTY, isChanged: true }] },
+    { ...WAITING, sidecars: [sidecarPath(NASTY, BRAND)] },
   ),
 });

@@ -15,9 +15,9 @@
           are
    Undo   one command takes it out
           again
-   Git    not used here yet; the
-          first step afterwards shows
-          how
+   Git    not used here yet; type git
+          init to be able to undo
+          later changes
 
 == 40 columns, colour
    ‹bold›26 new files‹/›
@@ -36,9 +36,9 @@
           are
    ‹grey›Undo‹/›   one command takes it out
           again
-   ‹grey›Git‹/›    not used here yet; the
-          first step afterwards shows
-          how
+   ‹grey›Git‹/›    not used here yet; type git
+          init to be able to undo
+          later changes
 
 == 80 columns, plain
    26 new files
@@ -50,7 +50,7 @@
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
    Undo   one command takes it out again
-   Git    not used here yet; the first step afterwards shows how
+   Git    not used here yet; type git init to be able to undo later changes
 
 == 80 columns, colour
    ‹bold›26 new files‹/›
@@ -62,7 +62,7 @@
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
    ‹grey›Undo‹/›   one command takes it out again
-   ‹grey›Git‹/›    not used here yet; the first step afterwards shows how
+   ‹grey›Git‹/›    not used here yet; type git init to be able to undo later changes
 
 == 120 columns, plain
    26 new files
@@ -74,7 +74,7 @@
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
    Undo   one command takes it out again
-   Git    not used here yet; the first step afterwards shows how
+   Git    not used here yet; type git init to be able to undo later changes
 
 == 120 columns, colour
    ‹bold›26 new files‹/›
@@ -86,4 +86,4 @@
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
    ‹grey›Undo‹/›   one command takes it out again
-   ‹grey›Git‹/›    not used here yet; the first step afterwards shows how
+   ‹grey›Git‹/›    not used here yet; type git init to be able to undo later changes

@@ -12,6 +12,7 @@ import { shownCommandWarnings } from './init-config-commands.js';
 import { lintHint, lintLines } from './init-lint.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import type { InitPlanned, InitRun } from './init-run.js';
+import { rows } from './look/blocks.js';
 import { fold } from './look/lines.js';
 import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import {
@@ -27,12 +28,13 @@ import {
 import { foreignWarnings } from './plugin-offer.js';
 import { newCheckWarnings } from './relaxed-checks.js';
 import type { ExistingConfig } from './project-config.js';
-import { everyFile, planPage } from './setup-screens.js';
+import { planPage } from './setup-screens.js';
 import { clashWarnings } from './slash-clashes.js';
 import { agreementWarnings, type StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { stopLines } from './unasked-commands.js';
 import { leftConflictWarnings } from './update-conflicts.js';
+import { fileRows, stateRows } from './update-screen.js';
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
   const { paint } = run.asking.report;
@@ -131,11 +133,10 @@ export function sayPlan(run: InitRun, planned: InitPlanned): void {
 
 /** Every file of the plan for a person, one to a row, with the parts that were left out and why. */
 export function everyFileLines(run: InitRun, planned: InitPlanned): string[] {
-  const state = stateLines(planned.written, run.brand).map((line) => line.trim().replace(/^and /, ''));
-  return everyFile(run.asking.report.theme, summarizePlan(planned.plan), [
+  return rows(run.asking.report.theme, [
+    ...fileRows(planned, run.brand),
     ...planned.lintLeft.map(({ file }) => ({ label: 'Kept', text: `${file} stays as it is` })),
-    ...state.map((text) => ({ label: 'Ours', text })),
-    ...planned.dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })),
+    ...stateRows(run, planned),
   ]);
 }
 

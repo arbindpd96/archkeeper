@@ -164,7 +164,7 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
 }
 
 /** The paths of the plan without those that have a row among {@link updateNotices}. */
-export function plannedPaths({ plan }: UpdatePlanned): PathSummary[] {
+export function plannedPaths({ plan }: Pick<UpdatePlanned, 'plan'>): PathSummary[] {
   // A file that git's conflict holds back has its row among those that wait; one that --restore writes has both.
   const heldBack = new Set(plan.gitConflicts?.filter((file) => !plan.writes.has(file)));
   return summarizePlan(plan).filter(({ path }) => !heldBack.has(path));

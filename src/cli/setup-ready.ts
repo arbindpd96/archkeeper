@@ -4,7 +4,6 @@ import { CODE_INTELLIGENCE, pluginInstallLine } from '../core/code-intelligence.
 import { npxLine } from '../core/command-words.js';
 import type { ComposeTool } from '../core/compose-schema.js';
 import { lockFilePath } from '../core/lock.js';
-import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { ApplyResult } from './apply.js';
 import type { GitState } from './git-state.js';
 import { toolsLeft } from './init-compose.js';
@@ -18,24 +17,17 @@ import { type Theme, within } from './look/theme.js';
 import { numberedSteps } from './plan-lines.js';
 import type { Planned } from './run.js';
 import { writingGate } from './setup-screens.js';
+import { besideYours } from './updated-screen.js';
 
 const POINT = 2;
 const BUILD_FIRST = 'Build your first feature: type in Claude Code';
 const LANGUAGES = ['Python', 'TypeScript and JavaScript'];
 
-/** A file of the user's with the kit's version beside it. */
-interface WaitingFile {
-  readonly file: string;
-  /** Whether setup changed other lines of it. */
-  readonly isChanged: boolean;
-}
-
 /** What is left to do and to know once setup has written its files. */
 export interface Ready {
   readonly steps: readonly Step[];
-  readonly waiting: readonly WaitingFile[];
-  /** JSON files that could take no lines, which have a remedy of their own. */
-  readonly waitingJson: readonly string[];
+  /** The kit's versions that wait beside files of the user's. */
+  readonly sidecars: readonly string[];
   /** Steps that come only with a reason, such as a linter's missing packages. */
   readonly more: readonly string[];
   /** Tools by others that the config composes with and nobody has added yet. */
@@ -56,41 +48,17 @@ function point(theme: Theme, ...texts: readonly Content[]): string[] {
   );
 }
 
-function waitingLines(theme: Theme, { waiting, waitingJson }: Ready, { sidecarSuffix }: Brand): string[][] {
-  const block = (...texts: readonly Content[]): string[] => texts.flatMap((text) => fold(theme, text));
-  const ours = `Ours is next to it and ends in ${sidecarSuffix}.`;
-  const update = toned('command', npxLine('update'));
-  return [
-    ...waiting.map(({ file, isChanged }) =>
-      block(toned('look', file), `${isChanged ? '' : 'Yours is unchanged. '}${ours}`),
-    ),
-    waiting.length === 0 ? [] : block('Take what you want from ours, delete it, then run:', update),
-    ...waitingJson.map((file) =>
-      block(
-        toned('look', file),
-        `We could not add our lines: it is a link, a folder or not plain text. ${ours}`,
-      ),
-    ),
-    waitingJson.length === 0
-      ? []
-      : block(
-          'You can keep both. To let us add them, make yours a plain file, delete ours, then run:',
-          update,
-        ),
-  ];
-}
-
 function toolLines(theme: Theme, { name, commands, warning }: ComposeTool): string[] {
   const typed = commands.map((command) => toned('command', command));
   return point(theme, `Add ${name}:`, ...typed, ...(warning === undefined ? [] : [warning]));
 }
 
-/** Everything below the finished gate; the extras come last, in a quiet sentence, so that the steps stay in sight. */
+/** Everything below the finished gate: what waits for a decision before the commit, and the extras last, in quiet. */
 export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][] {
-  const { steps, more, tools, backup, namesExtras } = ready;
+  const { steps, sidecars, more, tools, backup, namesExtras } = ready;
   return [
+    ...besideYours(theme, sidecars, brand),
     nextSteps(theme, steps),
-    ...waitingLines(theme, ready, brand),
     more.flatMap((text) => point(theme, text)),
     ...tools.map((tool) => toolLines(theme, tool)),
     backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)]),
@@ -131,10 +99,8 @@ export interface Ended {
   readonly backup: string | undefined;
 }
 
-function readyOf(run: InitRun, planned: Planned, { before, sidecars, ...rest }: Ended): Ready {
+function readyOf(run: InitRun, planned: Planned, { before, ...rest }: Ended): Ready {
   const { brand, rootReal, session } = run;
-  const files = sidecars.map((sidecar) => sidecar.slice(0, -brand.sidecarSuffix.length));
-  const isJson = (file: string): boolean => file === SETTINGS_FILE || file === MCP_FILE;
   const command = startCommand([...planned.tree.keys()]);
   return {
     ...rest,
@@ -143,10 +109,6 @@ function readyOf(run: InitRun, planned: Planned, { before, sidecars, ...rest }: 
       { label: 'Start Claude Code, or start it again if it is open', command: 'claude' },
       ...(command === undefined ? [] : [{ label: BUILD_FIRST, command }]),
     ],
-    waiting: files
-      .filter((file) => !isJson(file))
-      .map((file) => ({ file, isChanged: planned.plan.writes.has(file) })),
-    waitingJson: files.filter(isJson),
     tools: toolsLeft(planned, session.catalog.compose),
     namesExtras: planned.existing === undefined,
   };
