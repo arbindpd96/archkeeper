@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deflateRawSync, gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { tightenTarball, tightGzip } from '../scripts/tight-tarball.mjs';
+import { HOOK_ORDER, hooksInOrder, tightenTarball, tightGzip } from '../scripts/tight-tarball.mjs';
 import { REPO_ROOT, runScript, tempDir, writeFiles } from './helpers.js';
 
 /** The one part of WebAssembly used here, which neither `@types/node` nor this project's `lib` declares. */
@@ -76,10 +76,67 @@ describe('the compressor', () => {
   });
 });
 
+/** A tar archive as npm writes one, with a header of its own for a name of over 100 characters. */
+function tarOf(files: Readonly<Record<string, string>>): Buffer {
+  const entry = (name: string, text: string, type: string): Buffer => {
+    const header = Buffer.alloc(512);
+    header.write(name.slice(0, 100), 0);
+    header.write(`${Buffer.byteLength(text).toString(8).padStart(11, '0')}\0`, 124);
+    header.write(type, 156);
+    header.write('ustar\0', 257);
+    const body = Buffer.alloc(Math.ceil(Buffer.byteLength(text) / 512) * 512);
+    body.write(text);
+    return Buffer.concat([header, body]);
+  };
+  const entries = Object.entries(files).flatMap(([name, text]) => [
+    ...(name.length > 100 ? [entry('PaxHeader/long', `path=${name}\n`, 'x')] : []),
+    entry(name, text, '0'),
+  ]);
+  return Buffer.concat([...entries, Buffer.alloc(1024)]);
+}
+
+describe('the order of the hooks', () => {
+  const hook = (name: string): string => `package/dist/hooks/${name}.mjs`;
+  const long = `package/docs/${'a'.repeat(100)}.md`;
+
+  it('names each hook the kit builds once', () => {
+    const built = readdirSync(path.join(REPO_ROOT, 'src/hooks')).filter((name) => name.endsWith('.ts'));
+    expect([...HOOK_ORDER].toSorted()).toEqual(built.map((name) => path.basename(name, '.ts')).toSorted());
+  });
+
+  it('moves the hooks alone, one it does not know to the end, and keeps every byte of each file', () => {
+    const app = { 'package/dist/app.mjs': 'app' };
+    const rest = {
+      'package/dist/hooks/deep/x.mjs': 'x',
+      [long]: 'a long name',
+      'package/package.json': '{}',
+    };
+    const files = {
+      [hook('a-new-one')]: 'new',
+      [hook('guard-bash')]: 'b'.repeat(600),
+      [hook('pre-compact')]: 'p',
+    };
+    const ordered = {
+      [hook('pre-compact')]: 'p',
+      [hook('guard-bash')]: 'b'.repeat(600),
+      [hook('a-new-one')]: 'new',
+    };
+    expect(
+      hooksInOrder(tarOf({ ...app, ...files, ...rest })).equals(tarOf({ ...app, ...ordered, ...rest })),
+    ).toBe(true);
+  });
+
+  it('changes nothing in an archive without hooks, and refuses what is no archive', () => {
+    const tar = tarOf({ [long]: 'a long name', 'package/package.json': '{}' });
+    expect(hooksInOrder(tar).equals(tar)).toBe(true);
+    expect(() => hooksInOrder(SOURCE)).toThrow('npm packed no tar archive');
+  });
+});
+
 describe('tightenTarball', () => {
   it('replaces the file and returns the facts of the new one', () => {
     const file = path.join(tempDir(), 'kit.tgz');
-    writeFileSync(file, NPM_LIKE);
+    writeFileSync(file, gzipSync(tarOf({ 'package/package.json': '{}' })));
     const facts = tightenTarball(file);
     const bytes = readFileSync(file);
     expect(facts).toEqual({
