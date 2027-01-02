@@ -114,7 +114,7 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
     ...updateWarnings(run, planned, agreement),
     ...foreignWarnings(run),
     ...commandsMovedWarnings(planned, run),
-    ...clashWarnings(planned.slashClashes),
+    ...clashWarnings(planned.slashClashes, run.brand),
     ...(run.flags.check === true ? [] : leftConflictWarnings(planned.plan)),
     ...agreementWarnings(agreement, { asks: asksForYes(run, planned), brand: run.brand }),
   ];

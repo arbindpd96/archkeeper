@@ -1,3 +1,4 @@
+import { BRAND } from '../brand.js';
 import type { ComposeCatalog, ComposeTool } from '../compose-schema.js';
 import type { ProjectConfig } from '../config-schema.js';
 import { projectSkillName } from '../skill-delivery.js';
@@ -54,7 +55,7 @@ function clashFinding({ name, file, kitFile, hasBoth, instead }: SlashClash): Fo
     return {
       ...common,
       severity: 'info',
-      problem: `this is your own /${name}, so the kit's is called /${instead} here.`,
+      problem: `this is your own /${name}, so ${BRAND.displayName}'s is called /${instead} here.`,
       why: 'Claude Code runs only one of two commands with the same name.',
       fix: `nothing is required; to have the kit's as /${name}, rename yours and run ${UPDATE}.`,
     };
@@ -71,7 +72,7 @@ function clashFinding({ name, file, kitFile, hasBoth, instead }: SlashClash): Fo
   return {
     ...common,
     severity: 'info',
-    problem: `this is your own /${name}, so the kit leaves out its /${name}.`,
+    problem: `this is your own /${name}, so ${BRAND.displayName} leaves out its /${name}.`,
     why: "the kit's texts still name that command, and mean the kit's.",
     fix: `nothing is required if that is on purpose; else rename yours and run ${UPDATE}.`,
   };

@@ -195,7 +195,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
     ...foreignWarnings(run),
     ...commandsMovedWarnings(planned, run),
     ...offerKeptWarnings(planned, run.brand),
-    ...clashWarnings(planned.slashClashes),
+    ...clashWarnings(planned.slashClashes, run.brand),
     ...leftConflictWarnings(planned.plan),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
