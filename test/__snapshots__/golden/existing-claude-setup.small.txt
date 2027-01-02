@@ -1,7 +1,6 @@
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
 26acd701444c207f963cd19b0ac7164f5956ba0da650fea0b5c13235b5cc58b7  state        .acmekit/base/26acd701444c207f963cd19b0ac7164f5956ba0da650fea0b5c13235b5cc58b7
 2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  state        .acmekit/base/2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422
-325441a1f17b6481daeabba28482e563e7052a17049fca67b33d69a51c2a7bce  state        .acmekit/base/325441a1f17b6481daeabba28482e563e7052a17049fca67b33d69a51c2a7bce
 3332a71a687bf2e5e23ff451cf2cd84fa24140d1d3777aee9e0bc829c53a43aa  state        .acmekit/base/3332a71a687bf2e5e23ff451cf2cd84fa24140d1d3777aee9e0bc829c53a43aa
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
@@ -9,6 +8,7 @@
 61a2124cfdf47c1ee44631abd1e217e80a7c83f28f3c236762ff3f4ab2416fa2  state        .acmekit/base/61a2124cfdf47c1ee44631abd1e217e80a7c83f28f3c236762ff3f4ab2416fa2
 6352dfd25e6d265875569f85894f1c930826b4404e360026e81c204f22770202  state        .acmekit/base/6352dfd25e6d265875569f85894f1c930826b4404e360026e81c204f22770202
 78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7  state        .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
+948764fab5e3edde50bb6026a29788f3b75f84a2cbca5b8e8e28c93805509213  state        .acmekit/base/948764fab5e3edde50bb6026a29788f3b75f84a2cbca5b8e8e28c93805509213
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  state        .acmekit/base/96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 b67d24a5fa93dfd004355d716df679417e568b65fc96e726a3a898e114f88a1f  state        .acmekit/base/b67d24a5fa93dfd004355d716df679417e568b65fc96e726a3a898e114f88a1f
@@ -18,7 +18,7 @@ e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .
 e9754ec2759475d1005b98e76693047d86f47c5a48c9ccae7e6f22ccf9af6296  state        .acmekit/base/e9754ec2759475d1005b98e76693047d86f47c5a48c9ccae7e6f22ccf9af6296
 e2e410aaa403c11a6a46ee154c6c1d8582d22fefa27dd4f9b9d173da37be2f1c  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-d645af4c192a5fc9450ffef9e37d99bc1dfac5040770ad3ecb69093df55a776a  state        .acmekit/lock.json
+23946c8bfa6c13e26a2960768e9583643e7ae4cd449f5994b346abb57cc9820d  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
@@ -35,7 +35,7 @@ cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .
 19b9ca6c9c4111eddce0f6202437fb1df35740de8bf12cf31f9057660bd72ed9  blocks       .gitignore
 c2c00beac7e527a3973eb64aced0dd20f314be8b3d9cc37795bb41b3bf8d1eeb  blocks       .prettierignore
 37055c98043228133ffcc5cad7bba5ef6c8f24698a551cae547b90f51d22e519  user         .prettierrc.json
-b8fb38489e05182a854a307faf7dd9f0ec2a7dd1c1b3b91476592fd905faf5e5  blocks       AGENTS.md
+c7819ab24925bce433d7e31eb792af0b79e8f81e830f5bb16a5fbf589a1962a0  blocks       AGENTS.md
 1ebb5f2da76b87d9af611341a50ef3b9e332eb5d16d4962ee925a5e12d206097  blocks       CLAUDE.md
 47af7278c6ea424f8f729f267c28847e13e200f7183c591d3d0f84de4fdab083  user         docs/adr/0001-run-tests-with-vitest.md
 4e63c485c075be179b03e75f99367ef85473980862ed524c8ddc8afc1d7b2d24  create-only  docs/features/_template/MEMORY.md
@@ -131,7 +131,7 @@ Never say that something works unless you ran it in this session.
 
 Ask the user before any destructive or irreversible shell command, and before reading or editing a `.env` file. In Claude Code, hooks guard this repository unless its config opts one out: guard-bash denies destructive shell commands and asks before irreversible ones, and guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
 
-- Claude Code's deny rules still apply when a hook cannot run. Unless opted out, `Bash(rm -rf:*)` denies every `rm -rf`, even `rm -rf dist`: ask the user to run those.
+- Only Claude Code's deny rules still apply when a hook cannot run. Unless opted out, `Bash(rm -rf:*)` denies every `rm -rf`, even `rm -rf dist`: ask the user to run those.
 - Unless opted out, Claude Code's `Read(**/.env.*)` rule also blocks reading templates such as `.env.example`.
 - Claude Code's guards ask when a loop, variable or `$(…)` picks a program, file, push target, API path or file mode: write it out.
 - Put long text, never a script, in a file with the Write tool.
