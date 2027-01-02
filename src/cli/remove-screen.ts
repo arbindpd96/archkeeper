@@ -31,6 +31,8 @@ export interface RemoveFacts {
   readonly next: 'asks' | 'ends' | 'removes';
   /** Sentences about what stays beside the plan, such as the notes of the person's own agents. */
   readonly stays: readonly Said[];
+  /** Whether git shares the folder, so that a commit takes the setup from everybody. */
+  readonly isShared?: boolean;
   /** Every row of the plan, for `--verbose`. */
   readonly every?: readonly Row[];
 }
@@ -53,7 +55,7 @@ function forceLines(theme: Theme, next: RemoveFacts['next']): string[] {
   return withCommand(theme, `To remove what you changed too, ${first}run:`, npxLine('remove', '--force'));
 }
 
-function planRows(theme: Theme, { plan, named }: RemoveFacts, brand: Brand): Row[] {
+function planRows(theme: Theme, { plan, named, isShared = false }: RemoveFacts, brand: Brand): Row[] {
   const { displayName, stateDir } = brand;
   // Setup counts without our records too, so that the two numbers agree.
   const files = [...plan.writes].filter(([file]) => !file.startsWith(`${stateDir}/`));
@@ -70,6 +72,7 @@ function planRows(theme: Theme, { plan, named }: RemoveFacts, brand: Brand): Row
     ...named,
     { label: 'Kept', role: 'done', text: keptWords(theme, plan)?.join(' ') ?? 'everything you wrote' },
     { label: 'Backup', text: `${backupsFolder(brand)}/` },
+    ...(isShared ? [{ label: 'Team', text: 'gone for everybody once you commit' }] : []),
   ];
 }
 

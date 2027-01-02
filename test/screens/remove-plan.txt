@@ -18,6 +18,8 @@
            .claude/settings.json.
    Kept    everything you wrote
    Backup  .‹name›/local/backup/
+   Team    gone for everybody once
+           you commit
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
@@ -39,6 +41,8 @@
            .claude/settings.json.
    ‹bold green›Kept‹/›    everything you wrote
    ‹grey›Backup‹/›  .‹name›/local/backup/
+   ‹grey›Team‹/›    gone for everybody once
+           you commit
 
 == 80 columns, plain
    /^\  ‹name› remove  webshop
@@ -53,6 +57,7 @@
            .claude/settings.json.
    Kept    everything you wrote
    Backup  .‹name›/local/backup/
+   Team    gone for everybody once you commit
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
@@ -67,6 +72,7 @@
            .claude/settings.json.
    ‹bold green›Kept‹/›    everything you wrote
    ‹grey›Backup‹/›  .‹name›/local/backup/
+   ‹grey›Team‹/›    gone for everybody once you commit
 
 == 120 columns, plain
    /^\  ‹name› remove  webshop
@@ -80,6 +86,7 @@
            .claude/settings.json.
    Kept    everything you wrote
    Backup  .‹name›/local/backup/
+   Team    gone for everybody once you commit
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
@@ -93,3 +100,4 @@
            .claude/settings.json.
    ‹bold green›Kept‹/›    everything you wrote
    ‹grey›Backup‹/›  .‹name›/local/backup/
+   ‹grey›Team‹/›    gone for everybody once you commit
