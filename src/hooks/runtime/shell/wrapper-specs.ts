@@ -37,9 +37,13 @@ const RUNS_SCRIPT: WrapperSpec = { script: ['c', '--command'], operands: 1 };
 
 /** Programs that run another command, by name. */
 export const WRAPPERS: ReadonlyMap<string, WrapperSpec> = new Map<string, WrapperSpec>([
-  ...wordList('command builtin nohup setsid unbuffer noglob nocorrect busybox').map(
+  ...wordList('command builtin nohup setsid unbuffer noglob nocorrect busybox cross-env').map(
     (name): [string, WrapperSpec] => [name, {}],
   ),
+  ['cross-env-shell', { evaluates: true }],
+  ...wordList('dotenv dotenv-cli').map((name): [string, WrapperSpec] => [name, takes('evpc')]),
+  ['env-cmd', takes('efr', 'environments file rc-file')],
+  ['npx', { ...takes('pcw', 'package call workspace'), script: ['c', '--call'] }],
   ['sudo', takes('ugCDhprtUTR', 'user group chdir host prompt role')],
   ['doas', takes('uC')],
   ['su', { ...takes('sgGcw', 'shell group command'), ...RUNS_SCRIPT }],

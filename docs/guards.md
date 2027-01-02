@@ -44,7 +44,7 @@ Git cannot bring this data back, so guard-bash asks before these commands. It ne
 
 ### Details
 
-guard-bash parses the command line the way a shell would, through quotes, escapes, here-documents, substitutions, brace expansion, chains and pipes, and through wrappers such as `sudo`, `env`, `xargs`, `timeout` and `bash -c`. Then it judges each simple command. [ADR-0015](adr/0015-hook-runtime.md) has the reasons.
+guard-bash parses the command line the way a shell would, through quotes, escapes, here-documents, substitutions, brace expansion, chains and pipes, and through wrappers such as `sudo`, `env`, `xargs`, `timeout`, `npx`, `cross-env`, `dotenv`, `env-cmd` and `bash -c`. Then it judges each simple command. [ADR-0015](adr/0015-hook-runtime.md) has the reasons.
 
 A relative delete target is judged from the session's folder and from every folder a `cd`, `chdir` or `pushd` earlier in the same command line may move to, so `rm -r ../my-project` and `cd .. && rm -r my-project` are denied. Home and the project are protected under their real paths too, such as `/private/tmp/…` for `/tmp/…` on macOS. After a `cd` to a folder a variable decides, a relative recursive delete asks.
 
@@ -147,7 +147,7 @@ The guards are a safety net, not a sandbox. A guard judges the text of a command
 
 ### Commands
 
-- guard-bash does not look inside runners it does not know: package and task runners, remote shells, containers, and git commands that run a command they are given.
+- guard-bash does not look inside runners it does not know: other package runners, task runners, remote shells, containers, and git commands that run a command they are given.
 - It knows the database, cloud and container commands [listed above](#databases-cloud-and-containers) by their text. It does not open an SQL file, a migration or a script, and it knows no other programs of this kind.
 - It does not see git aliases from your git config, or `.env` reads through tools that never name the file.
 - It checks the `GIT_*` variables through which git runs a program, but not the generic `EDITOR`, `VISUAL` and `PAGER` that git falls back on, since so many other tools read them.

@@ -31,7 +31,8 @@ export function commandName(word: string): string {
 }
 
 function runnerAt(argv: readonly string[], index: number): WrapperSpec | undefined {
-  const spec = WRAPPERS.get(commandName(argv[index] ?? ''));
+  // For npx a version can follow the name, such as `cross-env@7`.
+  const spec = WRAPPERS.get(commandName(argv[index] ?? '').replace(/@.*/, ''));
   if (spec?.subcommand === undefined) return spec;
   return argv[index + 1] === spec.subcommand ? spec : undefined;
 }
