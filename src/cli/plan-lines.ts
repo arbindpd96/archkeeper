@@ -6,7 +6,7 @@ import { lockFilePath } from '../core/lock.js';
 import { LOCKFILE_VERSION } from '../core/lock-schema.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { OpKind } from '../core/plan-types.js';
-import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
+import { fateOf, type PathSummary, type PlanGroup, type PlanRow } from '../core/plan-summary.js';
 import type { DroppedModule } from '../core/resolve.js';
 import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
@@ -83,12 +83,9 @@ function planLine(group: PlanGroup, text: string, paint: Reporter['paint'], labe
 }
 
 function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
-  const goes = summary.ops.some((op) => op.kind === 'delete' && op.entry === undefined);
-  if (summary.group === 'modify' && goes) {
-    return `  ${paint('red', 'removes'.padEnd(8))}  ${escapeUnprintable(summary.path)}`;
-  }
-  const stays = summary.group === 'conflict' && !summary.ops.some((op) => op.kind === 'conflict');
-  const label = stays ? STAYS_LABEL : summary.group;
+  const fate = fateOf(summary);
+  if (fate === 'gone') return `  ${paint('red', 'removes'.padEnd(8))}  ${escapeUnprintable(summary.path)}`;
+  const label = fate === 'beside' ? STAYS_LABEL : summary.group;
   return planLine(summary.group, `${summary.path}${detail(summary)}`, paint, label);
 }
 

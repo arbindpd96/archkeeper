@@ -1,6 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { WORDS } from '../core/command-words.js';
-import { type PathSummary, type PlanRow, rowsByFolder } from '../core/plan-summary.js';
+import { type Fate, fateOf, type PathSummary, type PlanRow, rowsByFolder } from '../core/plan-summary.js';
 import { counted } from '../core/text.js';
 import { BUILT, gate, mark, UNBUILT } from './look/banner.js';
 import { badge, type Row, rows } from './look/blocks.js';
@@ -43,19 +43,14 @@ interface PlanFiles {
   readonly removed: readonly PathSummary[];
 }
 
-function removes({ ops }: PathSummary): boolean {
-  return ops.some((op) => op.kind === 'delete' && op.entry === undefined);
-}
-
 function filesOf(summaries: readonly PathSummary[]): PlanFiles {
-  const inGroup = (group: PathSummary['group']): PathSummary[] =>
-    summaries.filter((summary) => summary.group === group);
-  const changed = inGroup('modify');
+  const files = (...fates: readonly Fate[]): PathSummary[] =>
+    summaries.filter((summary) => fates.includes(fateOf(summary)));
   return {
-    created: inGroup('create'),
-    extended: changed.filter((summary) => !removes(summary)),
-    beside: inGroup('conflict'),
-    removed: changed.filter(removes),
+    created: files('new'),
+    extended: files('changed', 'both'),
+    beside: files('beside', 'conflict'),
+    removed: files('gone'),
   };
 }
 
