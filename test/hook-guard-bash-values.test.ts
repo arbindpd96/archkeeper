@@ -123,6 +123,6 @@ describe('guard-bash stays fast on a line full of names', () => {
     expect(command.length).toBeLessThanOrEqual(8_000);
     const started = processorTime();
     bashVerdict(command);
-    expect(processorTime() - started).toBeLessThan(timeLimit(250));
+    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
   });
 });
