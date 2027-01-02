@@ -107,6 +107,15 @@ const NO_OWN_PROGRAMS = `  _executeSubCommand(subcommand) {
   }
 
 `;
+const ONE_PARSE = `  saveStateBeforeParse() {
+    this._savedState = true;
+  }
+
+  restoreStateBeforeParse() {
+    throw new Error('this build of commander parses only once with each program');
+  }
+
+`;
 const NO_HOOKS = `  _chainOrCallHooks(promise) {
     return promise;
   }
@@ -118,27 +127,28 @@ const NO_HOOKS = `  _chainOrCallHooks(promise) {
 `;
 
 /**
- * What the kit never reaches in each file of commander: the lines from one method's first up to another's.
- * A third text stands in their place. A method that is gone cannot be called, so what only it could set is never read.
- * That holds for hooks, and for options that conflict, imply another or come from the environment.
+ * What the kit never reaches in each file of commander, from one method's first line up to another's; a third text stands
+ * in its place. A method that is gone cannot be called, so what only it could set is never read. That holds for hooks,
+ * and for options that conflict, imply another, must be given, repeat or come from the environment.
  */
 const COMMANDER_CUTS = {
   command: [
-    ['  addCommand(cmd, opts) {', '  createArgument(name, description) {'],
+    ['  showSuggestionAfterError(displaySuggestion = true) {', '  createArgument(name, description) {'],
     ['  addHelpCommand(helpCommand, deprecatedDescription) {', '  _getHelpCommand() {'],
     ['  hook(event, listener) {', '  exitOverride(fn) {'],
     ['  requiredOption(flags, description, parseArg, defaultValue) {', '  getOptionValue(key) {'],
-    ['  getOptionValueSourceWithGlobals(key) {', '  parse(argv, parseOptions) {', ONLY_USER_ARGS],
+    ['  setOptionValue(key, value) {', '  setOptionValueWithSource(key, value, source) {'],
+    ['  getOptionValueSource(key) {', '  async parseAsync(argv, parseOptions) {', ONLY_USER_ARGS],
     [
-      '  _checkForMissingExecutable(executableFile, executableDir, subcommandName) {',
+      '  saveStateBeforeParse() {',
       '  _dispatchSubcommand(commandName, operands, unknown) {',
-      NO_OWN_PROGRAMS,
+      ONE_PARSE + NO_OWN_PROGRAMS,
     ],
     ['  _chainOrCallHooks(promise, event) {', '  _parseCommand(operands, unknown) {', NO_HOOKS],
     [
-      '  _checkForConflictingLocalOptions() {',
+      '  _checkForMissingMandatoryOptions() {',
       '  parseOptions(args) {',
-      '  _checkForConflictingOptions() {}\n\n',
+      '  _checkForMissingMandatoryOptions() {}\n\n  _checkForConflictingOptions() {}\n\n',
     ],
     ['  optsWithGlobals() {', '  error(message, errorOptions) {'],
     [
@@ -146,15 +156,19 @@ const COMMANDER_CUTS = {
       '  missingArgument(name) {',
       '  _parseOptionsEnv() {}\n\n  _parseOptionsImplied() {}\n\n',
     ],
-    ['  _conflictingOption(option, conflictingOption) {', '  unknownOption(flag) {'],
+    ['  missingMandatoryOptionValue(option) {', '  unknownOption(flag) {'],
     ['  commandsGroup(heading) {', '  _initOptionGroup(option) {'],
     ['  nameFromFilename(filename) {', '  helpInformation(contextOptions) {'],
+    ['  addHelpOption(option) {', '  help(contextOptions) {'],
   ],
   option: [
     ['  preset(arg) {', '  argParser(fn) {'],
-    ['  choices(values) {', '  name() {'],
+    ['  _collectValue(value, previous) {', '  name() {'],
   ],
-  argument: [['  choices(values) {', '  argRequired() {']],
+  argument: [
+    ['  _collectValue(value, previous) {', '  default(value, description) {'],
+    ['  choices(values) {', '}'],
+  ],
 };
 
 const COMMANDER_CHANGED =
