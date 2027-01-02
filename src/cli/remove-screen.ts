@@ -6,11 +6,11 @@ import type { UninstallPlan } from '../core/uninstall-plan.js';
 import { backupsFolder } from './backup.js';
 import { commandLines } from './command-lines.js';
 import { mark } from './look/banner.js';
-import { badge, type Row, rows } from './look/blocks.js';
-import { fold, page, toned } from './look/lines.js';
+import { badge, type Row, rows, withCommand } from './look/blocks.js';
+import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { countOf, someOf } from './plan-rows.js';
-import { shortFolder } from './screen.js';
+import { backupLine, shortFolder } from './screen.js';
 import { startAgain } from './updated-screen.js';
 
 const CHANGED: ReadonlySet<string> = new Set([
@@ -50,10 +50,8 @@ export function removePage(theme: Theme, facts: RemoveFacts, brand: Brand): stri
 // Once the removal has run, a second one could not take the rest, so then there is no command to run.
 function forceLines(theme: Theme, next: RemoveFacts['next']): string[] {
   if (next === 'removes') return fold(theme, 'Only --force removes what you changed too.');
-  return [
-    ...fold(theme, `To remove what you changed too, ${next === 'asks' ? 'answer No and ' : ''}run:`),
-    ...fold(theme, toned('command', npxLine('remove', '--force'))),
-  ];
+  const first = next === 'asks' ? 'answer No and ' : '';
+  return withCommand(theme, `To remove what you changed too, ${first}run:`, npxLine('remove', '--force'));
 }
 
 function planRows(theme: Theme, { plan, named }: RemoveFacts, brand: Brand): Row[] {
@@ -102,22 +100,12 @@ export function removedPage(theme: Theme, { plan, backup, pluginCommand, noGit }
       ? fold(theme, badge(theme, 'done', 'Removed. Your project is yours alone again.'))
       : [...fold(theme, badge(theme, 'look', `Removed, except ${kept[0]}`)), ...fold(theme, kept[1])];
   return page(
-    [
-      ...end,
-      ...(backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)])),
-    ],
+    [...end, ...backupLine(theme, backup)],
     pluginCommand === undefined
       ? []
-      : [
-          ...fold(theme, 'The plugin in Claude Code is still there. Remove it with:'),
-          ...fold(theme, toned('command', pluginCommand)),
-        ],
+      : withCommand(theme, 'The plugin in Claude Code is still there. Remove it with:', pluginCommand),
     fold(theme, startAgain(noGit)),
-    [
-      ...fold(theme, 'Thank you for building with us.'),
-      ...fold(theme, 'The way back:'),
-      ...fold(theme, toned('command', npxLine())),
-    ],
+    [...fold(theme, 'Thank you for building with us.'), ...withCommand(theme, 'The way back:', npxLine())],
   );
 }
 

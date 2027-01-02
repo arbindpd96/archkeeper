@@ -2,12 +2,14 @@ import type { Brand } from '../core/brand.js';
 import { npxLine } from '../core/command-words.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
+import { counted } from '../core/text.js';
 import { commandLines } from './command-lines.js';
-import { badge, type Row, rows } from './look/blocks.js';
+import { badge, type Row, rows, withCommand } from './look/blocks.js';
 import { fold, page, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
+import { backupLine } from './screen.js';
 import { isReject, type Waiting } from './update-conflicts.js';
 import type { ModuleChoice } from './update-run.js';
 
@@ -36,10 +38,7 @@ export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): st
       ? endOf(theme, facts, files)
       : badge(theme, 'look', why.replace(' stays off', ' stays off for now'));
   return page(
-    [
-      ...fold(theme, end),
-      ...(backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)])),
-    ],
+    [...fold(theme, end), ...backupLine(theme, backup)],
     ...howToSettle(theme, waiting, brand),
     off.slice(why === undefined ? 0 : 1).flatMap((line) => commandLines(theme, line)),
     stepRows(theme, steps, waiting, facts.noGit),
@@ -48,7 +47,7 @@ export function updatedPage(theme: Theme, facts: UpdatedFacts, brand: Brand): st
 
 function endOf(theme: Theme, { changed, choice }: UpdatedFacts, waiting: number): Toned {
   if (waiting > 0) {
-    const open = `${countOf(waiting)} ${waiting === 1 ? 'waits' : 'wait'} for your decision.`;
+    const open = `${counted(waiting, 'file waits', 'files wait')} for your decision.`;
     return badge(theme, 'look', `${changed ? 'Updated' : 'Nothing new'}. ${open}`);
   }
   if (!changed) return badge(theme, 'done', 'Up to date. Nothing was written.');
@@ -89,9 +88,7 @@ function howToSettle(theme: Theme, waiting: Waiting, brand: Brand): string[][] {
       ours.filter(isReject),
       `${SAME} Yours stands, and the .rej file holds ours.${byHand(TAKE_REJECT)}`,
     ),
-    resolve === undefined || ours.length === 0
-      ? []
-      : [...fold(theme, help), ...fold(theme, toned('command', resolve))],
+    resolve === undefined || ours.length === 0 ? [] : withCommand(theme, help, resolve),
     ...block(besides, TAKE),
     ...sidecars.flatMap((file) => {
       const target = json.get(file);
@@ -111,7 +108,7 @@ export function besideYours(theme: Theme, sidecars: readonly string[], brand: Br
 }
 
 function runUpdate(theme: Theme, then: string): string[] {
-  return [...fold(theme, `Then run this once${then}:`), ...fold(theme, toned('command', npxLine('update')))];
+  return withCommand(theme, `Then run this once${then}:`, npxLine('update'));
 }
 
 /** The last step after a change; without git there is nothing to commit to. */

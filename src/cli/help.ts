@@ -1,6 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { npxLine, WORDS } from '../core/command-words.js';
-import { type Row, rows } from './look/blocks.js';
+import { type Row, rows, withCommand } from './look/blocks.js';
 import { columnsOf, fold, page, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 
@@ -44,6 +44,6 @@ export function shortHelp(theme: Theme, brand: Brand): string {
     list(commands),
     [...heading('Inside Claude Code'), ...list(SLASH_LINES)],
     [...heading('Good to know'), ...list(FLAG_LINES)],
-    [...fold(theme, 'Everything else:'), ...fold(theme, toned('command', `${npxLine()} help all`))],
+    withCommand(theme, 'Everything else:', `${npxLine()} help all`),
   );
 }
