@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { readTypedResult } from '../benchmarks/agent-commands/result.mjs';
 import { readmeBlock, withBlock } from '../benchmarks/numbers/block.mjs';
 import { readResult } from '../benchmarks/numbers/result-file.mjs';
 import { exitWith } from './lib.mjs';
 
 const USAGE = 'Usage: node scripts/readme-benchmark.mjs --write | --check [<root>]';
 const RESULT = 'benchmarks/results/numbers.json';
+const TYPED = 'benchmarks/agent-commands/result.json';
 const PREVIEW = 'benchmarks/results/readme-block.md';
 
 /** The first line in which two texts differ, for a message that says where to look. */
@@ -18,9 +20,13 @@ function firstDifference(stands, should) {
   return `line ${at + 1}\n  stands: ${lines[at] ?? '(nothing)'}\n  should: ${wanted[at] ?? '(nothing)'}`;
 }
 
-/** The two files that show the numbers, each as it stands and as the result file makes it. */
+/** The two files that show the numbers, each as it stands and as the result files make it. */
 function shownIn(root) {
-  const block = readmeBlock(readResult(path.join(root, RESULT)));
+  const typed = path.join(root, TYPED);
+  const block = readmeBlock(
+    readResult(path.join(root, RESULT)),
+    existsSync(typed) ? readTypedResult(typed) : undefined,
+  );
   const preview = path.join(root, PREVIEW);
   const readme = readFileSync(path.join(root, 'README.md'), 'utf8').replaceAll('\r\n', '\n');
   const filled = withBlock(readme, block);
@@ -43,7 +49,7 @@ try {
   } else if (stale.length > 0) {
     const places = stale.map(({ file, stands, should }) => `${file}, ${firstDifference(stands, should)}`);
     exitWith(
-      `readme-benchmark: a number is not the one in ${RESULT}.\n${places.join('\n')}\n` +
+      `readme-benchmark: a number is not the one in ${RESULT} or ${TYPED}.\n${places.join('\n')}\n` +
         'Run node scripts/readme-benchmark.mjs --write, and change no number by hand.',
       1,
     );
