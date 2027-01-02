@@ -44,7 +44,7 @@ import { asksForSize, sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
 import { extrasHelp } from './setup-ready.js';
 import { sizeGate } from './setup-screens.js';
 import { screenFor, shortFolder } from './screen.js';
-import { askSize, haltInPerson, sayStopped } from './setup-talk.js';
+import { askSize, haltBeforeSetupInPerson, sayStopped } from './setup-talk.js';
 import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { type Halt, type Unasked, unaskedCommands } from './unasked-commands.js';
 import { kitSchema, movedSchema } from './update-config.js';
@@ -181,7 +181,7 @@ async function haltBeforeSetup(
   planned: InitPlanned,
   given: { readonly unasked: Unasked | undefined; readonly git: GitState },
 ): Promise<Halt | undefined> {
-  if (isWithPerson(run)) return haltInPerson(run, planned, given);
+  if (isWithPerson(run)) return haltBeforeSetupInPerson(run, planned, given);
   await goOnWithChecks(run, planned, run.flags.permissions === RELAXED);
   warnWithoutGit(run.asking, given.git, run.root);
   await confirmApply(run.asking);

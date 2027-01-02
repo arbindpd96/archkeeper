@@ -128,7 +128,7 @@ async function haltBeforeWriting(
  * Asks a person what is open before the plan, shows the plan and asks for the yes to it; undefined means go on.
  * With `--yes` the same plan stands there and nothing is asked.
  */
-export async function haltInPerson(
+export async function haltBeforeSetupInPerson(
   run: InitRun,
   planned: InitPlanned,
   { unasked, git }: { readonly unasked: Unasked | undefined; readonly git: GitState },
