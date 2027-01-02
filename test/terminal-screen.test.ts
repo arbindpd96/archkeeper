@@ -57,6 +57,21 @@ describe('the screen of a terminal', () => {
     });
     expect(shownAfter).toEqual([false, true]);
   });
+
+  it.each([
+    ['31', false],
+    ['31 22', false],
+    ['1;31 24', false],
+    ['31 39', true],
+    ['41 49', true],
+    ['31 39 22', true],
+    ['1;31 0', true],
+    ['31 ', true],
+  ])('knows whether a colour is still on after %j', (codes, isPlain) => {
+    const screen = new TerminalScreen(10, 3);
+    for (const code of codes.split(' ')) screen.write(`${ESC}[${code}m`);
+    expect(screen.isPlain).toBe(isPlain);
+  });
 });
 
 /** A stand-in for the Windows bridge: it shows a question with moves for spaces, reads keys and ends with a code. */
