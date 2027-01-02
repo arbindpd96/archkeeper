@@ -26,7 +26,7 @@ export interface Asked {
 export const pause = (): Promise<void> => sleep(80);
 
 /** Asks in a window of a test. */
-export function asked({ columns = 80, rows = 24 } = {}): Asked {
+export function asked({ columns = 80, rows = 24, theme = colourTheme(columns) } = {}): Asked {
   let raw = false;
   const setRawMode = (on: boolean): void => {
     raw = on;
@@ -38,13 +38,13 @@ export function asked({ columns = 80, rows = 24 } = {}): Asked {
   const streams = { input: input as unknown as ReadStream, output: output as unknown as WriteStream };
   const written = (): string => chunks.join('');
   return {
-    ask: questionsIn(colourTheme(columns), streams),
+    ask: questionsIn(theme, streams),
     press: (...keys) => {
       for (const key of keys) input.write(key);
     },
     written,
     drawn: async () => {
-      await vi.waitUntil(() => written().includes('◆'), { interval: 5 });
+      await vi.waitUntil(() => /[◆*]/u.test(written()), { interval: 5 });
     },
     isRaw: () => raw,
   };
