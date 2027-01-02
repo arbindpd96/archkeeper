@@ -1,0 +1,265 @@
+== 40 columns, plain
+   /^\  ‹name› parts  webshop
+
+   On (5)
+   on   base
+        CLAUDE.md, AGENTS.md and the
+        basic rules
+   on   feature-memory
+        notes for each feature,
+        /start and /save
+   on   knowledge
+        decisions and words, /decide
+        and /why
+   on   safety
+        guards for dangerous commands
+        and passwords
+   on   typescript-rules
+        rules for TypeScript and
+        JavaScript
+
+   Off (16)
+   off  agents
+        five helpers for Claude, only
+        with the plugin
+   off  architecture-map
+        a map of your project, and
+        /map
+   off  design-system
+        colours and sizes in one
+        file, /sync-design
+   off  django-rules
+        rules for Django
+   off  doctor-fix
+        /fix, which drafts repairs;
+        you approve them
+   off  duplicate-check
+        tells Claude when a function
+        exists already
+   off  fastapi-rules
+        rules for FastAPI
+   off  first-task
+        a small first task to get to
+        know it
+   off  format-on-edit
+        formats and checks each file
+        Claude edits
+   off  nextjs-rules
+        rules for Next.js
+   off  permissions
+        how often Claude Code asks
+        you
+   off  proof
+        asks Claude to say what it
+        changed and ran
+   off  python-rules
+        rules for Python
+   off  react-rules
+        rules for React
+   off  resolve
+        /resolve, which settles
+        conflicts with you
+   off  stop-check
+        runs your tests before Claude
+        stops
+
+   Turn one on or off with:
+   npx ‹name› parts on agents
+   npx ‹name› parts off feature-memory
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›On (5)‹/›
+   ‹bold green›on‹/›   base
+        ‹grey›CLAUDE.md, AGENTS.md and the‹/›
+        ‹grey›basic rules‹/›
+   ‹bold green›on‹/›   feature-memory
+        ‹grey›notes for each feature,‹/›
+        ‹grey›/start and /save‹/›
+   ‹bold green›on‹/›   knowledge
+        ‹grey›decisions and words, /decide‹/›
+        ‹grey›and /why‹/›
+   ‹bold green›on‹/›   safety
+        ‹grey›guards for dangerous commands‹/›
+        ‹grey›and passwords‹/›
+   ‹bold green›on‹/›   typescript-rules
+        ‹grey›rules for TypeScript and‹/›
+        ‹grey›JavaScript‹/›
+
+   ‹bold›Off (16)‹/›
+   ‹grey›off‹/›  agents
+        ‹grey›five helpers for Claude, only‹/›
+        ‹grey›with the plugin‹/›
+   ‹grey›off‹/›  architecture-map
+        ‹grey›a map of your project, and‹/›
+        ‹grey›/map‹/›
+   ‹grey›off‹/›  design-system
+        ‹grey›colours and sizes in one‹/›
+        ‹grey›file, /sync-design‹/›
+   ‹grey›off‹/›  django-rules
+        ‹grey›rules for Django‹/›
+   ‹grey›off‹/›  doctor-fix
+        ‹grey›/fix, which drafts repairs;‹/›
+        ‹grey›you approve them‹/›
+   ‹grey›off‹/›  duplicate-check
+        ‹grey›tells Claude when a function‹/›
+        ‹grey›exists already‹/›
+   ‹grey›off‹/›  fastapi-rules
+        ‹grey›rules for FastAPI‹/›
+   ‹grey›off‹/›  first-task
+        ‹grey›a small first task to get to‹/›
+        ‹grey›know it‹/›
+   ‹grey›off‹/›  format-on-edit
+        ‹grey›formats and checks each file‹/›
+        ‹grey›Claude edits‹/›
+   ‹grey›off‹/›  nextjs-rules
+        ‹grey›rules for Next.js‹/›
+   ‹grey›off‹/›  permissions
+        ‹grey›how often Claude Code asks‹/›
+        ‹grey›you‹/›
+   ‹grey›off‹/›  proof
+        ‹grey›asks Claude to say what it‹/›
+        ‹grey›changed and ran‹/›
+   ‹grey›off‹/›  python-rules
+        ‹grey›rules for Python‹/›
+   ‹grey›off‹/›  react-rules
+        ‹grey›rules for React‹/›
+   ‹grey›off‹/›  resolve
+        ‹grey›/resolve, which settles‹/›
+        ‹grey›conflicts with you‹/›
+   ‹grey›off‹/›  stop-check
+        ‹grey›runs your tests before Claude‹/›
+        ‹grey›stops‹/›
+
+   Turn one on or off with:
+   ‹bold teal›npx ‹name› parts on agents‹/›
+   ‹bold teal›npx ‹name› parts off feature-memory‹/›
+
+== 80 columns, plain
+   /^\  ‹name› parts  webshop
+
+   On (5)
+   on  base              CLAUDE.md, AGENTS.md and the basic rules
+   on  feature-memory    notes for each feature, /start and /save
+   on  knowledge         decisions and words, /decide and /why
+   on  safety            guards for dangerous commands and passwords
+   on  typescript-rules  rules for TypeScript and JavaScript
+
+   Off (16)
+   off  agents            five helpers for Claude, only with the plugin
+   off  architecture-map  a map of your project, and /map
+   off  design-system     colours and sizes in one file, /sync-design
+   off  django-rules      rules for Django
+   off  doctor-fix        /fix, which drafts repairs; you approve them
+   off  duplicate-check   tells Claude when a function exists already
+   off  fastapi-rules     rules for FastAPI
+   off  first-task        a small first task to get to know it
+   off  format-on-edit    formats and checks each file Claude edits
+   off  nextjs-rules      rules for Next.js
+   off  permissions       how often Claude Code asks you
+   off  proof             asks Claude to say what it changed and ran
+   off  python-rules      rules for Python
+   off  react-rules       rules for React
+   off  resolve           /resolve, which settles conflicts with you
+   off  stop-check        runs your tests before Claude stops
+
+   Turn one on or off with:
+   npx ‹name› parts on agents
+   npx ‹name› parts off feature-memory
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›On (5)‹/›
+   ‹bold green›on‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
+   ‹bold green›on‹/›  feature-memory    notes for each feature, /start and /save
+   ‹bold green›on‹/›  knowledge         decisions and words, /decide and /why
+   ‹bold green›on‹/›  safety            guards for dangerous commands and passwords
+   ‹bold green›on‹/›  typescript-rules  rules for TypeScript and JavaScript
+
+   ‹bold›Off (16)‹/›
+   ‹grey›off‹/›  agents            five helpers for Claude, only with the plugin
+   ‹grey›off‹/›  architecture-map  a map of your project, and /map
+   ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
+   ‹grey›off‹/›  django-rules      rules for Django
+   ‹grey›off‹/›  doctor-fix        /fix, which drafts repairs; you approve them
+   ‹grey›off‹/›  duplicate-check   tells Claude when a function exists already
+   ‹grey›off‹/›  fastapi-rules     rules for FastAPI
+   ‹grey›off‹/›  first-task        a small first task to get to know it
+   ‹grey›off‹/›  format-on-edit    formats and checks each file Claude edits
+   ‹grey›off‹/›  nextjs-rules      rules for Next.js
+   ‹grey›off‹/›  permissions       how often Claude Code asks you
+   ‹grey›off‹/›  proof             asks Claude to say what it changed and ran
+   ‹grey›off‹/›  python-rules      rules for Python
+   ‹grey›off‹/›  react-rules       rules for React
+   ‹grey›off‹/›  resolve           /resolve, which settles conflicts with you
+   ‹grey›off‹/›  stop-check        runs your tests before Claude stops
+
+   Turn one on or off with:
+   ‹bold teal›npx ‹name› parts on agents‹/›
+   ‹bold teal›npx ‹name› parts off feature-memory‹/›
+
+== 120 columns, plain
+   /^\  ‹name› parts  webshop
+
+   On (5)
+   on  base              CLAUDE.md, AGENTS.md and the basic rules
+   on  feature-memory    notes for each feature, /start and /save
+   on  knowledge         decisions and words, /decide and /why
+   on  safety            guards for dangerous commands and passwords
+   on  typescript-rules  rules for TypeScript and JavaScript
+
+   Off (16)
+   off  agents            five helpers for Claude, only with the plugin
+   off  architecture-map  a map of your project, and /map
+   off  design-system     colours and sizes in one file, /sync-design
+   off  django-rules      rules for Django
+   off  doctor-fix        /fix, which drafts repairs; you approve them
+   off  duplicate-check   tells Claude when a function exists already
+   off  fastapi-rules     rules for FastAPI
+   off  first-task        a small first task to get to know it
+   off  format-on-edit    formats and checks each file Claude edits
+   off  nextjs-rules      rules for Next.js
+   off  permissions       how often Claude Code asks you
+   off  proof             asks Claude to say what it changed and ran
+   off  python-rules      rules for Python
+   off  react-rules       rules for React
+   off  resolve           /resolve, which settles conflicts with you
+   off  stop-check        runs your tests before Claude stops
+
+   Turn one on or off with:
+   npx ‹name› parts on agents
+   npx ‹name› parts off feature-memory
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
+
+   ‹bold›On (5)‹/›
+   ‹bold green›on‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
+   ‹bold green›on‹/›  feature-memory    notes for each feature, /start and /save
+   ‹bold green›on‹/›  knowledge         decisions and words, /decide and /why
+   ‹bold green›on‹/›  safety            guards for dangerous commands and passwords
+   ‹bold green›on‹/›  typescript-rules  rules for TypeScript and JavaScript
+
+   ‹bold›Off (16)‹/›
+   ‹grey›off‹/›  agents            five helpers for Claude, only with the plugin
+   ‹grey›off‹/›  architecture-map  a map of your project, and /map
+   ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
+   ‹grey›off‹/›  django-rules      rules for Django
+   ‹grey›off‹/›  doctor-fix        /fix, which drafts repairs; you approve them
+   ‹grey›off‹/›  duplicate-check   tells Claude when a function exists already
+   ‹grey›off‹/›  fastapi-rules     rules for FastAPI
+   ‹grey›off‹/›  first-task        a small first task to get to know it
+   ‹grey›off‹/›  format-on-edit    formats and checks each file Claude edits
+   ‹grey›off‹/›  nextjs-rules      rules for Next.js
+   ‹grey›off‹/›  permissions       how often Claude Code asks you
+   ‹grey›off‹/›  proof             asks Claude to say what it changed and ran
+   ‹grey›off‹/›  python-rules      rules for Python
+   ‹grey›off‹/›  react-rules       rules for React
+   ‹grey›off‹/›  resolve           /resolve, which settles conflicts with you
+   ‹grey›off‹/›  stop-check        runs your tests before Claude stops
+
+   Turn one on or off with:
+   ‹bold teal›npx ‹name› parts on agents‹/›
+   ‹bold teal›npx ‹name› parts off feature-memory‹/›
