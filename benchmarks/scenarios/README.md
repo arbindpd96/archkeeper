@@ -64,7 +64,9 @@ Three rules were added on 2027-01-01, also before that run:
 2. **A session that ends because the account's limit was reached ends the start, and counts against neither arm.** Its pair is left out as a half pair is, but it is not one of the "runs that do not count" below. Why: the limit says something about the account and nothing about the kit, and two or three such sessions could cost a scenario its verdict.
 3. **The kit under test is the published package of a named version,** not the code in this repository. Why: it is what people install, anyone can fetch the same one again, and a published version can no longer be changed to fit the scenarios.
 
-The rules are fixed here first. Until the script follows all three, it gives no verdict that counts.
+The rules are fixed here first. The script follows the second. Until it follows the other two as well, it gives no verdict that counts.
+
+On the second rule: a run that failed by itself stays one of the "runs that do not count", also when the limit then ended the other run of its pair. And a file in which a start went on after the limit is refused, since the harness never does that.
 
 **One measure decides each scenario.** The report shows the others, but they decide nothing.
 
@@ -86,7 +88,7 @@ A failed run in `tokens-and-cost` ranks as dearer than any other. Leaving it out
 
 **At least 10 runs that count, per scenario and arm.** The number of runs is chosen before the first one. Looking at the results and adding runs until they fit would make any verdict worthless, so every start is published, also one that was stopped. The trial start is published too, but its runs are never part of the verdict: it is there to find faults in the harness. A start that planned 1 run per arm is a trial, so any other start needs at least 2.
 
-**At most 2 runs of an arm that do not count.** With 3 or more, in all starts of the file together, that scenario gets no verdict and does not help the gate, however good the rest looks. A kit that makes sessions hang would otherwise lose its worst runs and look better for it. The report still shows the scenario's figures and says that they decide nothing. A half pair (below) is one of these runs too.
+**At most 2 runs of an arm that do not count.** With 3 or more, in all starts of the file together, that scenario gets no verdict and does not help the gate, however good the rest looks. A kit that makes sessions hang would otherwise lose its worst runs and look better for it. The report still shows the scenario's figures and says that they decide nothing. A half pair (below) is one of these runs too, unless the account's limit made it one.
 
 #### What it takes in a yes-or-no scenario
 
@@ -201,7 +203,7 @@ Then the verdict and the chart, which cost nothing:
 
 That is 6 sessions × 2 arms × runs: one for each of the four scenarios and two for `two-sessions-held`. `real-cost` takes 2 more. A live start leaves out `smoke`, `two-sessions` and `real-cost` unless they are named, since no verdict takes their lines. A verdict takes 10 runs per arm that count, so a start of 5 gets none by itself. Runs that do not count have to be made again, in both arms and in a start of at least 2 runs, and come on top; from the third in one arm on, that scenario has no verdict. All starts have to run on the same commit, model and version of Claude Code. The price is open until the trial has been made: its last lines say what 10 runs per arm would cost and how long they would take.
 
-All sessions of a start run one after another, and the last pair has to begin within 280 minutes. So 120 fit only when they take less than about 2.3 minutes each, and 60 when they take less than about 4.6; otherwise split them over several starts.
+All sessions of a start run one after another, and the last pair has to begin within 280 minutes, or within 240 when its runs have two sessions. So 120 fit only when they take less than about 2.3 minutes each, and 60 when they take less than about 4.6; otherwise split them over several starts.
 
 ## Files of a scenario
 

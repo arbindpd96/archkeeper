@@ -5,7 +5,9 @@ import type { Spread } from './stats.js';
 import {
   type ArmSummary,
   CHANCE_LIMIT,
+  faultsOf,
   FEWEST_BETTER,
+  type LeftOut,
   MOST_LEFT_OUT,
   type Outcome,
   runsPerArm,
@@ -52,15 +54,18 @@ function decidedBy({ measure, p }: ScenarioVerdict): string {
   return `  What decides: the two ranges (IQR) of the measure must not touch. For information only: Fisher's exact test on the successes gives p = ${p.toFixed(4)}.`;
 }
 
+function leftOutLine({ start, run, reason, atLimit }: LeftOut): string {
+  const how = atLimit ? 'is left out and held against neither arm' : 'does not count';
+  return `    run ${String(run)} of start ${start} ${how}: ${reason}`;
+}
+
 function armLines(arm: string, measure: Measure, summary: ArmSummary): string[] {
   const { runs, leftOut, successes, spread, tokens, costUsd } = summary;
   return [
-    `  ${arm} the kit: ${String(runs)} runs count, ${String(leftOut.length)} do not; ${String(successes)} succeeded`,
+    `  ${arm} the kit: ${String(runs)} runs count, ${String(faultsOf(summary))} do not; ${String(successes)} succeeded`,
     ...(measure.kind === 'cost' ? [`    the measure: ${costText(spread)}`] : []),
     `    all runs that count: tokens ${spreadText(tokens, whole)}; cost ${spreadText(costUsd, dollars)}`,
-    ...leftOut.map(
-      ({ start, run, reason }) => `    run ${String(run)} of start ${start} does not count: ${reason}`,
-    ),
+    ...leftOut.map(leftOutLine),
   ];
 }
 
