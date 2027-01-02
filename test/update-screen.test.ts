@@ -54,7 +54,7 @@ function plannedWith({ ops = [], writes = {}, isNew = [], conflicts = [], from =
       lockFormat: undefined,
       existing: undefined,
     },
-    next: { config: { preset: 'medium', skills: 'files' } },
+    next: { config: { preset: 'medium', skills: 'files', options: {} } },
     previousLock: { modules: ['base', 'safety'] },
     written: Object.keys(writes),
     tree: new Map(),

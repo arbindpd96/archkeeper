@@ -14,7 +14,7 @@ import { ownHooksRow, ownHooksWarnings } from './init-own-hooks.js';
 import type { InitPlanned, InitRun } from './init-run.js';
 import { rows } from './look/blocks.js';
 import { fold } from './look/lines.js';
-import { presetWarnings, rulesKeptWarnings, strictRow } from './permission-warnings.js';
+import { presetWarnings, rulesKeptWarnings, strictRows } from './permission-warnings.js';
 import {
   condensedPlanLines,
   droppedLines,
@@ -168,7 +168,7 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     found: `${found}, ${next.config.preset}${without}`,
     records: written.some((file) => file.startsWith(`${stateDir}/`)) ? stateDir : undefined,
     hooks: ownHooksRow(run, planned),
-    strict: strictRow(run, planned),
+    strict: strictRows(run, planned),
     git,
   };
   show(
