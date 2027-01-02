@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2027-01-01
 - Deciders: arbindpd96 (owner)
-- Supersedes: [ADR-0012](0012-brand-constants.md), in part: the section "Renames", the field `legacySlugs`, and the search for earlier names in `check-brand`. The rest of ADR-0012 stands.
+- Supersedes: [ADR-0012](0012-brand-constants.md), in part: the section "Renames", the field `legacySlugs`, and the search for earlier names in `check-brand`. Also what [ADR-0014](0014-on-disk-contract.md) and [ADR-0015](0015-hook-runtime.md) say about earlier names. The rest of all three stands.
 
 ## Context
 

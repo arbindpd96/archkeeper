@@ -1,6 +1,6 @@
 # ADR-0014: On-disk contract and merge-safe lifecycle
 
-- Status: accepted
+- Status: accepted; that earlier names (`legacySlugs`) are accepted is superseded by [ADR-0025](0025-the-name-is-final.md)
 - Date: 2026-10-09
 - Deciders: arbindpd96 (owner)
 - Supersedes: none
