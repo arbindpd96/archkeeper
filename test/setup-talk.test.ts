@@ -10,7 +10,7 @@ const QUESTION = 'Write these files?';
 
 describe('what setup says about git when it only makes new files', () => {
   it.each([
-    ['not-a-repo', 'not used here yet; the first step afterwards shows how'],
+    ['not-a-repo', 'not used here yet; type git init to be able to undo later changes'],
     ['ignored', 'ignores this folder, so it keeps no record of it'],
   ] as const)('says in the plan that git is %s, and asks nothing about it', async (git, row) => {
     const { dir } = fixtureCopy('ts-app');

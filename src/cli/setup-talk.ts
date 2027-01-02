@@ -76,13 +76,12 @@ function onlyMakesNewFiles({ plan }: InitPlanned): boolean {
 
 // Nothing of the person's can be lost where setup only makes new files, so the plan says it in a row and no question
 // comes. Without a clear answer from git the question stays.
-function gitRow({ flags }: InitRun, planned: InitPlanned, git: GitState): string | undefined {
+function gitRow(planned: InitPlanned, git: GitState): string | undefined {
   if (!onlyMakesNewFiles(planned)) return undefined;
   if (git === 'ignored') return 'ignores this folder, so it keeps no record of it';
-  if (git !== 'not-a-repo') return undefined;
-  return flags.guided === true
+  return git === 'not-a-repo'
     ? 'not used here yet; type git init to be able to undo later changes'
-    : 'not used here yet; the first step afterwards shows how';
+    : undefined;
 }
 
 async function goOnWithGit(
@@ -133,7 +132,7 @@ export async function goAheadInPerson(
   const leavesOut = await goOnLeavingOut(run, planned);
   if (leavesOut !== undefined) return leavesOut;
   if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return STOP;
-  const row = gitRow(run, planned, git);
+  const row = gitRow(planned, git);
   return (
     (await goOnWithCommands(run, unasked)) ??
     (row === undefined ? await goOnWithGit(run, git) : undefined) ??
