@@ -19,8 +19,10 @@ const SCHEMA_CDN = 'https://cdn.jsdelivr.net/npm/';
 export interface ParsedConfig {
   /** The format of the text as read, other than its `configVersionFor` while a migration is due. */
   readonly format: number;
-  /** The text in the format its skills ask for, which is the text as read unless a migration is due. */
+  /** The text in the format the kit writes, which is the text as read unless a migration is due. */
   readonly current: string;
+  /** Whether the text as read took the commands from the plugin, as projects could until 0.4.0 (ADR-0024). */
+  readonly fromPlugin: boolean;
   /** The object `current` holds, every key the user wrote included. */
   readonly raw: Readonly<Record<string, unknown>>;
   readonly config: ProjectConfig;
@@ -110,6 +112,6 @@ export function parseConfig(text: string, brand: Brand = BRAND): ParsedConfig {
   const raw = current === text ? written : rawConfig(current, file);
   const checked = checkSchema(configSchema, raw, CONFIG_SCHEMA);
   if (!checked.ok) throw new ConfigError({ file, ...checked.finding });
-  const format = version as number;
-  return { format, current, raw, config: checked.data, warnings: unknownKeyWarnings(raw, file) };
+  const [format, fromPlugin] = [version as number, written.skills === 'plugin'];
+  return { format, current, fromPlugin, raw, config: checked.data, warnings: unknownKeyWarnings(raw, file) };
 }

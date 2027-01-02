@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialisedProject, runInit, runModules, runUpdate } from './init-helpers.js';
+import { initialisedProject, runModules, runUpdate } from './init-helpers.js';
 import { edit, kitWith, NEXT, read } from './update-helpers.js';
 import { WHY } from './update-merge-paths.js';
 
@@ -41,13 +41,10 @@ async function expectOnlyGits(dir: string, lines: string): Promise<void> {
 }
 
 describe('a conflict in a file the kit stops writing', () => {
-  it.each([
-    ['init --skills plugin', runInit, ['--yes', '--skills', 'plugin']],
-    ['modules disable', runModules, ['disable', 'knowledge', '--yes']],
-  ] as const)('is named by %s, with what to do, and stays as it is', async (_name, run, args) => {
+  it('is named by modules disable, with what to do, and stays as it is', async () => {
     const dir = await withConflict();
     const before = read(dir, WHY);
-    const { code, stderr } = await run(dir, args, NEXT);
+    const { code, stderr } = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT);
     expect(code).toBe(0);
     expect(stderr).toContain(`${WHY} ${LEFT}`);
     expect(stderr).toContain(TO_DO);
@@ -113,8 +110,8 @@ describe('a conflict in a file the kit stops writing', () => {
   it('is not claimed for a file with no conflict, nor for one that is still written', async () => {
     const edited = await initialisedProject();
     edit(edited, WHY, (text) => `${text}\nMine.\n`);
-    const { stderr } = await runInit(edited, ['--yes', '--skills', 'plugin']);
-    expect(stderr).toContain(`${WHY} is not as the kit wrote it`);
+    const { stderr } = await runModules(edited, ['disable', 'knowledge', '--yes']);
+    expect(read(edited, WHY)).toContain('Mine.');
     expect(stderr).not.toContain(LEFT);
     const waiting = await withConflict();
     expect((await runUpdate(waiting, ['--yes'], NEXT)).stderr).not.toContain(LEFT);
