@@ -1,8 +1,25 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { tableRows } from '../lightness-table.mjs';
 
 const SCRIPTS = path.resolve(import.meta.dirname, '..', '..', 'scripts');
+
+const cellsOf = (line) =>
+  line
+    .slice(1, -1)
+    .split('|')
+    .map((cell) => cell.trim());
+
+/** Reads the first Markdown table in a script's output as one object per row, keyed by column title. */
+export function tableRows(output) {
+  const lines = output.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.startsWith('|'));
+  if (start === -1) throw new Error('the output holds no table');
+  const length = lines.slice(start).findIndex((line) => !line.startsWith('|'));
+  const [titles, , ...rows] = lines
+    .slice(start, length === -1 ? undefined : start + length)
+    .map((line) => cellsOf(line));
+  return rows.map((cells) => Object.fromEntries(titles.map((title, index) => [title, cells[index]])));
+}
 
 /** Runs Node.js with these arguments and resolves to its exit code and what it printed. */
 function runNode(args, { cwd, env = {} }) {
