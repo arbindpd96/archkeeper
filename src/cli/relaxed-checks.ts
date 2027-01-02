@@ -1,5 +1,6 @@
 import { findNodeAtLocation } from 'jsonc-parser';
 import { CHECK_RULES, checkRule, detectedChecks, PERMISSIONS } from '../core/check-commands.js';
+import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { PACKAGE_JSON } from '../core/detect-node.js';
 import type { Found } from '../core/doctor/install.js';
@@ -110,7 +111,7 @@ export function lostScriptFindings(run: Pick<Run, 'rootReal' | 'brand'>, planned
   if (lost.length === 0) return [];
   const problem = `${lost.map(quoted).join(', ')} may run without asking, but ${PACKAGE_JSON} has no such script.`;
   const why = "with Yarn, it then runs a package's program of that name.";
-  const fix = `run init --permissions ${RELAXED}, which looks for the commands anew.`;
+  const fix = `run ${npxLine('setup', '--permissions', RELAXED)}, which looks for the commands anew.`;
   return [{ id: 'INS-10', severity: 'warn', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
@@ -154,12 +155,12 @@ export function newCheckWarnings(run: ChecksRun, planned: Planned, byName: boole
 // The commands are the agent's own, so its shell can give no yes to them, not by a flag and not on a terminal.
 function refuseAgent({ brand }: ChecksRun, checks: readonly string[], byName: boolean): void {
   if (!isAgentShell()) return;
-  const command = byName ? `init --permissions ${RELAXED}` : 'update';
+  const line = byName ? npxLine('setup', '--permissions', RELAXED) : npxLine('update');
   throw new UsageError({
     file: configPath(brand),
     location: `options.${PERMISSIONS}.preset`,
     problem: `would let ${checks.map(quoted).join(', ')} run without asking, and this shell belongs to a coding agent; nothing was changed`,
-    hint: `run npx ${brand.npmName} ${command} in your own terminal`,
+    hint: `run ${line} in your own terminal`,
   });
 }
 
@@ -175,7 +176,7 @@ function refuseUnguarded({ session, brand }: ChecksRun, { plan }: Planned): void
     file: SETTINGS_FILE,
     location: '',
     problem: `does not run ${BASH_GUARD} as the kit registers it, and relaxed needs it; nothing was changed`,
-    hint: 'run doctor, which says how to turn it on again, or choose normal',
+    hint: `run ${npxLine('check')}, which says how to turn it on again, or choose normal`,
   });
 }
 
@@ -197,6 +198,6 @@ export async function goOnWithChecks(run: ChecksRun, planned: Planned, byName: b
     file: configPath(run.brand),
     location: `options.${PERMISSIONS}.preset`,
     problem: `is relaxed, which would let ${checks.map(quoted).join(', ')} run without asking, and nobody has said yes to that here`,
-    hint: 'run update in a terminal, or init --yes --permissions relaxed',
+    hint: `run ${npxLine('update')} in a terminal, or ${npxLine('setup', '--yes', '--permissions', RELAXED)}`,
   });
 }
