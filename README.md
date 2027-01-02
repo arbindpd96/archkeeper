@@ -50,7 +50,7 @@ Choose **Set up this project**, pick a [size](#pick-a-size), read the plan and s
 
 - **New to coding agents?** Run `npx archkeeper setup --guided`: it asks [up to three plain questions](docs/features.md#the-guided-start).
 - **In a script or CI?** Run `npx archkeeper setup --yes`, which asks nothing.
-- **Rather inside Claude Code?** From version 2.1.339, type `/plugin install archkeeper --marketplace arbindpd96/archkeeper`, then [`/archkeeper:setup`](docs/features.md#set-up-inside-claude-code).
+- **Rather inside Claude Code?** Type `/plugin install archkeeper --marketplace arbindpd96/archkeeper`, then [`/archkeeper:setup`](docs/features.md#set-up-inside-claude-code).
 
 A real run of the setup; `--yes` skips the questions:
 
