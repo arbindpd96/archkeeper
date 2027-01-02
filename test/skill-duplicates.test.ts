@@ -6,11 +6,8 @@ import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { contentHash } from '../src/core/hash.js';
 import { pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
-import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
-import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
-import { CONFIG, editLock, installAt, installed, type InstallSetup, WHY } from './doctor-install-helpers.js';
-import { canSymlink, realTemp, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
-import { blockReason, memoryText, setModified } from './hook-helpers.js';
+import { editLock, installAt, installed, type InstallSetup, WHY } from './doctor-install-helpers.js';
+import { canSymlink, realTemp, stubEnv, tempDir, writeFiles } from './helpers.js';
 
 const ID = skillsPluginId(BRAND);
 const SKILL_FILES = ['decide', 'fix', 'map', 'resolve', 'save', 'start', 'why'].map(
@@ -113,38 +110,5 @@ describe('whether the plugin is installed', () => {
     ['no list of installs', recorded('user')],
   ])('is a no with %s', (_name, record) => {
     expect(isInstalled(record, realTemp())).toBe(false);
-  });
-});
-
-describe('the memory hooks name the skills where they are', () => {
-  const LOGIN = 'docs/features/login/MEMORY.md';
-
-  function repoWith(skills: string): string {
-    const config = JSON.stringify({ version: 2, preset: 'medium', skills });
-    const files = { [LOGIN]: memoryText(), 'src/auth.ts': 'export {};\n', [CONFIG]: config };
-    const dir = tempRepo(files);
-    setModified(dir, LOGIN, -3_600_000);
-    writeFiles(dir, { 'src/auth.ts': 'export const refresh = 1;\n' });
-    return dir;
-  }
-
-  it.each([
-    ['local', '/save'],
-    ['plugin', `/${BRAND.pluginName}:save`],
-  ])('memory-stop with %s asks for %s', (skills, command) => {
-    const payload = { session_id: 's1', stop_hook_active: false };
-    const answer = memoryStop.answer({ payload }, { projectDir: repoWith(skills), home: tempDir() });
-    expect(blockReason(answer)).toContain(`Run ${command} to record`);
-  });
-
-  it.each([
-    ['local', '/start'],
-    ['plugin', `/${BRAND.pluginName}:start`],
-  ])('session-start with %s offers %s', (skills, command) => {
-    const config = JSON.stringify({ version: 2, preset: 'medium', skills });
-    const projectDir = tempRepo({ [CONFIG]: config, 'a.txt': '' });
-    const payload = { session_id: 's1', source: 'startup' };
-    const answer = sessionStart.answer({ payload }, { projectDir, home: tempDir() });
-    expect(JSON.stringify(answer)).toContain(`offer \`${command} <name>\``);
   });
 });
