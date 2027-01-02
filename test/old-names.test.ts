@@ -4,11 +4,10 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { COMMANDS } from '../src/cli/commands.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
-import { WORDS } from '../src/core/command-words.js';
+import { npxLine, WORDS } from '../src/core/command-words.js';
 import { fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { type InitRan, runCommand, runInit } from './init-helpers.js';
 import { runInspect } from './inspect-run.js';
-import { TEST_BRAND } from './kit-fixtures.js';
 
 const TOKENS = { a: { $type: 'number', $value: 1 } };
 /** Each old way to write a command, the new one, and whether it runs where the kit is set up. */
@@ -96,7 +95,7 @@ describe('an old name of a command', () => {
 });
 
 describe('a typing mistake', () => {
-  const TRY = `\nTry: ${TEST_BRAND.binName} --help\n`;
+  const TRY = `\nTry: ${npxLine()} --help\n`;
 
   it.each([
     ['inti', "error: unknown command 'inti'\n(Did you mean setup?)"],
