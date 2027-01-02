@@ -128,7 +128,7 @@ describe('the start screen in a project that is set up', () => {
   });
 
   it.each([
-    ['check', (dir: string) => ` check in ${dir}`],
+    ['check', (dir: string) => `${TEST_BRAND.displayName} check  ${path.basename(dir)}`],
     ['update', () => `${TEST_BRAND.displayName} update  1.0.0`],
     ['remove', (dir: string) => `${TEST_BRAND.displayName} remove  ${path.basename(dir)}`],
   ])('runs the command behind %s in the same folder', async (answer, shown) => {

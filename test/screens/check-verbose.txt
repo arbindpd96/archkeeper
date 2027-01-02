@@ -1,0 +1,229 @@
+== 40 columns, plain
+   /^\  ‹name› check  webshop
+
+   76 of 100  ######..  4 findings
+
+   x wrong   CLAUDE.md:16
+             @docs/style-guide.md
+             does not exist.
+             Claude Code skips it and
+             says nothing.
+             -> correct the path, or
+                delete the line.
+
+   x wrong   .claude/settings.json
+             the guard for commands
+             is not registered.
+             nothing checks the
+             commands Claude runs.
+             -> run
+                npx ‹name› update,
+                then ‹name› is
+                complete again.
+
+   ! look    Node.js 20 is too old
+             for the hooks.
+             the hooks need 22.
+             -> install Node.js 22 or
+                newer.
+
+   ! look    AGENTS.md:42
+             package.json has no
+             script "e2e".
+             Claude runs it and
+             fails.
+             -> name the script you
+                have.
+
+   - note    CLAUDE.md
+             memory files load about
+             900 tokens in every
+             session (estimate):
+             CLAUDE.md 900.
+             this context is spent
+             before any work starts.
+             -> nothing is required.
+
+   Type in Claude Code. It drafts the
+   fixes, you decide.
+   /fix
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›76‹/› of 100  ‹teal›██████‹/›‹grey›░░‹/›  4 findings
+
+   ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
+             @docs/style-guide.md
+             does not exist.
+             ‹grey›Claude Code skips it and‹/›
+             ‹grey›says nothing.‹/›
+             ‹teal›→‹/› correct the path, or
+               delete the line.
+
+   ‹bold red›✗ wrong‹/›   ‹bold›.claude/settings.json‹/›
+             the guard for commands
+             is not registered.
+             ‹grey›nothing checks the‹/›
+             ‹grey›commands Claude runs.‹/›
+             ‹teal›→‹/› run
+               ‹bold teal›npx ‹name› update‹/›,
+               then ‹name› is
+               complete again.
+
+   ‹bold amber›! look‹/›    Node.js 20 is too old
+             for the hooks.
+             ‹grey›the hooks need 22.‹/›
+             ‹teal›→‹/› install Node.js 22 or
+               newer.
+
+   ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
+             package.json has no
+             script "e2e".
+             ‹grey›Claude runs it and‹/›
+             ‹grey›fails.‹/›
+             ‹teal›→‹/› name the script you
+               have.
+
+   ‹grey›· note‹/›    ‹bold›CLAUDE.md‹/›
+             memory files load about
+             900 tokens in every
+             session (estimate):
+             CLAUDE.md 900.
+             ‹grey›this context is spent‹/›
+             ‹grey›before any work starts.‹/›
+             ‹teal›→‹/› nothing is required.
+
+   Type in Claude Code. It drafts the
+   fixes, you decide.
+   ‹bold teal›/fix‹/›
+
+== 80 columns, plain
+   /^\  ‹name› check  webshop
+
+   76 of 100  ###################......  4 findings
+
+   x wrong   CLAUDE.md:16
+             @docs/style-guide.md does not exist.
+             Claude Code skips it and says nothing.
+             -> correct the path, or delete the line.
+
+   x wrong   .claude/settings.json
+             the guard for commands is not registered.
+             nothing checks the commands Claude runs.
+             -> run npx ‹name› update, then ‹name› is complete again.
+
+   ! look    Node.js 20 is too old for the hooks.
+             the hooks need 22.
+             -> install Node.js 22 or newer.
+
+   ! look    AGENTS.md:42
+             package.json has no script "e2e".
+             Claude runs it and fails.
+             -> name the script you have.
+
+   - note    CLAUDE.md
+             memory files load about 900 tokens in every session (estimate):
+             CLAUDE.md 900.
+             this context is spent before any work starts.
+             -> nothing is required.
+
+   Type in Claude Code. It drafts the fixes, you decide.
+   /fix
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  4 findings
+
+   ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
+             @docs/style-guide.md does not exist.
+             ‹grey›Claude Code skips it and says nothing.‹/›
+             ‹teal›→‹/› correct the path, or delete the line.
+
+   ‹bold red›✗ wrong‹/›   ‹bold›.claude/settings.json‹/›
+             the guard for commands is not registered.
+             ‹grey›nothing checks the commands Claude runs.‹/›
+             ‹teal›→‹/› run ‹bold teal›npx ‹name› update‹/›, then ‹name› is complete again.
+
+   ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.
+             ‹grey›the hooks need 22.‹/›
+             ‹teal›→‹/› install Node.js 22 or newer.
+
+   ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
+             package.json has no script "e2e".
+             ‹grey›Claude runs it and fails.‹/›
+             ‹teal›→‹/› name the script you have.
+
+   ‹grey›· note‹/›    ‹bold›CLAUDE.md‹/›
+             memory files load about 900 tokens in every session (estimate):
+             CLAUDE.md 900.
+             ‹grey›this context is spent before any work starts.‹/›
+             ‹teal›→‹/› nothing is required.
+
+   Type in Claude Code. It drafts the fixes, you decide.
+   ‹bold teal›/fix‹/›
+
+== 120 columns, plain
+   /^\  ‹name› check  webshop
+
+   76 of 100  ###################......  4 findings
+
+   x wrong   CLAUDE.md:16
+             @docs/style-guide.md does not exist.
+             Claude Code skips it and says nothing.
+             -> correct the path, or delete the line.
+
+   x wrong   .claude/settings.json
+             the guard for commands is not registered.
+             nothing checks the commands Claude runs.
+             -> run npx ‹name› update, then ‹name› is complete again.
+
+   ! look    Node.js 20 is too old for the hooks.
+             the hooks need 22.
+             -> install Node.js 22 or newer.
+
+   ! look    AGENTS.md:42
+             package.json has no script "e2e".
+             Claude runs it and fails.
+             -> name the script you have.
+
+   - note    CLAUDE.md
+             memory files load about 900 tokens in every session (estimate): CLAUDE.md 900.
+             this context is spent before any work starts.
+             -> nothing is required.
+
+   Type in Claude Code. It drafts the fixes, you decide.
+   /fix
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  4 findings
+
+   ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
+             @docs/style-guide.md does not exist.
+             ‹grey›Claude Code skips it and says nothing.‹/›
+             ‹teal›→‹/› correct the path, or delete the line.
+
+   ‹bold red›✗ wrong‹/›   ‹bold›.claude/settings.json‹/›
+             the guard for commands is not registered.
+             ‹grey›nothing checks the commands Claude runs.‹/›
+             ‹teal›→‹/› run ‹bold teal›npx ‹name› update‹/›, then ‹name› is complete again.
+
+   ‹bold amber›! look‹/›    Node.js 20 is too old for the hooks.
+             ‹grey›the hooks need 22.‹/›
+             ‹teal›→‹/› install Node.js 22 or newer.
+
+   ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
+             package.json has no script "e2e".
+             ‹grey›Claude runs it and fails.‹/›
+             ‹teal›→‹/› name the script you have.
+
+   ‹grey›· note‹/›    ‹bold›CLAUDE.md‹/›
+             memory files load about 900 tokens in every session (estimate): CLAUDE.md 900.
+             ‹grey›this context is spent before any work starts.‹/›
+             ‹teal›→‹/› nothing is required.
+
+   Type in Claude Code. It drafts the fixes, you decide.
+   ‹bold teal›/fix‹/›
