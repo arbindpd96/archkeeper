@@ -5,9 +5,9 @@
   </picture>
 </p>
 
-<h3 align="center">A setup tool for Claude Code that you run once in a project.</h3>
+<h3 align="center">Set up your project once. Claude Code then starts with your notes,<br>and many dangerous commands are blocked.</h3>
 
-<p align="center">For anyone who codes with Claude Code. It adds notes, rules and safety checks to your project, as files.<br>It is not a library you import, and not an app you keep open.</p>
+<p align="center">For anyone who codes with Claude Code. One command adds notes, rules and safety checks to your project, as files.<br>It is not a library you import, and not an app you keep open.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/archkeeper"><img src="https://img.shields.io/npm/v/archkeeper?label=npm&color=cb3837" alt="npm version"></a>
@@ -17,8 +17,6 @@
 
 <p align="center"><img src="docs/media/start.gif" alt="npx archkeeper shows what it found in the project and asks: set up this project, look first and change nothing, or scan a project you downloaded" width="100%"></p>
 
-**The problem:** a new Claude Code session often doesn't know where the last one stopped. One wrong command can erase work. And "Done" doesn't tell you what was done.
-
 | What happens                            | Without archkeeper                        | With archkeeper                                                |
 | --------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
 | You come back the next day              | You explain your work again               | Claude starts with the goal, decisions and next step you saved |
@@ -26,13 +24,17 @@
 | Claude writes a secret key into code    | You may notice it too late                | Blocked, if archkeeper recognizes the key                      |
 | Claude says "Done"                      | You ask what it did                       | A rule tells it to list its changes and the checks it ran      |
 
-**That is not all.** Depending on the [size](#pick-a-size) you pick, it also adds commands that record your decisions and map your code, formats what Claude edits with your own formatter, can point out a function that exists already, and runs your tests before Claude finishes, if you say yes to that. Two more commands: `check` finds problems in your setup, and `scan` lists what the Claude Code setup of a downloaded project would run, allow or send. [Everything it does](docs/features.md).
-
 ## How it works
 
-1. **You run one command** in your project's folder. It shows what it will add, and asks first.
-2. **It adds files to your project.** `AGENTS.md` and `CLAUDE.md` hold rules that Claude reads at every start. `docs/` holds the notes: your goal, decisions and next step. `.claude/` holds new commands for you to type, and small scripts that Claude Code starts by itself, to load your notes and to check what Claude is about to do. You can change all of it, and [your own edits are never overwritten](docs/update-and-remove.md#files-you-already-have).
-3. **You work in Claude Code as before.** Ask for what you want; nothing else is needed. For work that takes more than one session, type `/start` with a short name, and `/save` before you stop. Claude writes the notes, and the next session continues from there.
+It adds three kinds of files to your project:
+
+- **Rules:** `AGENTS.md` and `CLAUDE.md`, which Claude reads at every start.
+- **Notes:** your goal, decisions and next step, in `docs/`.
+- **Commands and small scripts,** in `.claude/`. You type the commands. Claude Code starts the scripts, which load your notes and check what Claude is about to do.
+
+You can change all of it, and [your own edits are never overwritten](docs/update-and-remove.md#files-you-already-have).
+
+**You work in Claude Code as before.** For work that takes more than one session, type `/start` with a short name, and `/save` before you stop. Claude writes the notes, and the next session continues from there.
 
 ## Quick start
 
@@ -44,22 +46,21 @@
 npx archkeeper
 ```
 
-It looks at your project, says what it found, and asks what you want to do. Nothing is written before your yes. Choose **Set up this project**, pick a size, read the plan and say yes.
+Choose **Set up this project**, pick a [size](#pick-a-size), read the plan and say yes. Nothing is written before that. To see only the plan, choose **Look first, change nothing**.
 
-- **Just looking?** Choose **Look first, change nothing**. It shows the plan and writes nothing.
 - **New to coding agents?** Run `npx archkeeper setup --guided`: it asks [up to three plain questions](docs/features.md#the-guided-start).
-- **In a script or CI?** Run `npx archkeeper setup --yes`, which asks nothing. Without a terminal, `npx archkeeper` alone only prints the help.
-- **Or inside Claude Code:** `/plugin install archkeeper --marketplace arbindpd96/archkeeper`, then [`/archkeeper:setup`](docs/features.md#set-up-inside-claude-code). Commit the result, and your team only has to pull.
+- **In a script or CI?** Run `npx archkeeper setup --yes`, which asks nothing.
+- **Rather inside Claude Code?** From version 2.1.339, type `/plugin install archkeeper --marketplace arbindpd96/archkeeper`, then [`/archkeeper:setup`](docs/features.md#set-up-inside-claude-code).
 
 A real run of the setup; `--yes` skips the questions:
 
 <p align="center"><img src="docs/media/setup.gif" alt="archkeeper setup --yes shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
 
-**2. Commit all the files it wrote,** so that your team gets the same setup ([full list](docs/features.md#files)). Then start Claude Code, or start it again if it is open, and ask for what you want. When the work looks larger, Claude offers once to keep notes. You can also type `/start checkout-flow` yourself, with a short name of your own.
+**2. Commit [the files it wrote](docs/features.md#files).** Your team gets the same setup when they pull. Then start Claude Code, or start it again if it is open, and ask for what you want.
 
 ## Pick a size
 
-A size decides how much archkeeper adds. The setup asks which one you want, and `medium` is picked already. You can [turn single parts on or off](docs/update-and-remove.md#turn-parts-on-or-off) later.
+`medium` is picked already. You can [turn single parts on or off](docs/update-and-remove.md#turn-parts-on-or-off) later.
 
 |                                                           | `small` | `medium` | `full` |
 | --------------------------------------------------------- | :-----: | :------: | :----: |
@@ -67,11 +68,11 @@ A size decides how much archkeeper adds. The setup asks which one you want, and 
 | Decisions, map, standards, format on edit                 |         |    ✓     |   ✓    |
 | Duplicate check, and tests before done if you say yes     |         |          |   ✓    |
 
-Decisions keep your reasons, the map lists what exists and where, and standards are short rules for TypeScript, JavaScript and Python. Format on edit needs Prettier, Biome or Ruff in your project. If you have no linter (a tool that finds mistakes in code), the standards add [a small config for one](docs/standards.md#linter-config). [Everything it adds](docs/features.md).
+Decisions keep your reasons, the map lists what exists and where, and standards are short rules for TypeScript, JavaScript and Python. Format on edit needs Prettier, Biome or Ruff in your project. If you have no linter (a tool that finds mistakes in code), the standards add [a small config for one](docs/standards.md#linter-config).
 
 ## What the safety checks stop
 
-They are [a safety net, not full protection](docs/guards.md): they read commands and edits, but not what a program then does. On its screens and pages, archkeeper calls them guards.
+They are [a safety net, not full protection](docs/guards.md): they read commands and edits, but not what a program then does. On its screens, archkeeper calls them guards.
 
 - **Blocked:** deleting your home folder or the whole project, a plain force-push, a download piped straight into a shell, and edits that seem to hold a secret key. Also some harmless commands, such as `rm -rf dist` ([change that](docs/guards.md#options)).
 - **Asks you first:** `git reset --hard`, `sudo`, `npm publish`, edits to `.env` files, and [commands that delete a database, cloud resources or a container's data](docs/guards.md#databases-cloud-and-containers), such as `terraform destroy` or `docker volume rm`.
@@ -79,6 +80,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 ## Good to know
 
+- **It sends your code nowhere,** and has no telemetry. Its scripts can start your own tools and tests, which may use the network.
 - **On Windows, install Git Bash.** Without it, Claude Code runs commands through PowerShell, and archkeeper checks none of them. Our automatic tests run on Windows, but nobody has tried it in Claude Code there yet.
 - **Formatting and tests run your project's tools with full access to your computer,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
 - **It is made for Claude Code.** Sharing the rules with Codex, Cursor, GitHub Copilot and Gemini CLI is untested, and in Copilot the scripts may block commands and edits. [What works where](docs/other-agents.md).
@@ -93,11 +95,11 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 ## Update and remove
 
-In a project that is set up, `npx archkeeper` shows the version, the size, and any file that waits for your decision. It offers to check, update, turn parts on or off, or remove.
+In a project that is set up, `npx archkeeper` offers to check, update, turn parts on or off, or remove.
 
 `npx archkeeper update` merges a new version with your changes. Where both changed the same lines of a text, it marks them and you choose. `npx archkeeper remove` takes out what it added and keeps what you changed. [More on both](docs/update-and-remove.md).
 
-**Used an earlier version?** The old commands still work, and the slash commands get [shorter names](docs/update-and-remove.md#the-shorter-names-of-040). If you installed the plugin, update the project first, then the plugin.
+**Used a version before 0.4.0?** `update` gives the slash commands [shorter names](docs/update-and-remove.md#the-shorter-names-of-040). If you installed the plugin, [update the project first, then the plugin](docs/plugin.md#if-your-project-had-its-commands-from-the-plugin).
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper setup, then an update that merges into an edited block, then remove" width="100%"></p>
 
@@ -106,10 +108,11 @@ In a project that is set up, `npx archkeeper` shows the version, the size, and a
 - **[Scan a downloaded project](docs/scan.md)** before you open it: `npx archkeeper scan <folder>`, started outside it, lists what its Claude Code setup would run, allow or send. It does not check the code itself or its install scripts.
 - **[Choose how often Claude asks](docs/guards.md#permission-presets):** `setup --permissions strict` asks before a push or a release, and `relaxed` lets the tests and checks you confirm run without asking.
 - **[Long conversations](docs/memory-and-decisions.md#feature-memory):** when Claude Code shortens one, archkeeper asks for a summary that keeps your next step, your decisions and what failed. `check` tells you when a next step was lost anyway.
-- **[More commands](docs/features.md#commands-and-other-tools),** such as `/why` (from `medium`), which finds the reason for a decision.
-- **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate plugin.
+- **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document. They come with the plugin, not with the setup.
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file for Claude to use. Off until you turn it on.
-- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md),** two tools by other people, which you don't need: a plugin with planning, testing and code review skills, and a tool for writing a spec before the code. The setup names them once at the end; `npx archkeeper setup --with superpowers,speckit` adds them, after a question for each.
+- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md),** two tools by other people: planning, testing and review skills, and a way to write a spec before the code. You don't need them.
+
+[Everything it adds, with every command](docs/features.md).
 
 ## Measured
 
@@ -130,10 +133,6 @@ In a project that is set up, `npx archkeeper` shows the version, the size, and a
 
 <!-- prettier-ignore-end -->
 <!-- measured:end -->
-
-## Questions
-
-**Does it send my code anywhere?** No, and it has no telemetry. Its scripts can start your own tools and tests, which may use the network. So may other tools you add, such as Superpowers.
 
 ## Read more
 
