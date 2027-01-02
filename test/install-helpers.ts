@@ -1,7 +1,8 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import path from 'node:path';
 import { readBlob } from '../src/cli/blob-store.js';
 import type { InstallOptions } from '../src/cli/install.js';
+import { kitReader } from '../src/cli/kit.js';
 import { loadModule, type ReadKitFile } from '../src/core/loader.js';
 import { render } from '../src/core/render.js';
 import type { RenderTree } from '../src/core/render-tree.js';
@@ -9,13 +10,10 @@ import { compareText } from '../src/core/text.js';
 import { REPO_ROOT } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
-const FIXTURE = path.join(REPO_ROOT, 'test/fixtures/render');
+const readRendered = kitReader(path.join(REPO_ROOT, 'test/fixtures/render'));
 
 // dist/ is gitignored everywhere, so the fixture keeps its hook bundles in hook-bundles/.
-const readFixture: ReadKitFile = (file) => {
-  const local = path.join(FIXTURE, file.replace(/^dist\/hooks\//, 'hook-bundles/'));
-  return existsSync(local) ? readFileSync(local, 'utf8') : undefined;
-};
+const readFixture: ReadKitFile = (file) => readRendered(file.replace(/^dist\/hooks\//, 'hook-bundles/'));
 
 /** The render fixture's three modules rendered for the test brand. */
 export function fixtureTree(): RenderTree {
@@ -31,20 +29,30 @@ export const OPTIONS: InstallOptions = {
   brand: TEST_BRAND,
 };
 
-/** Every file under `dir` as a relative path with forward slashes, sorted, folders and backups left out. */
-export function filesUnder(dir: string, relative = ''): string[] {
+interface Found {
+  readonly file: string;
+  /** As the folder's own list says it, so that nothing looks at the path a second time. */
+  readonly isLink: boolean;
+}
+
+function foundUnder(dir: string, relative = ''): Found[] {
   const entries = readdirSync(path.join(dir, relative), { withFileTypes: true });
   return entries
     .flatMap((entry) => {
-      const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
-      return entry.isDirectory() ? filesUnder(dir, child) : [child];
+      const file = relative === '' ? entry.name : `${relative}/${entry.name}`;
+      return entry.isDirectory() ? foundUnder(dir, file) : [{ file, isLink: entry.isSymbolicLink() }];
     })
-    .sort(compareText);
+    .sort((a, b) => compareText(a.file, b.file));
 }
 
-function describeFile(dir: string, file: string): string {
+/** Every file under `dir` as a relative path with forward slashes, sorted, folders left out. */
+export function filesUnder(dir: string): string[] {
+  return foundUnder(dir).map(({ file }) => file);
+}
+
+function describeFile(dir: string, { file, isLink }: Found): string {
   const absolute = path.join(dir, file);
-  if (lstatSync(absolute).isSymbolicLink()) return `-> ${readlinkSync(absolute)}\n`;
+  if (isLink) return `-> ${readlinkSync(absolute)}\n`;
   const name = path.basename(file);
   if (file.startsWith(`${TEST_BRAND.stateDir}/base/`)) {
     return `<gzip blob of ${String(readBlob(name, readFileSync(absolute), TEST_BRAND).length)} characters>\n`;
@@ -61,8 +69,8 @@ export function withoutFolder(text: string, dir: string): string {
 /** The project as text for a snapshot: each file and its content; blobs are checked and summarised, backups left out. */
 export function projectText(dir: string): string {
   const backups = `${TEST_BRAND.stateDir}/local/backup/`;
-  return filesUnder(dir)
-    .filter((file) => !file.startsWith(backups))
-    .map((file) => `=== ${file}\n${describeFile(dir, file)}`)
+  return foundUnder(dir)
+    .filter(({ file }) => !file.startsWith(backups))
+    .map((found) => `=== ${found.file}\n${describeFile(dir, found)}`)
     .join('');
 }
