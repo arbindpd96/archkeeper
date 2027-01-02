@@ -73,7 +73,7 @@ describe('every old version to the current one', () => {
     const [first] = WRITTEN;
     if (first === undefined) throw new Error('there are no fixtures');
     const words = `: 4 is newer than this ${BRAND.displayName} understands (3)`;
-    const upgrade = `upgrade ${BRAND.displayName} (npx ${BRAND.npmName}@latest) and run it again`;
+    const upgrade = `to upgrade, run npx ${BRAND.npmName}@latest`;
     for (const reading of [
       () => parseConfig(asVersion(first.config, 4)),
       () => readLock(asVersion(first.lock, 4), KIT),

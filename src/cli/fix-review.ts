@@ -1,4 +1,4 @@
-import { WORDS } from '../core/command-words.js';
+import { npxLine, WORDS } from '../core/command-words.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { UsageError } from '../core/errors.js';
 import { escapeHidden } from '../core/fix/draft-checks.js';
@@ -32,7 +32,7 @@ export function canAskPerson({ interactive }: CliContext): boolean {
 }
 
 /** Ends `command` where {@link canAskPerson} is false, and says where to run it instead. */
-export function refuseToAsk({ brand }: CliContext, command: string): never {
+export function refuseToAsk(command: string): never {
   const isAgent = isAgentShell();
   throw new UsageError({
     file: command,
@@ -40,7 +40,7 @@ export function refuseToAsk({ brand }: CliContext, command: string): never {
     problem: isAgent
       ? 'asks a person, and this shell belongs to a coding agent; nothing was changed'
       : 'asks a person, and there is no terminal to ask on; nothing was changed',
-    hint: `run npx ${brand.npmName} ${command} in your own terminal`,
+    hint: `run ${npxLine()} ${command} in your own terminal`,
   });
 }
 

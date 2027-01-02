@@ -129,7 +129,7 @@ describe('parseConfig', () => {
     const error = configError(json({ preset: 'small', version: CONFIG_VERSION + 1 }));
     expect(error.message).toBe(
       `${CONFIG}: version: ${newer} is newer than this ${BRAND.displayName} understands (${current})\n` +
-        `Try: upgrade ${BRAND.displayName} (npx ${BRAND.npmName}@latest) and run it again`,
+        `Try: to upgrade, run npx ${BRAND.npmName}@latest`,
     );
   });
 

@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { UPGRADE_HINT } from '../core/command-words.js';
 import { configPath, configSchemaUrl, kitSchemaVersion, parseConfig } from '../core/config.js';
 import { ConfigError } from '../core/errors.js';
 import { isRecord, lenientRoot, parseJson } from '../core/json.js';
@@ -14,7 +15,7 @@ function refuseNewer(written: string, version: string, brand: Brand): never {
     file: configPath(brand),
     location: '$schema',
     problem: `was written by ${brand.displayName} ${written}, as its $schema says, newer than this one (${version})`,
-    hint: `upgrade ${brand.displayName} (npx ${brand.npmName}@latest) and run it again`,
+    hint: UPGRADE_HINT,
   });
 }
 

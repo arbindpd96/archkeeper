@@ -148,7 +148,7 @@ function writeBack({ context, rootReal, report }: UndoRun, restored: readonly Re
 /** Asks once and puts the files back; gives false where the person says anything but yes. */
 async function tookBack(run: UndoRun, restored: readonly Restored[], size: ChangeSize): Promise<boolean> {
   const { context, report, record } = run;
-  if (!canAskPerson(context)) refuseToAsk(context, COMMAND);
+  if (!canAskPerson(context)) refuseToAsk(COMMAND);
   const count = restored.length === 1 ? '1 file' : `${String(restored.length)} files`;
   const question = `Take back the fix of ${runTime(record.run)} in ${count}?${scrollHint(size)}`;
   if ((await context.prompter.confirm(question, false)) !== true) {

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { named } from '../core/doctor/fix-text.js';
 import type { Found, Install } from '../core/doctor/install.js';
@@ -148,7 +149,7 @@ export function outdatedConfigFindings(planned: UpdatePlanned, brand: Brand): Fo
         line: null,
         problem: `modules.${list} names ${id}, which is no module any more and does nothing.`,
         why: `${RETIRED_HINT}.`,
-        fix: `run npx ${brand.npmName} parts off ${id}, which takes the name out.`,
+        fix: `run ${npxLine('parts', 'off', id)}, which takes the name out.`,
       })),
   );
   return [...names, ...commandsGoneFindings(planned, file)];

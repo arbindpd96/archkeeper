@@ -194,7 +194,7 @@ async function runFix(session: Session): Promise<number> {
   const audit = fixAudit(session, rootReal, modeFor(session, rootReal, COMMAND));
   if (!canAskPerson(context)) {
     for (const index of drafts.keys()) shownDraft(run, index, audit, new Map());
-    refuseToAsk(context, COMMAND);
+    refuseToAsk(COMMAND);
   }
   const approved = await review(run, audit);
   if (approved === CANCELLED) {
