@@ -13,6 +13,7 @@ import {
   runUninstall,
   runUpdate,
 } from './init-helpers.js';
+import { withoutFolder } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const PROGRAMS: Programs = { version: () => '24.15.0', selfTest: () => 0 };
@@ -64,11 +65,8 @@ export async function jsonRuns(): Promise<string> {
     ['tokens import', await runTokens(dir, ['import', 'export.json', '--dry-run', ...json])],
     ['uninstall --dry-run', await runUninstall(dir, ['--dry-run', ...json])],
   ];
-  return runs
-    .map(([name, { code, stdout }]) => `${name}: exit ${String(code)}\n${stdout}`)
-    .join('\n')
-    .replaceAll(JSON.stringify(dir).slice(1, -1), '<dir>')
-    .replaceAll(JSON.stringify(fresh).slice(1, -1), '<dir>')
+  const text = runs.map(([name, { code, stdout }]) => `${name}: exit ${String(code)}\n${stdout}`).join('\n');
+  return withoutFolder(withoutFolder(text, dir), fresh)
     .replaceAll(BRAND.npmName, '<kit>')
     .replaceAll(/\b[\da-f]{64}\b/gu, '<hash>');
 }

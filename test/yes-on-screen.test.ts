@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type InitRan, type InitSetup, runCommand } from './init-helpers.js';
-import { projectText } from './install-helpers.js';
+import { projectText, withoutFolder } from './install-helpers.js';
 import { project } from './modules-same.js';
 import { CONFIG, edit, NEXT, read, SETTINGS } from './update-helpers.js';
 
@@ -98,7 +98,7 @@ describe('what only --yes changes on a screen', () => {
     const plain = (setup: InitSetup, more: string[] = []): Promise<string> =>
       project('medium').then(async (dir) => {
         const { stdout } = await run(dir, ['update'], { ...NEXT, ...setup }, [...more, '--dry-run']);
-        return stdout.replaceAll(dir, '');
+        return withoutFolder(stdout, dir);
       });
     const pipe = await plain({});
     expect(pipe).toContain('Plan:');
