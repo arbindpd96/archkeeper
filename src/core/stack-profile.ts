@@ -28,6 +28,9 @@ export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = {
   python: 'Python',
 };
 
+/** What a screen says it found in a project with none of {@link LANGUAGES}. */
+export const NO_LANGUAGE = 'no TypeScript, JavaScript or Python yet';
+
 /** The tools detection knows, by the job each does, in report order; biome and ruff do two jobs. */
 export const TOOL_JOBS = {
   formatters: ['prettier', 'biome', 'ruff', 'black'],

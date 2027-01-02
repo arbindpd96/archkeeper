@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { NEWEST_LINE, npxLine, WORDS } from '../core/command-words.js';
+import { NO_LANGUAGE } from '../core/stack-profile.js';
 import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
 import { BUILT, gate, UNBUILT } from './look/banner.js';
@@ -86,7 +87,7 @@ function rowsOf(theme: Theme, facts: StartFacts, running: string): Row[] {
 function newRows(theme: Theme, { stack, tools, git }: NewProject): Row[] {
   const list = (names: readonly string[]): string => names.join(` ${theme.signs.note} `);
   return [
-    { label: 'Found', text: list(stack) || 'no TypeScript, JavaScript or Python yet' },
+    { label: 'Found', text: list(stack) || NO_LANGUAGE },
     ...(tools.length === 0 ? [] : [{ label: 'Tools', text: list(tools) }]),
     { label: 'Git', text: GIT_WORDS[git] },
   ];

@@ -3,7 +3,8 @@
         0.3.2 -> 0.4.0
 
    Size      medium
-   Found     typescript
+   Found     TypeScript and
+             JavaScript
    Parts     base, safety, proof
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
@@ -34,7 +35,8 @@
         ‹grey›0.3.2 → 0.4.0‹/›
 
    ‹grey›Size‹/›      medium
-   ‹grey›Found‹/›     typescript
+   ‹grey›Found‹/›     TypeScript and
+             JavaScript
    ‹grey›Parts‹/›     base, safety, proof
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
@@ -64,7 +66,7 @@
    /^\  ‹name› update  0.3.2 -> 0.4.0
 
    Size      medium
-   Found     typescript
+   Found     TypeScript and JavaScript
    Parts     base, safety, proof
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
@@ -84,7 +86,7 @@
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
 
    ‹grey›Size‹/›      medium
-   ‹grey›Found‹/›     typescript
+   ‹grey›Found‹/›     TypeScript and JavaScript
    ‹grey›Parts‹/›     base, safety, proof
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
@@ -104,7 +106,7 @@
    /^\  ‹name› update  0.3.2 -> 0.4.0
 
    Size      medium
-   Found     typescript
+   Found     TypeScript and JavaScript
    Parts     base, safety, proof
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
@@ -122,7 +124,7 @@
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
 
    ‹grey›Size‹/›      medium
-   ‹grey›Found‹/›     typescript
+   ‹grey›Found‹/›     TypeScript and JavaScript
    ‹grey›Parts‹/›     base, safety, proof
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
