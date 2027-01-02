@@ -46,6 +46,13 @@ const SIZE: DoctorFinding = {
   fix: 'nothing is required.',
 };
 
+const NEWER: DoctorFinding = {
+  ...{ id: 'INS-04', severity: 'info', file: null, line: null, local: false },
+  problem: 'an update would change 5 files.',
+  why: 'the project has changed since setup.',
+  fix: `run ${UPDATE}.`,
+};
+
 const GOOD: CheckFacts = {
   folder: 'webshop',
   isSetUp: true,
@@ -73,7 +80,8 @@ checkScreens({
   'check-good': screen(GOOD),
   'check-findings': screen(SOME),
   'check-verbose': screen({ ...SOME, isVerbose: true }),
-  'check-notes': screen({ ...GOOD, findings: [SIZE, { ...SIZE, id: 'INS-10' }] }),
+  'check-note': screen({ ...GOOD, findings: [SIZE, NEWER] }),
+  'check-notes': screen({ ...GOOD, findings: [SIZE, NEWER, { ...NEWER, id: 'INS-10' }] }),
   'check-not-set-up': screen({
     ...GOOD,
     isSetUp: false,
@@ -120,11 +128,14 @@ describe('the screen of check', () => {
     expect(text).toContain('and 1 more.');
   });
 
-  it('points to the notes in place of saying that all is good', () => {
+  it('shows a single note, and points to several, in place of saying that all is good', () => {
     const left = { ...SIZE, id: 'INS-10', problem: 'no guard protects the project.' };
     const one = textOf({ ...GOOD, findings: [SIZE, left] });
-    expect(one).toContain(`No errors or warnings. 1 note to read:\n   ${CHECK} --verbose\n`);
-    expect(one).not.toContain('All good');
+    expect(one).toMatch(/no guard protects the project\.[^]*No errors or warnings\.\n/u);
+    expect(one).not.toMatch(/All good|--verbose|900 tokens/u);
+    const two = textOf({ ...GOOD, findings: [SIZE, left, left] });
+    expect(two).toContain(`No errors or warnings. 2 notes to read:\n   ${CHECK} --verbose\n`);
+    expect(two).not.toContain(left.problem);
     expect(textOf({ ...GOOD, findings: [left, left], isVerbose: true })).toContain('2 notes to read.\n');
     expect(textOf({ ...GOOD, findings: [SIZE, { ...SIZE, id: 'INS-02' }] })).toContain('All good.');
   });

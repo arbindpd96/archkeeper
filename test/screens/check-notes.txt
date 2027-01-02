@@ -3,7 +3,7 @@
 
    Your notes: 100 of 100 points
 
-   No errors or warnings. 1 note to
+   No errors or warnings. 2 notes to
    read:
    npx ‹name› check --verbose
 
@@ -12,7 +12,7 @@
 
    Your notes: ‹bold›100‹/› of 100 points  ‹teal›███‹/›
 
-   No errors or warnings. 1 note to
+   No errors or warnings. 2 notes to
    read:
    ‹bold teal›npx ‹name› check --verbose‹/›
 
@@ -21,7 +21,7 @@
 
    Your notes: 100 of 100 points
 
-   No errors or warnings. 1 note to read:
+   No errors or warnings. 2 notes to read:
    npx ‹name› check --verbose
 
 == 80 columns, colour
@@ -29,7 +29,7 @@
 
    Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
 
-   No errors or warnings. 1 note to read:
+   No errors or warnings. 2 notes to read:
    ‹bold teal›npx ‹name› check --verbose‹/›
 
 == 120 columns, plain
@@ -37,7 +37,7 @@
 
    Your notes: 100 of 100 points
 
-   No errors or warnings. 1 note to read:
+   No errors or warnings. 2 notes to read:
    npx ‹name› check --verbose
 
 == 120 columns, colour
@@ -45,5 +45,5 @@
 
    Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
 
-   No errors or warnings. 1 note to read:
+   No errors or warnings. 2 notes to read:
    ‹bold teal›npx ‹name› check --verbose‹/›
