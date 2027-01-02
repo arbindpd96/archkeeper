@@ -1,5 +1,3 @@
-import type { Agent } from 'package-manager-detector';
-import { resolveCommand } from 'package-manager-detector/commands';
 import { AGENTS, LOCKS } from 'package-manager-detector/constants';
 import type { ProblemReport } from './errors.js';
 import { parseJson } from './json.js';
@@ -143,10 +141,13 @@ function packageManager(view: ProjectView, names: readonly string[], facts: Pack
   return 'npm';
 }
 
+// The managers that do not run a script as `<name> run`.
+// A test holds this against package-manager-detector's own table, which is too large to ship for one of its commands.
+const OTHER_RUNS: Readonly<Record<string, string>> = { 'pnpm-rush': 'rush-pnpm run', deno: 'deno task' };
+
 /** The command that runs a package.json script through a package manager, such as `pnpm run test`. */
 export function runCommand(manager: string, script: string): string {
-  const resolved = resolveCommand(manager as Agent, 'run', [script]);
-  return resolved === null ? `${manager} run ${script}` : [resolved.command, ...resolved.args].join(' ');
+  return `${OTHER_RUNS[manager] ?? `${manager.replace(/@.*$/, '')} run`} ${script}`;
 }
 
 // Commands come from fixed script names, never from a script's text, so no project data reaches a template.

@@ -15,7 +15,7 @@ const SHOWN = 5;
 const PLAIN_PATH = /^[A-Za-z0-9._/:~-]+$/;
 const PLAIN_WINDOWS_PATH = /^[A-Za-z0-9._/\\:~-]+$/;
 // PowerShell ends a quote at a curly one as well, and fish reads a backslash inside it.
-const QUOTABLE_PATH = /^(?!.*(?: {9}|\p{M}{5}))(?:[^'\\\u2018-\u201b\p{C}\p{Z}]| )+$/u;
+const QUOTABLE_PATH = /^(?!.*(?: {9}|\p{M}{5}|[^\P{Z} ]))[^'\\\u2018-\u201b\p{C}]+$/u;
 
 const KINDS: Readonly<Record<InspectKind, readonly [kind: Kind, word: string]>> = {
   runs: ['danger', 'runs'],
