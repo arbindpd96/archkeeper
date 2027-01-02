@@ -21,6 +21,14 @@ describe('MEM-41: a next step that a compaction lost', () => {
     expect(found.problem).toBe('the next step was lost in 2 of 9 compactions on this computer.');
   });
 
+  it('says that nothing is broken and what helps', async () => {
+    const found = onlyFinding(await projectWith('{"kept":7,"lost":2}'), 'MEM-41');
+    expect(found).toMatchObject({
+      why: 'after a compaction Claude works from the summary. The start hook gives it the saved step again, so nothing is broken.',
+      fix: 'nothing is required. If the saved step was out of date, save the progress more often.',
+    });
+  });
+
   it('says compaction for a single one', async () => {
     const found = onlyFinding(await projectWith('{"kept":0,"lost":1}'), 'MEM-41');
     expect(found.problem).toBe('the next step was lost in 1 of 1 compaction on this computer.');

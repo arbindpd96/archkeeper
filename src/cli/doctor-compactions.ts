@@ -15,8 +15,8 @@ export function compactionFindings(rootReal: string, brand: Brand): Found[] {
       file: `${brand.stateDir}/local/${COMPACTION_STATE}`,
       line: null,
       problem: `the next step was lost in ${String(lost)} of ${String(all)} compaction${all === 1 ? '' : 's'} on this computer.`,
-      why: 'Claude goes on from the summary, and a saved step that is out of date is lost too.',
-      fix: 'nothing is required; save the progress before a compaction, so that the next step in MEMORY.md is current.',
+      why: 'after a compaction Claude works from the summary. The start hook gives it the saved step again, so nothing is broken.',
+      fix: 'nothing is required. If the saved step was out of date, save the progress more often.',
     },
   ];
 }
