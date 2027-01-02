@@ -4,6 +4,9 @@ import path from 'node:path';
 import { BRAND } from '../src/core/brand.ts';
 import { exitWith, git, isolatedGitEnv, npm } from './lib.mjs';
 import { packTight } from './tight-tarball.mjs';
+import './ts-resolve.mjs';
+
+const { pluginRepository } = await import('../src/core/skill-delivery.ts');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const NETWORK = 'Check the network, then run it again.';
@@ -118,30 +121,15 @@ function prepareOld(work, project) {
   checkUpdate(project);
 }
 
-/** Points the offer in the project's settings at `branch`, since main has the plugin only after the release. */
-function offerFrom(project, branch) {
-  const file = path.join(project, SETTINGS);
-  const settings = JSON.parse(readFileSync(file, 'utf8'));
-  const source = settings.extraKnownMarketplaces?.[BRAND.pluginName]?.source;
-  if (source?.repo === undefined) {
-    exitWith(`live-acceptance: init --offer-plugin left no marketplace in ${SETTINGS}.`, 1);
-  }
-  source.ref = branch;
-  writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`);
-  return source.repo;
-}
-
-/** Sets the project up with the skills from the plugin, offered to the team, and clones it as a teammate does. */
-function prepareTeam(project, teammate, branch) {
-  initWith(binIn(project), project, '--skills', 'plugin', '--offer-plugin');
-  const repository = offerFrom(project, branch);
+/** Sets the project up and clones it as a teammate does, who gets the commands with the repository. */
+function prepareTeam(project, teammate) {
+  initWith(binIn(project), project);
   writeFileSync(path.join(project, JOIN), JOIN_TEXT);
   commitAll(project, 'Set up for the team');
   projectGit(path.dirname(project), 'clone', '-q', '--template=', project, teammate);
   configureGit(teammate);
   const tools = 'node_modules';
   cpSync(path.join(project, tools), path.join(teammate, tools), { recursive: true, verbatimSymlinks: true });
-  return repository;
 }
 
 /** The hooks of the kit that the project's settings register, by the name of their file. */
@@ -160,7 +148,8 @@ export function newTests(project) {
 
 /**
  * Makes the projects of the live check in `work`, or exits when doctor finds an error in one.
- * `design` was set up by the previous version and waits for its update. `teammate` is offered the plugin from `branch`.
+ * `design` was set up by the previous version and waits for its update. `teammate` is a clone of a project that is set
+ * up. `source` is the plugin's marketplace on `branch`, since main has the new plugin only after the release.
  */
 export function prepareProjects(work, branch) {
   const design = path.join(work, 'live design');
@@ -169,11 +158,11 @@ export function prepareProjects(work, branch) {
   prepareExample(work, design);
   cpSync(design, team, { recursive: true, verbatimSymlinks: true });
   prepareOld(work, design);
-  const repository = prepareTeam(team, teammate, branch);
+  prepareTeam(team, teammate);
   for (const project of [design, teammate]) {
     const report = kit(project, 'doctor');
     if (report.status === 0) continue;
     exitWith(`live-acceptance: doctor finds errors in a fresh project:\n${report.stdout}`, 1);
   }
-  return { design, teammate, source: `${repository}@${branch}` };
+  return { design, teammate, source: `${pluginRepository()}@${branch}` };
 }

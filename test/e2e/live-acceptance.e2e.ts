@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../../src/core/brand.js';
 import { fakeBin, realTemp, REPO_ROOT, runScript, writeFiles } from '../helpers.js';
-import { BRANCH, prepareSitting, runKit, SCRIPT } from './live-sitting.js';
+import { prepareSitting, runKit, SCRIPT } from './live-sitting.js';
 
 const PLUGIN = `${BRAND.pluginName}@${BRAND.pluginName}`;
 
@@ -29,15 +29,12 @@ function blankAfter(project: string, env: NodeJS.ProcessEnv): string[] {
 const itWithClaude = it.skipIf(process.platform === 'win32');
 
 describe('live-acceptance (#44)', () => {
-  it('prepares a project that waits for its update, and the clone of one that offers the plugin', () => {
+  it('prepares a project that waits for its update, and the clone of one that names no plugin', () => {
     const { list, design, teammate } = prepareSitting();
     expect(readFileSync(path.join(path.dirname(design), 'sitting.txt'), 'utf8')).toBe(list);
     expect(kit(design, 'update', '--check')).toBe(1);
-    const settings: unknown = JSON.parse(readFileSync(path.join(teammate, '.claude/settings.json'), 'utf8'));
-    expect(settings).toMatchObject({
-      extraKnownMarketplaces: { [BRAND.pluginName]: { source: { source: 'github', ref: BRANCH } } },
-      enabledPlugins: { [PLUGIN]: true },
-    });
+    const settings = readFileSync(path.join(teammate, '.claude/settings.json'), 'utf8');
+    expect(settings).not.toMatch(/extraKnownMarketplaces|enabledPlugins/);
     const { scripts } = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
     };
