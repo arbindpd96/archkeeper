@@ -7,6 +7,22 @@ interface Tool {
 }
 
 const TOOLS: Readonly<Record<string, Tool>> = {
+  'git history': {
+    asks: [
+      'git filter-repo --strip-blobs-bigger-than 500K --force',
+      'git filter-repo --path src',
+      'git -C ../shop filter-repo --invert-paths --path big.bin',
+      "git filter-branch --tree-filter 'true' HEAD",
+      'git filter-branch -f --all',
+    ],
+    passes: [
+      'git filter-repo --analyze',
+      'git filter-repo --path src --dry-run',
+      'git filter-repo --help',
+      'git log --grep filter-branch',
+      'git log --oneline',
+    ],
+  },
   'cmd and PowerShell': {
     asks: [
       String.raw`cmd /c "rmdir /s /q D:\shop\old"`,
@@ -47,4 +63,9 @@ describe.each(Object.entries(TOOLS))('guard-bash on %s', (_tool, { asks, passes 
       expect(bashDecision(at(line))).toBe('allow');
     });
   });
+});
+
+it('guard-bash lets a commit message name such a command', () => {
+  const commit = 'git commit -m "explain git filter-repo and filter-branch"';
+  expect([commit, `git add . && ${commit}`].map((line) => bashDecision(line))).toEqual(['allow', 'allow']);
 });

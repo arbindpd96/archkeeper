@@ -21,6 +21,7 @@ prisma~(migrate reset|db push .*--force-reset)
 artisan~(migrate:fresh|db:wipe)
 (manage\.py|django-admin) flush
 supabase~db reset
+git( -C \S+)? filter-(repo(?!.* --(analyze|dry-run) )|branch) .*
 (cmd|powershell|pwsh)~(?=.* [/-]+[rs]).*\b(rd|rmdir|del|remove-item|rm)\b.*
 heroku~(apps:destroy|pg:reset)
 gsutil~(rb|rm (.* )?-[af]*r\w*)
