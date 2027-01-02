@@ -11,7 +11,7 @@
              wrote a comment in it,
              so it stays. To get our
              new version, delete the
-             comment
+             comment and update again
    New part  proof, asks Claude to
              say what it changed and
              ran
@@ -30,7 +30,7 @@
              wrote a comment in it,
              so it stays. To get our
              new version, delete the
-             comment
+             comment and update again
    ‹bold green›New part‹/›  proof, asks Claude to
              say what it changed and
              ran
@@ -43,7 +43,8 @@
    Parts     base, safety, proof
    As it is  .claude/settings.json
    Kept      .claude/settings.json hooks.Stop a.mjs: you wrote a comment in
-             it, so it stays. To get our new version, delete the comment
+             it, so it stays. To get our new version, delete the comment and
+             update again
    New part  proof, asks Claude to say what it changed and ran
 
 == 80 columns, colour
@@ -54,7 +55,8 @@
    ‹grey›Parts‹/›     base, safety, proof
    ‹grey›As it is‹/›  .claude/settings.json
    ‹bold amber›Kept‹/›      .claude/settings.json hooks.Stop a.mjs: you wrote a comment in
-             it, so it stays. To get our new version, delete the comment
+             it, so it stays. To get our new version, delete the comment and
+             update again
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
 
 == 120 columns, plain
@@ -65,7 +67,7 @@
    Parts     base, safety, proof
    As it is  .claude/settings.json
    Kept      .claude/settings.json hooks.Stop a.mjs: you wrote a comment in it, so it stays. To
-             get our new version, delete the comment
+             get our new version, delete the comment and update again
    New part  proof, asks Claude to say what it changed and ran
 
 == 120 columns, colour
@@ -76,5 +78,5 @@
    ‹grey›Parts‹/›     base, safety, proof
    ‹grey›As it is‹/›  .claude/settings.json
    ‹bold amber›Kept‹/›      .claude/settings.json hooks.Stop a.mjs: you wrote a comment in it, so it stays. To
-             get our new version, delete the comment
+             get our new version, delete the comment and update again
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran

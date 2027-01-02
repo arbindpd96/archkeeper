@@ -45,7 +45,8 @@ const LABELS: Readonly<Record<string, string>> = {
 const WHY_KEPT: Readonly<Record<HeldCause, string | undefined>> = {
   changed: 'you changed it, so it stays',
   ambiguous: 'several hooks run this file and none is as we wrote it, so each stays',
-  commented: 'you wrote a comment in it, so it stays. To get our new version, delete the comment',
+  commented:
+    'you wrote a comment in it, so it stays. To get our new version, delete the comment and update again',
   scriptGone: undefined,
   scriptEdited: undefined,
   dropped: undefined,
