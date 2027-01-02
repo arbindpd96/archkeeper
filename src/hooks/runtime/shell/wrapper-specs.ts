@@ -35,15 +35,11 @@ const UV_RUN_VALUES = `
 // `-c <command>` runs a shell command, and one operand comes before it.
 const RUNS_SCRIPT: WrapperSpec = { script: ['c', '--command'], operands: 1 };
 
-/** Programs that run another command, by name. */
+/** System programs and shell words that run another command, by name. */
 export const WRAPPERS: ReadonlyMap<string, WrapperSpec> = new Map<string, WrapperSpec>([
-  ...wordList('command builtin nohup setsid unbuffer noglob nocorrect busybox cross-env').map(
+  ...wordList('command builtin nohup setsid unbuffer noglob nocorrect busybox').map(
     (name): [string, WrapperSpec] => [name, {}],
   ),
-  ['cross-env-shell', { evaluates: true }],
-  ...wordList('dotenv dotenv-cli').map((name): [string, WrapperSpec] => [name, takes('evpc')]),
-  ['env-cmd', takes('efr', 'environments file rc-file')],
-  ['npx', { ...takes('pcw', 'package call workspace'), script: ['c', '--call'] }],
   ['sudo', takes('ugCDhprtUTR', 'user group chdir host prompt role')],
   ['doas', takes('uC')],
   ['su', { ...takes('sgGcw', 'shell group command'), ...RUNS_SCRIPT }],
@@ -67,4 +63,15 @@ export const WRAPPERS: ReadonlyMap<string, WrapperSpec> = new Map<string, Wrappe
   ['uv', { ...takes('pfPC', UV_RUN_VALUES), subcommand: 'run', stdinProgram: 'python' }],
   // `uvx` (uv tool run) also takes `--from`, naming the package that provides the command.
   ['uvx', takes('pfPC', `${UV_RUN_VALUES} from`)],
+]);
+
+/** The wrappers and the runners from npm, which a rule or a project's own list may also name. */
+export const ALL_WRAPPERS: ReadonlyMap<string, WrapperSpec> = new Map<string, WrapperSpec>([
+  ...WRAPPERS,
+  ['cross-env', {}],
+  ['cross-env-shell', { evaluates: true }],
+  ['dotenv', takes('evpc')],
+  ['dotenv-cli', takes('evpc')],
+  ['env-cmd', takes('efr', 'environments file rc-file')],
+  ['npx', { ...takes('pcw', 'package call workspace'), script: ['c', '--call'] }],
 ]);
