@@ -1,8 +1,10 @@
 # Live acceptance
 
-One sitting of about 25 minutes in a real Claude Code, before a release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working. This list is the one for 0.4.0: the design part, a teammate who gets everything with the repository, and the plugin's agents. Two more checks for 0.4.0 stand [at the end](#also-for-040-by-hand).
+**Before the public announcement you do not need this list:** the short check in the release pull request takes its place ([Releasing](../releasing.md)).
 
-- **Who:** the maintainer, from the public announcement on. Until then an agent's short check of what a release changes takes its place ([Releasing](../releasing.md)). The sitting needs a signed-in Claude Code, 2.1.277 or later.
+One sitting of about 25 minutes in a real Claude Code, before a release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working. This list is the one for 0.4.0: the design part, a teammate who gets everything with the repository, and the plugin's agents.
+
+- **Who:** the maintainer, from the public announcement on. The sitting needs a signed-in Claude Code, 2.1.277 or later.
 - **Where:** throwaway projects that the command below makes in a temporary folder, never this repository.
 - **When:** on the final release commit, which holds `plugin/`, after its branch is pushed and before it is merged. Claude Code takes the plugin from that branch on GitHub.
 - **Result:** paste into the release pull request the list of step 5, the last block of the permission tests, and anything that looked different from this page. Its text ([release.md](../../.github/PULL_REQUEST_TEMPLATE/release.md)) has a box for each thing you must see. A step that fails blocks the release: open an issue with the version `claude --version` prints and what you saw.
@@ -37,9 +39,9 @@ In the design project, `npx archkeeper` runs the version you are testing, not th
 
 ## 1. The update and the design part (3 minutes)
 
-Paste the two printed lines, one after the other. Each shows a plan and asks one question. Choose Yes. If one says that it stopped, paste it again. What you must see:
+Paste the two printed lines, one after the other. Each shows a plan and asks one question. Choose Yes. If one says that it stopped, paste it again. At its end, each asks you to commit and to start Claude Code again. You need neither here, just go on. What you must see:
 
-- `update` moves the project from 0.2.0 to this version, without a conflict. At the end it asks you to start Claude Code again: it is not open yet, so go on.
+- `update` moves the project from 0.2.0 to this version, without a conflict.
 - `parts on design-system` shows a plan with 5 new files, 3 in `.claude/` and 2 in `docs/`. One of them is the hook `design-values.mjs`. It ends by saying that the part is on.
 
 Was anything unclear, or did anything surprise you? Write that down: it is what this step is for.
@@ -80,18 +82,6 @@ Paste the last three printed lines, in their order:
 2. The other two take the plugin and its marketplace off your machine again.
 
 The projects stay in the temporary folder. The kit wrote nothing outside them; Claude Code remembers that you trusted the two folders.
-
-## Also for 0.4.0, by hand
-
-Nobody has tried these two in Claude Code yet, and the script does not prepare them. Write down what you see: what we tell users depends on it.
-
-1. **The offer leaves the settings.** Set a throwaway project up with 0.3.2 and `init --skills plugin --offer-plugin`, and install the plugin there with `--scope project`. Then run `update` with this version and restart Claude Code.
-   - Is the plugin off, as `update` says? What does `/plugin` show?
-   - Does `/why` work without `archkeeper:` in front?
-   - Do the two commands that `update` prints bring the five agents back?
-2. **`/archkeeper:setup` in a fresh project.** The plugin runs exactly its own version from npm, so this works only once that version is there.
-   - Does it write nothing before your yes to the plan?
-   - Is the setup complete after it, with the guards on after a restart?
 
 ## What this list leaves out
 

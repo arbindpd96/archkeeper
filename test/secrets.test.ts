@@ -17,7 +17,7 @@ describe('findSecret', () => {
   });
 
   it('scans a long line of names and values in linear time', () => {
-    const line = `${'API_KEY'.repeat(50_000)}${' a_KEY= b_TOKEN:'.repeat(50_000)}`;
+    const line = `${'API_KEY'.repeat(50_000)}${' a_KEY= b_TOKEN:'.repeat(50_000)}${'apiKey'.repeat(50_000)}`;
     const started = processorTime();
     expect(findSecret(line)).toBeUndefined();
     expect(processorTime() - started).toBeLessThan(timeLimit(1_000));

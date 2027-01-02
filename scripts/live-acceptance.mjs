@@ -27,7 +27,7 @@ const NPX = `npx ${BRAND.npmName}`;
 const PLUGIN = BRAND.pluginName;
 const MARKETPLACE = 'claude plugin marketplace';
 const CLOSE_MENU = 'Press Esc to close the menu.';
-const REPORT = '      If the kit asks for a report with "What changed:", that is right.';
+const REPORT = `      If ${BRAND.displayName} asks for a report with "What changed:", that is right.`;
 
 /** The step for the permission tests, in a checkout that has them. */
 function permissionLines() {
@@ -46,10 +46,11 @@ function updateLines(design) {
     '1. The update, and the design part. In the second window:',
     `  cd "${design}" && ${NPX} update`,
     '      You see: a plan without a conflict, and a question. Choose Yes.',
-    '      Then you see: that the project is updated. Claude Code is not open yet, so just go on.',
+    '      Then you see: that the project is updated.',
+    '      It asks you to commit and to start Claude Code again. You need neither here, just go on.',
     `  ${NPX} parts on design-system`,
     '      You see: a plan with 5 new files, and a question. Choose Yes.',
-    '      Then you see: that design-system is on.',
+    '      Then you see: that design-system is on. It asks for the same two things. Just go on.',
     '      If one of the two says that it stopped, paste its line again.',
     '',
   ];
