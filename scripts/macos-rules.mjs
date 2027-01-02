@@ -13,6 +13,8 @@ const GATE_FILES = new Set([
   'scripts/previous-release.mjs',
   'scripts/pull-request.mjs',
   'scripts/tight-tarball.mjs',
+  'test/parts-by-time.ts',
+  'vitest.config.ts',
 ]);
 
 /** The macOS jobs of platforms.yml that ci.yml calls, as GitHub names them after the calling job's own name. */
