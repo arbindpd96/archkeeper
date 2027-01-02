@@ -4,7 +4,6 @@ import type { ModuleManifest } from './manifest-schema.js';
 import { catalogOwnership } from './ownable.js';
 import type { Ownable, PlanOp } from './plan-types.js';
 import type { RenderTree } from './render-tree.js';
-import type { TemplateScope } from './template.js';
 
 const SKILL_COPY = /^\.(?:claude|agents)\/skills\/([^/]+)\/SKILL\.md$/;
 const PROJECT_SKILL = /^\.claude\/skills\/([^/]+)\/SKILL\.md$/;
@@ -38,18 +37,9 @@ export function skillsOwnable(
   return (path, entry) => entry === undefined && isSkillCopy(path) && owns(path);
 }
 
-function skillPrefix(source: SkillSource, brand: Brand): string {
-  return source === 'plugin' ? `${brand.pluginName}:` : '';
-}
-
-/** The template value for the command of a kit skill, `/{{skills.prefix}}<skill>`: the plugin puts its name first. */
-export function skillValues(source: SkillSource, brand: Brand = BRAND): TemplateScope {
-  return { skills: { prefix: skillPrefix(source, brand) } };
-}
-
 /** The command that runs a kit skill in Claude Code, for text no template writes. */
 export function skillCommand(name: string, source: SkillSource, brand: Brand): string {
-  return `/${skillPrefix(source, brand)}${name}`;
+  return source === 'plugin' ? `/${brand.pluginName}:${name}` : `/${name}`;
 }
 
 /** The plugin that carries the skills, as Claude Code's records and commands name it. */

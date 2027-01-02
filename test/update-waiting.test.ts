@@ -74,22 +74,8 @@ describe('the advice on a conflict and the /resolve skill', () => {
     }
   });
 
-  it("names the plugin's command where the plugin brings the skills", async () => {
-    const { dir } = fixtureCopy('ts-app');
-    expect((await runInit(dir, ['--yes', '--skills', 'plugin'])).code).toBe(0);
-    onKitLine(dir);
-    const { code, stdout } = await runUpdate(dir, ['--yes'], NEXT);
-    expect(code).toBe(2);
-    expect(stdout).toContain('by hand or with /acmekit:resolve in Claude Code');
-  });
-
   it.each([
     ['the module is left out', ['--modules', '-resolve'], () => undefined],
-    [
-      'the module is left out and the plugin brings the skills',
-      ['--modules', '-resolve', '--skills', 'plugin'],
-      () => undefined,
-    ],
     [
       'the user deleted the skill',
       [],

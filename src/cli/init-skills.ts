@@ -17,6 +17,7 @@ import { SLASH } from '../core/slash-names.js';
 import { kitScope, renderTemplate } from '../core/template.js';
 import { quoted } from '../core/text.js';
 import { realOrUndefined } from '../system/project.js';
+import { commandsMovedWarnings } from './commands-moved.js';
 import { choiceFlag } from './flags.js';
 import { agentNames } from './init-agents.js';
 import { hasForeignMarketplace, offerWarnings } from './plugin-offer.js';
@@ -98,12 +99,17 @@ function unrecordedWarnings({ plan }: SkillPlan, { rootReal, brand, session }: S
 
 /**
  * What a user should know before the plugin brings the skills: what stands against it, what goes and what stays.
- * While they come from the project, only which commands the user has under a name of the kit's.
+ * While they come from the project, that they moved there, and which the user has under a name of the kit's.
  */
-export function skillWarnings(planned: SkillPlan, run: SkillRun): string[] {
+export function skillWarnings(
+  planned: SkillPlan & Pick<Planned, 'existing' | 'written'>,
+  run: SkillRun,
+): string[] {
   const { skills } = planned.next.config;
   const offer = offerWarnings(run, planned.next.config);
-  if (skills === 'local') return [...offer, ...clashWarnings(planned.slashClashes)];
+  if (skills === 'local') {
+    return [...offer, ...commandsMovedWarnings(planned, run), ...clashWarnings(planned.slashClashes)];
+  }
   const gone = realFiles(run.rootReal, removedCopies(planned.plan.ops, skills));
   return [
     ...offer,

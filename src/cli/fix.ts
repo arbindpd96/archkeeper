@@ -61,7 +61,7 @@ function waitingDrafts({ brand }: CliContext, rootReal: string, report: Reporter
   });
 }
 
-// Without a config nothing says whether the skill comes from the project or from the plugin, which names it differently.
+// Without a config the project may not have the command.
 function skillWords(rootReal: string, { brand }: CliContext): string {
   const config = lstatOrUndefined(path.join(rootReal, configPath(brand)));
   return config === undefined ? `the ${SLASH.fix} skill` : skillCommand(rootReal, SLASH.fix, brand);

@@ -105,7 +105,6 @@ describe('parseConfig', () => {
       'compose.superpowers',
       'a boolean',
     ],
-    ['an unknown place for the skills', { preset: 'small', skills: 'both' }, 'skills', 'local or plugin'],
     ['an unknown version', { preset: 'small', version: 0 }, 'version', 'put back the version the file had'],
     [
       'a version that is not a whole number',

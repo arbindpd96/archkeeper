@@ -74,7 +74,6 @@ export function doneCode(fixture: string, preset: string): number {
 export const EMPTY_VALUES = {
   project: { reference: [] },
   map: { stack: 'not detected', layout: [], entryPoints: [] },
-  skills: { prefix: '' },
   design: { tokens: ['No tokens yet.'] },
 } as const;
 
