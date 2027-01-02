@@ -1,6 +1,7 @@
 import { type Asking, confirmApply } from './asking.js';
 import type { Session } from './context.js';
-import { page, shortened } from './look/lines.js';
+import { badge } from './look/blocks.js';
+import { fold, page, shortened, toned } from './look/lines.js';
 import { inCi } from './look/terminal.js';
 import { type Theme, themeFor } from './look/theme.js';
 import type { Choice } from './prompts.js';
@@ -20,6 +21,16 @@ const LONGEST_FOLDER = 24;
 /** The name of the project's folder, short enough for a title. */
 export function shortFolder(theme: Theme, folder: string): string {
   return shortened(theme, folder, LONGEST_FOLDER);
+}
+
+/** Where the backup of a run is, or nothing where it made none. */
+export function backupLine(theme: Theme, backup: string | undefined): string[] {
+  return backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)]);
+}
+
+/** What a person gets who stopped a command before it wrote anything. */
+export function stoppedPage(theme: Theme): string {
+  return page(fold(theme, badge(theme, 'note', 'Stopped. Nothing was written.')));
 }
 
 /** The question under a plan. */

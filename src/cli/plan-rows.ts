@@ -1,4 +1,5 @@
 import type { PlanOp } from '../core/plan-types.js';
+import { counted } from '../core/text.js';
 import { UNINSTALL_REASONS } from '../core/uninstall-outcome.js';
 import type { Row } from './look/blocks.js';
 import { shortened } from './look/lines.js';
@@ -8,7 +9,7 @@ import { DENY_OR_ASK_RULE, type Notice } from './update-report.js';
 
 /** A number of files in words, with a word such as `new ` before "files" where one is given. */
 export function countOf(files: number, kind = ''): string {
-  return `${String(files)} ${kind}${files === 1 ? 'file' : 'files'}`;
+  return counted(files, `${kind}file`);
 }
 
 const NAMED = 3;

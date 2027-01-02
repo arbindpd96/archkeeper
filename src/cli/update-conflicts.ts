@@ -3,7 +3,7 @@ import { lockFilePath } from '../core/lock.js';
 import { CONFLICT_STYLES, type ConflictStyle } from '../core/merge3/merge-step.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { pendingSidecars } from '../core/plan-summary.js';
-import { escapeUnprintable, quoted } from '../core/text.js';
+import { counted, escapeUnprintable, quoted } from '../core/text.js';
 import { choiceFlag } from './flags.js';
 import { SIDECAR_MEANING, sidecarLines, stepLines, withAdvice } from './plan-lines.js';
 import type { UpdatePlanned } from './update-run.js';
@@ -106,11 +106,10 @@ export function waitingLines(waiting: Waiting, brand: Brand, lead: string): stri
   const { sidecars, gitConflicts, resolveCommand: command } = waiting;
   const conflicts = fromUpdate(waiting);
   const how = command === undefined ? '' : `, ${withSkill(command)}`;
-  const count = (files: readonly string[], one: string, many: string): string =>
-    `${String(files.length)} ${files.length === 1 ? one : many}`;
-  const review = `${count(sidecars, 'sidecar waits', 'sidecars wait')} for review (${SIDECAR_MEANING})`;
-  const resolve = `${count(conflicts, 'file holds', 'files hold')} a conflict for you to resolve${how}`;
-  const byHand = `${count(gitConflicts, 'file holds', 'files hold')} a conflict that git left, for you to resolve by hand`;
+  const holding = (files: readonly string[]): string => counted(files.length, 'file holds', 'files hold');
+  const review = `${counted(sidecars.length, 'sidecar waits', 'sidecars wait')} for review (${SIDECAR_MEANING})`;
+  const resolve = `${holding(conflicts)} a conflict for you to resolve${how}`;
+  const byHand = `${holding(gitConflicts)} a conflict that git left, for you to resolve by hand`;
   return [
     ...section(`${lead} ${review}:`, sidecarLines(sidecars, brand)),
     ...section(`${lead} ${resolve}:`, conflictLines(conflicts, brand)),

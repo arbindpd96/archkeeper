@@ -3,10 +3,11 @@ import { npxLine } from '../core/command-words.js';
 import { INSPECT_KINDS, type InspectKind } from '../core/inspect/finding.js';
 import type { ListedFinding } from '../core/inspect/listing.js';
 import { inQuotes } from '../core/shown.js';
+import { counted } from '../core/text.js';
 import { type InspectReport, SANDBOX } from './inspect-report.js';
 import { mark } from './look/banner.js';
-import { badge, finding, type Kind, rows } from './look/blocks.js';
-import { fold, page, toned } from './look/lines.js';
+import { badge, finding, type Kind, rows, withCommand } from './look/blocks.js';
+import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { meaningOf, OURS, wholeMeaning } from './scan-words.js';
 import { shortFolder } from './screen.js';
@@ -70,8 +71,6 @@ function startedInside(theme: Theme): string[] {
   ];
 }
 
-const places = (count: number): string => `${String(count)} ${count === 1 ? 'place' : 'places'}`;
-
 function foundIn({ counts }: InspectReport): number {
   return INSPECT_KINDS.reduce((sum, kind) => sum + counts[kind], 0);
 }
@@ -80,9 +79,9 @@ function verdict(theme: Theme, report: InspectReport): string[] {
   const { note, notChecked } = report.counts;
   const found = foundIn(report);
   const kind = found > note ? 'danger' : 'look';
-  const unread = `Don't trust it yet: ${places(notChecked)} could not be read.`;
+  const unread = `Don't trust it yet: ${counted(notChecked, 'place')} could not be read.`;
   if (found + notChecked === 0) return fold(theme, 'Found nothing that runs, is allowed or is sent.');
-  const first = `Look at ${found === 1 ? 'this' : 'these'} ${places(found)} before you open it.`;
+  const first = `Look at ${found === 1 ? 'this' : 'these'} ${counted(found, 'place')} before you open it.`;
   return [
     ...(found === 0 ? [] : fold(theme, badge(theme, kind, first))),
     ...(notChecked === 0 ? [] : fold(theme, badge(theme, 'look', unread))),
@@ -124,7 +123,7 @@ function firstFindings(theme: Theme, report: InspectReport, screen: ScanScreen):
   const command = npxLine('scan', '--verbose', folderWord(report.root, screen.platform));
   return [
     ...first.map((found) => findingBlock(theme, found, false)),
-    more + unread > 0 ? [...fold(theme, rest), ...fold(theme, toned('command', command))] : [],
+    more + unread > 0 ? withCommand(theme, rest, command) : [],
   ];
 }
 

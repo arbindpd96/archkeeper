@@ -6,8 +6,8 @@ import { commandLines, sentence } from './command-lines.js';
 import { COMMANDS } from './commands.js';
 import type { Session } from './context.js';
 import { mark } from './look/banner.js';
-import { badge, rows } from './look/blocks.js';
-import { fold, page, toned } from './look/lines.js';
+import { badge, rows, withCommand } from './look/blocks.js';
+import { fold, page } from './look/lines.js';
 import { type Theme, themeFor } from './look/theme.js';
 import { printError } from './output.js';
 import { screenFor } from './screen.js';
@@ -25,10 +25,11 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
       head,
       stopped('Something went wrong that we did not expect.'),
       rows(theme, [{ label: 'Why', text: reasonOf(error) }]),
-      [
-        ...fold(theme, 'Run it again with --debug, and open an issue with what it says:'),
-        ...fold(theme, toned('command', `https://github.com/${pluginRepository(brand)}/issues`)),
-      ],
+      withCommand(
+        theme,
+        'Run it again with --debug, and open an issue with what it says:',
+        `https://github.com/${pluginRepository(brand)}/issues`,
+      ),
     );
   }
   const [, line] = LINE.exec(error.location) ?? [];

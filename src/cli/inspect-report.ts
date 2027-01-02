@@ -5,6 +5,7 @@ import { INSPECT_LIMITS } from '../core/inspect/limits.js';
 import type { ListedFinding } from '../core/inspect/listing.js';
 import { inQuotes, shownPath } from '../core/shown.js';
 import type { CommandReport } from '../core/report-schema.js';
+import { counted } from '../core/text.js';
 import type { Reporter } from './reporter.js';
 import type { StyleFormat } from './output.js';
 
@@ -93,8 +94,8 @@ function closingLine({ counts, exitCode }: InspectReport): string {
   if (exitCode === 0) return NOTHING_FOUND;
   const { runs, allows, sends, unknown, note, notChecked } = counts;
   const found = `${String(runs)} that would run, ${String(allows)} allowed, ${String(sends)} sent`;
-  const others = `${String(unknown)} not recognised, ${String(note)} ${note === 1 ? 'note' : 'notes'}`;
-  return `Found ${found}, ${others}; ${String(notChecked)} ${notChecked === 1 ? 'place' : 'places'} not checked.`;
+  const others = `${String(unknown)} not recognised, ${counted(note, 'note')}`;
+  return `Found ${found}, ${others}; ${counted(notChecked, 'place')} not checked.`;
 }
 
 /**

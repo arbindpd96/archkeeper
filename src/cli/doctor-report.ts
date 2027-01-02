@@ -3,7 +3,7 @@ import { SIZE_NOTE, TOO_LONG } from '../core/doctor/check-traits.js';
 import { type DoctorFinding, SEVERITIES, type Severity } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, nextFix, type ScoredMemory } from '../core/doctor/score.js';
-import { escapeUnprintable } from '../core/text.js';
+import { counted, escapeUnprintable } from '../core/text.js';
 import type { Reporter } from './reporter.js';
 import type { StyleFormat } from './output.js';
 
@@ -121,8 +121,6 @@ export function findingReport(
   const listed = groups.flatMap(({ heading: [title, style], found }) =>
     found.length === 0 ? [] : [paint(style, title), ...found.flatMap((finding) => [...linesOf(finding), ''])],
   );
-  const counts = groups.map(
-    ({ heading: [, , one, many], found }) => `${String(found.length)} ${found.length === 1 ? one : many}`,
-  );
+  const counts = groups.map(({ heading: [, , one, many], found }) => counted(found.length, one, many));
   return [...listed, `Found ${counts.join(', ')}. ${score}`];
 }
