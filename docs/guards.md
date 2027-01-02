@@ -30,13 +30,17 @@ Git cannot bring this data back, so guard-bash asks before these commands. It ne
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `terraform`, `tofu`, `pulumi`, `cdk`    | `destroy`, and `apply -destroy`                                                                                                                                   |
 | `kubectl`, `helm`                       | `kubectl delete` of a namespace, `pvc` or `pv`, or with `--all`; `helm uninstall`                                                                                 |
-| `docker`                                | `system prune`, `volume rm`, `volume prune`, `compose down -v`                                                                                                    |
+| `docker`, `podman`                      | `system prune`, `volume rm`, `volume prune`, `compose down -v`                                                                                                    |
 | `psql`, `mysql`, `mariadb`, `sqlite3`   | `drop database`, `drop schema`, `drop table` or `truncate` in the command; also `dropdb` and `mysqladmin drop`                                                    |
 | `redis-cli`                             | `flushall`, `flushdb`                                                                                                                                             |
 | `prisma`, `supabase`                    | `prisma migrate reset`, `prisma db push --force-reset`, `supabase db reset`                                                                                       |
+| `drizzle-kit`, `typeorm`, `sequelize`   | `drizzle-kit push --force`, `typeorm schema:drop`, `sequelize db:drop`                                                                                            |
+| `mix`, `flyway`                         | `mix ecto.drop`, `mix ecto.reset`, `flyway clean`                                                                                                                 |
 | `rails`, `rake`, `artisan`, `manage.py` | `db:drop`, `db:reset`, `migrate:fresh`, `db:wipe`, `flush`                                                                                                        |
 | `aws`, `gcloud`, `az`                   | An action that starts with `delete`, `destroy`, `purge` or `terminate`; `aws s3 rb`, `aws s3 rm --recursive`, `gcloud storage rm -r`, `gsutil rb`, `gsutil rm -r` |
 | `heroku`                                | `apps:destroy`, `pg:reset`                                                                                                                                        |
+| `git`                                   | `filter-repo` and `filter-branch`, which rewrite the whole history; `filter-repo --analyze` and `--dry-run` pass                                                  |
+| `wsl`                                   | `--unregister`, which deletes a Linux distribution with all its files                                                                                             |
 | `cmd`, `powershell`, `pwsh`             | A command in quotes that deletes a folder with all it holds, such as `cmd /c "rmdir /s /q old"`                                                                   |
 
 - The same words count behind `npx`, `pnpm exec`, `bunx`, `bundle exec`, `php` and `python`.
@@ -45,7 +49,7 @@ Git cannot bring this data back, so guard-bash asks before these commands. It ne
 
 ### Details
 
-guard-bash parses the command line the way a shell would, through quotes, escapes, here-documents, substitutions, brace expansion, chains and pipes, and through wrappers such as `sudo`, `env`, `xargs`, `timeout`, `npx`, `cross-env`, `dotenv`, `env-cmd` and `bash -c`. Then it judges each simple command. [ADR-0015](adr/0015-hook-runtime.md) has the reasons.
+guard-bash parses the command line the way a shell would, through quotes, escapes, here-documents, substitutions, brace expansion, chains and pipes, and through wrappers such as `sudo`, `env`, `xargs`, `timeout`, `npx`, `cross-env`, `dotenv`, `env-cmd`, `wsl` and `bash -c`. Then it judges each simple command. [ADR-0015](adr/0015-hook-runtime.md) has the reasons.
 
 A relative delete target is judged from the session's folder and from every folder a `cd`, `chdir` or `pushd` earlier in the same command line may move to, so `rm -r ../my-project` and `cd .. && rm -r my-project` are denied. Home and the project are protected under their real paths too, such as `/private/tmp/…` for `/tmp/…` on macOS. After a `cd` to a folder a variable decides, a relative recursive delete asks.
 
