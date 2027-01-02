@@ -56,23 +56,20 @@ function changesOf(stdout: string): readonly { readonly kind: string }[] {
 }
 
 describe('init composes with Superpowers and Spec Kit where --with names them (#39, ADR-0008)', () => {
-  it('asks nothing about them, records nothing and names the flag last of all', async () => {
+  it('asks nothing about them, records nothing and says last of all where the extras are', async () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runInit(dir, [], { interactive: true, answers: ['medium', true] });
     expect([result.code, result.asked.slice(1)]).toEqual([0, ['Write these files?']]);
     expect(Object.hasOwn(configOf(dir), 'compose')).toBe(false);
-    expect(result.stdout).not.toContain('Add Superpowers');
-    expect(result.stdout).not.toContain('Add Spec Kit');
-    expect(unfolded(result.stdout)).toMatch(
-      /Superpowers and Spec Kit\. --with adds them, see: [^:]+ --help $/,
-    );
+    expect(result.stdout).not.toMatch(/Superpowers|Spec Kit/);
+    expect(unfolded(result.stdout)).toMatch(/Extras for later are in npx \S+ setup --help\. $/);
   });
 
   it('says nothing of them where the config has made the choice', async () => {
     const { dir } = fixtureCopy('ts-app');
     writeConfig(dir, { superpowers: false, specKit: false });
     const result = await runInit(dir, [], { interactive: true, answers: [true] });
-    expect([result.code, result.stdout.includes('Ready.')]).toEqual([0, true]);
+    expect([result.code, result.stdout.includes('ts-app is ready.')]).toEqual([0, true]);
     expect(result.stdout).not.toMatch(/Superpowers|Spec Kit/);
   });
 

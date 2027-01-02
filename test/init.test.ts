@@ -216,26 +216,30 @@ describe('init, interactive', () => {
     const result = await runInit(dir, [], { interactive: true, answers: ['full', false, true] });
     expect([result.code, result.stderr]).toEqual([0, '']);
     const order = [
-      'Tokens: what Claude reads in every session.',
+      'setup in ts-app',
+      'Tokens count what Claude reads when a session starts.',
       '[? How much would you like?',
       '[? Run npm run test each time Claude wants to stop?',
       'your own lines stay as they are',
       '[? Write these files?]',
-      'Ready.',
+      'ts-app is ready.',
       'Start Claude Code, or start it again if it is open',
       '/start',
-      'Optional, by others: Superpowers and Spec Kit.',
+      'Extras for later are in',
     ];
     const positions = order.map((text) => result.transcript.indexOf(text));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
-    expect(result.asked[0]).toContain('small   notes for Claude, guards, memory - up to 1,500 tokens');
-    expect(result.asked[0]).toContain('full    medium + double code and test checks - up to 4,500 tokens');
+    expect(result.asked[0]).toContain('small   the basics: notes, guards, memory - up to 1,500 tokens');
+    expect(result.asked[0]).toContain(
+      'full    all that, and test and double-code checks - up to 4,500 tokens',
+    );
     expect(JSON.parse(read(dir, CONFIG))).toMatchObject({ preset: 'full' });
   });
 
   it('asks before it shows the plan of a project git cannot undo, and stops on a no', async () => {
     const { dir } = fixtureCopy('ts-app');
+    writeFileSync(path.join(dir, 'CLAUDE.md'), '# Mine\n');
     const before = projectText(dir);
     const answers = ['medium', false];
     const result = await runInit(dir, [], { interactive: true, git: 'not-a-repo', answers });

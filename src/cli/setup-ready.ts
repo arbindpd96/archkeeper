@@ -1,5 +1,6 @@
+import path from 'node:path';
 import type { Brand } from '../core/brand.js';
-import { CODE_INTELLIGENCE, type CodeIntelligence, pluginInstallLine } from '../core/code-intelligence.js';
+import { CODE_INTELLIGENCE, pluginInstallLine } from '../core/code-intelligence.js';
 import { npxLine } from '../core/command-words.js';
 import type { ComposeTool } from '../core/compose-schema.js';
 import { lockFilePath } from '../core/lock.js';
@@ -11,16 +12,16 @@ import { toolsLeft } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import { startCommand } from './init-report.js';
 import type { InitRun } from './init-run.js';
-import { sandboxSettingsFile } from './init-sandbox.js';
 import { nextSteps, type Step } from './look/blocks.js';
 import { beside, fold, toned } from './look/lines.js';
 import { building } from './look/motion.js';
 import { type Theme, within } from './look/theme.js';
-import { numberedSteps, sidecarLines } from './plan-lines.js';
+import { numberedSteps } from './plan-lines.js';
 import type { Planned } from './run.js';
 import { writingGate } from './setup-screens.js';
 
 const POINT = 2;
+const BUILD_FIRST = 'Build your first feature: type in Claude Code';
 const LANGUAGES: Readonly<Record<Stack, string>> = { ts: 'TypeScript and JavaScript', python: 'Python' };
 
 /** A file of the user's with the kit's version beside it. */
@@ -34,15 +35,16 @@ interface WaitingFile {
 export interface Ready {
   readonly steps: readonly Step[];
   readonly waiting: readonly WaitingFile[];
-  /** Kit versions of JSON files that wait for another reason, which has a remedy of its own. */
+  /** JSON files that could take no lines, which have a remedy of their own. */
   readonly waitingJson: readonly string[];
   /** Steps that come only with a reason, such as a linter's missing packages. */
   readonly more: readonly string[];
   /** Tools by others that the config composes with and nobody has added yet. */
   readonly tools: readonly ComposeTool[];
-  readonly languages: readonly CodeIntelligence[];
-  readonly offersSandbox: boolean;
-  readonly offersTools: boolean;
+  /** Where the files are as they were before, when setup changed any. */
+  readonly backup: string | undefined;
+  /** Whether to say where the extras are, which comes once, with the first setup of a project. */
+  readonly namesExtras: boolean;
 }
 
 function pointed(theme: Theme, lines: readonly string[]): string[] {
@@ -50,26 +52,28 @@ function pointed(theme: Theme, lines: readonly string[]): string[] {
   return lines.flatMap((line) => beside(theme.signs.note, POINT, fold(room, line)));
 }
 
-function waitingLines(
-  theme: Theme,
-  { waiting, waitingJson }: Ready,
-  { sidecarSuffix, ...brand }: Brand,
-): string[][] {
-  const files = waiting.map(({ file, isChanged }) => [
-    ...fold(theme, toned('look', file)),
-    ...fold(
-      theme,
-      `${isChanged ? '' : 'Yours is unchanged. '}Ours is next to it and ends in ${sidecarSuffix}.`,
-    ),
-  ]);
-  const how = [
-    ...fold(theme, 'Take what you want from ours, delete it, then run:'),
+function waitingLines(theme: Theme, { waiting, waitingJson }: Ready, { sidecarSuffix }: Brand): string[][] {
+  const ours = `Ours is next to it and ends in ${sidecarSuffix}.`;
+  const then = (words: string): string[] => [
+    ...fold(theme, words),
     ...fold(theme, toned('command', npxLine('update'))),
   ];
-  const json = sidecarLines(waitingJson, { ...brand, sidecarSuffix }).flatMap((line) =>
-    fold(theme, line.trim()),
-  );
-  return [...files, ...(files.length === 0 ? [] : [how]), json];
+  const files = waiting.map(({ file, isChanged }) => [
+    ...fold(theme, toned('look', file)),
+    ...fold(theme, `${isChanged ? '' : 'Yours is unchanged. '}${ours}`),
+  ]);
+  const json = waitingJson.map((file) => [
+    ...fold(theme, toned('look', file)),
+    ...fold(theme, `We could not add our lines: it is a link, a folder or not plain text. ${ours}`),
+  ]);
+  return [
+    ...files,
+    ...(files.length === 0 ? [] : [then('Take what you want from ours, delete it, then run:')]),
+    ...json,
+    ...(json.length === 0
+      ? []
+      : [then('You can keep both. To let us add them, make yours a plain file, delete ours, then run:')]),
+  ];
 }
 
 function toolLines(theme: Theme, { name, commands, warning }: ComposeTool): string[] {
@@ -82,41 +86,33 @@ function toolLines(theme: Theme, { name, commands, warning }: ComposeTool): stri
   return beside(theme.signs.note, POINT, lines);
 }
 
-function optional(theme: Theme, sentence: string, command: string): string[] {
-  return [...fold(theme, toned('quiet', sentence)), ...fold(theme, toned('command', command))];
-}
-
-/** Everything below the finished gate: the steps, what waits for a decision, and what is optional, last of all. */
+/** Everything below the finished gate; the extras come last, in a quiet sentence, so that the steps stay in sight. */
 export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][] {
-  const { steps, more, tools, languages, offersSandbox, offersTools } = ready;
+  const { steps, more, tools, backup, namesExtras } = ready;
   return [
     nextSteps(theme, steps),
     ...waitingLines(theme, ready, brand),
     pointed(theme, more),
     ...tools.map((tool) => toolLines(theme, tool)),
-    ...languages.map((known) =>
-      optional(
-        theme,
-        `Optional: Claude can jump to definitions in ${known.language}. It needs ${known.binary} on this computer. ` +
-          'Then type in Claude Code:',
-        pluginInstallLine(known),
-      ),
-    ),
-    offersSandbox
-      ? optional(
-          theme,
-          'Optional: the sandbox limits what commands can reach. Type in Claude Code:',
-          '/sandbox',
-        )
-      : [],
-    offersTools
-      ? optional(
-          theme,
-          'Optional, by others: Superpowers and Spec Kit. --with adds them, see:',
-          `${npxLine('setup')} --help`,
-        )
-      : [],
+    backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)]),
+    namesExtras ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`)) : [],
   ];
+}
+
+/** What `setup --help` says about the extras, which setup's last screen only points to. */
+export function extrasHelp(): string {
+  const languages = Object.values(LANGUAGES);
+  const plugins = CODE_INTELLIGENCE.filter(({ language }) => languages.includes(language));
+  return [
+    '',
+    'Extras for later, to type in Claude Code:',
+    '  /sandbox',
+    '      limits what commands can reach; not on Windows',
+    ...plugins.flatMap((plugin) => [
+      `  ${pluginInstallLine(plugin)}`,
+      `      jumps to definitions in ${plugin.language}; needs ${plugin.binary} on this computer`,
+    ]),
+  ].join('\n');
 }
 
 // What a commit may take up depends on what was there before: `git add -A` would also take what nobody has looked at.
@@ -134,44 +130,29 @@ export interface Ended {
   readonly before: GitState;
   readonly sidecars: readonly string[];
   readonly more: readonly string[];
+  readonly backup: string | undefined;
 }
 
-// The offers come once, with the first setup of a project.
-function offers(run: InitRun, { existing, stack }: Planned): Pick<Ready, 'languages' | 'offersSandbox'> {
-  if (existing !== undefined) return { languages: [], offersSandbox: false };
-  const { home, terminal } = run.session.context;
-  const names = stack.map((id) => LANGUAGES[id]);
-  return {
-    languages: CODE_INTELLIGENCE.filter(({ language }) => names.includes(language)),
-    offersSandbox: terminal.platform !== 'win32' && sandboxSettingsFile(run.rootReal, home) === undefined,
-  };
-}
-
-function readyOf(run: InitRun, planned: Planned, { before, sidecars, more }: Ended): Ready {
+function readyOf(run: InitRun, planned: Planned, { before, sidecars, more, backup }: Ended): Ready {
   const { brand, rootReal, session } = run;
-  const json = [SETTINGS_FILE, MCP_FILE].map((file) => `${file}${brand.sidecarSuffix}`);
-  const waiting = sidecars
-    .filter((sidecar) => !json.includes(sidecar))
-    .map((sidecar) => sidecar.slice(0, -brand.sidecarSuffix.length))
-    .map((file) => ({ file, isChanged: planned.plan.writes.has(file) }));
-  const start = startCommand([...planned.tree.keys()]);
+  const files = sidecars.map((sidecar) => sidecar.slice(0, -brand.sidecarSuffix.length));
+  const isJson = (file: string): boolean => file === SETTINGS_FILE || file === MCP_FILE;
+  const command = startCommand([...planned.tree.keys()]);
   return {
     steps: [
       ...gitSteps(before, session.context.gitState(rootReal), brand),
       { label: 'Start Claude Code, or start it again if it is open', command: 'claude' },
-      ...(start === undefined ? [] : [{ label: 'Type in Claude Code', command: start }]),
+      ...(command === undefined ? [] : [{ label: BUILD_FIRST, command }]),
     ],
-    waiting,
-    waitingJson: sidecars.filter((sidecar) => json.includes(sidecar)),
+    waiting: files
+      .filter((file) => !isJson(file))
+      .map((file) => ({ file, isChanged: planned.plan.writes.has(file) })),
+    waitingJson: files.filter(isJson),
     more,
     tools: toolsLeft(planned, session.catalog.compose),
-    ...offers(run, planned),
-    offersTools: !hasChosenTools(run, planned),
+    backup,
+    namesExtras: planned.existing === undefined,
   };
-}
-
-function hasChosenTools({ flags }: InitRun, { existing }: Planned): boolean {
-  return flags.with !== undefined || flags.installSuperpowers === true || existing?.raw.compose !== undefined;
 }
 
 /** Tells a person what to do next; a newcomer's `--guided` run ends with its own three plain steps instead. */
@@ -183,9 +164,8 @@ export function showReady(run: InitRun, planned: Planned, ended: Ended): void {
     show(...readyBlocks(theme, ready, run.brand));
     return;
   }
-  const only = { ...ready, steps: [], languages: [], offersSandbox: false, offersTools: false };
   show(
-    ...readyBlocks(theme, only, run.brand),
+    ...readyBlocks(theme, { ...ready, steps: [], namesExtras: false }, run.brand),
     numberedSteps(guided).map((line) => line.trim()),
   );
 }
@@ -203,11 +183,12 @@ export async function writeInPerson(
   const isOurs = (file: string): boolean => file.startsWith(`${brand.stateDir}/`);
   const files = planned.written.filter((file) => !isOurs(file));
   const replaced = files.filter((file) => typeof planned.plan.expected.get(file) === 'string').length;
+  const written = { folder: path.basename(run.root), files: files.length, replaced, waiting };
   const stage = { theme, rows: terminal.rows, write: output.stdout, keyboard: process.stdin };
   return building(
     stage,
     files.length,
-    (scene) => writingGate(theme, scene, { files: files.length, replaced, waiting }, brand),
+    (scene) => writingGate(theme, scene, written, brand),
     (report) => {
       let done = 0;
       return apply((file) => {

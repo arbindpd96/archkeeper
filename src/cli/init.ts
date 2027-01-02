@@ -40,7 +40,8 @@ import { planProject, previousLock } from './install.js';
 import { projectView } from './project-view.js';
 import { goOnWithChecks } from './relaxed-checks.js';
 import { renderProject } from './render-project.js';
-import { sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
+import { asksForSize, sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
+import { extrasHelp } from './setup-ready.js';
 import { sizeGate } from './setup-screens.js';
 import { askSize, goAheadInPerson, sayStopped } from './setup-talk.js';
 import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -164,7 +165,7 @@ async function choosePreset(run: InitRun, existing: ExistingConfig | undefined):
   const { asking, session, brand } = run;
   const known = run.flags.preset ?? existing?.config.preset;
   if (known !== undefined || !asking.interactive) return known ?? session.catalog.defaultPreset;
-  asking.report.show(sizeGate(asking.report.theme, brand));
+  asking.report.show(sizeGate(asking.report.theme, path.basename(run.root), brand));
   return askSize(asking, session.catalog);
 }
 
@@ -182,9 +183,9 @@ async function goAhead(
 }
 
 // Whoever is not asked for the size sees at least which command runs, and where.
-function showWhere({ asking, flags, root, brand }: InitRun, existing: ExistingConfig | undefined): void {
-  const asksSize = asking.interactive && flags.preset === undefined && existing === undefined;
-  if (asksSize && flags.guided !== true) return;
+function showWhere(run: InitRun, existing: ExistingConfig | undefined): void {
+  if (asksForSize(run, existing)) return;
+  const { asking, root, brand } = run;
   const { theme, show } = asking.report;
   show(mark(theme, WORDS.setup, path.basename(root), brand));
 }
@@ -254,6 +255,7 @@ export const setupInit: CommandSetup = (command, session) => {
       'strict asks before a push, publish or release, normal (default) does not; relaxed lets your checks run unasked',
     )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
+    .addHelpText('after', extrasHelp)
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startInit(session, flags)));
     });

@@ -166,12 +166,21 @@ describe('init --guided on a terminal', () => {
 
   it('says in one sentence how to get git before it asks to go on without, which a plain init does not', async () => {
     const setup = { interactive: true, git: 'not-a-repo', answers: ['', false] } as const;
-    const ran = await runInit(tempDir(), ['--guided', '--preset', 'small'], setup);
+    const [dir, other] = [tempDir(), tempDir()];
+    for (const folder of [dir, other]) writeFiles(folder, { 'CLAUDE.md': '# Mine\n' });
+    const ran = await runInit(dir, ['--guided', '--preset', 'small'], setup);
     const sentence = 'To be able to undo any change, answer No, run git init here, ';
     expect(unfolded(ran.transcript)).toMatch(new RegExp(`${sentence}[^?]+\\. \\[\\? Go on anyway\\?\\]`));
     expect([ran.code, ran.asked]).toEqual([1, [BUILDING, 'Go on anyway?']]);
-    const plain = await runInit(tempDir(), ['--preset', 'small'], { ...setup, answers: [false] });
+    const plain = await runInit(other, ['--preset', 'small'], { ...setup, answers: [false] });
     expect(plain.stdout).not.toContain('git init');
+  });
+
+  it('names git init in the plan, and asks nothing about git, in an empty folder', async () => {
+    const setup = { interactive: true, git: 'not-a-repo', answers: ['', true] } as const;
+    const ran = await runInit(tempDir(), ['--guided', '--preset', 'small'], setup);
+    expect([ran.code, ran.asked]).toEqual([0, [BUILDING, 'Write these files?']]);
+    expect(unfolded(ran.stdout)).toContain('type git init to be able to undo later changes');
   });
 
   it('takes --stop-check as the answer to the tracking question, and does what it does with full', async () => {
@@ -257,7 +266,7 @@ describe('the guided first task', () => {
     expect(ran.code).toBe(0);
     expect(ran.asked[0]).toContain(TRACKING);
     expect(configOf(dir).modules).toBeUndefined();
-    expect(ran.stdout).toContain('Type in Claude Code\n      /start\n');
+    expect(ran.stdout).toContain('type in Claude Code\n      /start\n');
     expect(ran.stdout).not.toContain('Say: start');
   });
 

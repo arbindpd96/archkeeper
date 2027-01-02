@@ -25,7 +25,8 @@ import {
 } from './plan-lines.js';
 import { foreignWarnings } from './plugin-offer.js';
 import { newCheckWarnings } from './relaxed-checks.js';
-import { planGate } from './setup-screens.js';
+import type { ExistingConfig } from './project-config.js';
+import { everyFile, planPage } from './setup-screens.js';
 import { clashWarnings } from './slash-clashes.js';
 import { agreementWarnings, type StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
@@ -116,25 +117,38 @@ export function sayPlan(run: InitRun, planned: InitPlanned): void {
   if (run.flags.installSuperpowers === true) say(installPlanLine(run.session.catalog.compose.superpowers));
 }
 
-/** Prints every file of the plan, one to a line, with the parts that were left out and why. */
-export function sayEveryFile(run: InitRun, planned: InitPlanned): void {
-  const { say } = run.asking.report;
-  const every = { ...run, flags: { ...run.flags, verbose: true } };
-  say();
-  for (const line of [...planListing(every, planned), ...droppedLines(planned.dropped)]) say(line);
+/** Shows a person every file of the plan, one to a row, with the parts that were left out and why. */
+export function showEveryFile(run: InitRun, planned: InitPlanned): void {
+  const { theme, show } = run.asking.report;
+  const state = stateLines(planned.written, run.brand).map((line) => line.trim().replace(/^and /, ''));
+  show(
+    everyFile(theme, summarizePlan(planned.plan), [
+      ...planned.lintLeft.map(({ file }) => ({ label: 'Kept', text: `${file} stays as it is` })),
+      ...state.map((text) => ({ label: 'Also', text })),
+      ...planned.dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })),
+    ]),
+  );
 }
 
-/** Shows the plan to a person: the gate with at most ten rows, and every file as well with `--verbose`. */
-export function showPlan(run: InitRun, planned: InitPlanned): void {
-  const { theme, show } = run.asking.report;
+/** Whether setup begins with the gate and the question about the size, which a given size or a config answers. */
+export function asksForSize({ asking, flags }: InitRun, existing: ExistingConfig | undefined): boolean {
+  return asking.interactive && flags.guided !== true && flags.preset === undefined && existing === undefined;
+}
+
+/** Shows the plan to a person in a few rows, and every file with what stays out and why as well with `--verbose`. */
+export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void {
+  const { theme, show, say } = run.asking.report;
   const installs = run.flags.installSuperpowers === true;
   const notes = [
     ...formatLines(planned, run.brand),
     ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
   ];
+  const words = { isNamed: !asksForSize(run, planned.existing), git };
   show(
-    planGate(theme, summarizePlan(planned.plan), run.brand),
+    ...planPage(theme, summarizePlan(planned.plan), words, run.brand),
     notes.flatMap((note) => fold(theme, note.trim())),
   );
-  if (run.flags.verbose === true) sayEveryFile(run, planned);
+  if (run.flags.verbose !== true) return;
+  showEveryFile(run, planned);
+  for (const line of lintLines(run, planned.lintLeft)) say(line);
 }
