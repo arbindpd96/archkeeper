@@ -61,8 +61,11 @@ function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {
   return renamed.length === 0 ? [] : [['renamed', 'yellow', renamed.join(', ')]];
 }
 
-// A sidecar written now has its conflict row, and one the user edited has a kept row that says the kit holds back.
-function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
+/**
+ * A row for each file that waits from before, or with a conflict that git left.
+ * A sidecar written now has its conflict row, and one the user edited has a kept row that says the kit holds back.
+ */
+export function waitingNotices(planned: Pick<UpdatePlanned, 'plan'>, brand: Brand): Notice[] {
   const { ops } = planned.plan;
   const shown = new Set(
     ops
