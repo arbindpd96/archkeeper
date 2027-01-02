@@ -2,10 +2,14 @@ import { npxLine, WORDS } from '../core/command-words.js';
 import { fold, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 
+/** The pattern of a command of ours in a sentence, with the value of each option that takes one. */
+export const OURS =
+  `${npxLine()}(?:@latest)?(?: (?:${Object.values(WORDS).join('|')}|import` +
+  '|(?:on|off|--(?:agents|parts|permissions|preset|restore|skills|stack)) \\S*[^\\s.,;:)"]|--[\\w-]+|<\\w+>))*';
+
 const COMMAND = new RegExp(
   // Not behind a letter or a slash, where it is a part of a file's name.
-  `(?<![\\w./-])"?(${npxLine()}(?: (?:${Object.values(WORDS).join('|')}|import|(?:on|off|--skills) [\\w<>-]+|--[\\w-]+|<\\w+>))*` +
-    '|git restore [\\w./-]+|claude plugin disable [\\w@.-]+ --scope project)"?',
+  `(?<![\\w./-])"?(${OURS}` + '|git restore [\\w./-]+|claude plugin disable [\\w@.-]+ --scope project)"?',
 );
 
 /** A text that ends like a sentence. */

@@ -108,7 +108,7 @@ async function checkRefusal(project: Project, older: InstalledKit): Promise<void
     const ran = await project.kit(older, command, '--yes');
     expect(ran.code, command).toBe(1);
     expect(ran.stderr, command).toContain(`newer than this one (${older.version})`);
-    expect(ran.stderr, command).toContain(`upgrade ${BRAND.npmName} (npx ${BRAND.npmName}@latest)`);
+    expect(ran.stderr, command).toContain(`npx ${BRAND.npmName}@latest`);
   }
   expect((await project.kit(older, 'doctor')).code).toBe(1);
   expect(isSame(before, snapshot(project.dir))).toBe(true);

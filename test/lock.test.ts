@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NEWEST_LINE } from '../src/core/command-words.js';
 import { LockError } from '../src/core/errors.js';
 import { contentHash, HASH } from '../src/core/hash.js';
 import { JSON_KEY } from '../src/core/json-keys.js';
@@ -236,7 +237,7 @@ describe('an untrusted lock', () => {
     const error = lockError(lockText((json) => (json.lockfileVersion = 2)));
     expect(error.location).toBe('lockfileVersion');
     expect(error.message).toContain('2 is newer than this Acme Kit understands (1)');
-    expect(error.message).toContain('npx acmekit@latest');
+    expect(error.message).toContain(`to upgrade, run ${NEWEST_LINE}`);
   });
 
   it('refuses to run under a kit older than the one that wrote the lock', () => {

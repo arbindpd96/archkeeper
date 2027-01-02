@@ -1,5 +1,6 @@
 import type * as z from 'zod/mini';
 import { BRAND, type Brand } from './brand.js';
+import { UPGRADE_HINT } from './command-words.js';
 import { type Finding, LockError } from './errors.js';
 import { checkSchema } from './issues.js';
 import { isRecord, parseJson } from './json.js';
@@ -160,9 +161,8 @@ function rawLock(text: string, file: string): Record<string, unknown> {
   return parsed.value;
 }
 
-function upgrade(file: string, location: string, problem: string, brand: Brand): LockError {
-  const hint = `upgrade ${brand.displayName} (npx ${brand.npmName}@latest) and run it again`;
-  return new LockError({ file, location, problem, hint });
+function upgrade(file: string, location: string, problem: string): LockError {
+  return new LockError({ file, location, problem, hint: UPGRADE_HINT });
 }
 
 // A newer lock format, or a lock from a newer kit, must never be rewritten by this one (ADR-0014).
@@ -170,13 +170,13 @@ function refuseNewer(raw: Record<string, unknown>, kit: KitId, file: string, bra
   const { lockfileVersion: version, kit: writer } = raw;
   if (typeof version === 'number' && Number.isInteger(version) && version > LOCKFILE_VERSION) {
     const problem = `${String(version)} is newer than this ${brand.displayName} understands (${String(LOCKFILE_VERSION)})`;
-    throw upgrade(file, 'lockfileVersion', problem, brand);
+    throw upgrade(file, 'lockfileVersion', problem);
   }
   const written = (writer as { version?: unknown } | undefined)?.version;
   if (typeof written !== 'string' || !SEMVER.test(written)) return;
   if (compareVersions(written, kit.version) <= 0) return;
   const problem = `was written by ${brand.displayName} ${written}, newer than this one (${kit.version})`;
-  throw upgrade(file, 'kit.version', problem, brand);
+  throw upgrade(file, 'kit.version', problem);
 }
 
 // The lock `raw`, parsed from `text`, holds, its format migrated in memory first; or why the schema refuses it.

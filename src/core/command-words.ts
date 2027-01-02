@@ -20,3 +20,6 @@ export function npxLine(command?: keyof typeof WORDS, ...rest: readonly string[]
 
 /** The command line that opens the newest version, also where npx has an older one in its cache. */
 export const NEWEST_LINE = `npx ${BRAND.npmName}@latest`;
+
+/** The way out for a version older than the one that set the project up. */
+export const UPGRADE_HINT = `to upgrade, run ${NEWEST_LINE}`;
