@@ -1,14 +1,6 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lightnessRows, staleNumber } from '../scripts/readme-numbers.mjs';
-import { REPO_ROOT, tempDir, writeFiles } from './helpers.js';
-
-interface Budgets {
-  readonly tarball: { readonly maxBytes: number };
-  readonly runtimeDependencies: { readonly max: number };
-  readonly alwaysOnContext: { readonly small: number; readonly medium: number; readonly full: number };
-}
+import { tempDir, writeFiles } from './helpers.js';
 
 function readmeWith(row: string): string {
   const root = tempDir();
@@ -17,21 +9,7 @@ function readmeWith(row: string): string {
   return root;
 }
 
-describe('the README’s Lightness table (#48)', () => {
-  const budgets = JSON.parse(readFileSync(path.join(REPO_ROOT, 'budgets.json'), 'utf8')) as Budgets;
-  const { small, medium, full } = budgets.alwaysOnContext;
-
-  it('has a row for each number the scripts measure, with the limit in budgets.json', () => {
-    const limits = [...lightnessRows(REPO_ROOT)].map(([label, row]) => [label, row.limit]);
-    expect(limits).toEqual([
-      ['npm package', budgets.tarball.maxBytes / 1000],
-      ['Runtime dependencies', budgets.runtimeDependencies.max],
-      ['Loaded into every session, `small`', small],
-      ['Loaded into every session, `medium`', medium],
-      ['Loaded into every session, `full`', full],
-    ]);
-  });
-
+describe('a README’s Lightness table (#48)', () => {
   it('reads only its own section', () => {
     expect([...lightnessRows(readmeWith('| Size | about 1,100 tokens | 1,500 tokens |'))]).toEqual([
       ['Size', { now: 1100, limit: 1500 }],

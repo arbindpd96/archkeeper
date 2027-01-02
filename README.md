@@ -98,23 +98,29 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file for Claude to use. Off until you turn it on.
 - **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md),** two tools by other people, which you don't need: a plugin with planning, testing and code review skills, and a tool for writing a spec before the code. `init` can install them after a yes.
 
-## Lightness
+## Measured
 
-|                                     | Now                | Limit        |
-| ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 350 kB       | 350 kB       |
-| Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,482 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 2,229 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,479 tokens | 4,500 tokens |
+<!-- measured:begin -->
+<!-- prettier-ignore-start -->
 
-What is loaded into every session costs tokens each time and leaves less room for your work. Our tests fail above a limit. A token is about four characters. About 125 of the tokens in each row count only if you have the plugin. Your own rules come on top.
+**A script writes these numbers, and the bad ones stay in.** Version 0.3.2, 1 January 2027. [How we measure](benchmarks/README.md#the-numbers-in-the-readme) · [All numbers](benchmarks/results/numbers.json)
+
+| What we measured | Result | What it means for you |
+| --- | ---: | --- |
+| Everyday commands left alone | **1,559 of 1,599** | Build, test and other scripts of 17 public projects. You are asked before 7, and 33 are blocked: 31 of those delete a folder with `rm -rf`, which [you can allow](docs/guards.md#options). |
+| Projects the same after you remove it | **24 of 25** | Set up in 25 public projects, then removed. It edited 81 files of theirs; 1 came back different, by 1 byte in all. Only a backup stays, in a folder that git ignores. |
+| Read by Claude at every start | **2,229 tokens** | About 1.1% of a session that holds 200,000. The smallest setup takes 1,482, the largest 2,479. Estimated: four characters are one token. |
+| Wait before each command Claude runs | **48 ms** | A second has 1,000. Node.js alone needs 38 of them to start. Timed on a computer with macOS (arm64), Node.js 26.5.1. |
+| Download | **346 kB** | No other package comes with it. It adds 57 files to a small project; 29 are its own records, for updates and removal. |
+
+**Does Claude work better with it?** Not measured yet. The tasks and [the rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) are public. We will publish the result, whatever it shows.
+
+<!-- prettier-ignore-end -->
+<!-- measured:end -->
 
 ## Questions
 
 **Does it send my code anywhere?** No, and it has no telemetry. Its scripts can start your own tools and tests, which may use the network. So may other tools you add, such as Superpowers.
-
-**Does it make Claude's work better?** Not measured yet. The [benchmark](benchmarks/README.md) is built, and we will publish its result, whatever it shows.
 
 ## Read more
 
