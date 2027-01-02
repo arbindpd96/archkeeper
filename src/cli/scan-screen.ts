@@ -6,11 +6,11 @@ import { inQuotes } from '../core/shown.js';
 import { type InspectReport, SANDBOX } from './inspect-report.js';
 import { mark } from './look/banner.js';
 import { badge, finding, type Kind, rows } from './look/blocks.js';
-import { fold, page, shortened, toned } from './look/lines.js';
+import { fold, page, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { meaningOf, OURS, wholeMeaning } from './scan-words.js';
+import { shortFolder } from './screen.js';
 
-const LONGEST_FOLDER = 24;
 const SHOWN = 5;
 const PLAIN_PATH = /^[A-Za-z0-9._/:~-]+$/;
 const PLAIN_WINDOWS_PATH = /^[A-Za-z0-9._/\\:~-]+$/;
@@ -45,7 +45,7 @@ export interface ScanScreen {
 export function scanPage(theme: Theme, report: InspectReport, screen: ScanScreen): string {
   const { folder, verbose, brand } = screen;
   return page(
-    mark(theme, 'scan', shortened(theme, folder, LONGEST_FOLDER), brand),
+    mark(theme, 'scan', shortFolder(theme, folder), brand),
     report.startedInside ? startedInside(theme) : [],
     verdict(theme, report),
     ...(verbose ? everything(theme, report) : firstFindings(theme, report, screen)),

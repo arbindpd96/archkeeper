@@ -66,11 +66,12 @@ describe('the question about commands that run without asking', () => {
     const edits = { 'format-on-edit': { commands: [['node', 'x.js']] } };
     const dir = sent(edits, { test: 'vitest run' }, 'medium');
     const first = await runInit(dir, [], { interactive: true, answers: [false] });
-    expect(first.stdout).toContain(`${npxLine('setup', '--parts', '-format-on-edit')}\n`);
+    const leaveOut = npxLine('setup', '--parts', '-format-on-edit');
+    expect(first.stdout).toContain(`   To set up without it, run:\n   ${leaveOut}\n`);
     expect((await runInit(dir, ['--yes'])).code).toBe(0);
     const later = await runInit(dir, [], { ...LATER, answers: [false] });
     expect(later.asked).toEqual([UNASKED_QUESTION]);
-    expect(later.stdout).not.toContain('To set up without it');
+    expect(later.stdout).not.toContain('To set up without');
     expect(later.stderr).toContain('run "node x.js" after each edit Claude makes');
   });
 
@@ -112,7 +113,7 @@ describe('the question about commands that run without asking', () => {
     expect([no.code, no.asked, no.defaults]).toEqual([1, [THESE_QUESTION], [false]]);
     expect(projectText(dir)).toBe(before);
     const leaveOut = ['--parts', '-format-on-edit,-stop-check'];
-    expect(no.stdout).toContain(`   To set up without it, run:\n   ${npxLine('setup', ...leaveOut)}\n`);
+    expect(no.stdout).toContain(`   To set up without them, run:\n   ${npxLine('setup', ...leaveOut)}\n`);
     const without = await runInit(dir, leaveOut, { interactive: true, answers: [true] });
     expect([without.code, without.asked]).toEqual([0, ['Write these files?']]);
   });
