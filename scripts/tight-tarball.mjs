@@ -2,12 +2,31 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { crc32, gunzipSync, inflateRawSync } from 'node:zlib';
+import { crc32, gunzipSync, gzipSync, inflateRawSync } from 'node:zlib';
 import { exitWith, npm } from './lib.mjs';
 
 const STRONGEST = 12;
 // Deflate, no name, no time, strongest level, unknown system: the same bytes on every machine and in every run.
 const GZIP_HEADER = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 2, 0xff]);
+
+const BLOCK = 512;
+const HOOK = /^package\/dist\/hooks\/[^/]+\.mjs$/;
+/**
+ * The hooks in the order that packs best: all carry the same runtime, which gzip finds again only within 32 kB.
+ * npm's alphabet puts the large guard-bash between them.
+ */
+export const HOOK_ORDER = [
+  'design-values',
+  'duplicates',
+  'format-on-edit',
+  'pre-compact',
+  'session-start',
+  'proof-stop',
+  'memory-stop',
+  'stop-check',
+  'guard-secrets',
+  'guard-bash',
+];
 
 /**
  * Starts libdeflate from its WebAssembly file alone, so the package's own JavaScript never runs.
@@ -56,9 +75,44 @@ export function tightGzip(gzipped, deflate = strongDeflate) {
   return tight;
 }
 
+/** Splits a tar archive into its files, each with its headers, and the zeros that end it. */
+function tarFiles(tar) {
+  const files = [];
+  let start = 0;
+  for (let at = 0; at < tar.length && tar[at] !== 0;) {
+    if (tar.toString('latin1', at + 257, at + 262) !== 'ustar') throw new Error('npm packed no tar archive');
+    const name = tar.toString('utf8', at, at + 100).split('\0', 1)[0];
+    const size = parseInt(tar.toString('latin1', at + 124, at + 136), 8);
+    const isFile = tar.toString('latin1', at + 156, at + 157) === '0';
+    at += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
+    // A header of another kind, such as one for a long name, describes the file behind it.
+    if (!isFile) continue;
+    files.push({ name, bytes: tar.subarray(start, at) });
+    start = at;
+  }
+  return { files, end: tar.subarray(start) };
+}
+
+/**
+ * Puts the hooks of a packed tar archive in `HOOK_ORDER`, where the first of them was; a hook the list lacks comes last.
+ * No file changes, and every other one keeps its place.
+ */
+export function hooksInOrder(tar) {
+  const { files, end } = tarFiles(tar);
+  const place = ({ name }) => {
+    const at = HOOK_ORDER.indexOf(path.posix.basename(name, '.mjs'));
+    return at === -1 ? HOOK_ORDER.length : at;
+  };
+  const hooks = files.filter(({ name }) => HOOK.test(name)).toSorted((a, b) => place(a) - place(b));
+  const first = files.findIndex(({ name }) => HOOK.test(name));
+  const others = files.filter(({ name }) => !HOOK.test(name));
+  const ordered = others.toSpliced(Math.max(first, 0), 0, ...hooks);
+  return Buffer.concat([...ordered.map(({ bytes }) => bytes), end]);
+}
+
 /** Replaces the tarball npm packed by the tighter one, and returns its new size, integrity and shasum. */
 export function tightenTarball(file) {
-  const tight = tightGzip(readFileSync(file));
+  const tight = tightGzip(gzipSync(hooksInOrder(gunzipSync(readFileSync(file)))));
   writeFileSync(file, tight);
   return {
     size: tight.length,
