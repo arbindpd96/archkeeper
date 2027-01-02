@@ -19,7 +19,6 @@ export const ORDER = [
   'dist/THIRD_PARTY_LICENSES.md',
   'schema/config.schema.json',
   'schema/lock.schema.json',
-  'schema/module.schema.json',
   'schema/report.schema.json',
   '*',
   'dist/hooks/design-values.mjs',

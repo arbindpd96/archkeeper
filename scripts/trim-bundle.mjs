@@ -23,6 +23,27 @@ export function onlyMarkedLexer() {
   };
 }
 
+const LICENSE_COMMENT = /^\/\*![\s\S]*?\*\//gm;
+
+/**
+ * Keeps a license comment that a library repeats in each of its files only where it first stands.
+ * Empty lines take the place of the others, so a source map of the bundle stays right.
+ */
+export function eachLicenseCommentOnce() {
+  return {
+    name: 'each-license-comment-once',
+    renderChunk(code) {
+      const seen = new Set();
+      const once = code.replace(LICENSE_COMMENT, (comment) => {
+        if (seen.has(comment)) return comment.replace(/[^\n]/g, '');
+        seen.add(comment);
+        return comment;
+      });
+      return once === code ? null : { code: once, map: null };
+    },
+  };
+}
+
 const CORE_SOURCE = /[\\/]src[\\/]core[\\/].*\.ts$/;
 const DESCRIBING = new Set(['described', 'listOf']);
 

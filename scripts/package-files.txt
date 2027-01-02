@@ -78,5 +78,4 @@ packs/languages/typescript/rules/javascript.md
 packs/languages/typescript/rules/typescript.md
 schema/config.schema.json
 schema/lock.schema.json
-schema/module.schema.json
 schema/report.schema.json
