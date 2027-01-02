@@ -145,15 +145,17 @@ export function updateWarnings(
 /**
  * Asks before update writes: about guards it would take out, commands the hooks would run, then for the yes.
  * It also asks about check commands that would newly run without a prompt, which no scripted update may add.
+ * `confirm` asks for that last yes, which a screen words itself.
  */
 export async function goAheadUpdate(
   run: UpdateRun,
   planned: UpdatePlanned,
   agreement: StopAgreement | undefined,
+  confirm = () => confirmApply(run.asking, run.command),
 ): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
   if (!(await goOnWithChecks(run, planned, false))) return false;
   const commands = askedCommandWarnings(planned, run.brand, agreement);
   if (!(await goOnWithCommands(run.asking, commands))) return false;
-  return confirmApply(run.asking, run.command);
+  return confirm();
 }

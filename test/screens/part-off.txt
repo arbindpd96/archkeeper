@@ -1,0 +1,43 @@
+== 40 columns, plain
+   + knowledge is off. What you wrote
+   stays.
+   The files as they were:
+   .‹name›/local/backup/2027-01-0
+   2
+
+   Commit, then start Claude Code
+   again.
+
+== 40 columns, colour
+   ‹bold green›✓ knowledge is off. What you wrote‹/›
+   ‹bold green›stays.‹/›
+   The files as they were:
+   ‹bold›.‹name›/local/backup/2027-01-0‹/›
+   ‹bold›2‹/›
+
+   Commit, then start Claude Code
+   again.
+
+== 80 columns, plain
+   + knowledge is off. What you wrote stays.
+   The files as they were: .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code again.
+
+== 80 columns, colour
+   ‹bold green›✓ knowledge is off. What you wrote stays.‹/›
+   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.
+
+== 120 columns, plain
+   + knowledge is off. What you wrote stays.
+   The files as they were: .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code again.
+
+== 120 columns, colour
+   ‹bold green›✓ knowledge is off. What you wrote stays.‹/›
+   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.

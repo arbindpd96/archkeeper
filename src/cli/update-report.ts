@@ -3,7 +3,7 @@ import { configPath } from '../core/config.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CONFLICT_LEFT } from '../core/merge3/marked-conflict.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
-import { condensePlan, type PlanRow, summarizePlan } from '../core/plan-summary.js';
+import { condensePlan, type PathSummary, type PlanRow, summarizePlan } from '../core/plan-summary.js';
 import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
@@ -181,26 +181,35 @@ function rowLines(
 /** The plan update prints: init's short plan, then a row for all that moves, waits, stays or goes. */
 export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[] {
   const { paint } = run.asking.report;
-  const { moves } = planned.plan;
   const verbose = run.flags.verbose === true;
-  const moved = new Set(moves.map((move) => move.from));
-  // A file that git's conflict holds back has its row among those that wait; one that --restore writes has both.
-  const heldBack = new Set(planned.plan.gitConflicts?.filter((file) => !planned.plan.writes.has(file)));
-  const summaries = summarizePlan(planned.plan).filter(({ path }) => !moved.has(path) && !heldBack.has(path));
+  const summaries = plannedPaths(planned);
   const rows = condensePlan(summaries);
   const listed = verbose
     ? planLines(summaries, paint)
     : rows.flatMap((row) => rowLines(row, run.brand, paint, planned.plan.writes));
-  const notices = [
+  const notices = updateNotices(run, planned, verbose);
+  const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
+  const hint = verbose ? [] : verboseHintLines(rows);
+  return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint)), ...hint];
+}
+
+/** The paths of the plan without those that have a row among {@link updateNotices}. */
+export function plannedPaths({ plan }: UpdatePlanned): PathSummary[] {
+  const moved = new Set(plan.moves.map((move) => move.from));
+  // A file that git's conflict holds back has its row among those that wait; one that --restore writes has both.
+  const heldBack = new Set(plan.gitConflicts?.filter((file) => !plan.writes.has(file)));
+  return summarizePlan(plan).filter(({ path }) => !moved.has(path) && !heldBack.has(path));
+}
+
+/** A row for all that moves, waits, stays or goes, each deny or ask rule by name (ADR-0014). */
+export function updateNotices(run: UpdateRun, planned: UpdatePlanned, verbose: boolean): Notice[] {
+  return [
     ...renameNotices(planned),
-    ...moveNotices(moves, verbose),
+    ...moveNotices(planned.plan.moves, verbose),
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),
     ...choiceNotices(run, planned),
   ];
-  const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
-  const hint = verbose ? [] : verboseHintLines(rows);
-  return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint)), ...hint];
 }
 
 /** Prints the run as the one JSON line `update --json` gives, as `schema/report.schema.json` describes it. */

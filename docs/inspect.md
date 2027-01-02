@@ -17,6 +17,8 @@ npx archkeeper inspect Downloads/some-project
 
 ## What the report says
 
+In a terminal you get the first five findings with a short sentence each, and how many more there are. Add `--verbose` to see every finding with its reason and advice. A pipe, a file and CI always get the whole report:
+
 ```text
 Would run (1):
 - at .claude/settings.json:6: a command hook, on SessionStart

@@ -1,0 +1,258 @@
+import { describe, expect, it } from 'vitest';
+import type { Theme } from '../src/cli/look/theme.js';
+import type { Waiting } from '../src/cli/update-conflicts.js';
+import type { UpdatePlanned, UpdateRun } from '../src/cli/update-run.js';
+import { updatePage } from '../src/cli/update-screen.js';
+import { type UpdatedFacts, updatedPage } from '../src/cli/updated-screen.js';
+import { BRAND } from '../src/core/brand.js';
+import type { PlanOp } from '../src/core/plan-types.js';
+import { RESTART_STEP } from '../src/cli/plan-lines.js';
+import { initialisedProject, KIT, runModules, runUpdate } from './init-helpers.js';
+import { projectText } from './install-helpers.js';
+import { plainTheme } from './look-helpers.js';
+import { project } from './modules-same.js';
+import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
+import { edit, NEXT, read } from './update-helpers.js';
+import { inBlock, onKitLine } from './update-merge-paths.js';
+
+const WHY = '.claude/skills/why/SKILL.md';
+const SETTINGS = '.claude/settings.json';
+
+interface Parts {
+  readonly ops?: readonly PlanOp[];
+  readonly writes?: Readonly<Record<string, string | null>>;
+  readonly moves?: readonly { from: string; to: string }[];
+  readonly isNew?: readonly string[];
+  readonly conflicts?: readonly string[];
+  readonly from?: string;
+}
+
+const op = (kind: PlanOp['kind'], path: string, reason = '', entry?: string): PlanOp => ({
+  kind,
+  path,
+  reason,
+  ...(entry === undefined ? {} : { entry }),
+});
+
+function plannedWith({
+  ops = [],
+  writes = {},
+  moves = [],
+  isNew = [],
+  conflicts = [],
+  from = '0.3.2',
+}: Parts) {
+  const plan = {
+    ops,
+    moves,
+    conflicts,
+    writes: new Map(Object.entries(writes)),
+    expected: new Map(isNew.map((file) => [file, null])),
+    lock: { files: new Map(), blocks: new Map() },
+  };
+  const modules = ['base', 'safety', 'proof'];
+  return {
+    ...{
+      plan,
+      modules,
+      from,
+      dropped: [],
+      stack: ['typescript'],
+      lockFormat: undefined,
+      existing: undefined,
+    },
+    next: { config: { preset: 'medium', skills: 'files' } },
+    previousLock: { modules: ['base', 'safety'] },
+    written: Object.keys(writes),
+    tree: new Map(),
+  } as unknown as UpdatePlanned;
+}
+
+const runWith = (flags: UpdateRun['flags'] = {}): UpdateRun =>
+  ({
+    ...{
+      flags,
+      command: 'update',
+      brand: BRAND,
+      kit: { name: 'kit', version: '0.4.0' },
+      rootReal: '/nowhere',
+    },
+    session: { catalog: KIT },
+  }) as unknown as UpdateRun;
+
+const EVERYDAY: Parts = {
+  ops: [
+    op('create', '.claude/rules/new.md'),
+    op('replaceBlock', 'CLAUDE.md'),
+    op('merge', 'AGENTS.md'),
+    op('delete', '.claude/rules/old.md'),
+    op('conflict', WHY),
+    op('sidecar', 'docs/map.md'),
+    op('delete', SETTINGS, 'the kit no longer writes it', 'permissions.deny Bash(rm -rf:*)'),
+    op('skip', SETTINGS, 'diverged: you changed it', 'hooks.Stop a.mjs'),
+  ],
+  writes: {
+    '.claude/rules/new.md': 'a',
+    'CLAUDE.md': 'a',
+    'AGENTS.md': 'a',
+    '.claude/rules/old.md': null,
+    [WHY]: 'a',
+    [SETTINGS]: '{}',
+    [`${BRAND.stateDir}/config.json`]: '{}',
+    [`${BRAND.stateDir}/lock.json`]: '{}',
+  },
+  isNew: ['.claude/rules/new.md'],
+  moves: [{ from: '.oldkit/rules/a.md', to: '.newkit/rules/a.md' }],
+  conflicts: [WHY],
+};
+
+const draw =
+  (parts: Parts, flags: UpdateRun['flags'] = {}) =>
+  (theme: Theme): string =>
+    updatePage(theme, runWith(flags), plannedWith(parts));
+
+const NOTHING_WAITS: Waiting = { sidecars: [], conflicts: [], gitConflicts: [], resolveCommand: '/resolve' };
+const DONE: UpdatedFacts = {
+  changed: true,
+  backup: `${BRAND.stateDir}/local/backup/2027-01-02`,
+  waiting: NOTHING_WAITS,
+  steps: [RESTART_STEP],
+  staysOff: [],
+};
+const WAITS: Waiting = {
+  sidecars: ['docs/map.md.new', `${SETTINGS}${BRAND.sidecarSuffix}`],
+  conflicts: [WHY, 'AGENTS.md.rej', 'CLAUDE.md'],
+  gitConflicts: ['CLAUDE.md'],
+  resolveCommand: '/resolve',
+};
+
+const end =
+  (changed: Partial<UpdatedFacts>) =>
+  (theme: Theme): string =>
+    updatedPage(theme, { ...DONE, ...changed }, BRAND);
+
+checkScreens({
+  'update-plan': draw(EVERYDAY),
+  'update-every': draw(EVERYDAY, { verbose: true }),
+  'update-nothing': draw({ from: '0.4.0' }),
+  'update-done': end({}),
+  'update-same': end({ changed: false, backup: undefined, steps: [] }),
+  'update-waits': end({ waiting: WAITS }),
+  'update-by-hand': end({
+    waiting: { ...NOTHING_WAITS, conflicts: [WHY, 'AGENTS.md.rej'], resolveCommand: undefined },
+    steps: ['To use a linter, add it.', RESTART_STEP],
+  }),
+  'part-on': end({ choice: { ids: ['knowledge'], isOn: true } }),
+  'part-off': end({ choice: { ids: ['knowledge'], isOn: false } }),
+  'part-stays-off': end({
+    choice: { ids: ['format-on-edit'], isOn: true },
+    staysOff: ['', 'format-on-edit stays off: it needs a formatter.'],
+  }),
+});
+
+const HOSTILE: Parts = {
+  ...EVERYDAY,
+  from: NASTY,
+  ops: [op('conflict', NASTY), op('sidecar', `a${NASTY}`), op('merge', `b${NASTY}`)],
+  writes: { [NASTY]: 'a', [`b${NASTY}`]: 'a' },
+  moves: [{ from: NASTY, to: NASTY }],
+  conflicts: [`c${NASTY}`],
+};
+checkHostile({
+  update: draw(HOSTILE),
+  'update --verbose': draw(HOSTILE, { verbose: true }),
+  updated: end({
+    waiting: { ...WAITS, sidecars: [NASTY], conflicts: [NASTY], gitConflicts: [NASTY] },
+    steps: [NASTY, RESTART_STEP],
+    staysOff: [NASTY],
+  }),
+});
+
+const answers = (...given: (string | boolean | undefined)[]) => ({ interactive: true, answers: given });
+
+describe('update at a terminal', () => {
+  it('asks once, and writes nothing after a no', async () => {
+    const dir = await initialisedProject();
+    const before = projectText(dir);
+    const ran = await runUpdate(dir, [], { ...NEXT, ...answers('no') });
+    expect(ran.asked).toEqual([expect.stringMatching(/^Update these files\?/u)]);
+    expect(ran.defaults).toEqual(['yes']);
+    expect(ran.stdout).toContain('Stopped. Nothing was written.');
+    expect(ran.code).toBe(1);
+    expect(projectText(dir)).toBe(before);
+  });
+
+  it('updates after a yes, then has nothing to do', async () => {
+    const dir = await initialisedProject();
+    const ran = await runUpdate(dir, [], { ...NEXT, ...answers('every', 'yes') });
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toContain(WHY);
+    expect(ran.stdout).toContain('Updated. Everything fits.');
+    const again = await runUpdate(dir, [], { ...NEXT, ...answers() });
+    expect([again.code, again.asked]).toEqual([0, []]);
+    expect(again.stdout).toContain('Up to date. Nothing was written.');
+  });
+
+  it('says which file waits after a conflict, and exits with 2', async () => {
+    const dir = await initialisedProject();
+    onKitLine(dir);
+    const ran = await runUpdate(dir, [], { ...NEXT, ...answers('yes') });
+    expect(ran.code).toBe(2);
+    expect(ran.stdout).toContain('Conflict');
+    expect(ran.stdout).toContain('Updated, with 1 file to settle.');
+  });
+
+  it('names a file that both changed', async () => {
+    const dir = await initialisedProject();
+    inBlock(dir);
+    const ran = await runUpdate(dir, [], { ...NEXT, ...answers('no') });
+    expect(ran.stdout).toMatch(/Both +1 file changed by you and by us/u);
+  });
+
+  it('names every deny and ask rule that goes', async () => {
+    const dir = await project('medium');
+    const ran = await runModules(dir, ['off', 'safety'], answers(true, 'no'));
+    const script = await runModules(dir, ['off', 'safety', '--dry-run', '--json']);
+    const rules = [...script.stdout.matchAll(/"entry":"permissions\.(?:deny|ask) ([^"]+)"/gu)];
+    const shown = ran.stdout.replaceAll(/\s+/gu, '');
+    expect(rules.length).toBeGreaterThan(5);
+    for (const [, rule = ''] of rules) expect(shown).toContain(rule.replaceAll(/\s+/gu, ''));
+  });
+
+  it.each([['--check'], ['--dry-run']])('keeps its exit code and writes nothing with %s', async (flag) => {
+    const dir = await initialisedProject();
+    const before = projectText(dir);
+    const screen = await runUpdate(dir, [flag], { ...NEXT, ...answers() });
+    expect(screen.code).toBe((await runUpdate(dir, [flag], NEXT)).code);
+    expect(projectText(dir)).toBe(before);
+  });
+});
+
+describe('parts on and off at a terminal', () => {
+  it('asks about the part by name, and says how it ended', async () => {
+    const dir = await project('medium');
+    const off = await runModules(dir, ['off', 'knowledge'], answers('yes'));
+    expect(off.asked).toEqual([expect.stringMatching(/^Turn knowledge off\?/u)]);
+    expect(off.stdout).toContain('knowledge is off. What you wrote stays.');
+    const on = await runModules(dir, ['on', 'knowledge'], answers('yes'));
+    expect(on.stdout).toContain('knowledge is on.');
+  });
+
+  it('turns off the guards only after a warning, with No picked', async () => {
+    const dir = await project('medium');
+    const before = read(dir, SETTINGS);
+    const ran = await runModules(dir, ['off', 'safety'], answers(true, 'no'));
+    expect(ran.defaults).toEqual([false, 'no']);
+    expect(ran.stdout).toContain('Then nothing stops dangerous commands or leaked passwords here.');
+    expect(read(dir, SETTINGS)).toBe(before);
+  });
+});
+
+it('a script gets the plan it always got', async () => {
+  const dir = await initialisedProject();
+  edit(dir, WHY, (text) => text);
+  const { stdout } = await runUpdate(dir, ['--dry-run'], NEXT);
+  expect(stdout).toContain('\nPlan:\n');
+  expect(stdout).not.toContain('Better');
+  expect(draw({ from: '0.4.0' })(plainTheme(80))).not.toContain('Plan:');
+});

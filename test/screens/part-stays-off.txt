@@ -1,0 +1,57 @@
+== 40 columns, plain
+   ! format-on-edit stays off for
+   now.
+   The files as they were:
+   .‹name›/local/backup/2027-01-0
+   2
+
+   format-on-edit stays off: it needs
+   a formatter.
+
+   Commit, then start Claude Code
+   again.
+
+== 40 columns, colour
+   ‹bold amber›! format-on-edit stays off for‹/›
+   ‹bold amber›now.‹/›
+   The files as they were:
+   ‹bold›.‹name›/local/backup/2027-01-0‹/›
+   ‹bold›2‹/›
+
+   format-on-edit stays off: it needs
+   a formatter.
+
+   Commit, then start Claude Code
+   again.
+
+== 80 columns, plain
+   ! format-on-edit stays off for now.
+   The files as they were: .‹name›/local/backup/2027-01-02
+
+   format-on-edit stays off: it needs a formatter.
+
+   Commit, then start Claude Code again.
+
+== 80 columns, colour
+   ‹bold amber›! format-on-edit stays off for now.‹/›
+   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   format-on-edit stays off: it needs a formatter.
+
+   Commit, then start Claude Code again.
+
+== 120 columns, plain
+   ! format-on-edit stays off for now.
+   The files as they were: .‹name›/local/backup/2027-01-02
+
+   format-on-edit stays off: it needs a formatter.
+
+   Commit, then start Claude Code again.
+
+== 120 columns, colour
+   ‹bold amber›! format-on-edit stays off for now.‹/›
+   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   format-on-edit stays off: it needs a formatter.
+
+   Commit, then start Claude Code again.

@@ -1,0 +1,41 @@
+== 40 columns, plain
+   + knowledge is on.
+   The files as they were:
+   .‹name›/local/backup/2027-01-0
+   2
+
+   Commit, then start Claude Code
+   again.
+
+== 40 columns, colour
+   ‹bold green›✓ knowledge is on.‹/›
+   The files as they were:
+   ‹bold›.‹name›/local/backup/2027-01-0‹/›
+   ‹bold›2‹/›
+
+   Commit, then start Claude Code
+   again.
+
+== 80 columns, plain
+   + knowledge is on.
+   The files as they were: .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code again.
+
+== 80 columns, colour
+   ‹bold green›✓ knowledge is on.‹/›
+   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.
+
+== 120 columns, plain
+   + knowledge is on.
+   The files as they were: .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code again.
+
+== 120 columns, colour
+   ‹bold green›✓ knowledge is on.‹/›
+   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.

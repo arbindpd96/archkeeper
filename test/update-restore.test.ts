@@ -127,7 +127,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
     expect(nothing.stderr).toContain('the stop check does not run "npm run test"');
     expect(nothing.stderr).not.toContain('with your yes');
     unlinkSync(path.join(dir, WHY));
-    const something = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: [false] });
+    const something = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: ['no'] });
     expect(something.stderr).toContain('with your yes, the stop check runs "npm run test"');
   });
 
@@ -135,8 +135,8 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
     const dir = await initialisedProject();
     unlinkSync(path.join(dir, WHY));
     configure(dir, { modules: { remove: ['safety'] } });
-    const asked = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: [false] });
-    expect(asked.asked).toEqual(['Apply this plan?']);
+    const asked = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: ['no'] });
+    expect(asked.asked).toEqual([expect.stringContaining(`Put ${WHY} back?`)]);
     expect(asked.stderr).not.toContain('leaves out safety');
     expect(existsSync(path.join(dir, WHY))).toBe(false);
     const report = reportOf((await runUpdate(dir, ['--json', '--yes', '--restore', WHY])).stdout);

@@ -8,12 +8,10 @@ import { mark } from './look/banner.js';
 import { badge, type Row, rows } from './look/blocks.js';
 import { fold, page, shortened, type Toned, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { countOf, noticeRows } from './plan-rows.js';
+import { countOf, noticeRows, someOf } from './plan-rows.js';
 import type { Notice } from './update-report.js';
 
 const LONGEST_FOLDER = 24;
-const LONGEST_NAME = 40;
-const NAMED = 3;
 const CHANGED: ReadonlySet<string> = new Set([
   UNINSTALL_REASONS.changed,
   UNINSTALL_REASONS.changedDoc,
@@ -74,12 +72,6 @@ function keptText(theme: Theme, { kept }: UninstallPlan): string {
   if (files.length === 0) return 'everything you wrote';
   const what = kept.every(({ reason }) => CHANGED.has(reason)) ? 'you changed' : 'you changed or added';
   return `${countOf(files.length)} ${what}: ${someOf(theme, files)}`;
-}
-
-function someOf(theme: Theme, files: readonly string[]): string {
-  const more = files.length - NAMED;
-  const names = files.slice(0, NAMED).map((file) => shortened(theme, file, LONGEST_NAME));
-  return more > 0 ? `${names.join(', ')} and ${countOf(more)} more` : names.join(', ');
 }
 
 /** What was removed and where the copies are. */

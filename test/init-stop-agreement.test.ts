@@ -108,15 +108,18 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
   });
 
   it('modules enable asks once and agrees with the yes to its plan, not after a cancel or in a script', async () => {
-    const enable = async (args: string[], answers: boolean[]): Promise<[questions: number, yes: boolean]> => {
+    const enable = async (
+      args: string[],
+      answers: (boolean | string)[],
+    ): Promise<[questions: number, yes: boolean]> => {
       const { dir } = fixtureCopy('ts-app');
       await runInit(dir, ['--yes']);
       const setup = answers.length === 0 ? {} : { interactive: true, answers };
       const { asked } = await runModules(dir, ['enable', 'stop-check', ...args], setup);
       return [asked.length, agreed(dir)];
     };
-    expect(await enable([], [true, true])).toEqual([2, true]);
-    expect(await enable([], [true, false])).toEqual([2, false]);
+    expect(await enable([], [true, 'yes'])).toEqual([2, true]);
+    expect(await enable([], [true, 'no'])).toEqual([2, false]);
     expect(await enable(['--yes'], [])).toEqual([0, false]);
   });
 
