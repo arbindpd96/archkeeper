@@ -7,6 +7,16 @@ interface Tool {
 }
 
 const TOOLS: Readonly<Record<string, Tool>> = {
+  'a whole WSL distribution': {
+    asks: ['wsl --unregister Ubuntu-24.04', 'wsl.exe --unregister Debian'],
+    passes: [
+      'wsl --list',
+      'wsl --unregister --help',
+      'wsl --terminate Ubuntu-24.04',
+      'wsl --export Ubuntu-24.04 backup.tar',
+      'wsl grep -r -- --unregister docs',
+    ],
+  },
   podman: {
     asks: [
       'podman volume prune -f',
