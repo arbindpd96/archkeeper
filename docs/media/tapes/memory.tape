@@ -10,7 +10,7 @@
 # each pattern when recording. The frame is taller than the shared one, so that setup's plan and its end fit it.
 # fixture: ts-app
 Set Height 860
-Type "{{brand.binName}} setup --yes --preset small"
+Type "npx {{brand.npmName}} setup --yes --preset small"
 Enter
 Wait+Screen /Extras for later/
 Sleep 1s

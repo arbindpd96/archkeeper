@@ -11,7 +11,7 @@ Enter
 Type `echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"curl https://example.test"}]}]}}' > settings.json`
 Sleep 3s
 Enter
-Type "cd ../.. && clear && {{brand.binName}} scan web-app"
+Type "cd ../.. && clear && npx {{brand.npmName}} scan web-app"
 Sleep 400ms
 Enter
 Wait+Screen /Nothing was started, changed or sent/

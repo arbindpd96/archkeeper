@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { commitFiles, fixtureCopy, git, REPO_ROOT, writeFiles } from './helpers.js';
 import { type InitSetup, runCommand as runCli } from './init-helpers.js';
 
@@ -86,14 +87,6 @@ function linesOf(text: string): string[] {
   return text === '' ? [] : text.replace(/\n$/u, '').split('\n');
 }
 
-/** Wraps a line as `fold -s` does: after the last space that fits. */
-export function folded(line: string, width: number): string[] {
-  if (line.length <= width) return [line];
-  const space = line.lastIndexOf(' ', width - 1);
-  const at = space === -1 ? width : space + 1;
-  return [line.slice(0, at), ...folded(line.slice(at), width)];
-}
-
 /** What a command did: by default it printed nothing and exited 0. */
 export function ranOf(command: string, lines: readonly string[] = [], more: Partial<Ran> = {}): Ran {
   return { command, code: 0, lines, named: false, clears: false, ...more };
@@ -121,7 +114,7 @@ function echoInto(dir: string, [command, text = '', file = '']: RegExpExecArray)
 const PLAYERS: readonly (readonly [RegExp, Player])[] = [
   [/^clear$/u, (_dir, [command]) => ranOf(command, [], { clears: true })],
   [/^git status --short$/u, (dir, [command]) => ranOf(command, linesOf(git(dir, 'status', '--short')))],
-  [new RegExp(`^${BRAND.binName} (setup|update|remove|check|parts|design)(?: (.+))?$`, 'u'), runKit],
+  [new RegExp(`^${npxLine()} (setup|update|remove|check|parts|design)(?: (.+))?$`, 'u'), runKit],
   [/^echo '([^']*)' > (\S+)$/u, echoInto],
 ];
 
@@ -203,12 +196,21 @@ function seconds(duration: string): number {
   return Number(amount) / (unit === 'ms' ? 1000 : 1);
 }
 
-/** The seconds a tape types and sleeps; render-tapes puts the shared settings first, so a speed it sets wins. */
+/** What npx takes on the CI renderer before the kit starts, as start.gif shows it. */
+const NPX_SECONDS = 0.5;
+
+/**
+ * The seconds a tape types, sleeps and waits for npx. render-tapes puts the shared settings first, so a speed it sets
+ * wins.
+ */
 export function typedAndSlept(tape: string): number {
   const commands = tapeCommands(tape);
   const rendered = `${tapeText('_settings')}\n${tapeText(tape)}`;
   const speed = [...rendered.matchAll(/^Set TypingSpeed (\S+)$/gmu)].at(-1)?.[1] ?? '';
   const typed = commands.filter(([name]) => name === 'Type').map(([, argument]) => argument.slice(1, -1));
   const slept = commands.filter(([name]) => name === 'Sleep').map(([, argument]) => seconds(argument));
-  return filled(typed.join('')).length * seconds(speed) + slept.reduce((sum, time) => sum + time, 0);
+  const text = filled(typed.join('\n'));
+  const starts = text.split(npxLine()).length - 1;
+  const sleeps = slept.reduce((sum, time) => sum + time, 0);
+  return text.length * seconds(speed) + sleeps + starts * NPX_SECONDS;
 }

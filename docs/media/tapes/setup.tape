@@ -9,7 +9,7 @@
 # fixture: ts-app
 Set Height 860
 Set TypingSpeed 75ms
-Type "{{brand.binName}} setup --yes"
+Type "npx {{brand.npmName}} setup --yes"
 Sleep 800ms
 Enter
 Wait+Screen /Extras for later/
