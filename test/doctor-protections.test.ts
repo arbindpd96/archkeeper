@@ -87,7 +87,7 @@ describe('INS-10 and INS-14: protections', () => {
     expect(rows).toHaveLength(2);
   });
 
-  it('says that the guards are off by the config, with a command that turns them on', async () => {
+  it('says that the guards and the deny rules are off by the config, with a command that turns them on', async () => {
     const dir = await installed();
     edit(dir, CONFIG, (text) =>
       JSON.stringify({ ...(JSON.parse(text) as object), modules: { remove: ['safety'] } }),
@@ -95,8 +95,8 @@ describe('INS-10 and INS-14: protections', () => {
     expect(onlyFinding(dir, 'INS-10')).toMatchObject({
       severity: 'info',
       file: CONFIG,
-      problem: 'the guards are off in this project, as its config says.',
-      fix: `to turn them on again, run npx ${BRAND.npmName} parts on safety.`,
+      problem: 'the guards and the deny rules are off in this project, as its config says.',
+      fix: `if you want them, run npx ${BRAND.npmName} parts on safety.`,
     });
     expect((await runModules(dir, ['on', 'safety', '--yes'], { brand: BRAND })).code).toBe(0);
     expect(installRows(dir).filter((row) => row.startsWith('INS-10'))).toEqual([]);
