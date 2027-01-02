@@ -8,7 +8,7 @@ import { inCi } from '../src/cli/look/terminal.js';
 import { EXIT_CODES, main, readPackageInfo, type CliOutput, type PackageInfo } from '../src/cli/main.js';
 import { nodeVersionProblem, SUPPORTED_NODE_RANGE } from '../src/cli/node-version.js';
 import { printError } from '../src/cli/output.js';
-import { BRAND } from '../src/core/brand.js';
+import { BRAND, DISCLAIMER } from '../src/core/brand.js';
 import { LockError, ManifestError } from '../src/core/errors.js';
 import { REPO_ROOT, runCliProcess, tempDir, withEnv, writeFiles } from './helpers.js';
 
@@ -68,7 +68,7 @@ describe('main', () => {
     const result = await run(args);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(`Usage: ${BRAND.binName} [options]`);
-    expect(result.stdout).toContain(BRAND.disclaimer);
+    expect(result.stdout).toContain(DISCLAIMER);
   });
 
   it('lists the global flags and the exit codes in --help', async () => {

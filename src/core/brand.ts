@@ -17,8 +17,6 @@ export interface Brand {
   readonly rulesDir: string;
   /** Suffix of the file an update writes beside a user-edited file instead of overwriting it. */
   readonly sidecarSuffix: string;
-  /** Non-affiliation notice shown wherever the product presents itself. */
-  readonly disclaimer: string;
 }
 
 /** The product's brand: the only place the slug is written (ADR-0012); `check-brand` enforces it. */
@@ -33,7 +31,12 @@ export const BRAND: Brand = Object.freeze({
   hookDir: `.claude/hooks/${SLUG}`,
   rulesDir: `.claude/rules/${SLUG}`,
   sidecarSuffix: `.${SLUG}-new`,
-  disclaimer:
-    'Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. ' +
-    'Claude and Claude Code are trademarks of Anthropic, PBC.',
 });
+
+/**
+ * Non-affiliation notice shown wherever the product presents itself.
+ * It is no field of `BRAND`: a bundler keeps every field of an object, so each hook would carry a text only the CLI shows.
+ */
+export const DISCLAIMER =
+  'Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. ' +
+  'Claude and Claude Code are trademarks of Anthropic, PBC.';

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { Command, CommanderError, Help } from 'commander';
-import { BRAND } from '../core/brand.js';
+import { BRAND, DISCLAIMER } from '../core/brand.js';
 import { npxLine } from '../core/command-words.js';
 import { ArchkeeperError } from '../core/errors.js';
 import { escapeUnprintable } from '../core/text.js';
@@ -159,7 +159,7 @@ function programOf(context: CliContext, info: PackageInfo): Command {
         write(`${styled(output, 'red', usageError(text, program), 'stderr')}\n`);
       },
     })
-    .addHelpText('afterAll', `\n${EXIT_CODES}\n\n${brand.disclaimer}\n`);
+    .addHelpText('afterAll', `\n${EXIT_CODES}\n\n${DISCLAIMER}\n`);
 }
 
 const HELP_FLAGS = ['-h', '--help'];
