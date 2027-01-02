@@ -3,8 +3,10 @@ import { configPath } from '../core/config.js';
 import { offerKeys, PLUGINS } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pluginCommands, projectSkillName, skillsPluginId } from '../core/skill-delivery.js';
+import { formerName } from '../core/slash-names.js';
 import { textAfter } from './init-agents.js';
 import { hasForeignMarketplace } from './plugin-offer.js';
+import { textAt } from './project-files.js';
 import type { Planned, Run } from './run.js';
 
 type MovedPlan = Pick<Planned, 'existing' | 'plan' | 'tree' | 'written'>;
@@ -12,13 +14,23 @@ type Place = Pick<Run, 'rootReal' | 'brand'>;
 
 // The kit leaves these files to the user, so a command the plugin no longer has would stand there unnoticed.
 function oldNameWarnings(planned: MovedPlan, place: Place, names: readonly string[]): string[] {
-  const prefix = `${place.brand.pluginName}:`;
+  const now = new Map<string, string>(
+    names.flatMap((name) =>
+      [name, formerName(name) ?? name].map(
+        (old) => [`/${place.brand.pluginName}:${old}`, `/${name}`] as const,
+      ),
+    ),
+  );
+  const used = new Set<string>();
   const files = [...planned.tree.keys()].filter((file) => {
     const text = file.endsWith('.md') ? textAfter(place, planned, file) : undefined;
-    return names.some((name) => text?.includes(`/${prefix}${name}`));
+    const found = [...now.keys()].filter((old) => text?.includes(old));
+    for (const old of found) used.add(old);
+    return found.length > 0;
   });
   if (files.length === 0) return [];
-  return [`take "${prefix}" out of the command names in ${files.join(', ')}; the kit does not change them`];
+  const swaps = [...used].map((old) => `${now.get(old) ?? old} for ${old}`).join(', ');
+  return [`write ${swaps} in ${files.join(', ')}; the kit does not change them`];
 }
 
 // The config loses its key in the same run, so nobody reads this twice.
@@ -46,7 +58,9 @@ function offerGoneWarnings({ plan }: MovedPlan, place: Place): string[] {
   const goes = plan.ops.some(
     ({ kind, path, entry }) => kind === 'delete' && path === SETTINGS_FILE && entry === plugin,
   );
-  if (!goes) return [];
+  // After a merge the lock can still own an entry that the settings lost before.
+  const isThere = textAt(place.rootReal, SETTINGS_FILE)?.includes(skillsPluginId(place.brand)) === true;
+  if (!goes || !isThere) return [];
   return [
     `the kit no longer offers its plugin in ${SETTINGS_FILE}. Claude Code switches ` +
       `${skillsPluginId(place.brand)} off for everybody who installed it with --scope project, and its five ` +

@@ -29,9 +29,17 @@ function oldPlugin(dir: string, plugin: Plugin): DoctorFinding[] {
   return installAt(dir, { plugin }).findings.filter(({ id }) => id === 'INS-16');
 }
 
+function enablePlugin(dir: string): void {
+  edit(dir, SETTINGS, (text) =>
+    JSON.stringify({ ...(JSON.parse(text) as object), enabledPlugins: { [ID]: true } }),
+  );
+}
+
 describe('INS-16: a plugin that still brings the commands', () => {
   it('says once that each command is there twice, and how to update the plugin in its scope', async () => {
-    const found = oldPlugin(await installed(), pluginAt('0.3.2', 'project'));
+    const dir = await installed();
+    enablePlugin(dir);
+    const found = oldPlugin(dir, pluginAt('0.3.2', 'project'));
     expect(found).toHaveLength(1);
     const [only] = found;
     expect(only).toMatchObject({ severity: 'warn', file: CONFIG, local: true });
@@ -40,6 +48,17 @@ describe('INS-16: a plugin that still brings the commands', () => {
     expect(only?.fix).toBe(
       `run claude plugin marketplace update ${BRAND.marketplaceName}, then ` +
         `claude plugin update ${ID} --scope project, and restart Claude Code.`,
+    );
+  });
+
+  it('is silent for a plugin of the project that its settings no longer name, since it is off', async () => {
+    expect(oldPlugin(await installed(), pluginAt('0.3.2', 'project'))).toEqual([]);
+  });
+
+  it('asks to update the other projects first where the plugin serves them too', async () => {
+    const [only] = oldPlugin(await installed(), pluginAt('0.3.2', 'user'));
+    expect(only?.fix).toMatch(
+      /^first run npx \S+ update in your other projects with the kit, then run claude /u,
     );
   });
 

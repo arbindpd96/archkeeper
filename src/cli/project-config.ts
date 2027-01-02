@@ -7,7 +7,9 @@ import { lenientRoot } from '../core/json.js';
 import { repeatedKeyFinding } from '../core/json-entries.js';
 import { withValue } from '../core/json-set.js';
 import type { Catalog } from '../core/loader.js';
+import { gitConflict } from '../core/merge3/marked-conflict.js';
 import type { Plan } from '../core/plan.js';
+import { RETIRED_MODULES } from '../core/retired-modules.js';
 import type { Stack } from '../core/schema-parts.js';
 import { quoted, splitBom } from '../core/text.js';
 import { readConfined } from './project-files.js';
@@ -50,39 +52,59 @@ export function readExistingConfig(rootReal: string, brand: Brand): ExistingConf
       hint: 'replace it with a regular file, or delete it to start from the defaults',
     });
   }
+  const conflict = gitConflict(state.content);
+  if (conflict !== undefined) {
+    throw new ConfigError({
+      file,
+      location: `line ${String(conflict.first)}`,
+      problem: 'starts a conflict that git left',
+      hint: 'keep what you want of both sides, delete the marker lines and run again; the kit wrote nothing',
+    });
+  }
   return { text: state.content, ...parseConfig(state.content, brand) };
+}
+
+function refuseUnknown(id: string, catalog: Catalog): void {
+  if (catalog.modules.has(id)) return;
+  const known = [...catalog.modules.keys()].join(', ');
+  throw new UsageError({
+    file: '--parts',
+    location: '',
+    problem: `${quoted(id)} is not a module`,
+    hint: `use +id or -id with one of ${known}`,
+  });
+}
+
+interface ModuleLists {
+  add: string[];
+  remove: string[];
+}
+
+function withItem({ add, remove }: ModuleLists, item: string, catalog: Catalog): ModuleLists {
+  const id = item.replace(/^[+-]/, '');
+  const removing = item.startsWith('-');
+  const without = (ids: readonly string[]): string[] => ids.filter((name) => name !== id);
+  if (removing && RETIRED_MODULES.has(id)) return { add: without(add), remove: without(remove) };
+  refuseUnknown(id, catalog);
+  return removing
+    ? { add: without(add), remove: [...new Set([...remove, id])] }
+    : { add: [...new Set([...add, id])], remove: without(remove) };
 }
 
 /**
  * Applies `--parts +id,-id` to the config's own `add` and `remove` lists; an unknown id is refused.
- * A bare `id` adds a module, and an id moves out of the other list.
+ * A bare `id` adds a module, and an id moves out of the other list. A module that is gone only leaves both lists.
  */
 export function moduleChanges(
   value: string | undefined,
   config: ProjectConfig | undefined,
   catalog: Catalog,
-): { add: string[]; remove: string[] } {
-  let add = [...(config?.modules.add ?? [])];
-  let remove = [...(config?.modules.remove ?? [])];
-  for (const item of (value ?? '')
-    .split(',')
-    .map((part) => part.trim())
-    .filter((part) => part !== '')) {
-    const id = item.replace(/^[+-]/, '');
-    if (!catalog.modules.has(id)) {
-      const known = [...catalog.modules.keys()].join(', ');
-      throw new UsageError({
-        file: '--parts',
-        location: '',
-        problem: `${quoted(id)} is not a module`,
-        hint: `use +id or -id with one of ${known}`,
-      });
-    }
-    const removing = item.startsWith('-');
-    add = removing ? add.filter((name) => name !== id) : [...new Set([...add, id])];
-    remove = removing ? [...new Set([...remove, id])] : remove.filter((name) => name !== id);
-  }
-  return { add, remove };
+): ModuleLists {
+  const items = (value ?? '').split(',').map((part) => part.trim());
+  const { add = [], remove = [] } = config?.modules ?? {};
+  return items
+    .filter((item) => item !== '')
+    .reduce((lists, item) => withItem(lists, item, catalog), { add: [...add], remove: [...remove] });
 }
 
 function sameList(left: readonly string[] | undefined, right: readonly string[] | undefined): boolean {
