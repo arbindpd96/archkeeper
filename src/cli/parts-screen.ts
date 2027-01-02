@@ -2,11 +2,11 @@ import type { Brand } from '../core/brand.js';
 import { npxLine } from '../core/command-words.js';
 import { mark } from './look/banner.js';
 import { rows, table } from './look/blocks.js';
-import { fold, page, shortened, toned } from './look/lines.js';
+import { fold, page, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { PART_LINES } from './part-lines.js';
+import { shortFolder } from './screen.js';
 
-const LONGEST_FOLDER = 24;
 const BASE = 'base';
 const STATE_COLUMNS = 3;
 /** From this width on, what a part does stands beside its name, and below that under it. */
@@ -36,7 +36,7 @@ export function partsPage(theme: Theme, facts: PartsFacts, brand: Brand): string
   const on = facts.parts.filter((part) => part.on);
   const off = facts.parts.filter((part) => !part.on);
   return page(
-    mark(theme, 'parts', shortened(theme, facts.folder, LONGEST_FOLDER), brand),
+    mark(theme, 'parts', shortFolder(theme, facts.folder), brand),
     group(theme, 'On', on, facts.verbose),
     group(theme, 'Off', off, facts.verbose),
     facts.isSetUp ? howToTurn(theme, on, off) : notSetUp(theme),

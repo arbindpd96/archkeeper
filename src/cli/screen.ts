@@ -1,6 +1,6 @@
 import { type Asking, confirmApply } from './asking.js';
 import type { Session } from './context.js';
-import { page } from './look/lines.js';
+import { page, shortened } from './look/lines.js';
 import { inCi } from './look/terminal.js';
 import { type Theme, themeFor } from './look/theme.js';
 import type { Choice } from './prompts.js';
@@ -13,6 +13,13 @@ export function screenFor({ context, flags }: Pick<Session, 'context' | 'flags'>
   const { isScreen, env } = context.terminal;
   const isPlain = flags().json === true || !isScreen || env.TERM === 'dumb' || inCi(env);
   return isPlain ? undefined : themeFor(context.terminal);
+}
+
+const LONGEST_FOLDER = 24;
+
+/** The name of the project's folder, short enough for a title. */
+export function shortFolder(theme: Theme, folder: string): string {
+  return shortened(theme, folder, LONGEST_FOLDER);
 }
 
 /** The question under a plan. */

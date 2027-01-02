@@ -7,11 +7,11 @@ import { backupsFolder } from './backup.js';
 import { commandLines } from './command-lines.js';
 import { mark } from './look/banner.js';
 import { badge, type Row, rows } from './look/blocks.js';
-import { fold, page, shortened, toned } from './look/lines.js';
+import { fold, page, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { countOf, someOf } from './plan-rows.js';
+import { shortFolder } from './screen.js';
 
-const LONGEST_FOLDER = 24;
 const CHANGED: ReadonlySet<string> = new Set([
   UNINSTALL_REASONS.changed,
   UNINSTALL_REASONS.changedDoc,
@@ -39,7 +39,7 @@ export interface RemoveFacts {
 export function removePage(theme: Theme, facts: RemoveFacts, brand: Brand): string {
   const { root, every, forcible, stays, next } = facts;
   return page(
-    mark(theme, 'remove', shortened(theme, path.basename(root), LONGEST_FOLDER), brand),
+    mark(theme, 'remove', shortFolder(theme, path.basename(root)), brand),
     rows(theme, every ?? planRows(theme, facts, brand)),
     stays.flatMap((sentence) => commandLines(theme, sentence)),
     forcible === 0 ? [] : forceLines(theme, next),
