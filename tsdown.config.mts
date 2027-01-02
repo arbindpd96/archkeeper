@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { oneLazyModule } from './scripts/one-lazy-module.mjs';
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown';
 import { eachLicenseCommentOnce, noSchemaDescriptions, onlyMarkedLexer } from './scripts/trim-bundle.mjs';
 
@@ -48,7 +49,7 @@ const shared = {
   alias: { 'jsonc-parser': 'jsonc-parser/lib/esm/main.js' },
   inputOptions: { experimental: { attachDebugInfo: 'none' } },
   outputOptions: { codeSplitting: false, comments: { legal: true, annotation: false, jsdoc: false } },
-  plugins: [inlinedModules(ROOT)],
+  plugins: [inlinedModules(ROOT), oneLazyModule('guard-bash')],
 } satisfies UserConfig;
 
 function hookFiles(): string[] {
