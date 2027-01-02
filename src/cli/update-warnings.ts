@@ -117,7 +117,7 @@ function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned, asks: boolean):
   const guards = saysItself(run, asks) ? [] : lost;
   const what = run.choice === undefined ? 'update' : 'this run';
   const why = turnsGuardsOff(run)
-    ? 'this turns off the guards and deny rules for everybody who uses this project, once you commit it; those you changed stay'
+    ? 'this turns off the guards and deny rules for everybody who uses this project, once you commit it'
     : `modules.remove in ${config} leaves out ${guards.join(', ')}, so ${what} removes the guards and deny rules it installed that you did not change, for everyone who runs update with this config`;
   return [
     ...(guards.length === 0 ? [] : [why]),

@@ -78,7 +78,8 @@ it('parts off safety says on a screen that it is for everybody, where there is g
 
 it('parts off safety warns a script in words that name no file it never saw', async () => {
   const { stderr } = await runModules(await project('medium'), ['off', 'safety', '--yes']);
-  expect(stderr).toContain(FOR_ALL);
+  // A guard file that somebody changed stays, but nothing runs it, so the sentence must promise nothing more.
+  expect(stderr).toMatch(new RegExp(`${FOR_ALL}\\.?\\n`, 'u'));
   expect(stderr).not.toContain('modules.remove');
 });
 

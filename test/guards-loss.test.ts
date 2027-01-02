@@ -115,8 +115,7 @@ it.each(Object.entries(STATES))(
       const ran = await updateSayingYes(dir, kit);
       const after = protection(dir);
       const lost = before.filter((one) => !after.includes(one));
-      const asked =
-        ran.asked.includes('Continue without safety?') || ran.asked[0]?.includes('without safety');
+      const asked = ran.asked.some((question) => question.startsWith('Continue without'));
       if (lost.length > 0) expect(asked, `${what}: ${lost.join(', ')}`).toBe(true);
       if (state === 'as set up') expect(lost).toEqual(before);
     }

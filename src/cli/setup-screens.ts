@@ -32,7 +32,7 @@ export function sizeGate(theme: Theme, folder: string, brand: Brand): string[] {
   ];
   const where = folder === '' ? '' : ` in ${shortFolder(theme, folder)}`;
   const above = gate(theme, { title: `${WORDS.setup}${where}`, inside }, UNBUILT, brand);
-  return [...above, '', ...fold(theme, 'You can turn parts off later.')];
+  return [...above, '', ...fold(theme, 'You can turn single parts off later too.')];
 }
 
 /** What a plan does to the project's files, each path in one list. */
