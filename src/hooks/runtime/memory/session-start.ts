@@ -1,7 +1,7 @@
 import { BRAND } from '../../../core/brand.js';
 import { SLASH } from '../../../core/slash-names.js';
 import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
-import { additionalContext, type Answer, type HookInput, stringField, TRUNCATED } from '../io.js';
+import { additionalContext, type Answer, type HookInput, noAnswer, stringField, TRUNCATED } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { configFile, configPreset, readModuleOptions } from '../options.js';
 import { skillCommand } from '../skill-command.js';
@@ -26,6 +26,7 @@ const FALLBACK_PRESET: Preset = 'small';
 const LABEL = `${BRAND.displayName} feature memory:`;
 const DECISIONS_SHOWN = 5;
 const KNOWN_SECTIONS = ['next step', 'goal', 'decisions', 'done'];
+const BLANK_LINES = /\n\s*\n/g;
 // The template's `- ...` and `- <what failed and why>`.
 const PLACEHOLDER = /^(?:- )?(?:\.{3}|<[^<>]*>)$/;
 const SNAPSHOT_LINES = 20;
@@ -74,12 +75,6 @@ function memorySections(memory: FeatureMemory): string[] {
   ];
 }
 
-const withoutBlankLines = (text: string): string =>
-  text
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .join('\n');
-
 // Next step and Goal are shown whole, and what is done binds nobody. Any other section may hold what Claude must know,
 // such as what failed before, unless only the template's placeholders are in it.
 function leavesOutWhatBinds(memory: FeatureMemory): boolean {
@@ -91,7 +86,7 @@ function leavesOutWhatBinds(memory: FeatureMemory): boolean {
     }
     seen.add(known);
     const { items } = lastItems(text, DECISIONS_SHOWN);
-    return known === 'decisions' && items.length > 0 && items.join('\n') !== withoutBlankLines(text);
+    return known === 'decisions' && items.length > 0 && items.join('\n') !== text.replace(BLANK_LINES, '\n');
   });
 }
 
@@ -168,7 +163,9 @@ function wantsAlerts(projectDir: string): boolean {
 }
 
 // The source field is unverified (reference §12): anything but `compact` starts a session as `startup` does.
+// After a subagent's compaction it runs in the subagent, which has a task of its own and nobody to ask.
 function answer(input: HookInput, context: HookContext): Answer {
+  if (stringField(input.payload, 'agent_id') !== undefined) return noAnswer();
   const preset = presetOf(context.projectDir);
   const compact = stringField(input.payload, 'source') === 'compact';
   const prepared = prepareLocalState(context.projectDir);
