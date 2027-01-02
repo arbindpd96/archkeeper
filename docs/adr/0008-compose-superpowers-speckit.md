@@ -16,4 +16,4 @@
 ## Notes
 
 - **2026-12-30: for Superpowers, known-good means last checked (approved by the owner).** `claude plugin install` takes no version, so a consented install gets the version Anthropic's marketplace pins that day. `modules/compose.json` records the version last checked, and the question and the docs page say that the version may differ. Spec Kit stays pinned.
-- **2027-01-02: the offer is a line, no longer a question (a clarification by the maintainer's agents, reported to the maintainer).** `setup` names both tools at its end, with the one flag that adds them. The question came before a newcomer had seen anything of the kit, and they know neither name. Off by default stays, and nothing else changes.
+- **2027-01-02: the offer is a line, no longer a question (a clarification by the maintainer's agents, reported to the maintainer).** The last screen of `setup` points to `setup --help`, which names both tools and the flags that add them. The question came before a newcomer had seen anything of the kit, and they know neither name. Off by default stays, and nothing else changes.
