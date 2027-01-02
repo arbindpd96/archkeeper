@@ -20,12 +20,47 @@ function withoutStretches(code, cuts) {
 
 const MARKED = /[\\/]node_modules[\\/]marked[\\/]lib[\\/]marked\.esm\.js$/;
 const MARKED_HTML = 'class _Renderer {';
-const MARKED_EXPORTS = 'export { _Hooks as Hooks,';
 const LEXER_EXPORTS = 'export { _Lexer as Lexer, _Tokenizer as Tokenizer };\n';
+const MARKED_READ = '9bc7455aa8792dd60fb9f2b7b5fe97acd2ad6ad808747b12992c441738549d0a';
+const MARKED_CHANGED =
+  "marked's lib/marked.esm.js has changed: read it again, then fix the cuts and its sha256 in scripts/trim-bundle.mjs";
+const ONLY_PLAIN_RULES = `        const { gfm, pedantic } = this.options;
+        if (gfm !== false || pedantic) {
+            throw new Error('this build of marked lexes only with gfm: false and without pedantic');
+        }
+`;
 
 /**
- * Leaves out the half of marked that turns tokens into HTML, which the kit never does.
- * Tree-shaking keeps it, because marked sets up an instance of everything when it loads.
+ * The rule sets of marked that the kit never picks, since it lexes with `gfm: false` as Claude Code does.
+ * They are those for GFM, for pedantic and for line breaks, with the three tokenizers only GFM has.
+ * The first six rows are the small patterns that only these and the HTML half read.
+ */
+const MARKED_CUTS = [
+  ['    listReplaceNesting: ', '    anyLine: '],
+  ['    tableDelimiter: ', '    startATag: '],
+  ['    pedanticHrefTitle: ', '    unicodeAlphaNumeric: '],
+  ['    escapeTest: ', '    caret: '],
+  ['    percentDecode: ', '    carriageReturn: '],
+  ['    spaceLine: ', '    listItemRegex: '],
+  ['const gfmTable = ', 'const escape$1 = '],
+  ['const _punctuationGfmStrongEm = ', 'const blockSkip = '],
+  ['const emStrongLDelimGfm = ', 'const emStrongRDelimAstCore = '],
+  ['const emStrongRDelimAstGfm = ', 'const emStrongRDelimUnd = '],
+  [
+    'const inlinePedantic = {',
+    'const escapeReplacements = {',
+    'const block = { normal: blockNormal };\nconst inline = { normal: inlineNormal };\n',
+  ],
+  ['    table(src) {', '    lheading(src) {', '    table() { }\n'],
+  ['    del(src) {', '    autolink(src) {', '    del() { }\n'],
+  ['    url(src) {', '    inlineText(src) {', '    url() { }\n'],
+  ['        if (this.options.pedantic) {', '        this.tokenizer.rules = rules;', ONLY_PLAIN_RULES],
+];
+
+/**
+ * Leaves out the half of marked that turns tokens into HTML, which the kit never does, and the rules it never picks.
+ * Tree-shaking keeps both, because marked sets up an instance of everything when it loads.
+ * A lexer made with other options than the kit's stops with an error, and so does the build when marked has changed.
  */
 export function onlyMarkedLexer() {
   return {
@@ -33,11 +68,10 @@ export function onlyMarkedLexer() {
     transform: {
       filter: { id: MARKED },
       handler(code) {
-        const start = code.indexOf(MARKED_HTML);
-        if (start === -1 || code.indexOf(MARKED_EXPORTS) < start) {
-          this.error('marked is laid out differently now: read it again and fix scripts/trim-bundle.mjs');
-        }
-        return { code: code.slice(0, start) + LEXER_EXPORTS, map: null };
+        const lexer = code.slice(0, code.indexOf(MARKED_HTML)) + LEXER_EXPORTS;
+        const plain = withoutStretches(lexer, MARKED_CUTS);
+        if (sha256(code) !== MARKED_READ || plain === undefined) this.error(MARKED_CHANGED);
+        return { code: plain.replaceAll(/this\.options\.(?:pedantic|gfm)\b/g, 'false'), map: null };
       },
     },
   };

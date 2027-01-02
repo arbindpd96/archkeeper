@@ -14,6 +14,7 @@ import {
   onlyReachedCommander,
 } from '../scripts/trim-bundle.mjs';
 import { COMMANDS } from '../src/cli/commands.js';
+import { lexedTokens } from '../src/core/bounded-lexer.js';
 import { REPO_ROOT, tempDir } from './helpers.js';
 
 /** Bundles one source file with a plugin, and returns the path of the bundle. */
@@ -230,28 +231,66 @@ describe('the commander that the CLI bundles', () => {
   });
 });
 
+const MARKED_FILE = path.join(REPO_ROOT, 'node_modules/marked/lib/marked.esm.js');
+
+/** Bundles marked with what the kit never reaches left out, and returns the bundle's path and its Lexer. */
+async function smallMarked(): Promise<{ file: string; Lexer: typeof Lexer }> {
+  const entry = path.join(tempDir(), 'entry.mjs');
+  writeFileSync(entry, `export { Lexer } from ${JSON.stringify(MARKED_FILE)};\n`);
+  const file = await bundled(entry, onlyMarkedLexer());
+  const small = (await import(pathToFileURL(file).href)) as { Lexer: typeof Lexer };
+  return { file, Lexer: small.Lexer };
+}
+
+const ONLY_GFM = [
+  '| a | b |\n| - | - |\n| 1 | 2 |',
+  'A ~~struck~~ word, a bare https://example.com/page and www.example.com.',
+  '- [ ] open\n- [x] done',
+  'Mail me@example.com, a line\nbreak and **strong~text** with a tilde.',
+].join('\n\n');
+
 describe('the marked that the CLI bundles', () => {
   const texts = ['README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'docs/architecture.md', 'docs/guards.md'];
+  const lex = (Lexer_: typeof Lexer, text: string): string =>
+    JSON.stringify(new Lexer_({ gfm: false }).lex(text));
 
-  it('lexes as the whole library does, and cannot render', async () => {
-    const entry = path.join(tempDir(), 'entry.mjs');
-    const marked = path.join(REPO_ROOT, 'node_modules/marked/lib/marked.esm.js');
-    writeFileSync(entry, `export { Lexer } from ${JSON.stringify(marked)};\n`);
-    const file = await bundled(entry, onlyMarkedLexer());
-    const small = (await import(pathToFileURL(file).href)) as { Lexer: typeof Lexer };
+  it('lexes as the whole library does, in the lexer of the kit too, and cannot render', async () => {
+    const small = await smallMarked();
+    const own = await bundled(path.join(REPO_ROOT, 'src/core/bounded-lexer.ts'), onlyMarkedLexer());
+    const kit = (await import(pathToFileURL(own).href)) as { lexedTokens: typeof lexedTokens };
     for (const name of texts) {
-      const text = readFileSync(path.join(REPO_ROOT, name), 'utf8');
-      const lex = (Lexer_: typeof Lexer): string => JSON.stringify(new Lexer_({ gfm: false }).lex(text));
-      expect(lex(small.Lexer), name).toBe(lex(Lexer));
+      const text = `${readFileSync(path.join(REPO_ROOT, name), 'utf8')}\n\n${ONLY_GFM}`;
+      expect(lex(small.Lexer, text), name).toBe(lex(Lexer, text));
+      expect(JSON.stringify(kit.lexedTokens(text)), name).toBe(JSON.stringify(lexedTokens(text)));
     }
-    expect(readFileSync(file, 'utf8')).not.toMatch(/class _?(?:Renderer|Parser|Marked)\b/);
+    expect(readFileSync(small.file, 'utf8')).not.toMatch(/class _?(?:Renderer|Parser|Marked)\b/);
   });
 
-  it('fails the build when marked is laid out differently', async () => {
+  it('reads what only GFM knows as the whole library does without GFM, and holds no rule of GFM', async () => {
+    const small = await smallMarked();
+    expect(JSON.stringify(new Lexer().lex(ONLY_GFM))).toMatch(/"type":"table".*"type":"del"/);
+    expect(lex(Lexer, ONLY_GFM)).not.toMatch(/"type":"(?:table|del)"/);
+    expect(lex(small.Lexer, ONLY_GFM)).toBe(lex(Lexer, ONLY_GFM));
+    const rules = /\b(?:blockGfm|blockPedantic|inlineGfm|inlineBreaks|inlinePedantic|gfmTable)\b/;
+    expect(readFileSync(MARKED_FILE, 'utf8')).toMatch(rules);
+    expect(readFileSync(small.file, 'utf8')).not.toMatch(rules);
+  });
+
+  it('stops a lexer that is made with other options than the kit gives', async () => {
+    const small = await smallMarked();
+    expect(() => new small.Lexer()).toThrow('lexes only with gfm: false');
+    expect(() => new small.Lexer({ gfm: true })).toThrow('lexes only with gfm: false');
+    expect(() => new small.Lexer({ gfm: false, pedantic: true })).toThrow('without pedantic');
+  });
+
+  it('fails the build when marked has a line more', async () => {
     const folder = path.join(tempDir(), 'node_modules/marked/lib');
-    const entry = path.join(folder, 'marked.esm.js');
+    const read = readFileSync(MARKED_FILE, 'utf8');
+    const changed = read.replace('\nclass _Lexer {\n', '\nclass _Lexer {\n    added = true;\n');
+    expect(changed).not.toBe(read);
     mkdirSync(folder, { recursive: true });
-    writeFileSync(entry, 'export class Lexer {}\n');
-    await expect(bundled(entry, onlyMarkedLexer())).rejects.toThrow('laid out differently');
+    writeFileSync(path.join(folder, 'marked.esm.js'), changed);
+    const build = bundled(path.join(folder, 'marked.esm.js'), onlyMarkedLexer());
+    await expect(build).rejects.toThrow('lib/marked.esm.js has changed: read it again');
   });
 });
