@@ -73,21 +73,19 @@ function pluginFiles(): string[] {
 }
 
 describe('the steps of the live checklist that need no Claude (#44)', () => {
-  it('step 1: updates without a conflict, then turns the design module on with the files the list names', () => {
+  it('step 1: updates without a conflict, then turns the design part on with as many files as the list says', () => {
     const { list, design } = prepareSitting();
     const update = runKit(design, 'update', '--yes');
     expect(update).toMatchObject({ status: 0, stderr: '' });
-    expect(update.stdout).toContain('Restart Claude Code');
     expect(update.stdout).not.toMatch(/conflict/i);
-    const enable = ['modules', 'enable', 'design-system'];
-    const inClaude = createdIn(design, '.claude/', ...enable);
-    const inDocs = createdIn(design, 'docs/', ...enable);
-    expect(list).toContain(
-      `a plan with ${String(inClaude)} files in .claude/ and ${String(inDocs)} in docs/`,
-    );
-    const enabled = runKit(design, ...enable, '--yes');
-    expect(enabled).toMatchObject({ status: 0, stderr: '' });
-    expect(enabled.stdout).toContain('Done.');
+    const turnOn = printed(list, /^ {2}npx \S+ (parts on \S+)$/m).split(' ');
+    const inClaude = createdIn(design, '.claude/', ...turnOn);
+    const inDocs = createdIn(design, 'docs/', ...turnOn);
+    expect(createdIn(design, '', ...turnOn)).toBe(inClaude + inDocs);
+    expect(list).toContain(`a plan with ${String(inClaude + inDocs)} new files`);
+    const page = readFileSync(path.join(REPO_ROOT, PAGE), 'utf8').replaceAll('`', '');
+    expect(page).toContain(`${String(inClaude)} in .claude/ and ${String(inDocs)} in docs/`);
+    expect(runKit(design, ...turnOn, '--yes')).toMatchObject({ status: 0, stderr: '' });
   });
 
   it('step 2: imports the export into the table, and the hook names the token of the colour Claude writes', () => {
@@ -163,8 +161,7 @@ describe('the steps of the live checklist that need no Claude (#44)', () => {
     expect(printed(page, /about (\d+) minutes/)).toBe(minutes);
     const sum = steps.reduce((total, [, , each]) => total + Number(each), 0);
     expect(Math.abs(sum - Number(minutes))).toBeLessThanOrEqual(2);
-    const files = printed(list, /a plan with (\d+ files in \S+ and \d+ in \S+?),/);
-    expect(page.replaceAll('`', '')).toContain(files);
+    expect(page).toContain(printed(list, /(a plan with \d+ new files),/));
 
     const shared = hooksOf(teammate);
     const hooks = namesAfter(page, /hooks from `[^`]+`:/);

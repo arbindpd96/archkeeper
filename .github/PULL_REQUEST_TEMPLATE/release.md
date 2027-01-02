@@ -19,7 +19,7 @@ Operating system: `…`
 
 **What the maintainer saw**
 
-- [ ] `update` from the published version shows a plan and no conflict, and the design module turns on
+- [ ] `update` from the published version shows a plan and no conflict, and the design part turns on
 - [ ] `/hooks` lists the five hooks of the design project
 - [ ] `/sync-design` writes nothing before the yes, then the table has the new colour
 - [ ] After a style sheet with a fixed colour, Claude names the token that the hook told it
