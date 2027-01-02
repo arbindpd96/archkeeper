@@ -13,7 +13,7 @@ import { presetWarnings } from './permission-warnings.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
 import type { StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
-import { goOnWithCommands, type Unasked } from './unasked-commands.js';
+import { haltBeforeCommands, type Unasked } from './unasked-commands.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** What {@link gapWords} calls the settings file at the start of a problem, and the command that a fix runs. */
@@ -155,6 +155,6 @@ export async function goAheadUpdate(
 ): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
   if (!(await goOnWithChecks(run, planned, false))) return false;
-  if ((await goOnWithCommands(run, unasked)) !== undefined) return false;
+  if ((await haltBeforeCommands(run, unasked)) !== undefined) return false;
   return confirm();
 }

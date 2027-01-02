@@ -44,7 +44,7 @@ import { asksForSize, sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
 import { extrasHelp } from './setup-ready.js';
 import { sizeGate } from './setup-screens.js';
 import { screenFor, shortFolder } from './screen.js';
-import { askSize, goAheadInPerson, sayStopped } from './setup-talk.js';
+import { askSize, haltInPerson, sayStopped } from './setup-talk.js';
 import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { type Halt, type Unasked, unaskedCommands } from './unasked-commands.js';
 import { kitSchema, movedSchema } from './update-config.js';
@@ -176,12 +176,12 @@ function isWithPerson({ inPerson, asking }: InitRun): boolean {
 }
 
 // Only a plan that writes asks anything; a run without a person either has its yes in a flag or stops here.
-async function goAhead(
+async function haltBeforeSetup(
   run: InitRun,
   planned: InitPlanned,
   given: { readonly unasked: Unasked | undefined; readonly git: GitState },
 ): Promise<Halt | undefined> {
-  if (isWithPerson(run)) return goAheadInPerson(run, planned, given);
+  if (isWithPerson(run)) return haltInPerson(run, planned, given);
   await goOnWithChecks(run, planned, run.flags.permissions === RELAXED);
   warnWithoutGit(run.asking, given.git, run.root);
   await confirmApply(run.asking);
@@ -232,7 +232,7 @@ async function askAndApply(
   const writes = planned.written.length > 0;
   const unasked = writes ? unaskedCommands(run, planned, agreement) : undefined;
   const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
-  const halt = writes ? await goAhead(run, planned, { unasked, git }) : undefined;
+  const halt = writes ? await haltBeforeSetup(run, planned, { unasked, git }) : undefined;
   if (halt !== undefined) return stopped(run, planned.specKit, halt);
   if (run.inPerson && !writes) sayInPlace(run, planned);
   const given = { byFlag: run.agreesByFlag, seen: unasked?.stopId ?? planned.stopSeen };
