@@ -4,12 +4,12 @@
 # test/design-tape.test.ts plays these lines in-process.
 # fixture: design-app
 Set TypingSpeed 30ms
-Type "{{brand.binName}} design check"
+Type "npx {{brand.npmName}} design check"
 Sleep 400ms
 Enter
 Wait+Screen /Problems: 1/
 Sleep 5s
-Type "clear && {{brand.binName}} design import export.json --yes"
+Type "clear && npx {{brand.npmName}} design import export.json --yes"
 Sleep 400ms
 Enter
 Wait+Screen /Backup: /

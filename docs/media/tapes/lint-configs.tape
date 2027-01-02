@@ -8,12 +8,12 @@
 # fixture: ts-app
 Set Height 860
 Set TypingSpeed 20ms
-Type "{{brand.binName}} setup --dry-run --verbose | grep -A 16 'sets up ESLint'"
+Type "npx {{brand.npmName}} setup --dry-run --verbose | grep -A 16 'sets up ESLint'"
 Sleep 400ms
 Enter
 Wait+Screen /To take these settings over/
 Sleep 4s
-Type "clear && rm eslint.config.js && {{brand.binName}} setup --yes"
+Type "clear && rm eslint.config.js && npx {{brand.npmName}} setup --yes"
 Sleep 400ms
 Enter
 Wait+Screen /Extras for later/

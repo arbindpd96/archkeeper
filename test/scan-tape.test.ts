@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { terminalOf } from '../src/cli/look/terminal.js';
-import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { writeFiles } from './helpers.js';
 import { runInspect } from './inspect-run.js';
 import {
@@ -41,7 +41,7 @@ it('scan.tape shows the hook a project brings, and waits for the last line of th
         return ranOf(command);
       },
     ],
-    [new RegExp(`^${BRAND.binName} scan (\\S+)$`, 'u'), scan],
+    [new RegExp(`^${npxLine('scan')} (\\S+)$`, 'u'), scan],
   ]);
   const shown = runs.at(-1);
   expect(shown?.code).toBe(1);

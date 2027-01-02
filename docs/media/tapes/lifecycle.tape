@@ -7,26 +7,26 @@
 # setup's plan and its end fit it, and remove's with git status; clear gives update and remove a screen each. perl edits in place
 # alike on macOS and the ubuntu renderer, unlike sed -i.
 # test/lifecycle-tape.test.ts plays these lines in-process and holds each screen to its frame, each line to 100 columns
-# and each Wait+Screen to one line its command prints; typing at 20 ms keeps the GIF within its 20 s.
+# and each Wait+Screen to one line its command prints; typing at 15 ms keeps the GIF within its 20 s.
 # fixture: ts-app
 Set Height 860
-Set TypingSpeed 20ms
-Type "{{brand.binName}} setup --yes --preset small"
-Sleep 400ms
+Set TypingSpeed 15ms
+Type "npx {{brand.npmName}} setup --yes --preset small"
+Sleep 250ms
 Enter
 Wait+Screen /Extras for later/
 Sleep 500ms
 Type "perl -pi -e 's/Never duplicate it/Never copy-paste it/' AGENTS.md && echo '# ts-app' > README.md"
-Sleep 400ms
+Sleep 250ms
 Enter
-Sleep 400ms
-Type "clear && {{brand.binName}} update --yes"
-Sleep 400ms
+Sleep 250ms
+Type "clear && npx {{brand.npmName}} update --yes"
+Sleep 250ms
 Enter
 Wait+Screen /Updated\. Everything fits/
 Sleep 5s
-Type "clear && {{brand.binName}} remove --yes; git status --short"
-Sleep 400ms
+Type "clear && npx {{brand.npmName}} remove --yes; git status --short"
+Sleep 250ms
 Enter
 Wait+Screen /The way back:/
 Sleep 6s
