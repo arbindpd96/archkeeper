@@ -2,15 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../src/core/brand.js';
 import { commitFiles, fixtureCopy, git, REPO_ROOT, writeFiles } from './helpers.js';
-import {
-  type InitSetup,
-  runDoctor,
-  runInit,
-  runModules,
-  runTokens,
-  runUninstall,
-  runUpdate,
-} from './init-helpers.js';
+import { type InitSetup, runCommand as runCli } from './init-helpers.js';
 
 const TAPES = path.join(REPO_ROOT, 'docs/media/tapes');
 /**
@@ -29,7 +21,7 @@ export interface Ran {
   readonly code: number;
   readonly lines: readonly string[];
   /**
-   * Whether the first line names the project folder, as all kit commands but `tokens` do.
+   * Whether the first line names the project folder, as all kit commands but `design` do.
    * That is a short /tmp path on the renderer and a longer one here.
    */
   readonly named: boolean;
@@ -60,15 +52,6 @@ export interface Played {
 
 /** What stands in for a command of the tape's shell, with the match of its pattern. */
 export type Player = (dir: string, match: RegExpExecArray, setup: InitSetup) => Ran | Promise<Ran>;
-
-const RUNNERS: Readonly<Record<string, typeof runTokens>> = {
-  setup: runInit,
-  update: runUpdate,
-  remove: runUninstall,
-  check: runDoctor,
-  parts: runModules,
-  design: runTokens,
-};
 
 function tapeText(tape: string): string {
   return readFileSync(path.join(TAPES, `${tape}.tape`), 'utf8');
@@ -116,14 +99,15 @@ export function ranOf(command: string, lines: readonly string[] = [], more: Part
   return { command, code: 0, lines, named: false, clears: false, ...more };
 }
 
+/** What a command sees on the renderer: a terminal, which is not CI to it, here without colour so that texts match. */
+export const ON_SCREEN: InitSetup = { interactive: true, env: { NO_COLOR: '1' } };
+
 async function runKit(
   dir: string,
   [command, name = '', args]: RegExpExecArray,
   setup: InitSetup,
 ): Promise<Ran> {
-  const run = RUNNERS[name];
-  if (run === undefined) throw new Error(`the tape runs ${name}, which is not a kit command`);
-  const result = await run(dir, args?.split(' ') ?? [], setup);
+  const result = await runCli(name, dir, args?.split(' ') ?? [], { ...ON_SCREEN, ...setup });
   const lines = [...linesOf(result.stdout), ...linesOf(result.stderr)];
   return ranOf(command, lines, { code: result.code, named: name !== 'design' });
 }

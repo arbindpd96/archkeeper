@@ -34,7 +34,7 @@ function played(): Promise<Played> {
   return playing;
 }
 
-async function doctorRuns(): Promise<readonly Ran[]> {
+async function checkRuns(): Promise<readonly Ran[]> {
   return (await played()).runs.filter((ran) => ran.command === `${BRAND.binName} check`);
 }
 
@@ -67,7 +67,7 @@ describe('check.tape shows a broken memory file found and fixed, within its fram
   });
 
   it('runs check, which names the broken import and exits 1, then exits 0 with no error or warning', async () => {
-    const [broken, fixed, ...more] = await doctorRuns();
+    const [broken, fixed, ...more] = await checkRuns();
     expect(more).toEqual([]);
     expect([broken?.code, fixed?.code]).toEqual([1, 0]);
     const found = broken?.lines.filter((line) => /^CLAUDE\.md:\d+: @docs\/style-guide\.md /u.test(line));

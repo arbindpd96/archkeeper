@@ -1,49 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { runModules } from './init-helpers.js';
 import {
-  folded,
   MAX_TYPED_AND_SLEPT,
   type Played,
-  type Player,
   playTape,
   PROMPT,
-  ranOf,
+  rowLimit,
   rowsOf,
   SCREEN,
   typedAndSlept,
 } from './tape-player.js';
 
-const LIST = new RegExp(
-  `^${BRAND.binName} parts \\| grep -vE '\\[a-z\\]-rules\\|agents {2}\\|design-s' \\| fold -s -w (\\d+)$`,
-  'u',
-);
-
-const shortList: Player = async (dir, [command, width], setup) => {
-  const { stdout, code } = await runModules(dir, [], setup);
-  const lines = stdout.trimEnd().split('\n');
-  const kept = lines.filter((line) => !/[a-z]-rules|agents {2}|design-s/u.test(line));
-  return ranOf(
-    command,
-    kept.flatMap((line) => folded(line, Number(width))),
-    { code },
-  );
-};
-
 let playing: Promise<Played> | undefined;
 
 // The tape plays once, in whichever test asks first; each check reads what that run printed.
 function played(): Promise<Played> {
-  playing ??= playTape('parts', [[LIST, shortList]]);
+  playing ??= playTape('parts', []);
   return playing;
 }
 
 describe('parts.tape shows the list and a part taken out and brought back, within its frame', () => {
-  it('holds each screen, from one clear to the next, to 22 rows, long lines wrapped', async () => {
+  it('holds each screen, from one clear to the next, to the rows of its frame, long lines wrapped', async () => {
     const { screens, typed } = await played();
     expect(screens).toHaveLength(4);
     for (const screen of screens) {
-      expect(rowsOf(screen), screen.map((row) => row.text).join('\n')).toBeLessThanOrEqual(SCREEN.rows);
+      expect(rowsOf(screen), screen.map((row) => row.text).join('\n')).toBeLessThanOrEqual(rowLimit('parts'));
     }
     expect(typed.filter((line) => `${PROMPT}${line}`.length > SCREEN.columns)).toEqual([]);
   });
