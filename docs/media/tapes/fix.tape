@@ -14,7 +14,7 @@
 # fixture: ts-app
 Set Height 960
 Set TypingSpeed 20ms
-Type "{{brand.binName}} setup --yes"
+Type "npx {{brand.npmName}} setup --yes"
 Enter
 Wait+Screen /Extras for later/
 Type "echo 'Use named exports.' > docs/style.md && echo '@docs/styel.md' >> CLAUDE.md"
@@ -28,7 +28,7 @@ Wait+Screen@180s /fix --undo/
 Sleep 3s
 Type "/exit"
 Enter
-Type "clear && {{brand.binName}} fix"
+Type "clear && npx {{brand.npmName}} fix"
 Enter
 Wait+Screen /Write this change/
 Sleep 3s
@@ -36,7 +36,7 @@ Up
 Enter
 Wait+Screen /takes this back/
 Sleep 2s
-Type "clear && {{brand.binName}} check"
+Type "clear && npx {{brand.npmName}} check"
 Enter
 Wait+Screen /All good/
 Sleep 2s

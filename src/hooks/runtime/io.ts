@@ -31,7 +31,8 @@ export type Answer =
       readonly plain?: string;
     }
   | { readonly kind: 'refuse'; readonly message: string };
-type Done = Extract<Answer, { readonly kind: 'done' }>;
+/** An answer with exit 0. */
+export type Done = Extract<Answer, { readonly kind: 'done' }>;
 
 /** Where a hook writes its answer. */
 export interface HookStreams {
@@ -68,6 +69,9 @@ export function stringField(record: unknown, name: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+/** The session a payload is of; empty when it names none, so that such calls count as one session. */
+export const sessionOf = (payload: Payload): string => stringField(payload, 'session_id') ?? '';
+
 /**
  * Whether the block of a Stop hook already keeps Claude working, so that a hook can return at once and never loops.
  * Any value of `stop_hook_active` but false counts. A missing field reads as false.
@@ -97,18 +101,18 @@ export function permission(decision: Decision, reason: string): Done {
 /** What ends a context that was cut at its cap. */
 export const TRUNCATED = '\n…(truncated)';
 
-// Cuts at most `cap` UTF-16 units, never between the halves of a surrogate pair.
-function cutAt(text: string, cap: number): string {
-  const end = Math.max(0, cap);
+// Cuts at most `end` UTF-16 units, never between the halves of a surrogate pair.
+function cutAt(text: string, end: number): string {
   const last = text.charCodeAt(end - 1);
   return text.slice(0, last >= 0xd800 && last <= 0xdbff ? end - 1 : end);
 }
 
-/** Context injected into Claude's session, cut to `cap` characters so it stays inside its budget (ADR-0017). */
+/**
+ * Context injected into Claude's session, cut to `cap` characters so it stays inside its budget (ADR-0017).
+ * A cap is always far above the length of the mark that ends a cut text.
+ */
 export function additionalContext(event: string, text: string, cap: number): Done {
-  const marked =
-    cap >= TRUNCATED.length ? `${cutAt(text, cap - TRUNCATED.length)}${TRUNCATED}` : cutAt(text, cap);
-  const cut = text.length <= cap ? text : marked;
+  const cut = text.length <= cap ? text : `${cutAt(text, cap - TRUNCATED.length)}${TRUNCATED}`;
   return { kind: 'done', output: { hookSpecificOutput: { hookEventName: event, additionalContext: cut } } };
 }
 
@@ -120,6 +124,13 @@ export function block(reason: string): Answer {
 /** A message for the user, not for Claude, which lets the action stand (reference §1.5); `note` goes to stderr. */
 export function systemMessage(text: string, note?: string): Answer {
   return { ...noAnswer(note), output: { systemMessage: text } };
+}
+
+/** An answer at a stop: why Claude goes on, a message for the user, or both. JSON leaves out what is undefined. */
+export function stopAnswer(reason?: string, systemMessage?: string, note?: string): Done {
+  if (reason === undefined && systemMessage === undefined) return noAnswer(note);
+  const decision = reason === undefined ? undefined : 'block';
+  return { kind: 'done', note, output: { decision, reason, systemMessage } };
 }
 
 /** Blocks the action with exit 2 and sends the message to Claude on stderr. */

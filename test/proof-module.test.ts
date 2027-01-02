@@ -7,9 +7,9 @@ import budgets from '../budgets.json' with { type: 'json' };
 import { readKit } from '../src/cli/kit.js';
 import { BRAND } from '../src/core/brand.js';
 import type { Answer } from '../src/hooks/runtime/io.js';
-import { proofStop } from '../src/hooks/runtime/proof/proof-stop.js';
-import { commitFiles, fixtureCopy, git, REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
-import { blockReason } from './hook-helpers.js';
+import { noteRuns } from '../src/hooks/runtime/proof/ledger.js';
+import { commitFiles, fixtureCopy, git, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
+import { blockReason, proofAlone } from './hook-helpers.js';
 import {
   moduleContent,
   moduleEntries,
@@ -18,42 +18,39 @@ import {
   runUninstall,
   runUpdate,
 } from './init-helpers.js';
-import { TEST_BRAND } from './kit-fixtures.js';
 import { timeLimit } from './time-limit.js';
-import { configure, read, SETTINGS } from './update-helpers.js';
+import { configure, LOCK, read, SETTINGS } from './update-helpers.js';
 
 const catalog = readKit(REPO_ROOT);
 const manifest = catalog.modules.get('proof')?.manifest;
 const TREE = renderedKit(['base', 'proof']);
-const BUNDLE = `${TEST_BRAND.hookDir}/proof-stop.mjs`;
 const HEADING = '## Prove it works';
 
-function proofIn(dir: string): { bundle: boolean; registered: boolean; block: boolean } {
-  const holds = (file: string, text: string): boolean =>
-    existsSync(path.join(dir, file)) && read(dir, file).includes(text);
-  return {
-    bundle: existsSync(path.join(dir, BUNDLE)),
-    registered: holds(SETTINGS, 'proof-stop.mjs'),
-    block: holds('AGENTS.md', HEADING),
-  };
+// The hook asks for proof while the lock names the module.
+function proofIn(dir: string): { locked: boolean; block: boolean } {
+  const textOf = (file: string): string => (existsSync(path.join(dir, file)) ? read(dir, file) : '');
+  const { modules } = JSON.parse(textOf(LOCK) || '{"modules":[]}') as { modules: string[] };
+  return { locked: modules.includes('proof'), block: textOf('AGENTS.md').includes(HEADING) };
 }
 
-const ALL = { bundle: true, registered: true, block: true };
-const NONE = { bundle: false, registered: false, block: false };
+const ALL = { locked: true, block: true };
+const NONE = { locked: false, block: false };
 
 describe('the proof module', () => {
-  it('is in every preset and registers one Stop hook with a 10-second timeout', () => {
+  it('is in every preset and leaves its hook to the module turn', () => {
     expect(manifest?.presets).toEqual(['small', 'medium', 'full']);
-    expect(
-      manifest?.hooks.map(({ event, matcher, script, timeout }) => [event, matcher, script, timeout]),
-    ).toEqual([['Stop', undefined, 'dist/hooks/proof-stop.mjs', 10]]);
+    expect(manifest?.requires).toEqual(['base', 'turn']);
+    expect(manifest?.hooks).toEqual([]);
   });
 
-  it('writes its bundle, its registration and its AGENTS.md block only', () => {
-    expect(moduleEntries(TREE, 'proof')).toEqual([
-      [BUNDLE, 'owned', ''],
-      [SETTINGS, 'json', ''],
-      ['AGENTS.md', 'blocks', 'proof'],
+  it('writes its AGENTS.md block only', () => {
+    expect(moduleEntries(TREE, 'proof')).toEqual([['AGENTS.md', 'blocks', 'proof']]);
+  });
+
+  it('takes the check commands of the project as one list, empty at first', () => {
+    const options = Object.entries(manifest?.options ?? {});
+    expect(options.map(([name, spec]) => [name, spec.type, spec.default])).toEqual([
+      ['checks', 'string-list', []],
     ]);
   });
 
@@ -65,7 +62,8 @@ describe('the proof module', () => {
       'Check it yourself',
     ]);
     expect(block).toContain('"not run" and why');
-    expect(block).toContain('Never say that something works unless you ran it in this session.');
+    expect(block).toContain('end your message, and any pull request, with:');
+    expect(block).toContain('Never say that something works unless you ran it this session.');
     expect(block).not.toMatch(/hook|Claude|\/[a-z]+-[a-z]+/);
   });
 });
@@ -96,21 +94,19 @@ describe('the proof module through init, update and uninstall', () => {
     expect(proofIn(dir)).toEqual(ALL);
   });
 
-  it('keeps a block the user reworded, and still removes the hook, when they leave the module out', async () => {
+  it('keeps a block the user reworded, and still turns the hook off, when they leave the module out', async () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, ['--yes', '--preset', 'small']);
     writeFiles(dir, { 'AGENTS.md': read(dir, 'AGENTS.md').replace(HEADING, '## Show your work') });
     configure(dir, { modules: { remove: ['proof'] } });
     await runUpdate(dir, ['--yes']);
     expect(read(dir, 'AGENTS.md')).toContain('## Show your work');
-    expect(proofIn(dir)).toMatchObject({ bundle: false, registered: false });
+    expect(proofIn(dir).locked).toBe(false);
   });
 });
 
 describe('the first stop after init', () => {
-  const question = { stop_hook_active: false, last_assistant_message: 'What do you want to change?' };
-  const firstStop = (dir: string): Answer =>
-    proofStop.answer({ payload: question }, { projectDir: dir, home: tempDir() });
+  const firstStop = (dir: string): Answer => proofAlone(dir, 'What do you want to change?');
 
   it.each(['small', 'medium', 'full'])(
     'is silent while the files the %s preset wrote are not committed, and asks once work changed',
@@ -120,9 +116,10 @@ describe('the first stop after init', () => {
       commitFiles(dir, {}, { message: 'start' });
       expect((await runInit(dir, ['--yes', '--preset', preset], { brand: BRAND })).code).toBe(0);
       expect(git(dir, 'status', '--short')).toContain('?? .claude/');
+      noteRuns(dir, []);
       expect(firstStop(dir)).toEqual({ kind: 'done' });
-      writeFiles(dir, { 'src/new.ts': 'export {};\n' });
-      expect(blockReason(firstStop(dir))).toContain('add the report');
+      writeFiles(dir, { 'src/new.ts': 'export {};\n'.repeat(20) });
+      expect(blockReason(firstStop(dir))).toContain('code changed and no test');
     },
   );
 });
@@ -131,22 +128,28 @@ interface Settings {
   readonly hooks: { readonly Stop: readonly { hooks: readonly { args: readonly string[] }[] }[] };
 }
 
-describe('the installed proof-stop hook, run as Claude Code runs it', () => {
+describe('the installed hook, run as Claude Code runs it at the end of a turn', () => {
   it('is the real bundle: it asks once, takes a report, and answers inside the hook budget', async () => {
     const { dir } = fixtureCopy('py-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'small'], { catalog })).code).toBe(0);
+    // The real bundle reads the real brand's lock.
+    const setup = { catalog, brand: BRAND };
+    expect((await runInit(dir, ['--yes', '--preset', 'small'], setup)).code).toBe(0);
     git(dir, 'init', '-q', '-b', 'main');
     commitFiles(dir, {}, { message: 'init' });
     const settings = JSON.parse(readFileSync(path.join(dir, SETTINGS), 'utf8')) as Settings;
     const args = settings.hooks.Stop.flatMap((group) => group.hooks)
-      .find((entry) => entry.args[0]?.endsWith('/proof-stop.mjs'))
+      .find((entry) => entry.args[0]?.endsWith('/turn-checks.mjs'))
       ?.args.map((arg) => arg.replace('${CLAUDE_PROJECT_DIR}', dir));
     const times: number[] = [];
     const stop = (message: string): string => {
       const started = performance.now();
       const run = spawnSync(process.execPath, args ?? [], {
         cwd: dir,
-        input: JSON.stringify({ stop_hook_active: false, last_assistant_message: message }),
+        input: JSON.stringify({
+          hook_event_name: 'Stop',
+          stop_hook_active: false,
+          last_assistant_message: message,
+        }),
         encoding: 'utf8',
         env: withEnv({ CLAUDE_PROJECT_DIR: dir }),
       });
@@ -154,15 +157,15 @@ describe('the installed proof-stop hook, run as Claude Code runs it', () => {
       expect(run.status).toBe(0);
       return run.stdout;
     };
-    writeFiles(dir, { 'src/py_app/new.py': 'x = 1\n' });
+    noteRuns(dir, []);
+    writeFiles(dir, { 'src/py_app/new.py': 'x = 1\n'.repeat(20) });
     expect(JSON.parse(stop('Done.'))).toEqual({
       decision: 'block',
       reason: expect.stringMatching(new RegExp(`^${BRAND.displayName} proof: `)) as string,
     });
     expect(stop('Done.')).toBe('');
-    writeFiles(dir, { 'src/py_app/other.py': 'x = 2\n' });
-    expect(stop('What I ran: nothing yet.')).toBe('');
-    expect(stop('Done.')).toBe('');
+    writeFiles(dir, { 'src/py_app/other.py': 'x = 2\n'.repeat(20) });
+    expect(stop('What I ran: not run, there are no tests.')).toBe('');
     // The fastest run, since the suite's other workers slow the rest; `npm run latency` gates the p95 in CI.
     expect(Math.min(...times)).toBeLessThan(timeLimit(budgets.hookLatency.p95Ms));
   });

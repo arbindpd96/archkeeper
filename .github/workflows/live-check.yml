@@ -1,0 +1,101 @@
+name: Live check
+
+# Before a release is approved on npm: does the plugin's setup command write nothing where nobody can answer? Two short
+# calls to Claude with the owner's sign-in, after the owner's click (ADR-0018, notes). Started by hand for each release,
+# from main alone, since the environment `benchmark` takes no other branch and no tag. Nothing else may use the sign-in
+# but this and the benchmark (test/live-check-workflow.test.ts).
+run-name: Live check of ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag, v and three numbers. Its Release run must have built the package
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+
+jobs:
+  # Runs before the click, so that the owner is asked only about a package that is the right one.
+  package:
+    name: Find the release's package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+      commit: ${{ steps.find.outputs.commit }}
+      tarball: ${{ steps.find.outputs.tarball }}
+      integrity: ${{ steps.find.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version-file: .nvmrc
+      - name: Fetch it from the Release run and check it
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: node scripts/live-check-package.mjs "$RUNNER_TEMP/package"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-check-package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  # Uploads nothing and keeps no cache: what Claude says stays on this machine, which GitHub throws away.
+  ask:
+    name: Ask Claude twice
+    needs: package
+    runs-on: ubuntu-latest
+    environment: benchmark
+    timeout-minutes: 15
+    env:
+      CLAUDE_VERSION: 2.1.358
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.package.outputs.commit }}
+          path: release
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: live-check-package
+          path: ${{ runner.temp }}/package
+      # This package holds only the program and has no install script, as in plugin.yml.
+      - name: Install the pinned Claude Code
+        env:
+          CLAUDE_CODE: '@anthropic-ai/claude-code-linux-x64'
+        run: npm install --prefix "$RUNNER_TEMP/claude-code" --ignore-scripts --no-audit --no-fund "$CLAUDE_CODE@$CLAUDE_VERSION"
+      - name: Type the setup command twice, and look at the files
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.BENCH_CLAUDE_OAUTH_TOKEN }}
+          PROGRAM: claude-code/node_modules/@anthropic-ai/claude-code-linux-x64/claude
+          VERSION: ${{ needs.package.outputs.version }}
+          TARBALL: ${{ needs.package.outputs.tarball }}
+          INTEGRITY: ${{ needs.package.outputs.integrity }}
+        run: node scripts/live-check.mjs "$RUNNER_TEMP/$PROGRAM" "$RUNNER_TEMP/package/$TARBALL" release/plugin

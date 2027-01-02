@@ -1,9 +1,27 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Io } from '../harness/cli.js';
+import { REPO } from '../harness/project.js';
+import { answerTo } from './answer.js';
 import { chartSvg } from './chart.js';
 import { MADE_UP_LINE, reportText } from './report.js';
 import { readResults } from './results-file.js';
 import { judge } from './verdict.js';
+
+/**
+ * Prints the README's answer for a results file, which has to lie in this repository since the answer links to it.
+ * The exit code is 1 when the data is made up: then nothing printed may go into the README.
+ */
+export function answerCommand(file: string, io: Io): number {
+  const place = path.relative(REPO, path.resolve(path.dirname(file))).replaceAll(path.sep, '/');
+  const isInside = place !== '' && !place.startsWith('..') && !path.isAbsolute(place);
+  const today = new Date().toISOString().slice(0, 10);
+  const runsAt = isInside ? place : 'NOT-PUBLISHED-YET';
+  const { letter, madeUp, text } = answerTo(readFileSync(file, 'utf8'), runsAt, today);
+  io.stderr(`It is answer ${letter}.\n`);
+  io.stdout(`${madeUp ? `${MADE_UP_LINE}\n\n` : ''}${text}\n`);
+  return madeUp ? 1 : 0;
+}
 
 /** How `verdict` ends. `none` also stands for a file it cannot read or a chart it cannot write. */
 export const VERDICT_EXIT = { met: 0, notMet: 1, none: 2 };

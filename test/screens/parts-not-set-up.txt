@@ -1,7 +1,6 @@
 == 40 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
-   Off: 3 parts
    off  architecture-map
         a map of your project, and
         /map
@@ -11,14 +10,51 @@
    off  design-system
         colours and sizes in one
         file, /sync-design
+   off  doctor-fix
+        /fix, which drafts repairs;
+        you approve them
+   off  duplicate-check
+        finds copies in TypeScript,
+        JavaScript and Python
+   off  feature-memory
+        notes for each feature,
+        /start and /save
+   off  first-task
+        a small first task to get to
+        know it
+   off  format-on-edit
+        formats and checks each file
+        Claude edits
+   off  knowledge
+        decisions and words, /decide
+        and /why
+   off  permissions
+        how often Claude Code asks
+        you
+   off  proof
+        asks Claude for a passed
+        check and a report
+   off  resolve
+        /resolve, which settles
+        conflicts with you
+   off  safety
+        guards for dangerous commands
+        and passwords
+   off  stop-check
+        runs your tests before Claude
+        stops
+   off  other rules
+        Django, FastAPI, Next.js,
+        Python, React, TypeScript and
+        JavaScript
 
-   Not set up here yet. Run:
-   npx ‹name›
+   Not set up here yet (--verbose
+   names every part). Run:
+   npx ‹name› setup
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›Off: 3 parts‹/›
    ‹grey›off‹/›  architecture-map
         ‹grey›a map of your project, and‹/›
         ‹grey›/map‹/›
@@ -28,50 +64,134 @@
    ‹grey›off‹/›  design-system
         ‹grey›colours and sizes in one‹/›
         ‹grey›file, /sync-design‹/›
+   ‹grey›off‹/›  doctor-fix
+        ‹grey›/fix, which drafts repairs;‹/›
+        ‹grey›you approve them‹/›
+   ‹grey›off‹/›  duplicate-check
+        ‹grey›finds copies in TypeScript,‹/›
+        ‹grey›JavaScript and Python‹/›
+   ‹grey›off‹/›  feature-memory
+        ‹grey›notes for each feature,‹/›
+        ‹grey›/start and /save‹/›
+   ‹grey›off‹/›  first-task
+        ‹grey›a small first task to get to‹/›
+        ‹grey›know it‹/›
+   ‹grey›off‹/›  format-on-edit
+        ‹grey›formats and checks each file‹/›
+        ‹grey›Claude edits‹/›
+   ‹grey›off‹/›  knowledge
+        ‹grey›decisions and words, /decide‹/›
+        ‹grey›and /why‹/›
+   ‹grey›off‹/›  permissions
+        ‹grey›how often Claude Code asks‹/›
+        ‹grey›you‹/›
+   ‹grey›off‹/›  proof
+        ‹grey›asks Claude for a passed‹/›
+        ‹grey›check and a report‹/›
+   ‹grey›off‹/›  resolve
+        ‹grey›/resolve, which settles‹/›
+        ‹grey›conflicts with you‹/›
+   ‹grey›off‹/›  safety
+        ‹grey›guards for dangerous commands‹/›
+        ‹grey›and passwords‹/›
+   ‹grey›off‹/›  stop-check
+        ‹grey›runs your tests before Claude‹/›
+        ‹grey›stops‹/›
+   ‹grey›off‹/›  other rules
+        ‹grey›Django, FastAPI, Next.js,‹/›
+        ‹grey›Python, React, TypeScript and‹/›
+        ‹grey›JavaScript‹/›
 
-   Not set up here yet. Run:
-   ‹bold teal›npx ‹name›‹/›
+   Not set up here yet (--verbose
+   names every part). Run:
+   ‹bold teal›npx ‹name› setup‹/›
 
 == 80 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
-   Off: 3 parts
    off  architecture-map  a map of your project, and /map
    off  base              CLAUDE.md, AGENTS.md and the basic rules
    off  design-system     colours and sizes in one file, /sync-design
+   off  doctor-fix        /fix, which drafts repairs; you approve them
+   off  duplicate-check   finds copies in TypeScript, JavaScript and Python
+   off  feature-memory    notes for each feature, /start and /save
+   off  first-task        a small first task to get to know it
+   off  format-on-edit    formats and checks each file Claude edits
+   off  knowledge         decisions and words, /decide and /why
+   off  permissions       how often Claude Code asks you
+   off  proof             asks Claude for a passed check and a report
+   off  resolve           /resolve, which settles conflicts with you
+   off  safety            guards for dangerous commands and passwords
+   off  stop-check        runs your tests before Claude stops
+   off  other rules       Django, FastAPI, Next.js, Python, React, TypeScript
+                          and JavaScript
 
-   Not set up here yet. Run:
-   npx ‹name›
+   Not set up here yet (--verbose names every part). Run:
+   npx ‹name› setup
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›Off: 3 parts‹/›
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
+   ‹grey›off‹/›  doctor-fix        /fix, which drafts repairs; you approve them
+   ‹grey›off‹/›  duplicate-check   finds copies in TypeScript, JavaScript and Python
+   ‹grey›off‹/›  feature-memory    notes for each feature, /start and /save
+   ‹grey›off‹/›  first-task        a small first task to get to know it
+   ‹grey›off‹/›  format-on-edit    formats and checks each file Claude edits
+   ‹grey›off‹/›  knowledge         decisions and words, /decide and /why
+   ‹grey›off‹/›  permissions       how often Claude Code asks you
+   ‹grey›off‹/›  proof             asks Claude for a passed check and a report
+   ‹grey›off‹/›  resolve           /resolve, which settles conflicts with you
+   ‹grey›off‹/›  safety            guards for dangerous commands and passwords
+   ‹grey›off‹/›  stop-check        runs your tests before Claude stops
+   ‹grey›off‹/›  other rules       Django, FastAPI, Next.js, Python, React, TypeScript
+                          and JavaScript
 
-   Not set up here yet. Run:
-   ‹bold teal›npx ‹name›‹/›
+   Not set up here yet (--verbose names every part). Run:
+   ‹bold teal›npx ‹name› setup‹/›
 
 == 120 columns, plain
-   /^\  ‹name› parts  webshop
+   ‹name› parts  webshop
 
-   Off: 3 parts
    off  architecture-map  a map of your project, and /map
    off  base              CLAUDE.md, AGENTS.md and the basic rules
    off  design-system     colours and sizes in one file, /sync-design
+   off  doctor-fix        /fix, which drafts repairs; you approve them
+   off  duplicate-check   finds copies in TypeScript, JavaScript and Python
+   off  feature-memory    notes for each feature, /start and /save
+   off  first-task        a small first task to get to know it
+   off  format-on-edit    formats and checks each file Claude edits
+   off  knowledge         decisions and words, /decide and /why
+   off  permissions       how often Claude Code asks you
+   off  proof             asks Claude for a passed check and a report
+   off  resolve           /resolve, which settles conflicts with you
+   off  safety            guards for dangerous commands and passwords
+   off  stop-check        runs your tests before Claude stops
+   off  other rules       Django, FastAPI, Next.js, Python, React, TypeScript and JavaScript
 
-   Not set up here yet. Run:
-   npx ‹name›
+   Not set up here yet (--verbose names every part). Run:
+   npx ‹name› setup
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
-   ‹bold›Off: 3 parts‹/›
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
    ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
+   ‹grey›off‹/›  doctor-fix        /fix, which drafts repairs; you approve them
+   ‹grey›off‹/›  duplicate-check   finds copies in TypeScript, JavaScript and Python
+   ‹grey›off‹/›  feature-memory    notes for each feature, /start and /save
+   ‹grey›off‹/›  first-task        a small first task to get to know it
+   ‹grey›off‹/›  format-on-edit    formats and checks each file Claude edits
+   ‹grey›off‹/›  knowledge         decisions and words, /decide and /why
+   ‹grey›off‹/›  permissions       how often Claude Code asks you
+   ‹grey›off‹/›  proof             asks Claude for a passed check and a report
+   ‹grey›off‹/›  resolve           /resolve, which settles conflicts with you
+   ‹grey›off‹/›  safety            guards for dangerous commands and passwords
+   ‹grey›off‹/›  stop-check        runs your tests before Claude stops
+   ‹grey›off‹/›  other rules       Django, FastAPI, Next.js, Python, React, TypeScript and JavaScript
 
-   Not set up here yet. Run:
-   ‹bold teal›npx ‹name›‹/›
+   Not set up here yet (--verbose names every part). Run:
+   ‹bold teal›npx ‹name› setup‹/›

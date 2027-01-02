@@ -7,7 +7,8 @@
 # The frame is taller than the shared one, so that setup's plan and its end fit it.
 # fixture: ts-app
 Set Height 860
-Type "{{brand.binName}} setup --guided --yes"
+Set TypingSpeed 40ms
+Type "npx {{brand.npmName}} setup --guided --yes"
 Sleep 600ms
 Enter
 Wait+Screen /Your notes are in/

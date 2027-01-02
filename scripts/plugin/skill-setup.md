@@ -20,7 +20,7 @@ Set up this project with {{brand.displayName}}, together with the person who typ
 
    In the last three cases ask whether to stop here or go on anyway, and wait. Go on only if they say so.
 
-3. **Look, without writing.** Run `npx -y {{brand.npmName}} setup --dry-run --preset medium`. Name the folder it prints. If that is not the root folder of step 1, say that they should start Claude Code in the root folder and type this command there, and stop. Then say in two or three sentences what would be new, and which of their own files would get a few lines. Show every warning it prints. If they have a `.claude/` folder or a `CLAUDE.md` of their own, add: your lines stay as they are, and where a whole file of yours would have to be replaced, the new version goes beside it, in a file that ends in `{{brand.sidecarSuffix}}`.
+3. **Look, without writing.** Run `npx -y {{brand.npmName}} setup --dry-run --preset medium`. Begin your answer with the folder it prints, in full, as its first sentence. If that is not the root folder of step 1, say that they should start Claude Code in the root folder and type this command there, and stop. Then say in two or three sentences what would be new, and which of their own files would get a few lines. Show every warning it prints. If they have a `.claude/` folder or a `CLAUDE.md` of their own, add: your lines stay as they are, and where a whole file of yours would have to be replaced, the new version goes beside it, in a file that ends in `{{brand.sidecarSuffix}}`.
 4. **Ask two things, one after the other, and wait each time.**
    - "Which size?" Recommend medium.
      - small: rules, guards, notes for the next session, and a short report when Claude is done.

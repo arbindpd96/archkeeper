@@ -4,6 +4,7 @@ import type { Brand } from '../core/brand.js';
 import { detectStack } from '../core/detect.js';
 import { parseJson } from '../core/json.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
+import { partIds } from '../core/parts.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { LANGUAGE_NAMES, recordOf } from '../core/stack-profile.js';
 import { compareVersions, SEMVER } from '../core/version.js';
@@ -76,7 +77,7 @@ export function startFacts({ context, info, catalog, flags }: Session): StartFac
   const existing = readExistingConfig(rootReal, brand);
   if (existing === undefined) return newProject(rootReal, context.gitState(root));
   const lock = previousLock(rootReal, { name: brand.npmName, version: info.version }, brand);
-  const written = lock === undefined ? undefined : writtenSetup(lock, [...catalog.modules.keys()]);
+  const written = lock === undefined ? undefined : writtenSetup(lock, partIds(catalog));
   const waiting = lock === undefined ? 0 : waitingFiles(rootReal, lock, brand);
   return {
     kind: 'known',

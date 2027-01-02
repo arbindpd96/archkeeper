@@ -1,11 +1,8 @@
-import { wordSet } from '../shell/syntax.js';
 import type { Command } from '../shell/commands.js';
 import { type PathContext, resolveFolder } from './dangerous-paths.js';
 
 const MAX_FOLDERS = 16;
-const CHANGES_FOLDER: ReadonlySet<string> = wordSet('cd chdir pushd');
 const OPTION = /^-[A-Za-z@]+$/;
-const STACK_ROTATION = /^[+-]\d+$/;
 
 type FolderChange = { readonly to: string } | 'none' | 'unknown';
 
@@ -19,7 +16,7 @@ function folderChange({ program, args }: Command): FolderChange {
   const [target, second] = operands;
   if (second !== undefined) return 'unknown';
   const keepsFolder = options.some((option) => option.includes('n')) || target === undefined;
-  if (program === 'pushd' && (keepsFolder || STACK_ROTATION.test(target))) return 'none';
+  if (program === 'pushd' && (keepsFolder || /^[+-]\d+$/.test(target))) return 'none';
   if (target === undefined) return { to: '~' };
   return target === '-' ? 'unknown' : { to: target };
 }
@@ -36,7 +33,7 @@ function nextFolders(
 ): readonly string[] | null {
   if (folders === null || onlyDefines(command)) return folders;
   if (command.dynamicProgram) return null;
-  if (!CHANGES_FOLDER.has(command.program)) return folders;
+  if (!/^(?:cd|chdir|pushd)$/.test(command.program)) return folders;
   const change = folderChange(command);
   if (change === 'none' || change === 'unknown') return change === 'none' ? folders : null;
   const moved = folders.map((folder) => resolveFolder(change.to, folder, paths));

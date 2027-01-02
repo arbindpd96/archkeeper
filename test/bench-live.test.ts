@@ -61,13 +61,12 @@ describe('a live session', () => {
     expect(env).not.toHaveProperty(other);
   });
 
-  it.each<[string, Credential, string]>([
-    ['key', KEY, 'the API key in use'],
-    ['token', TOKEN, "the plan's token in use"],
-  ])('hides what the program says when it holds the %s', (_, credential, called) => {
-    const { problem } = standIn('noisy', { credential });
-    expect(problem).toContain(called);
-    expect(problem).not.toContain(credential.value);
+  it.each<[string, Credential]>([
+    ['key', KEY],
+    ['token', TOKEN],
+  ])('hands on no word of an error that holds the %s', (_, credential) => {
+    expect(standIn('noisy', { credential }).problem).toBe('something we have no name for');
+    expect(standIn('good', { credential }).problem).toBeUndefined();
   });
 
   it('says how the program ended: well, with an error, out of time or never started', () => {

@@ -15,9 +15,9 @@ Always-on context comes from more than instruction files. SessionStart `addition
 
 `budgets.json` is the single source for these budgets:
 
-- tarball 300 kB or less (350 kB from v0.2, see the note of 2026-12-29; 360 kB from v0.4, see the note of 2027-01-01)
+- tarball 300 kB or less (350 kB from v0.2, see the note of 2026-12-29; 360 kB from v0.4, see the note of 2027-01-01; 430 kB from v0.5, see the last note of 2027-01-02)
 - 0 runtime dependencies
-- each hook bundle 30 kB or less (40 kB from v0.2, see the note of 2026-12-29; guard-bash has its own)
+- each hook bundle 30 kB or less (40 kB from v0.2, see the note of 2026-12-29; `budgets.json` names those with a limit of their own)
 - hook p95 latency 200 ms or less on ubuntu CI (Windows is reported, not gated)
 - warm `init` under 2 s
 - always-on context per preset, counted as chars/4: 1.5k tokens for small, 3k for medium and 4.5k for full
@@ -97,3 +97,24 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
   - The build holds the sha256 of every file in commander's `lib/` and of marked's one file, as they were read for the cuts, and stops when one differs. An update of either library is read again before it is built.
   - `test/trim-bundle.test.ts` runs a program shaped like the kit's through the whole commander and the cut one, and lexes pages with the whole marked and the cut one: both answer the same. It also lists the methods that are gone. The type checker still offers them, so a call written later fails when it runs, which is at the start of the program for a method that declares a command.
   - The package gets about 3.7 kB smaller.
+- **2027-01-02, for v0.5, more of the same: a clarification by the maintainer's agents.** The program also leaves out what none of its commands can reach in `@clack/core` (`scripts/trim-prompts.mjs`), and a little more of the two libraries above. No answer of a command changes, and the limit stays.
+  - Out of commander: options that must be given or that repeat, and a second run of the same program. Out of marked: the hooks for extensions. Out of `@clack/core`: the month names and sentences of its date question, and the check of an answer. The kit asks with a list or a line of text and passes no check.
+  - Each stand-in throws an error that names the part, and the sha256 of `@clack/core`'s one file stops the build as the others do. `test/trim-prompts.test.ts` plays the same keys through the whole library and the cut one: both draw and answer the same.
+  - The package gets about 0.9 kB smaller.
+- **2027-01-02, v0.5: the tarball may be 430 kB, and three hook bundles get limits of their own** (approved by the owner). `turn-checks` may be 115,000 bytes, `duplicates` 55,000 and `session-start` 44,000. This replaces the 60,000 bytes of the note of 2027-01-01. guard-bash keeps its 125,000, every other hook bundle its 40,000, and no limit on always-on context changes.
+
+  | What            | Limit before | Measured | Limit now |
+  | --------------- | -----------: | -------: | --------: |
+  | The tarball     |      360,000 |  410,512 |   430,000 |
+  | `turn-checks`   |       60,000 |  103,067 |   115,000 |
+  | `duplicates`    |       40,000 |   54,476 |    55,000 |
+  | `session-start` |       40,000 |   43,529 |    44,000 |
+  - Measured on 2 January 2027, in bytes, with almost all of v0.5 in. The last changes to what the kit says when Claude ends a turn were still to come, and the room in `turn-checks` is for them.
+  - Why `turn-checks` is larger than planned: the 60,000 were for the three stop hooks as they were. In 0.4.0 these were `stop-check` with 39,524 bytes, `memory-stop` with 26,109 and `proof-stop` with 20,141, 85,774 together. The one bundle in their place also notes which checks ran and what came of them, and sees weaker tests in TypeScript, JavaScript, Python and Go.
+  - Why `duplicates` and `session-start`: `duplicates` now also keeps the lookup list of functions, classes and types up to date, after an edit and at a session's start. `session-start` finds the feature that belongs to the branch, greets a new colleague once and offers `/map` once where the map has no purposes.
+  - Why 430 kB: these hooks, the lookup list, the commands of more languages and `check --live` are in the tarball. It is still everything `npx` downloads.
+  - Cost: a user who reads the hooks before committing them has more to read. They stay unminified for that.
+  - Alternatives, not taken:
+    - **Keep the limits.** Much of v0.5 would have to go, such as the lookup list and the notes on which checks ran.
+    - **Minify the hook bundles.** They would be smaller, but users commit these files and could no longer review them.
+    - **Raise the limit of every hook bundle.** The others fit in their 40,000 bytes, and a limit with much room finds no growth.

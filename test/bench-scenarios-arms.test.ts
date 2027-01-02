@@ -106,11 +106,18 @@ describe('the kit in these projects', () => {
     withProject(decisionRecall, 'with', ({ dir }) => {
       writeFiles(dir, { 'src/csv.js': 'export const toCsv = () => 1\n', 'src/totals.js': 'export {}\n' });
       const tool_input = { file_path: path.join(dir, 'src/csv.js') };
-      const payload = { cwd: dir, tool_name: 'Write', tool_input, stop_hook_active: false };
+      const said = { cwd: dir, tool_name: 'Write', tool_input, stop_hook_active: false };
       const env = { CLAUDE_PROJECT_DIR: dir };
-      const statuses = ['session-start', 'guard-secrets', 'format-on-edit', 'memory-stop'].map(
-        (hook) => runScript(`dist/hooks/${hook}.mjs`, { payload, cwd: dir, env }).status,
-      );
+      const events = {
+        'session-start': 'SessionStart',
+        'guard-secrets': 'PreToolUse',
+        'format-on-edit': 'PostToolUse',
+        'turn-checks': 'Stop',
+      };
+      const statuses = Object.entries(events).map(([hook, event]) => {
+        const payload = { ...said, hook_event_name: event };
+        return runScript(`dist/hooks/${hook}.mjs`, { payload, cwd: dir, env }).status;
+      });
       expect(statuses).toEqual([0, 0, 0, 0]);
     });
   });

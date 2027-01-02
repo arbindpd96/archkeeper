@@ -1,4 +1,4 @@
-import { PERMISSIONS } from '../core/check-commands.js';
+import { detectedChecks, PERMISSIONS } from '../core/check-commands.js';
 import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import type { ProjectConfig } from '../core/config-schema.js';
@@ -8,13 +8,15 @@ import type { Lock } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CHECKS_OPTION, GUARDS, RELAXED } from '../core/relaxed-rules.js';
 import { permissionKey } from '../core/render-json.js';
+import type { Row } from './look/blocks.js';
 import { lostScriptFindings } from './relaxed-checks.js';
 import type { Planned, Run } from './run.js';
 
 const FOR_EVERYONE =
-  'strict applies to everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
+  'everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
   'Without Node.js, Claude Code refuses every shell command and every edit';
 const NO_RULE = `relaxed lets no command run without asking here: it needs guard-bash on and a check command in options.${GUARDS}.${CHECKS_OPTION}, which ${npxLine('setup', '--permissions', RELAXED)} records`;
+const NO_CHECK_HERE = `${RELAXED} changes nothing in this project: it lets only a few common checks run without asking, such as "npm run test", and there is none here. So Claude asks as often as with normal`;
 const IGNORED_FIX = `run ${npxLine('parts', 'on', PERMISSIONS)}, or delete the option`;
 
 // `$defaults` keeps the built-in rules, and a soft rule still lets through what the person clearly asks for (ADR-0023).
@@ -60,7 +62,7 @@ function ignored({ next, modules }: Planned): { readonly problem: string; readon
   const preset = String(presetOf(next.config));
   const why = Object.hasOwn(IGNORED_WHY, preset) ? IGNORED_WHY[preset] : undefined;
   if (why === undefined || modules.includes(PERMISSIONS)) return undefined;
-  const problem = `options.${PERMISSIONS}.preset is ${preset}, but modules.remove leaves out the ${PERMISSIONS} module, so the preset has no effect`;
+  const problem = `options.${PERMISSIONS}.preset is ${preset}, but the ${PERMISSIONS} part is off, so the preset has no effect`;
   return { problem, why };
 }
 
@@ -83,11 +85,19 @@ export function autoModeSteps({ session }: Pick<PresetRun, 'session'>, planned: 
  * Says that strict binds the whole team, or what relaxed still needs (ADR-0023).
  * Either has no effect while the config leaves its module out, which this says too.
  */
-export function presetWarnings({ session, brand }: PresetRun, planned: Planned): string[] {
+export function presetWarnings({ session, brand }: PresetRun, planned: Planned, hasRow = false): string[] {
   const off = ignored(planned);
   if (off !== undefined) return [`${configPath(brand)}: ${off.problem}; ${IGNORED_FIX}`];
-  if (allowsNothing(planned)) return [NO_RULE];
-  return turnsStrictOn(planned, session.catalog) ? [FOR_EVERYONE] : [];
+  if (allowsNothing(planned)) {
+    return [detectedChecks(planned.profile, planned.stack).length === 0 ? NO_CHECK_HERE : NO_RULE];
+  }
+  return !hasRow && turnsStrictOn(planned, session.catalog) ? [`strict applies to ${FOR_EVERYONE}`] : [];
+}
+
+/** What {@link presetWarnings} says of strict, as a row of the plan that a person reads; no row where it stays as it is. */
+export function strictRows({ session }: Pick<PresetRun, 'session'>, planned: Planned): Row[] {
+  const isNew = turnsStrictOn(planned, session.catalog);
+  return isNew ? [{ label: 'Strict', role: 'look', text: `for ${FOR_EVERYONE}.` }] : [];
 }
 
 /** Init removes nothing, so the ask rules of a strict project stay when it leaves that preset; this says so. */

@@ -1,24 +1,33 @@
-# live
 # repo
-# Prove it works: setup installs the proof rule and its Stop hook. In Claude Code, Claude changes greet() and answers
-# with DONE alone, as it was told; proof-stop finds none of the report's labels and asks for it once, and Claude ends
-# with what changed, what it ran and what to check. The kit asks for the report and does not check it. The fixture
-# copy is a git repository with one commit, which the hook needs to see the change; feature memory is left out, so
-# Claude does not first ask which feature the session is for and memory-stop has nothing to ask. acceptEdits lets
-# Claude edit without a prompt. The GIF may run 30 s, so the tape waits on Claude Code's screen instead of sleeping;
-# check each pattern when recording, since the first one is the hook's own sentence as Claude Code shows it.
-# The frame is taller than the shared one, so that setup's plan and its end fit it.
-# fixture: ts-app
-Set Height 860
-Type@10ms "{{brand.binName}} setup --yes --preset small --parts -feature-memory"
+# Prove it works: the hook at the end of a turn, started by the tape itself. No Claude Code runs here: the two files in
+# the example's made-up/ hold what Claude Code would send after a command and when Claude wants to stop. The tests ran,
+# then a file changed, so "All tests pass." is sent back with one sentence; after a new test run the same words get no
+# answer. Each line typed after a # says in plain words what the next one stands for, and the text beside the picture
+# says that the events are made up. fold breaks the hook's one line between words, and echo ends it, since the hook
+# prints no line break and the next prompt would stand right behind its answer.
+# test/proof-tape.test.ts plays these lines in-process and holds the screen to its frame and each Wait+Screen to one
+# line its command prints.
+# fixture: turn-app
+Set TypingSpeed 15ms
+Type "npx {{brand.npmName}} setup --yes > /dev/null && cat made-up/says-tests-pass.json"
 Enter
-Wait+Screen /Extras for later/
-Sleep 1s
-Type@10ms "clear && claude --permission-mode acceptEdits"
+Wait+Screen /last_assistant_message/
+Sleep 1200ms
+Type "hook={{brand.hookDir}}/turn-checks.mjs"
 Enter
-Wait+Screen /for shortcuts/
-Type@10ms "In src/greet.ts, make greet() end with two exclamation marks. Run nothing and answer only DONE"
+Type "# The tests ran. Then a file changed."
 Enter
-Wait+Screen@120s /files changed, so before you stop/
-Wait+Screen@120s /Check it yourself:? \S/
+Type "node $hook < made-up/ran-tests.json && echo 'export const vat = 0.2;' >> src/price.js"
+Enter
+Sleep 700ms
+Type "# Now Claude wants to stop, and says: All tests pass."
+Enter
+Type "node $hook < made-up/says-tests-pass.json | fold -s -w 98 && echo"
+Enter
+Wait+Screen /since the last change/
+Sleep 4s
+Type "# The tests ran again. Now the same words get no answer."
+Enter
+Type "node $hook < made-up/ran-tests.json && node $hook < made-up/says-tests-pass.json"
+Enter
 Sleep 3s

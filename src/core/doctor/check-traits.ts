@@ -39,5 +39,8 @@ export const STOP_CHECK_OFF = 'INS-17';
 /** The note that counts the compactions on this computer that lost the next step. */
 export const STEP_LOST = 'MEM-41';
 
+/** What `--live` saw: whether the installed Claude Code called the kit's hooks. */
+export const LIVE = 'INS-23';
+
 /** The checks about this computer, though the files their findings name are the team's. */
 export const HERE_ONLY: ReadonlySet<string> = new Set(['INS-16', STOP_CHECK_OFF, STEP_LOST]);

@@ -8,7 +8,7 @@ import { skillProblems } from '../src/core/skill-rules.js';
 export { agentProblems, agentTools } from '../src/core/agent-rules.js';
 
 const SETTINGS_SCHEMA = 'https://json.schemastore.org/claude-code-settings.json';
-const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse']);
+const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']);
 const FORBIDDEN_TOP = ['model', 'autoMode', 'enabledMcpServers'];
 
 type Json = Record<string, unknown>;

@@ -1,0 +1,98 @@
+== 40 columns, plain
+   ‹name› setup  26 new files
+
+   For    TypeScript and JavaScript,
+          medium
+   New    CLAUDE.md, AGENTS.md and 1
+          more: what Claude should
+          know
+   New    17 files in .claude/:
+          guards and commands
+   New    6 files in docs/: notes for
+          you and Claude
+   Ours   our records in .‹name›/
+   Yours  your own lines stay as they
+          are
+   Rules  Claude already reads about
+          9,700 tokens of your rules
+          at every start. We add
+          about 1,800, or about 1,400
+          with the size small.
+   Undo   npx ‹name› remove takes
+          it out again
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›
+        ‹grey›26 new files‹/›
+
+   ‹grey›For‹/›    TypeScript and JavaScript,
+          medium
+   ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1
+          more: what Claude should
+          know
+   ‹bold green›New‹/›    17 files in .claude/:
+          guards and commands
+   ‹bold green›New‹/›    6 files in docs/: notes for
+          you and Claude
+   ‹grey›Ours‹/›   our records in .‹name›/
+   ‹grey›Yours‹/›  your own lines stay as they
+          are
+   ‹bold amber›Rules‹/›  Claude already reads about
+          9,700 tokens of your rules
+          at every start. We add
+          about 1,800, or about 1,400
+          with the size small.
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes
+          it out again
+
+== 80 columns, plain
+   ‹name› setup  26 new files
+
+   For    TypeScript and JavaScript, medium
+   New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   New    17 files in .claude/: guards and commands
+   New    6 files in docs/: notes for you and Claude
+   Ours   our records in .‹name›/
+   Yours  your own lines stay as they are
+   Rules  Claude already reads about 9,700 tokens of your rules at every
+          start. We add about 1,800, or about 1,400 with the size small.
+   Undo   npx ‹name› remove takes it out again
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›26 new files‹/›
+
+   ‹grey›For‹/›    TypeScript and JavaScript, medium
+   ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   ‹bold green›New‹/›    17 files in .claude/: guards and commands
+   ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
+   ‹grey›Ours‹/›   our records in .‹name›/
+   ‹grey›Yours‹/›  your own lines stay as they are
+   ‹bold amber›Rules‹/›  Claude already reads about 9,700 tokens of your rules at every
+          start. We add about 1,800, or about 1,400 with the size small.
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes it out again
+
+== 120 columns, plain
+   ‹name› setup  26 new files
+
+   For    TypeScript and JavaScript, medium
+   New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   New    17 files in .claude/: guards and commands
+   New    6 files in docs/: notes for you and Claude
+   Ours   our records in .‹name›/
+   Yours  your own lines stay as they are
+   Rules  Claude already reads about 9,700 tokens of your rules at every start. We add about
+          1,800, or about 1,400 with the size small.
+   Undo   npx ‹name› remove takes it out again
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›26 new files‹/›
+
+   ‹grey›For‹/›    TypeScript and JavaScript, medium
+   ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   ‹bold green›New‹/›    17 files in .claude/: guards and commands
+   ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
+   ‹grey›Ours‹/›   our records in .‹name›/
+   ‹grey›Yours‹/›  your own lines stay as they are
+   ‹bold amber›Rules‹/›  Claude already reads about 9,700 tokens of your rules at every start. We add about
+          1,800, or about 1,400 with the size small.
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes it out again

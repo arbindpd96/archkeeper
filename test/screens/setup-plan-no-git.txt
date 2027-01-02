@@ -13,8 +13,8 @@
    Ours   our records in .‹name›/
    Yours  your own lines stay as they
           are
-   Undo   one command takes it out
-          again
+   Undo   npx ‹name› remove takes
+          it out again
    Git    not used here yet; type git
           init to be able to undo
           later changes
@@ -34,8 +34,8 @@
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they
           are
-   ‹grey›Undo‹/›   one command takes it out
-          again
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes
+          it out again
    ‹grey›Git‹/›    not used here yet; type git
           init to be able to undo
           later changes
@@ -49,7 +49,7 @@
    New    6 files in docs/: notes for you and Claude
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
-   Undo   one command takes it out again
+   Undo   npx ‹name› remove takes it out again
    Git    not used here yet; type git init to be able to undo later changes
 
 == 80 columns, colour
@@ -61,7 +61,7 @@
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
-   ‹grey›Undo‹/›   one command takes it out again
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes it out again
    ‹grey›Git‹/›    not used here yet; type git init to be able to undo later changes
 
 == 120 columns, plain
@@ -73,7 +73,7 @@
    New    6 files in docs/: notes for you and Claude
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
-   Undo   one command takes it out again
+   Undo   npx ‹name› remove takes it out again
    Git    not used here yet; type git init to be able to undo later changes
 
 == 120 columns, colour
@@ -85,5 +85,5 @@
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
-   ‹grey›Undo‹/›   one command takes it out again
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes it out again
    ‹grey›Git‹/›    not used here yet; type git init to be able to undo later changes

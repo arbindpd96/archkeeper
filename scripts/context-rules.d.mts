@@ -19,6 +19,9 @@ export interface AlwaysOnContext {
  */
 export declare function importsOf(text: string, bytes?: number): string[];
 
+/** Characters that the built session-start at `hook` really says when a session starts in the project at `root`. */
+export declare function sessionStartChars(root: string, hook: string): number;
+
 /**
  * Estimates what Claude Code loads in every session of the project at `root`, in characters and tokens (ADR-0017).
  * The SessionStart output counts at its cap, and the plugin's agents only when `agentsFolder` is given.

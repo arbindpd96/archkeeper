@@ -1,9 +1,12 @@
 == 40 columns, plain
-   /^\  ‹name›
+   ‹name›
    setup in webshop
 
    Medium suits most projects. You
    can change it later.
+
+   You can turn single parts off
+   later too.
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
@@ -12,20 +15,17 @@
    Medium suits most projects. You
    can change it later.
 
+   You can turn single parts off
+   later too.
+
 == 80 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::                     setup in webshop                     :::::::
-   #####                                                              #####
-   #####   Medium suits most projects. You can change it later.       #####
-   #####   Tokens count what Claude reads when a session starts.      #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   setup in webshop
+
+   Medium suits most projects. You can change it later.
+   Read by Claude at every start. Long notes add more.
+
+   You can turn single parts off later too.
 
 == 80 columns, colour
                                   ‹amber›██████████‹/›
@@ -39,23 +39,19 @@
    ‹grey›███████‹/›                     ‹grey›setup in webshop‹/›                     ‹grey›███████‹/›
    ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
    ‹teal›█████‹/›   Medium suits most projects. You can change it later.       ‹teal›█████‹/›
-   ‹teal›█████‹/›   Tokens count what Claude reads when a session starts.      ‹teal›█████‹/›
+   ‹teal›█████‹/›   Read by Claude at every start. Long notes add more.        ‹teal›█████‹/›
    ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
+   You can turn single parts off later too.
+
 == 120 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::                     setup in webshop                     :::::::
-   #####                                                              #####
-   #####   Medium suits most projects. You can change it later.       #####
-   #####   Tokens count what Claude reads when a session starts.      #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   ‹name›
+   setup in webshop
+
+   Medium suits most projects. You can change it later.
+   Read by Claude at every start. Long notes add more.
+
+   You can turn single parts off later too.
 
 == 120 columns, colour
                                   ‹amber›██████████‹/›
@@ -69,5 +65,7 @@
    ‹grey›███████‹/›                     ‹grey›setup in webshop‹/›                     ‹grey›███████‹/›
    ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
    ‹teal›█████‹/›   Medium suits most projects. You can change it later.       ‹teal›█████‹/›
-   ‹teal›█████‹/›   Tokens count what Claude reads when a session starts.      ‹teal›█████‹/›
+   ‹teal›█████‹/›   Read by Claude at every start. Long notes add more.        ‹teal›█████‹/›
    ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   You can turn single parts off later too.

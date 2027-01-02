@@ -2,10 +2,11 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { runProbes } from '../probes/run.js';
 import { SCENARIOS } from '../scenarios/index.js';
-import { VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
+import { answerCommand, VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
 import { MEASURES } from '../verdict/measures.js';
 import type { Limits } from './budget.js';
 import { claudeSession, liveClock } from './claude.js';
+import type { ConversationFile } from './conversation.js';
 import { type Credential, liveCredential } from './credential.js';
 import { forecastText } from './forecast.js';
 import { publishProblems } from './leaks.js';
@@ -18,19 +19,22 @@ import type { PublishedKit, Scenario, Session } from './types.js';
 const USAGE = [
   'Usage:',
   '  npm run bench -- [--runs <n>] [--scenario <id>]... [--kit-version <x.y.z>] [--out <new file>]',
+  '      [--conversations <new file>]',
   '      Dry run: plays recorded sessions. No key, no cost, and no network unless it fetches a published version.',
   '  npm run bench -- --live --kit-version <x.y.z> --model <name> --claude-version <x.y.z> --cap-usd <n>',
-  '      --per-run-usd <n> --out <new file>',
+  '      --per-run-usd <n> --out <new file> --conversations <new file>',
   '      Live run of a published version: costs money, and starts only from the Benchmark workflow.',
   '  npm run bench -- --dev [--kit-version <x.y.z>] and the rest as for --live',
   '      Development run: costs money too. Takes only scenarios no verdict judges, at most 3 runs per arm.',
   '  npm run bench -- --probe --model <name> --claude-version <x.y.z> --cap-usd <n> --per-run-usd <n> --out <new file>',
   '      Asks Claude Code how it behaves, in 6 short sessions without the kit. Costs money too.',
   '  npm run bench -- check <file>',
-  '      Fails when a results file may not be published.',
+  '      Fails when a file of results or of conversations may not be published.',
   '  npm run bench -- verdict <file> [--chart <file.svg>]',
   '      Says who did better in each scenario. Exit code 0: the gate is met; 1: it is not, or the data is made up;',
   '      2: there is no verdict, since the file allows none or something went wrong.',
+  '  npm run bench -- answer <file>',
+  '      Prints what the README says about the result. The file alone decides which of the fixed answers it is.',
 ].join('\n');
 
 const DRY_LIMITS = { capUsd: 5, perRunUsd: 1 };
@@ -48,6 +52,7 @@ const OPTIONS = {
   'claude-version': { type: 'string' },
   'kit-version': { type: 'string' },
   out: { type: 'string' },
+  conversations: { type: 'string' },
   chart: { type: 'string' },
 } as const;
 
@@ -96,7 +101,8 @@ function chosenScenarios(ids: readonly string[], mode: Plan['mode']): readonly S
   return SCENARIOS.filter((scenario) => isJudged(scenario) === (mode === 'live'));
 }
 
-type Needed = 'cap-usd' | 'per-run-usd' | 'model' | 'claude-version' | 'kit-version' | 'out';
+type Needed =
+  'cap-usd' | 'per-run-usd' | 'model' | 'claude-version' | 'kit-version' | 'out' | 'conversations';
 
 function required(values: Values, name: Needed): string {
   const value = values[name];
@@ -143,6 +149,8 @@ function dryRun(values: Values, base: Base): Setup {
 
 function paidRun(values: Values, mode: 'live' | 'dev', base: Base, env: NodeJS.ProcessEnv): Setup {
   const { credential, limits, model, claudeVersion } = paidSettings(values, env);
+  // Nobody can bring a conversation back once its project is gone.
+  required(values, 'conversations');
   // Nothing may still be tuned after a run that counts, so it takes only what people can install.
   if (mode === 'live') required(values, 'kit-version');
   return {
@@ -168,6 +176,19 @@ function sinkFor(out: string | undefined, io: Io): Sink {
     progress,
     result: (line) => {
       appendFileSync(out, `${line}\n`);
+    },
+  };
+}
+
+function conversationsFor(file: string | undefined): ConversationFile | undefined {
+  if (file === undefined) return undefined;
+  writeFileSync(file, '', { flag: 'wx' });
+  return {
+    save: (line) => {
+      appendFileSync(file, `${line}\n`);
+    },
+    empty: () => {
+      writeFileSync(file, '');
     },
   };
 }
@@ -204,8 +225,11 @@ function bench(values: Values, io: Io): number {
     commit: headCommit(),
   };
   const { plan, session } = mode === 'dry' ? dryRun(values, base) : paidRun(values, mode, base, io.env);
-  const start = (kit?: PublishedKit): Summary =>
-    runBenchmark({ ...plan, kit }, session, sinkFor(values.out, io));
+  const start = (kit?: PublishedKit): Summary => {
+    if (kit !== undefined) io.stderr(`The kit under test is version ${kit.version}, ${kit.integrity}.\n`);
+    const sink = { ...sinkFor(values.out, io), conversations: conversationsFor(values.conversations) };
+    return runBenchmark({ ...plan, kit }, session, sink);
+  };
   const version = values['kit-version'] ?? '';
   const summary = version === '' ? start() : withPublishedKit(version, start, io.fetchRelease);
   const forecast = mode === 'live' ? forecastText(summary.records, plan.scenarios) : '';
@@ -232,6 +256,7 @@ export function main(args: readonly string[], io: Io): number {
     if (file !== undefined && rest.length === 0) {
       if (command === 'check') return check(file, io);
       if (command === 'verdict') return verdictCommand(file, values.chart, io);
+      if (command === 'answer') return answerCommand(file, io);
     }
     throw new Error(`Unknown command: ${positionals.join(' ')}`);
   } catch (error) {

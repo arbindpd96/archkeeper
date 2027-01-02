@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from 'vitest';
+import { partIds } from '../src/core/parts.js';
 import { fixtureCopy, tempDir } from './helpers.js';
 import { type InitRan, KIT, runInit, runModules } from './init-helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
@@ -9,8 +10,8 @@ import { read } from './update-helpers.js';
 
 const manifests = [...KIT.modules.values()].map((kit) => kit.manifest);
 
-/** Every module of the kit on every preset. */
-export const CASES = KIT.presets.flatMap(({ name: preset }) => manifests.map(({ id }) => ({ preset, id })));
+/** Every part of the kit on every preset. */
+export const CASES = KIT.presets.flatMap(({ name: preset }) => partIds(KIT).map((id) => ({ preset, id })));
 
 /** The words init needs to leave out `id`: with it, each module of the preset that needs it, all of them directly. */
 export function offWords(preset: string, id: string): string {

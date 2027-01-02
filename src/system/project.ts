@@ -1,13 +1,19 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 
-// Windows has neither flag, so callers there `lstat` a path before they open it.
+// Windows has neither flag.
 type Optional = Partial<typeof constants>;
 /** Opens a path without following a symlink where the platform supports it. */
 export const NO_FOLLOW = (constants as Optional).O_NOFOLLOW ?? 0;
 const NON_BLOCKING = (constants as Optional).O_NONBLOCK ?? 0;
-/** Opens a path for reading without following a symlink or waiting on a FIFO, where the platform supports it. */
-export const SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
+
+/** Opens a path for reading, without waiting on a FIFO, and throws for a symlink on every platform. */
+export function openToRead(file: string): number {
+  if (NO_FOLLOW === 0 && lstatSync(file).isSymbolicLink()) {
+    throw Object.assign(new Error(`${file} is a symlink`), { code: 'ELOOP' });
+  }
+  return openSync(file, constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING);
+}
 
 /**
  * The project folder a hook works in: `CLAUDE_PROJECT_DIR`, or the working folder when it is unset or empty.
@@ -58,10 +64,10 @@ function readCapped(descriptor: number, limit: number, head: boolean): string | 
 /**
  * Reads a regular file of at most `maxBytes`, or with `head` the first `maxBytes` of a larger one.
  * Null for anything else, and for a file that grew while it was read. Throws when the path cannot be opened, as for a
- * symlink where the platform can tell.
+ * symlink.
  */
 export function readRegularFile(file: string, maxBytes: number, head = false): string | null {
-  const descriptor = openSync(file, SAFE_READ);
+  const descriptor = openToRead(file);
   try {
     const stats = fstatSync(descriptor);
     if (!stats.isFile() || (stats.size > maxBytes && !head)) return null;
@@ -98,4 +104,15 @@ export function readProjectFile(
   } catch {
     return { problem: 'it could not be read' };
   }
+}
+
+/** The text {@link readProjectFile} finds, of a file up to 1 MB unless said else, or undefined when it finds none. */
+export function projectText(
+  projectDir: string,
+  relative: string,
+  maxBytes = 1_000_000,
+  head = false,
+): string | undefined {
+  const read = readProjectFile(projectDir, relative, maxBytes, head);
+  return 'text' in read ? read.text : undefined;
 }

@@ -3,7 +3,6 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { Command, CommanderError, Help } from 'commander';
 import { BRAND, DISCLAIMER } from '../core/brand.js';
-import { npxLine } from '../core/command-words.js';
 import { ArchkeeperError } from '../core/errors.js';
 import { escapeUnprintable } from '../core/text.js';
 import { COMMANDS } from './commands.js';
@@ -11,7 +10,7 @@ import { claudePlugins } from './compose-install.js';
 import type { CliContext, CommandSetup, GlobalFlags, PackageInfo, Session } from './context.js';
 import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
-import { printFailure } from './error-screen.js';
+import { printFailure, printMistyped } from './error-screen.js';
 import { setupFix } from './fix.js';
 import { gitState, ignoredBy, trackedFiles, trackedFolders } from './git-state.js';
 import { shortHelp } from './help.js';
@@ -23,7 +22,7 @@ import { canAsk, terminalOf } from './look/terminal.js';
 import { themeFor } from './look/theme.js';
 import { usageError } from './mistyped.js';
 import { setupModules } from './modules.js';
-import { PROCESS_OUTPUT, styled } from './output.js';
+import { PROCESS_OUTPUT } from './output.js';
 import { screenFor } from './screen.js';
 import { specKitFor } from './spec-kit.js';
 import { startScreen } from './start.js';
@@ -133,7 +132,8 @@ function helpSettings(): Partial<Help> {
   };
 }
 
-function programOf(context: CliContext, info: PackageInfo): Command {
+// `onMistyped` gets the message about a wrong command line before commander throws.
+function programOf(context: CliContext, info: PackageInfo, onMistyped: (message: string) => void): Command {
   const { brand, output } = context;
   const program = new Command(brand.binName);
   return program
@@ -145,7 +145,6 @@ function programOf(context: CliContext, info: PackageInfo): Command {
     .option('-y, --yes', 'Answer yes to every question, so nothing prompts')
     .option('--json', 'Print the result as JSON and run without prompts')
     .option('--debug', 'Print the stack trace of an error')
-    .showHelpAfterError(`Try: ${npxLine()} --help`)
     .configureHelp(helpSettings())
     .exitOverride()
     .configureOutput({
@@ -155,8 +154,8 @@ function programOf(context: CliContext, info: PackageInfo): Command {
       writeErr: (text) => {
         output.stderr(text);
       },
-      outputError: (text, write) => {
-        write(`${styled(output, 'red', usageError(text, program), 'stderr')}\n`);
+      outputError: (text) => {
+        onMistyped(usageError(text, program));
       },
     })
     .addHelpText('afterAll', `\n${EXIT_CODES}\n\n${DISCLAIMER}\n`);
@@ -196,7 +195,10 @@ export async function main(args: readonly string[], overrides: Partial<CliContex
 }
 
 async function run(args: readonly string[], context: CliContext, loaded: Install): Promise<number> {
-  const program = programOf(context, loaded.info);
+  let typed: string | undefined;
+  const program = programOf(context, loaded.info, (message) => {
+    printMistyped(session, typed, message);
+  });
   let exitCode = 0;
   const session: Session = {
     context,
@@ -210,6 +212,7 @@ async function run(args: readonly string[], context: CliContext, loaded: Install
     setupOf(name)(program.command(name).aliases(was).description(summary), session);
   }
   try {
+    [typed] = program.parseOptions([...args]).operands;
     const request = requestOf(program, args);
     // A script gets the whole help, as it always has: only a person at a terminal is asked or gets the short one.
     if (typeof request === 'string' && screenFor(session) !== undefined) {
@@ -220,7 +223,7 @@ async function run(args: readonly string[], context: CliContext, loaded: Install
     return exitCode;
   } catch (error) {
     if (error instanceof CommanderError) return error.exitCode === 0 ? 0 : 1;
-    printFailure(session, program.parseOptions([...args]).operands[0], error);
+    printFailure(session, typed, error);
     return 1;
   }
 }

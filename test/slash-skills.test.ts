@@ -241,7 +241,7 @@ describe('the command the hooks name', () => {
     git(dir, 'init', '-q');
     commitFiles(dir, {}, { message: 'init' });
     setModified(dir, memory, -3_600_000);
-    edit(dir, 'src/auth.ts', (text) => `${text}export const refresh = 1;\n`);
+    edit(dir, 'src/auth.ts', (text) => `${text}${'export const refresh = 1;\n'.repeat(20)}`);
     const reason = blockReason(
       memoryStop.answer({ payload: { session_id: 's1' } }, { projectDir: dir, home: dir }),
     );

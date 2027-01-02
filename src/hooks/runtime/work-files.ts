@@ -1,12 +1,17 @@
 import { BRAND } from '../../core/brand.js';
 
-// Docs are not the work a memory records or a test checks: anything under docs/, and Markdown and other markup
-// anywhere. A .txt file counts as work, since requirements.txt and CMakeLists.txt are code.
-const DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
+// What no check reads: docs, plain text and tables, pictures, sound and film, fonts, and archives.
+const NO_WORK =
+  /\.(?:md|mdx|markdown|rst|adoc|txt|csv|log|pdf|png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|mp3|wav|ogg|m4a|mp4|mov|webm|woff2?|ttf|otf|eot|zip|tar|t?gz|bz2|xz|7z|rar)$|(?:^|\/)(?:licen[cs]e|copying|notice|authors)$/i;
+// A test may read each file that lies with the tests. And these .txt files are code: lists of Python packages, and a
+// build with CMake.
+const STILL_WORK =
+  /(?:^|\/)(?:_*(?:tests?|spec|fixtures?|testdata)_*\/|(?:(?:[\w-]+[-_])?(?:requirements|constraints)[\w.-]*|requirements\/[^/]+|CMakeLists)\.txt$)/i;
 
-/** Whether a project-relative path is work, as the Stop hooks count it: no doc, and not the kit's own state. */
+/** Whether a project-relative path is work, as the Stop hooks count it: a check may read it, and it is no state of ours. */
 export function isWorkFile(file: string): boolean {
-  return !file.startsWith('docs/') && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
+  if (file.startsWith('docs/') || file.startsWith(`${BRAND.stateDir}/`)) return false;
+  return !NO_WORK.test(file) || STILL_WORK.test(file);
 }
 
 // What init and update write, apart from the docs and state isWorkFile leaves out. Git lists a folder it does not

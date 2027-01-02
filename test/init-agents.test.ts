@@ -14,7 +14,7 @@ import { agentsFlag, detectedAgents } from '../src/cli/init-agents.js';
 import { npxLine } from '../src/core/command-words.js';
 import { fixtureCopy, REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
-import { existingClaudeSetup, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { existingClaudeSetup, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, kitWith, read } from './update-helpers.js';
 
@@ -33,6 +33,10 @@ function projectOf(fixture: (typeof FIXTURES)[number]): string {
   return fixture === 'existing-claude-setup' ? existingClaudeSetup() : fixtureCopy(fixture).dir;
 }
 
+function detected(dir: string): string[] {
+  return detectedAgents(dir, KIT.agents).map(({ id }) => id);
+}
+
 function geminiOption(dir: string): unknown {
   const config = JSON.parse(read(dir, CONFIG)) as { options?: { base?: { geminiCli?: unknown } } };
   return config.options?.base?.geminiCli;
@@ -48,9 +52,9 @@ describe('--agents', () => {
   it.each([
     ['gemini', ['gemini']],
     [' gemini , codex,gemini', ['codex', 'gemini']],
-    [ALL, ['codex', 'cursor', 'copilot', 'gemini']],
+    [ALL, ['codex', 'copilot', 'cursor', 'gemini']],
   ])('reads %j', (value, agents) => {
-    expect(agentsFlag(value)).toEqual(agents);
+    expect(agentsFlag(value, KIT.agents).map(({ id }) => id)).toEqual(agents);
   });
 
   it.each(['codex,cline', '', 'Codex'])('refuses %j, naming the flag, before it writes', async (value) => {
@@ -59,7 +63,7 @@ describe('--agents', () => {
     const result = await runInit(dir, ['--yes', '--agents', value]);
     expect(result.code).toBe(1);
     expect(result.stderr).toMatch(/--agents: ".*" is not an agent setup knows/);
-    expect(result.stderr).toContain('Try: pass one or more of codex,cursor,copilot,gemini');
+    expect(result.stderr).toContain('Try: pass one or more of codex,copilot,cursor,gemini');
     expect(projectText(dir)).toBe(before);
   });
 });
@@ -103,10 +107,12 @@ describe.each(FIXTURES)('init --agents on %s', (fixture) => {
   it('takes a new kit version of the block with update, and loses all of it with uninstall', async () => {
     const dir = projectOf(fixture);
     await runInit(dir, ['--yes', '--agents', 'gemini']);
-    const catalog = kitWith({ 'modules/base/files/gemini-import.md': (text) => `${text}@./README.md\n` });
+    const catalog = kitWith({
+      'packs/agents/gemini.json': (text) => text.replace('"@./AGENTS.md"', '"@AGENTS.md"'),
+    });
     const next = { catalog, version: '1.1.0' };
     await runUpdate(dir, ['--yes'], next);
-    expect(read(dir, GEMINI)).toContain('@./AGENTS.md\n@./README.md\n');
+    expect(read(dir, GEMINI)).toBe(BLOCK.replace('@./AGENTS.md', '@AGENTS.md'));
     await runUninstall(dir, ['--yes'], next);
     expect(existsSync(path.join(dir, GEMINI))).toBe(false);
   });
@@ -231,14 +237,14 @@ describe("init's question about other agents", () => {
 
   it('detects each agent by its own files, and none in an empty folder', () => {
     const dir = realpathSync.native(tempDir());
-    expect(detectedAgents(dir)).toEqual([]);
+    expect(detected(dir)).toEqual([]);
     mkdirSync(path.join(dir, '.cursor'));
     writeFiles(dir, { '.github/workflows/ci.yml': '' });
-    expect(detectedAgents(dir)).toEqual(['cursor']);
+    expect(detected(dir)).toEqual(['cursor']);
     writeFiles(dir, { '.github/copilot-instructions.md': '' });
     mkdirSync(path.join(dir, '.codex'));
     writeFileSync(path.join(dir, GEMINI), '');
-    expect(detectedAgents(dir)).toEqual(['codex', 'cursor', 'copilot', 'gemini']);
+    expect(detected(dir)).toEqual(['codex', 'copilot', 'cursor', 'gemini']);
   });
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
@@ -247,7 +253,7 @@ describe("init's question about other agents", () => {
       const dir = realpathSync.native(tempDir());
       writeFiles(dir, { '.github/copilot-instructions.md': '', [GEMINI]: '' });
       chmodSync(path.join(dir, '.github'), 0o000);
-      expect(detectedAgents(dir)).toEqual(['gemini']);
+      expect(detected(dir)).toEqual(['gemini']);
       chmodSync(path.join(dir, '.github'), 0o755);
     },
   );
@@ -261,8 +267,8 @@ describe("init's report on other agents", () => {
       [
         'Other agents, by their own documentation:',
         `  Codex           ${reads} and the skills in .agents/skills/`,
-        `  Cursor          ${reads} and the skills in .claude/skills/; no file of its own`,
         `  GitHub Copilot  ${reads} and the skills in .claude/skills/; no file of its own`,
+        `  Cursor          ${reads} and the skills in .claude/skills/; no file of its own`,
         '  Gemini CLI      reads GEMINI.md, which now imports AGENTS.md, and the skills in .agents/skills/',
         '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
         "  The hooks may block GitHub Copilot's commands and edits: this is not tested.",

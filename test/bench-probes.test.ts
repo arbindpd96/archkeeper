@@ -6,13 +6,17 @@ import { fakeBin, stubEnv, tempDir } from './helpers.js';
 
 const FAKE_TOKEN = ['not', 'a', 'real', 'token'].join('-');
 
+const WITHOUT_SIGN_IN = 'const { CLAUDE_CODE_OAUTH_TOKEN, ...env } = process.env;';
+const SIGN_IN_CHECK = 'the command that Claude started found no sign-in in its environment';
+
 // Does what the docs say Claude Code does: runs the command, hands a good result to the hook, shows what comes back.
-const standIn = (replaces: boolean): string => `#!${process.execPath}
+const standIn = (replaces: boolean, environment: string): string => `#!${process.execPath}
 const { spawnSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const script = /node (\\S+\\.mjs)/.exec(readFileSync(0, 'utf8'))[1];
 const command = 'node ' + script;
-const run = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+${environment}
+const run = spawnSync(process.execPath, [script], { encoding: 'utf8', env });
 const response = { stdout: run.stdout, stderr: '', interrupted: false, isImage: false };
 const settings = JSON.parse(readFileSync(process.argv[process.argv.indexOf('--settings') + 1], 'utf8'));
 let shown = run.stdout;
@@ -36,8 +40,11 @@ interface Line {
   readonly hook: { response: Record<string, string>; heldMiddle: boolean } | null;
 }
 
-function probe(replaces: boolean) {
-  stubEnv('PATH', `${fakeBin('claude', standIn(replaces))}${path.delimiter}${process.env.PATH ?? ''}`);
+function probe(replaces: boolean, environment = WITHOUT_SIGN_IN) {
+  stubEnv(
+    'PATH',
+    `${fakeBin('claude', standIn(replaces, environment))}${path.delimiter}${process.env.PATH ?? ''}`,
+  );
   const out = path.join(tempDir(), 'answers.jsonl');
   const env = {
     GITHUB_ACTIONS: 'true',
@@ -71,6 +78,26 @@ describe.skipIf(process.platform === 'win32')('the probe of a replaced tool outp
     expect(lines[5]?.hook).toBeNull();
     expect(main(['check', out], io)).toBe(0);
     expect(main(['verdict', out], io)).toBe(2);
+  });
+
+  it.each([
+    ['under its own name', 'const env = process.env;'],
+    ['under another name', `${WITHOUT_SIGN_IN} env.OTHER = ['sk', 'ant', 'made-up'].join('-');`],
+  ])('fails when the command finds the sign-in %s, and never shows it', (_, environment) => {
+    const { code, said, lines } = probe(true, environment);
+    expect(code).toBe(1);
+    expect(said).toContain('0 of 6 tries came out as expected.');
+    expect(said).toContain(`not so: ${SIGN_IN_CHECK}`);
+    expect(said).not.toContain(FAKE_TOKEN);
+    for (const { checks } of lines) {
+      expect(checks.filter(({ pass }) => !pass).map(({ name }) => name)).toEqual([SIGN_IN_CHECK]);
+    }
+  });
+
+  it('fails when the answer on the sign-in does not arrive', () => {
+    const { code, lines } = probe(true, `${WITHOUT_SIGN_IN} env.NODE_OPTIONS = '--no-such-option';`);
+    expect(code).toBe(1);
+    expect(lines[0]?.checks).toContainEqual({ name: SIGN_IN_CHECK, pass: false });
   });
 
   it('says so when Claude still sees the whole output', () => {

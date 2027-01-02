@@ -106,7 +106,19 @@ describe('init --permissions relaxed (ADR-0023)', () => {
     const result = await runInit(dir, RELAXED);
     expect(result.code, result.stderr).toBe(0);
     expect(allowed(dir)).toBeUndefined();
-    expect(result.stderr).toContain('relaxed lets no command run without asking here');
+    for (const { stderr } of [result, await runUpdate(dir, ['--yes'])]) {
+      expect(inOneLine(stderr)).toContain('relaxed changes nothing in this project: ');
+      expect(inOneLine(stderr)).toContain('So Claude asks as often as with normal');
+      expect(stderr).not.toContain('--permissions relaxed');
+    }
+  });
+
+  it('names itself as the way out only where it would find a command', async () => {
+    const dir = await initialised(['--yes']);
+    choose(dir, 'relaxed', {});
+    const { stderr } = await runUpdate(dir, ['--yes']);
+    expect(inOneLine(stderr)).toContain('relaxed lets no command run without asking here');
+    expect(inOneLine(stderr)).toContain('setup --permissions relaxed records');
   });
 
   it('escapes a script that could disguise the line', async () => {
@@ -263,7 +275,7 @@ describe('doctor on a relaxed project', () => {
     expect((await runDoctor(dir, [], setup)).code).toBe((await runDoctor(plain, [], setup)).code);
     configure(dir, { modules: { add: [], remove: ['permissions'] } });
     const said = inOneLine((await runDoctor(dir, [], setup)).stdout);
-    expect(said).toContain('options.permissions.preset is relaxed, but modules.remove leaves out');
+    expect(said).toContain('options.permissions.preset is relaxed, but the permissions part is off');
     expect(said).toContain('fewer questions than Claude Code asks');
   });
 });

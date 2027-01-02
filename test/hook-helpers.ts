@@ -5,7 +5,10 @@ import { judgeCommand } from '../src/hooks/runtime/bash/guard.js';
 import type { BashOptions, JudgeContext } from '../src/hooks/runtime/bash/judge-context.js';
 import type { Answer, Payload } from '../src/hooks/runtime/io.js';
 import { type HookModule, outcomeOf } from '../src/hooks/runtime/launch.js';
+import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
+import { proofAnswer } from '../src/hooks/runtime/proof/proof-stop.js';
 import { commandMeaning, recordAgreement } from '../src/hooks/runtime/stop/agreement.js';
+import { tempDir } from './helpers.js';
 
 /** guard-bash's options when the project config sets none. */
 const DEFAULT_OPTIONS: BashOptions = {
@@ -72,6 +75,7 @@ export function hookAnswer(
 /** The parts of a feature MEMORY.md a memory hook reads; each has a default. */
 export interface MemoryParts {
   readonly status?: string;
+  readonly branch?: string;
   readonly goal?: string;
   readonly decisions?: readonly string[];
   readonly next?: string;
@@ -82,7 +86,7 @@ export function memoryText(parts: MemoryParts = {}): string {
   return [
     '# Feature: x',
     '',
-    `Status: ${parts.status ?? 'in progress'} | Branch: main`,
+    `Status: ${parts.status ?? 'in progress'} | Branch: ${parts.branch ?? 'main'}`,
     '',
     '## Goal',
     '',
@@ -111,6 +115,11 @@ export function injectedContext(answer: Answer): string {
   return specific.additionalContext;
 }
 
+/** What session-start injects for a project, given the event's payload. */
+export function contextOf(projectDir: string, payload: Payload = { source: 'startup' }): string {
+  return injectedContext(sessionStart.answer({ payload }, { projectDir, home: tempDir() }));
+}
+
 // Each tag character is U+E0000 plus an ASCII code: it spells text no terminal shows, though a model reads it.
 const tagged = (text: string): string =>
   text.replace(/./g, (character) => String.fromCodePoint(0xe0000 + character.charCodeAt(0)));
@@ -128,6 +137,19 @@ export const HIDDEN_LINE = {
 export function blockReason(answer: Answer): string | undefined {
   const output = answer.kind === 'done' ? answer.output : undefined;
   return output?.decision === 'block' ? String(output.reason) : undefined;
+}
+
+/** What proof answers at a first stop where no other part of the stop speaks and the session wrote. */
+export function proofAlone(projectDir: string, message: string): Answer {
+  const payload = { stop_hook_active: false, last_assistant_message: message };
+  const others = {
+    haveTold: false,
+    haveFailed: false,
+    goOn: false,
+    hasWritten: true,
+    settle: () => undefined,
+  };
+  return proofAnswer({ payload }, { projectDir, home: tempDir() }, others);
 }
 
 /** The message for the user an answer carries, or undefined when it has none. */

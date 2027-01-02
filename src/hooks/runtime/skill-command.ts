@@ -1,8 +1,6 @@
 import { BRAND, type Brand } from '../../core/brand.js';
 import { formerName } from '../../core/slash-names.js';
-import { readProjectFile } from '../../system/project.js';
-
-const MAX_LOCK_BYTES = 1_000_000;
+import { projectText } from '../../system/project.js';
 
 // A pattern also reads a lock that git left with conflict markers. An entry without a hash is a file of the user's.
 function isKits(lock: string, name: string): boolean {
@@ -20,8 +18,8 @@ export function skillCommand(
   brand: Brand = BRAND,
   none = `/${skill}`,
 ): string {
-  const read = readProjectFile(projectDir, `${brand.stateDir}/lock.json`, MAX_LOCK_BYTES);
-  if (!('text' in read)) return `/${skill}`;
-  const name = [skill, formerName(skill)].find((one) => one !== undefined && isKits(read.text, one));
+  const lock = projectText(projectDir, `${brand.stateDir}/lock.json`);
+  if (lock === undefined) return `/${skill}`;
+  const name = [skill, formerName(skill)].find((one) => one !== undefined && isKits(lock, one));
   return name === undefined ? none : `/${name}`;
 }

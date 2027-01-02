@@ -12,6 +12,14 @@ export type Found = Told & {
   readonly line: number | null;
 };
 
+/** How long git takes here only to start, in milliseconds, where that is too long for a self-test that starts it. */
+export interface SlowGit {
+  readonly gitMs: number;
+}
+
+/** Runs an installed hook's own samples: its exit code, null when it did not finish, or why it was not run. */
+export type SelfTest = (script: string) => number | null | SlowGit;
+
 /** The kit's install in a project as the install checks see it, read before they run so that they stay pure. */
 export interface Install {
   readonly view: MemoryView;
@@ -32,6 +40,5 @@ export interface Install {
   readonly gaps: readonly SafetyGap[];
   /** The installed hooks this project registers with `onFailure: "block"` (ADR-0023). */
   readonly refusing: ReadonlySet<string>;
-  /** Runs an installed hook's own samples: its exit code, or null when it did not finish. */
-  readonly selfTest: (script: string) => number | null;
+  readonly selfTest: SelfTest;
 }

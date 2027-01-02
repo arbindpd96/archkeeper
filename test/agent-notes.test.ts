@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { trackedFolders } from '../src/cli/git-state.js';
+import { BRAND } from '../src/core/brand.js';
 import { installAt, installed, installRows, onlyFinding } from './doctor-install-helpers.js';
 import { fixtureCopy, git, writeFiles } from './helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
@@ -169,7 +170,9 @@ describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => 
     }
     const found = onlyFinding(dir, 'INS-18');
     expect(found).toMatchObject({ severity: 'info', file: SHARED });
-    expect(found.fix).toBe(`move ${SHARE_LINE} below the kit's block; above it, git ignores the notes.`);
+    expect(found.fix).toBe(
+      `move ${SHARE_LINE} below ${BRAND.displayName}'s block; above it, git ignores the notes.`,
+    );
   });
 
   it('never advises sharing the folder that is for one computer', async () => {

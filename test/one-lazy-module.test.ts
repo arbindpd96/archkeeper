@@ -8,10 +8,10 @@ import { REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 
 const LAUNCH = JSON.stringify(path.join(REPO_ROOT, 'src/hooks/runtime/launch.ts'));
 const ENTRY = `
-import { launch } from ${LAUNCH};
+import { ask, launch } from ${LAUNCH};
 import { loads } from './shared.mjs';
 loads.push('entry');
-process.exitCode = await launch('guard-bash', 'ask', async () => (await import('./guard.mjs')).hook);
+process.exitCode = await launch('guard-bash', ask, async () => (await import('./guard.mjs')).hook);
 `;
 const SHARED = "export const loads = ['shared'];\n";
 const GUARD = `
@@ -76,11 +76,14 @@ describe('the one module behind the dynamic import of guard-bash', () => {
     await expect(hook).rejects.toThrow(/a hook has one import\(\), in its entry/);
   });
 
-  it('leaves one wrapper for all the rules in the real bundle', () => {
-    const bundle = readFileSync(path.join(REPO_ROOT, 'dist/hooks/guard-bash.mjs'), 'utf8');
+  it.each([
+    ['guard-bash', 'guard', 'service_rules'],
+    ['session-start', 'session_start', 'markdown'],
+  ])('leaves one wrapper for all that the real %s loads late', (hook, late, inside) => {
+    const bundle = readFileSync(path.join(REPO_ROOT, `dist/hooks/${hook}.mjs`), 'utf8');
     const wrapped = [...bundle.matchAll(/^var init_(\w+) = /gm)].map((match) => match[1]);
-    expect(wrapped).toContain('guard');
-    expect(wrapped).not.toContain('service_rules');
+    expect(wrapped).toContain(late);
+    expect(wrapped).not.toContain(inside);
     expect(wrapped.length).toBeLessThan(10);
   });
 });

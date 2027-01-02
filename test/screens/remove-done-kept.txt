@@ -3,7 +3,7 @@
    changed or added:
    .claude/skills/why/SKILL.md,
    docs/decisions.md
-   The files as they were:
+   Backup:
    .‹name›/local/backup/2027-01-02
 
    The plugin in Claude Code is still
@@ -22,7 +22,7 @@
    ‹bold amber›changed or added:‹/›
    .claude/skills/why/SKILL.md,
    docs/decisions.md
-   The files as they were:
+   Backup:
    ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    The plugin in Claude Code is still
@@ -39,7 +39,7 @@
 == 80 columns, plain
    ! Removed, except 2 files you changed or added:
    .claude/skills/why/SKILL.md, docs/decisions.md
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    The plugin in Claude Code is still there. Remove it with:
    claude plugin uninstall a@b
@@ -53,7 +53,7 @@
 == 80 columns, colour
    ‹bold amber›! Removed, except 2 files you changed or added:‹/›
    .claude/skills/why/SKILL.md, docs/decisions.md
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    The plugin in Claude Code is still there. Remove it with:
    ‹bold teal›claude plugin uninstall a@b‹/›
@@ -67,7 +67,7 @@
 == 120 columns, plain
    ! Removed, except 2 files you changed or added:
    .claude/skills/why/SKILL.md, docs/decisions.md
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    The plugin in Claude Code is still there. Remove it with:
    claude plugin uninstall a@b
@@ -81,7 +81,7 @@
 == 120 columns, colour
    ‹bold amber›! Removed, except 2 files you changed or added:‹/›
    .claude/skills/why/SKILL.md, docs/decisions.md
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    The plugin in Claude Code is still there. Remove it with:
    ‹bold teal›claude plugin uninstall a@b‹/›

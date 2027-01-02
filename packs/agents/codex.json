@@ -1,0 +1,17 @@
+{
+  "name": "Codex",
+  "foundBy": [".codex"],
+  "rules": "AGENTS.md",
+  "skills": ".agents/skills/",
+  "claudeHooks": "not read",
+  "runs": [
+    { "path": ".codex/hooks.json", "holds": "hooks" },
+    { "path": ".codex/config.toml", "holds": "settings" }
+  ],
+  "sources": {
+    "read": "2026-12-28",
+    "rules": "https://learn.chatgpt.com/docs/agent-configuration/agents-md",
+    "skills": "https://learn.chatgpt.com/docs/build-skills",
+    "hooks": "https://learn.chatgpt.com/docs/hooks"
+  }
+}

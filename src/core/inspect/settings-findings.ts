@@ -177,8 +177,11 @@ function readFirst(view: InspectView): void {
   }
 }
 
-/** Adds what the settings files of every `.claude/` folder would run, allow or send, with the kit's hooks marked. */
-export function addSettingsFindings(view: InspectView, tally: JsonPlace['tally'], kit: KitHooks): void {
+/**
+ * Adds what the settings files of every `.claude/` folder would run, allow or send, with the kit's hooks marked.
+ * It says whether nothing it read can put another program in the place of one that the kit names.
+ */
+export function addSettingsFindings(view: InspectView, tally: JsonPlace['tally'], kit: KitHooks): boolean {
   readFirst(view);
   const scripts = readKitScripts(view, tally, kit);
   // Set once any settings so far, also of a folder above, could not be read or can change which program a hook starts.
@@ -195,6 +198,7 @@ export function addSettingsFindings(view: InspectView, tally: JsonPlace['tally']
     }
   }
   if (scripts.anyThere) addKitCommands(view, tally, kit.brand);
+  return !isDoubtful && scripts.nodeIsClear;
 }
 
 /** What the folder's own two settings files say of the sandbox's switch; the personal one counts first. */

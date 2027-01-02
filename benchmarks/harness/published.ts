@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { SEMVER } from '../../src/core/version.js';
@@ -37,7 +38,10 @@ function unpacked(version: string, folder: string): PublishedKit {
   if (!existsSync(cli)) {
     throw new Error(`Version ${version} has no dist/cli.mjs, so there is no kit to test.`);
   }
-  return { version, cli };
+  const digest = createHash('sha512')
+    .update(readFileSync(path.join(folder, tarball)))
+    .digest('base64');
+  return { version, integrity: `sha512-${digest}`, cli };
 }
 
 /** Fetches and unpacks a published version, hands it to `use` and removes it. */
@@ -47,7 +51,7 @@ export function withPublishedKit<T>(
   fetch: FetchRelease = fetchFromNpm,
 ): T {
   if (!SEMVER.test(version)) {
-    throw new Error(`--kit-version needs a version such as 0.3.2, not "${version}".`);
+    throw new Error(`--kit-version needs a version such as 0.4.0, not "${version}".`);
   }
   const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'bench-kit-')));
   try {

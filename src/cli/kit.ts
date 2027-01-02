@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { type CodingAgent, loadAgents } from '../core/agents.js';
 import { type Catalog, type KitModule, loadCatalog, type ReadKitFile } from '../core/loader.js';
+import { checkOwnFiles, withOwnFiles } from '../core/own-files.js';
 import { loadPack } from '../core/pack.js';
 import { codeOf } from './thrown.js';
 
@@ -35,11 +37,26 @@ export function readPacks(root: string, read: ReadKitFile): KitModule[] {
     .map((file) => loadPack(`packs/${path.dirname(file).replaceAll('\\', '/')}`, read));
 }
 
-/** Loads and validates the modules, presets and packs the package ships under `<root>/modules` and `<root>/packs`. */
+/** Loads every agent file in `<root>/packs/agents`, such as `packs/agents/codex.json`. */
+function readAgents(root: string, read: ReadKitFile): CodingAgent[] {
+  const ids = readdirSync(path.join(root, 'packs/agents'))
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => path.basename(file, '.json'));
+  return loadAgents(ids, read);
+}
+
+/** Loads the modules with these ids, and the presets, packs and agents under `root`, with every file read by `read`. */
+export function loadKit(root: string, moduleIds: readonly string[], read: ReadKitFile): Catalog {
+  const agents = readAgents(root, read);
+  const catalog = loadCatalog(moduleIds, withOwnFiles(read, agents), readPacks(root, read), agents);
+  checkOwnFiles(catalog);
+  return catalog;
+}
+
+/** Loads and validates the modules, presets, packs and agents the package ships under `<root>`. */
 export function readKit(root: string = packageRoot()): Catalog {
   const ids = readdirSync(path.join(root, 'modules'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  const read = kitReader(root);
-  return loadCatalog(ids, read, readPacks(root, read));
+  return loadKit(root, ids, kitReader(root));
 }

@@ -1,7 +1,7 @@
 == 40 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
-   x Look at these 7 places before
+   x Look at these 6 places before
    you open it.
    ! Don't trust it yet: 1 place
    could not be read.
@@ -71,7 +71,7 @@
    x runs    .claude/settings.json:30
              "node .claude/hooks/kit/
              guard-bash.mjs"
-             ‹name›'s hook,
+             ‹name›'s own,
              unchanged. A shell
              command, on
              SessionStart. It runs
@@ -123,7 +123,7 @@
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Look at these 7 places before‹/›
+   ‹bold red›✗ Look at these 6 places before‹/›
    ‹bold red›you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place‹/›
    ‹bold amber›could not be read.‹/›
@@ -193,7 +193,7 @@
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
              "node .claude/hooks/kit/
              guard-bash.mjs"
-             ‹grey›‹name›'s hook,‹/›
+             ‹grey›‹name›'s own,‹/›
              ‹grey›unchanged. A shell‹/›
              ‹grey›command, on‹/›
              ‹grey›SessionStart. It runs‹/›
@@ -243,9 +243,9 @@
    sent.
 
 == 80 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
-   x Look at these 7 places before you open it.
+   x Look at these 6 places before you open it.
    ! Don't trust it yet: 1 place could not be read.
 
    x runs    .claude/settings.json:9
@@ -285,7 +285,7 @@
 
    x runs    .claude/settings.json:30
              "node .claude/hooks/kit/guard-bash.mjs"
-             ‹name›'s hook, unchanged. A shell command, on SessionStart.
+             ‹name›'s own, unchanged. A shell command, on SessionStart.
              It runs without asking once you trust the folder, and in a
              `claude -p` run even before.
              -> read the hook and every file it starts.
@@ -312,7 +312,7 @@
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Look at these 7 places before you open it.‹/›
+   ‹bold red›✗ Look at these 6 places before you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
@@ -352,7 +352,7 @@
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
              "node .claude/hooks/kit/guard-bash.mjs"
-             ‹grey›‹name›'s hook, unchanged. A shell command, on SessionStart.‹/›
+             ‹grey›‹name›'s own, unchanged. A shell command, on SessionStart.‹/›
              ‹grey›It runs without asking once you trust the folder, and in a‹/›
              ‹grey›`claude -p` run even before.‹/›
              ‹teal›→‹/› read the hook and every file it starts.
@@ -377,9 +377,9 @@
    Nothing was started, changed or sent.
 
 == 120 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
-   x Look at these 7 places before you open it.
+   x Look at these 6 places before you open it.
    ! Don't trust it yet: 1 place could not be read.
 
    x runs    .claude/settings.json:9
@@ -419,7 +419,7 @@
 
    x runs    .claude/settings.json:30
              "node .claude/hooks/kit/guard-bash.mjs"
-             ‹name›'s hook, unchanged. A shell command, on SessionStart. It runs without
+             ‹name›'s own, unchanged. A shell command, on SessionStart. It runs without
              asking once you trust the folder, and in a `claude -p` run even before.
              -> read the hook and every file it starts.
 
@@ -442,7 +442,7 @@
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
 
-   ‹bold red›✗ Look at these 7 places before you open it.‹/›
+   ‹bold red›✗ Look at these 6 places before you open it.‹/›
    ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
@@ -482,7 +482,7 @@
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
              "node .claude/hooks/kit/guard-bash.mjs"
-             ‹grey›‹name›'s hook, unchanged. A shell command, on SessionStart. It runs without‹/›
+             ‹grey›‹name›'s own, unchanged. A shell command, on SessionStart. It runs without‹/›
              ‹grey›asking once you trust the folder, and in a `claude -p` run even before.‹/›
              ‹teal›→‹/› read the hook and every file it starts.
 

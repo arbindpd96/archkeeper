@@ -5,6 +5,7 @@ import { ConfigError, type ProblemReport } from './errors.js';
 import { jsonPath } from './issues.js';
 import type { Catalog } from './loader.js';
 import type { ModuleManifest, OptionSpec } from './manifest-schema.js';
+import { partIds } from './parts.js';
 import { isCommandList, isStringList, quoted } from './text.js';
 
 /** One module's option values, defaults included. */
@@ -111,7 +112,7 @@ export function resolveOptions(
 ): { readonly options: ResolvedOptions; readonly warnings: readonly ProblemReport[] } {
   const file = configPath(brand);
   const warnings: ProblemReport[] = [];
-  const known = [...catalog.modules.keys()];
+  const known = partIds(catalog);
   for (const id of Object.keys(config.options).filter((candidate) => !catalog.modules.has(candidate))) {
     warnings.push(
       warning(file, [id], 'is not a module, so its options are ignored', `use one of: ${known.join(', ')}`),

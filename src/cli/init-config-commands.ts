@@ -2,8 +2,9 @@ import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import type { ProjectConfig } from '../core/config-schema.js';
+import { isLanguageFormatter } from '../core/language-files.js';
 import { quotedCommand } from '../core/shown.js';
-import { isCommandList } from '../core/text.js';
+import { isCommandList, isStringList } from '../core/text.js';
 import { sandboxSettingsFile } from './init-sandbox.js';
 import { lstatOrUndefined } from './project-files.js';
 import { hookRuns, type Planned, type Run, type ShippedFolders } from './run.js';
@@ -42,16 +43,27 @@ function shippedToolFolders(run: Run): ShippedFolders {
   return { folders: present, tracked: false };
 }
 
+const isEmptyList = (value: unknown): boolean =>
+  value === undefined || (Array.isArray(value) && value.length === 0);
+
+// A formatter that comes with a language, such as gofmt, runs from PATH alone, so no folder of the project can hold it.
+function runsFromPathOnly(planned: ToolPlan, hooks: readonly string[]): boolean {
+  if (hooks.includes(STOP_CHECK)) return false;
+  const { formatters, linters, commands } = planned.next.config.options['format-on-edit'] ?? {};
+  const isPath = isStringList(formatters) && formatters.length > 0 && formatters.every(isLanguageFormatter);
+  return isPath && isEmptyList(linters) && isEmptyList(commands);
+}
+
 /**
  * What makes the project tools that the hooks run riskier than the user may know; nothing while no hook runs any.
  * Claude Code's sandbox counts because hooks run outside it.
  */
 export function toolRisks(run: Run, planned: ToolPlan): Pick<Planned, 'shipped' | 'sandboxOnIn'> {
-  if (toolHooks(planned, run.brand).length === 0) {
-    return { shipped: { folders: [], tracked: true }, sandboxOnIn: undefined };
-  }
+  const hooks = toolHooks(planned, run.brand);
+  const none = { folders: [], tracked: true };
+  if (hooks.length === 0) return { shipped: none, sandboxOnIn: undefined };
   return {
-    shipped: shippedToolFolders(run),
+    shipped: runsFromPathOnly(planned, hooks) ? none : shippedToolFolders(run),
     sandboxOnIn: sandboxSettingsFile(run.rootReal, run.session.context.home),
   };
 }

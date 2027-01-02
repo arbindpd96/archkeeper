@@ -1,3 +1,4 @@
+import { adrFindings } from '../core/doctor/adr-checks.js';
 import { HERE_ONLY } from '../core/doctor/check-traits.js';
 import { driftFindings, skillFindings } from '../core/doctor/drift-checks.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
@@ -5,6 +6,7 @@ import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
 import { UPDATE } from '../core/doctor/kit-fix.js';
+import { type LiveSetup, liveSetup } from '../core/doctor/live-hooks.js';
 import { overlapFindings } from '../core/doctor/overlap-check.js';
 import { isUnread, textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
@@ -37,6 +39,7 @@ import { foreignFindings, hasForeignMarketplace } from './plugin-offer.js';
 import { readExistingConfig } from './project-config.js';
 import { readConfined } from './project-files.js';
 import { presetFindings } from './permission-warnings.js';
+import { projectView } from './project-view.js';
 import { reporterFor } from './reporter.js';
 import { kitOf } from './run.js';
 import { planUpdateRun } from './update-project.js';
@@ -51,6 +54,8 @@ export interface InstallReport {
   readonly findings: readonly DoctorFinding[];
   /** Undefined where there is none that can be read, or it has git conflict markers. */
   readonly lock: Lock | undefined;
+  /** What `--live` would start; undefined where the install could not be compared. */
+  readonly live?: LiveSetup | undefined;
 }
 
 /** The project the install checks look at, and the programs they may start. */
@@ -92,6 +97,7 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
 interface Compared {
   readonly found: readonly Found[];
   readonly strict: boolean;
+  readonly live: LiveSetup;
 }
 
 function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Compared {
@@ -100,6 +106,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
   const planned = planUpdateRun(run);
   const settings = textOf(view, SETTINGS_FILE);
   const failClosed = failClosedIn(run, planned);
+  const manifests = [...run.session.catalog.modules.values()].map(({ manifest }) => manifest);
   const install: Install = {
     view,
     state: (file) => readConfined(rootReal, file, ''),
@@ -107,10 +114,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     running: kit.version,
     hookDir: brand.hookDir,
     tree: withStateBlock(planned.tree, brand),
-    ownable: catalogOwnership(
-      [...run.session.catalog.modules.values()].map(({ manifest }) => manifest),
-      brand,
-    ).owns,
+    ownable: catalogOwnership(manifests, brand).owns,
     held: planned.plan.held ?? new Map(),
     // Settings that are there and cannot be read lack nothing for sure; INS-11 says they are not checked.
     gaps: isUnread(view, SETTINGS_FILE) ? [] : gapsIn(run, planned, settings, lock),
@@ -120,7 +124,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
-  const values = projectValues(planned.profile, planned.stack);
+  const values = projectValues(planned.profile, planned.stack, projectView(rootReal));
   const pending = {
     written: planned.written,
     fromProject: renderTemplate('{{project.reference}}', values, SETTINGS_FILE),
@@ -143,7 +147,8 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...presetFindings(run, planned),
     ...stopCheckFindings(run, planned),
   ];
-  return { found, strict: failClosed.size > 0 };
+  const own = manifests.flatMap((manifest) => manifest.hooks);
+  return { found, strict: failClosed.size > 0, live: liveSetup(install, hooks, own, brand) };
 }
 
 /** What doctor compares nothing for: a lock that names a private file, or a JSON file too large to plan with. */
@@ -161,7 +166,7 @@ function refusal(view: MemoryView, lock: Lock | undefined, lockFile: string): Fo
 function kitFindings(
   run: UpdateRun,
   place: InstallPlace,
-): { readonly found: readonly Found[]; readonly lock: Lock | undefined; readonly strict?: boolean } {
+): Partial<Compared> & { readonly found: readonly Found[]; readonly lock: Lock | undefined } {
   const { rootReal } = place;
   let lock: Lock | undefined;
   try {
@@ -178,8 +183,8 @@ function kitFindings(
     const refused = refusal(place.view, lock, file);
     if (refused !== undefined) return { found: [refused], lock };
     const none = lockFinding(file, 'warn', 'the project has no lock.', `run ${UPDATE}, which writes it.`);
-    const { found, strict } = comparedFindings(run, place, lock ?? emptyLock(run.kit));
-    return { found: lock === undefined ? [none, ...found] : found, lock, strict };
+    const compared = comparedFindings(run, place, lock ?? emptyLock(run.kit));
+    return { ...compared, found: [...(lock === undefined ? [none] : []), ...compared.found], lock };
   } catch (error) {
     const failed = failure(error, rootReal, lockFilePath(run.brand));
     return { found: [namingConflict(failed, (file) => place.view.read(file))], lock };
@@ -193,12 +198,13 @@ function kitFindings(
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
   const run = quietRun(session, place);
-  const { found, lock, strict } = kitFindings(run, place);
+  const { found, lock, strict, live } = kitFindings(run, place);
   const all = [
     ...found,
     ...settingsFindings(view, run.brand.hookDir),
     ...mcpFindings(view),
     ...lengthFindings(view),
+    ...adrFindings(view),
     ...localFindings(session, rootReal),
     ...compactionFindings(rootReal, run.brand),
   ];
@@ -211,5 +217,6 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
       ...agentNoteFindings(session.context, view, rootReal),
     ],
     lock,
+    live,
   };
 }

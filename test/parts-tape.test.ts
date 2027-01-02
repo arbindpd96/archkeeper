@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import {
   MAX_TYPED_AND_SLEPT,
   type Played,
@@ -41,7 +41,7 @@ describe('parts.tape shows the list and a part taken out and brought back, withi
 
   it('takes knowledge out and brings it back, each run exiting 0', async () => {
     const { runs } = await played();
-    const shown = runs.filter(({ command }) => command.startsWith(`${BRAND.binName} parts`));
+    const shown = runs.filter(({ command }) => command.startsWith(npxLine('parts')));
     expect(shown.map(({ code }) => code)).toEqual([0, 0, 0]);
     const ends = shown.slice(1).map(({ lines }) => lines.find((line) => /^ +\+ /u.test(line)));
     expect(ends).toEqual(['   + knowledge is off. What you wrote stays.', '   + knowledge is on.']);

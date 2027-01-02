@@ -12,6 +12,8 @@ export const PLUGIN_FILE = `${PLUGIN_FOLDER}/.claude-plugin/plugin.json`;
 export const MARKETPLACE_FILE = '.claude-plugin/marketplace.json';
 /** The plugin's own README, which says what it runs, sends and fetches. */
 export const README_FILE = `${PLUGIN_FOLDER}/README.md`;
+/** The icon as the manifest names it, from the plugin's folder: Anthropic's directory shows it in the listing. */
+export const ICON_PATH = './.claude-plugin/icon.png';
 /** The plugin's icon, where Claude Code's check for Anthropic's directory looks for it. */
 export const ICON_FILE = `${PLUGIN_FOLDER}/.claude-plugin/icon.png`;
 
@@ -56,6 +58,7 @@ const plugin = z.strictObject({
   repository: z.url(),
   license: text,
   keywords: z.array(text),
+  icon: z.literal(ICON_PATH),
 });
 const marketplace = z.strictObject({
   name: text,
@@ -110,6 +113,7 @@ export function pluginProblems(files) {
   return [
     ...manifest.problems,
     ...market.problems,
+    ...(files.has(ICON_FILE) ? [] : [`${ICON_FILE} is missing`]),
     ...names.flatMap(([file, name]) =>
       name === undefined
         ? []

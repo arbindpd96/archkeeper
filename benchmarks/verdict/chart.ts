@@ -1,7 +1,26 @@
-import { chanceText, costText, daysText, dollars, earlyText, gateText, OUTCOME_TEXT } from './report.js';
+import { BRAND } from '../../src/core/brand.js';
+import type { Arm } from '../harness/types.js';
+import {
+  badge,
+  box,
+  escaped,
+  failedMark,
+  MARGIN,
+  passedMark,
+  rule,
+  sign,
+  stamp,
+  STYLE,
+  text,
+  textEndingAt,
+  WIDTH,
+} from './chart-marks.js';
+import { chance, countsText, daysText, dollars, earlyText, OUTCOME_WORDS } from './report.js';
 import { ARMS } from './results-file.js';
+import type { Spread } from './stats.js';
 import {
   type ArmSummary,
+  CHANCE_LIMIT,
   type Outcome,
   runsPerArm,
   type ScenarioVerdict,
@@ -9,180 +28,240 @@ import {
   type Verdict,
 } from './verdict.js';
 
-const WIDTH = 900;
-const HEADER = 104;
-const PANEL = 142;
-const FOOTER = 48;
-const LEFT = 28;
-const PLOT = { from: 160, to: 496 };
-const FAILED_LANE = { from: 512, to: 556 };
-const TEXT_AT = 580;
-const MARK = 14;
-
-// An image cannot see GitHub's theme, only the system's, so it brings its own background in both.
-const STYLE = [
-  'text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:13px;fill:#1f2328}',
-  '.card{fill:#ffffff;stroke:#d1d9e0}',
-  '.title{font-size:20px;font-weight:600}',
-  '.name{font-size:15px;font-weight:600}',
-  '.small{font-size:12px;fill:#59636e}',
-  // The edge in the card's colour keeps marks apart that lie close together.
-  '.done{fill:#0969da;stroke:#ffffff}',
-  '.failed{fill:none;stroke:#1f2328;stroke-width:1.5}',
-  '.range{fill:#1f2328}',
-  '.rule{stroke:#d1d9e0}',
-  '.stamp{font-size:58px;font-weight:700;fill:#1f2328;fill-opacity:0.28}',
-  '@media (prefers-color-scheme:dark){',
-  'text{fill:#f0f6fc}',
-  '.card{fill:#0d1117;stroke:#3d444d}',
-  '.small{fill:#9198a1}',
-  '.done{fill:#4493f8;stroke:#0d1117}',
-  '.failed{stroke:#f0f6fc}',
-  '.range{fill:#f0f6fc}',
-  '.rule{stroke:#3d444d}',
-  '.stamp{fill:#f0f6fc}',
-  '}',
-].join('\n');
-
-const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const escaped = (text: string): string => text.replace(/[&<>"]/g, (character) => ESCAPES[character] ?? '');
-const at = (value: number): string => String(Math.round(value * 100) / 100);
-
-const text = (x: number, y: number, content: string, kind = ''): string =>
-  `<text x="${at(x)}" y="${at(y)}"${kind === '' ? '' : ` class="${kind}"`}>${escaped(content)}</text>`;
-
-const textEndingAt = (x: number, y: number, content: string): string =>
-  `<text x="${at(x)}" y="${at(y)}" text-anchor="end" class="name">${escaped(content)}</text>`;
-
-const box = (x: number, y: number, width: number, height: number): string =>
-  `<rect x="${at(x)}" y="${at(y)}" width="${at(width)}" height="${at(height)}" class="range"/>`;
-
-const doneMark = (x: number, y: number, size: number): string =>
-  `<rect x="${at(x)}" y="${at(y)}" width="${at(size)}" height="${at(size)}" class="done"/>`;
-
-const failedMark = (x: number, y: number, size: number): string =>
-  `<path d="M${at(x)} ${at(y)}h${at(size)}v${at(size)}h${at(-size)}zl${at(size)} ${at(size)}m${at(-size)} 0l${at(size)} ${at(-size)}" class="failed"/>`;
-
-// The runs stand in order, failed ones first.
-function successRow(y: number, { runs, successes }: ArmSummary): string[] {
-  const step = Math.min(MARK + 6, (PLOT.to - PLOT.from) / runs);
-  const size = Math.min(MARK, step * 0.8);
-  return Array.from({ length: runs }, (_, index) =>
-    (index < runs - successes ? failedMark : doneMark)(PLOT.from + index * step, y, size),
-  );
+/** Lines of the picture, and where the next ones begin. */
+interface Block {
+  readonly lines: readonly string[];
+  readonly next: number;
 }
 
-function costRow(y: number, { values, spread }: ArmSummary, dearest: number): string[] {
-  const size = 9;
+const { left: LEFT, right: RIGHT } = MARGIN;
+/** Where an arm's runs stand: those of a success, those with a cost, and those without one since they failed. */
+const RUNS = { from: 188, to: 428 };
+const COSTS = { from: 188, to: 352 };
+const FAILED = { from: 364, to: 402 };
+const LINE = 22;
+const ROW = 46;
+const MOST_LETTERS = 54;
+/** Where each outcome's count stands at the top; the words below it need unequal room. */
+const TALLY: readonly (readonly [Outcome, number])[] = [
+  ['better', LEFT],
+  ['worse', LEFT + 100],
+  ['no difference', LEFT + 200],
+  ['no verdict', LEFT + 390],
+];
+
+function folded(content: string): string[] {
+  const lines = [''];
+  for (const word of content.split(' ')) {
+    const line = `${lines.at(-1) ?? ''} ${word}`.trimStart();
+    if (line.length > MOST_LETTERS && lines.at(-1) !== '') lines.push(word);
+    else lines[lines.length - 1] = line;
+  }
+  return lines;
+}
+
+function paragraph(top: number, sentences: readonly string[]): Block {
+  const all = sentences.filter((sentence) => sentence !== '').flatMap(folded);
+  const lines = all.map((line, index) => text(LEFT, top + index * LINE, 'small', line));
+  return { lines, next: top + all.length * LINE };
+}
+
+// The runs stand in order, those that passed first, so that the longer row is the better one.
+function successRow(y: number, arm: Arm, { runs, successes }: ArmSummary): string[] {
+  const step = Math.min(20, (RUNS.to - RUNS.from) / runs);
+  const size = step * 0.8;
+  const marks = Array.from({ length: runs }, (_, index) => {
+    const x = RUNS.from + index * step;
+    return index < successes ? passedMark(arm, x, y, size) : failedMark(x, y, size);
+  });
+  return [...marks, textEndingAt(RIGHT, y + 14, 'value', `${String(successes)} of ${String(runs)}`)];
+}
+
+interface CostRow {
+  readonly y: number;
+  readonly arm: Arm;
+  /** The cost at the right end of the scale. */
+  readonly most: number;
+}
+
+function costRow({ y, arm, most }: CostRow, { values, spread, runs, successes }: ArmSummary): string[] {
+  const size = 10;
   const placeOf = (cost: number): number =>
     cost === Infinity
-      ? (FAILED_LANE.from + FAILED_LANE.to) / 2
-      : PLOT.from + (cost / dearest) * (PLOT.to - PLOT.from);
+      ? (FAILED.from + FAILED.to) / 2
+      : COSTS.from + Math.min(1, cost / most) * (COSTS.to - COSTS.from);
   const costs = values.filter(Number.isFinite).sort((a, b) => a - b);
   const failures = values.length - costs.length;
-  const step = (FAILED_LANE.to - FAILED_LANE.from - size) / Math.max(1, failures - 1);
+  const step = (FAILED.to - FAILED.from - size) / Math.max(1, failures - 1);
   const [from, to] = [placeOf(spread.q1), placeOf(spread.q3)];
+  const width = Math.max(2, to - from);
   return [
-    ...costs.map((cost) => doneMark(placeOf(cost) - size / 2, y + 2, size)),
-    ...Array.from({ length: failures }, (_, index) =>
-      failedMark(FAILED_LANE.from + index * step, y + 2, size),
-    ),
-    box(from - 1, y + MARK + 4, to - from + 2, 4),
-    box(placeOf(spread.median) - 1.5, y - 2, 3, MARK + 12),
+    ...costs.map((cost) => passedMark(arm, placeOf(cost) - size / 2, y, size)),
+    ...Array.from({ length: failures }, (_, index) => failedMark(FAILED.from + index * step, y, size)),
+    // Around its middle, so that a half of one single amount is seen too.
+    box((from + to - width) / 2, y + 15, width, 5),
+    box(placeOf(spread.median) - 1.5, y - 4, 3, 28),
+    textEndingAt(RIGHT, y + 9, 'value', dollars(spread.median)),
+    textEndingAt(RIGHT, y + 29, 'small', `${String(successes)} of ${String(runs)} passed`),
   ];
 }
 
-const captionOf = ({ measure, p }: ScenarioVerdict): string =>
-  measure.kind === 'success'
-    ? `Success: a run passed all its checks. More is better. ${chanceText(p)}.`
-    : 'Cost of a successful run in US$. Less is better, and a failed run ranks as the dearest.';
+const finite = (values: readonly number[]): number[] => values.filter(Number.isFinite);
 
-function dearestRun({ arms }: ScenarioVerdict): number {
-  const costs = [...arms.with.values, ...arms.without.values].filter(Number.isFinite);
-  return Math.max(...costs, 0) || 1;
+const costsOf = ({ arms }: ScenarioVerdict): number[] =>
+  finite([...arms.with.values, ...arms.without.values]);
+
+// One dear run would squeeze the two middle halves into one spot, so the scale ends soon after them.
+function endOfScale(verdict: ScenarioVerdict): number {
+  const { arms } = verdict;
+  const spreads = [arms.with.spread, arms.without.spread];
+  const middle = finite(spreads.flatMap(({ q1, median, q3 }) => [q1, median, q3]));
+  const dearest = Math.max(...costsOf(verdict), 0);
+  return Math.min(dearest, Math.max(...middle, 0) * 1.5 || dearest) || 1;
 }
 
-function armRow(y: number, verdict: ScenarioVerdict, arm: (typeof ARMS)[number]): string[] {
-  const { measure, arms } = verdict;
-  const summary = arms[arm];
-  const { runs, successes, leftOut, spread } = summary;
-  const notCounted = leftOut.length === 0 ? '' : `, ${String(leftOut.length)} more not counted`;
-  return [
-    text(LEFT, y + 12, `${arm} the kit`),
-    ...(measure.kind === 'cost' ? costRow(y, summary, dearestRun(verdict)) : successRow(y, summary)),
-    text(TEXT_AT, y + 7, `${String(successes)} of ${String(runs)} succeeded${notCounted}`),
-    ...(measure.kind === 'cost' ? [text(TEXT_AT, y + 23, costText(spread), 'small')] : []),
-  ];
+function beyondScale(verdict: ScenarioVerdict): string {
+  const dearer = costsOf(verdict).filter((cost) => cost > endOfScale(verdict));
+  if (dearer.length === 0) return '';
+  return `Dearer than the scale shows: ${String(dearer.length)}, at most ${dollars(Math.max(...dearer))}.`;
+}
+
+function armRow(y: number, verdict: ScenarioVerdict, arm: Arm): string[] {
+  const summary = verdict.arms[arm];
+  const row =
+    verdict.measure.kind === 'cost'
+      ? costRow({ y, arm, most: endOfScale(verdict) }, summary)
+      : successRow(y, arm, summary);
+  return [text(LEFT, y + 14, 'small', `${arm} ${BRAND.displayName}`), ...row];
 }
 
 function costScale(y: number, verdict: ScenarioVerdict): string[] {
-  if (verdict.measure.kind !== 'cost') return [];
+  const failed = text(FAILED.from, y, 'small', 'failed');
+  if (costsOf(verdict).length === 0) return [failed];
   return [
-    text(PLOT.from, y, 'US$0', 'small'),
-    text(PLOT.to - 60, y, dollars(dearestRun(verdict)), 'small'),
-    text(FAILED_LANE.from + 4, y, 'failed', 'small'),
+    text(COSTS.from, y, 'small', 'US$0'),
+    textEndingAt(COSTS.to, y, 'small', dollars(endOfScale(verdict))),
+    failed,
   ];
 }
 
-function panel(verdict: ScenarioVerdict, index: number): string[] {
-  const top = HEADER + index * PANEL;
-  return [
-    `<path d="M${at(LEFT)} ${at(top)}H${at(WIDTH - LEFT)}" class="rule"/>`,
-    text(LEFT, top + 24, verdict.scenario, 'name'),
-    textEndingAt(WIDTH - LEFT, top + 24, OUTCOME_TEXT[verdict.outcome]),
-    text(LEFT, top + 42, captionOf(verdict), 'small'),
-    ...ARMS.flatMap((arm, row) => armRow(top + 56 + row * 36, verdict, arm)),
-    ...costScale(top + 134, verdict),
-  ];
+// Two amounts can differ by less than a picture shows, so the sentence names them.
+function costCertainty({ arms, outcome }: ScenarioVerdict): string {
+  const half = ({ q1, q3 }: Spread): string => `${dollars(q1)} to ${dollars(q3)}`;
+  const so = outcome === 'no difference' ? 'they touch or overlap' : 'they do not touch, so it counts';
+  return `The middle half of the runs: ${half(arms.with.spread)} with, ${half(arms.without.spread)} without; ${so}.`;
+}
+
+function timesIn(p: number): string {
+  if (p < 0.0001) return 'less than 1 time in 10,000';
+  return `about 1 time in ${Number((1 / p).toPrecision(2)).toLocaleString('en-US')}`;
+}
+
+/** How sure an outcome is, in words: what luck alone would do, or whether the two ranges touch. */
+function certainty(verdict: ScenarioVerdict): string {
+  const { measure, outcome, p } = verdict;
+  if (outcome === 'no verdict') return 'Too many runs did not count, so this decides nothing.';
+  if (measure.kind === 'cost') return costCertainty(verdict);
+  if (outcome === 'no difference') return `Too close to tell from luck (${chance(p)}).`;
+  return `Luck alone would give a gap like this ${timesIn(p)} (${chance(p)}).`;
+}
+
+function notCounted({ arms }: ScenarioVerdict): string {
+  const [withKit, without] = [arms.with.leftOut.length, arms.without.leftOut.length];
+  if (withKit + without === 0) return '';
+  return `Runs that do not count: ${String(withKit)} with, ${String(without)} without.`;
+}
+
+function panel(top: number, verdict: ScenarioVerdict, madeUp: boolean): Block {
+  const { scenario, measure, outcome } = verdict;
+  const isCost = measure.kind === 'cost';
+  const rows = top + 120;
+  const end = rows + ARMS.length * ROW;
+  const sentences = [certainty(verdict), isCost ? beyondScale(verdict) : '', notCounted(verdict)];
+  const words = paragraph(end + (isCost ? 42 : 8), sentences);
+  const caption = isCost ? 'median cost of a run, less is better' : 'runs that passed every check';
+  return {
+    lines: [
+      rule(top),
+      text(LEFT, top + 34, 'name', measure.title),
+      ...badge(outcome, top + 46, OUTCOME_WORDS[outcome]),
+      text(LEFT, top + 100, 'small', `${scenario}: ${caption}`),
+      ...ARMS.flatMap((arm, row) => armRow(rows + row * ROW, verdict, arm)),
+      ...(isCost ? costScale(end + 12, verdict) : []),
+      ...words.lines,
+      // Beside each outcome and across its runs, so that a cropped picture still says it.
+      ...(madeUp ? [textEndingAt(RIGHT, top + 67, 'small', 'MADE-UP DATA'), stamp(rows + ROW)] : []),
+    ],
+    next: words.next,
+  };
+}
+
+function header(verdict: Verdict): Block {
+  const counts = TALLY.flatMap(([outcome, x]) => [
+    sign(outcome, x, 87),
+    text(x + 22, 104, 'count', String(scenariosWith(verdict, outcome).length)),
+    text(x, 128, 'small', OUTCOME_WORDS[outcome]),
+  ]);
+  const words = paragraph(160, [`${countsText(verdict)}.`]);
+  return {
+    lines: [
+      text(LEFT, 38, 'title', `Claude Code with and without ${BRAND.displayName}`),
+      text(LEFT, 64, 'small', `${verdict.madeUp ? 'MADE-UP DATA. ' : ''}${runsText(verdict)}. With it:`),
+      ...counts,
+      ...words.lines,
+    ],
+    next: words.next,
+  };
 }
 
 function legend(y: number): string[] {
   return [
-    doneMark(LEFT, y - 10, 11),
-    text(LEFT + 18, y, 'a run that succeeded', 'small'),
-    failedMark(LEFT + 156, y - 10, 11),
-    text(LEFT + 174, y, 'a run that failed', 'small'),
-    box(LEFT + 286, y - 6, 26, 4),
-    text(LEFT + 320, y, 'the middle half of the costs (IQR)', 'small'),
-    box(LEFT + 528, y - 12, 3, 15),
-    text(LEFT + 538, y, 'median cost', 'small'),
+    passedMark('with', LEFT, y - 12, 13),
+    passedMark('without', LEFT + 17, y - 12, 13),
+    text(LEFT + 38, y, 'small', 'a run that passed'),
+    failedMark(LEFT + 216, y - 12, 13),
+    text(LEFT + 237, y, 'small', 'a run that failed'),
+    box(LEFT, y + 14, 30, 5),
+    text(LEFT + 38, y + LINE, 'small', 'the middle half'),
+    box(LEFT + 221, y + 8, 3, 16),
+    text(LEFT + 237, y + LINE, 'small', 'the median'),
   ];
 }
 
-// One stamp in every panel, so that a cropped picture still says it.
-function stamps(count: number): string[] {
-  return Array.from({ length: count }, (_, index) => {
-    const y = HEADER + index * PANEL + 92;
-    return `<text x="${at(WIDTH / 2)}" y="${at(y)}" text-anchor="middle" transform="rotate(-6 ${at(WIDTH / 2)} ${at(y)})" class="stamp">MADE-UP DATA</text>`;
-  });
+function footer(top: number, verdict: Verdict): Block {
+  const { model, claudeVersion, commit, kit } = verdict;
+  // The checksum is too long for the picture; the report has it.
+  const version = kit.replace(/ \(.*/, '');
+  const words = paragraph(top + 30 + 2 * LINE, [
+    `A gap counts when luck alone would give it less than 1 time in ${String(Math.round(1 / CHANCE_LIMIT))} (Fisher's exact test), or when the middle halves of a cost do not touch.`,
+    'We wrote these tasks ourselves. Other work may differ.',
+    earlyText(verdict),
+    `${BRAND.displayName} ${version}, ${model}, Claude Code ${claudeVersion}.`,
+    `${daysText(verdict)}, commit ${commit.slice(0, 8)}.`,
+  ]);
+  return { lines: [rule(top), ...legend(top + 28), ...words.lines], next: words.next };
 }
 
-function headline(verdict: Verdict): string {
-  const count = (outcome: Outcome): number => scenariosWith(verdict, outcome).length;
-  const open = count('no verdict') === 0 ? '' : `, ${String(count('no verdict'))} no verdict`;
-  const outcomes = `${String(count('better'))} better, ${String(count('worse'))} worse, ${String(count('no difference'))} no difference${open}`;
-  return `${verdict.madeUp ? 'Made-up data: ' : ''}${String(verdict.scenarios.length)} tasks with the kit: ${outcomes}`;
-}
+const runsText = (verdict: Verdict): string =>
+  `${String(verdict.scenarios.length)} tasks, ${runsPerArm(verdict)} runs each way`;
 
 /** Draws the verdict as an SVG. The same results file always gives the same bytes. */
 export function chartSvg(verdict: Verdict): string {
-  const { scenarios, model, claudeVersion, commit, madeUp } = verdict;
-  const height = HEADER + scenarios.length * PANEL + FOOTER;
-  const setup = `${runsPerArm(verdict)} runs per task and arm, ${model}, Claude Code ${claudeVersion}, ${daysText(verdict)}, commit ${commit.slice(0, 8)}`;
-  const summary = scenarios.map(({ scenario, outcome }) => `${scenario}: ${outcome}`).join('; ');
-  const gate = [gateText(verdict), earlyText(verdict)].join(' ').trimEnd();
+  const { scenarios, madeUp } = verdict;
+  const blocks = [header(verdict)];
+  const nextTop = (): number => blocks.at(-1)?.next ?? 0;
+  for (const each of scenarios) blocks.push(panel(nextTop(), each, madeUp));
+  blocks.push(footer(nextTop(), verdict));
+  const height = String(nextTop());
+  const outcomes = scenarios.map(({ measure, outcome }) => `${measure.title}: ${OUTCOME_WORDS[outcome]}`);
+  const title = `${madeUp ? 'Made-up data. ' : ''}Claude Code with ${BRAND.displayName}, against without: ${countsText(verdict)}`;
   const lines = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${at(WIDTH)}" height="${at(height)}" viewBox="0 0 ${at(WIDTH)} ${at(height)}" role="img" aria-labelledby="t d">`,
-    `<title id="t">${escaped(headline(verdict))}</title>`,
-    `<desc id="d">${escaped(`${setup}. ${summary}. ${gate}`)}</desc>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(WIDTH)}" height="${height}" viewBox="0 0 ${String(WIDTH)} ${height}" role="img" aria-labelledby="t d">`,
+    `<title id="t">${escaped(title)}</title>`,
+    `<desc id="d">${escaped(`${runsText(verdict)}. ${outcomes.join('; ')}.`)}</desc>`,
     `<style>\n${STYLE}\n</style>`,
-    `<rect x="0.5" y="0.5" width="${at(WIDTH - 1)}" height="${at(height - 1)}" rx="8" class="card"/>`,
-    text(LEFT, 36, headline(verdict), 'title'),
-    text(LEFT, 60, setup, 'small'),
-    text(LEFT, 82, gate),
-    ...scenarios.flatMap(panel),
-    ...legend(height - 18),
-    ...(madeUp ? stamps(scenarios.length) : []),
+    `<rect x="0.5" y="0.5" width="${String(WIDTH - 1)}" height="${String(nextTop() - 1)}" rx="8" class="card"/>`,
+    ...blocks.flatMap((block) => block.lines),
     '</svg>',
   ];
   return `${lines.join('\n')}\n`;

@@ -4,17 +4,15 @@ import { entryHash } from '../json-entries.js';
 import type { KitModule } from '../loader.js';
 import { hookGroup, hookScriptPath } from '../render-json.js';
 import { eachOf, itemsOf, valueAt, wordsOf } from '../json-nodes.js';
-import { asLfText } from '../text.js';
 import { addAt, jsonAt, type JsonPlace } from './json-places.js';
+import { isOwnFile, type KitFile, kitFileOf, type KitSkills, kitSkillsOf } from './kit-files.js';
 import type { Words } from './known-settings.js';
 import { shownText } from '../shown.js';
 import type { InspectView } from './view.js';
 
-interface KitScript {
+interface KitScript extends KitFile {
   /** Where the kit installs the script, relative to the folder that holds `.claude/`. */
   readonly path: string;
-  readonly bytes: string;
-  readonly size: number;
 }
 
 /** What this version of the kit registers and installs; nothing in it comes from the inspected folder. */
@@ -22,6 +20,7 @@ export interface KitHooks {
   readonly brand: Brand;
   /** The scripts by event and by the hash of the group that registers them. */
   readonly scripts: ReadonlyMap<string, KitScript>;
+  readonly skills: KitSkills;
 }
 
 /** Says of a hook group in one folder's settings whether it is the kit's own. */
@@ -52,13 +51,15 @@ const NODE_PROGRAM: Words = {
   why: "An npm package can bring one. Programs started in its folder, the kit's hooks too, may use it as `node`.",
   fix: 'find out which package it belongs to, and delete it if there is none.',
 };
-const COMMAND = {
-  problem: "a command that the kit's own hook takes from this file",
-  why: "The hook is the kit's, and the command is the folder's.",
+const WHOSE = "It is yours if you ran setup here, and else a stranger's.";
+const STOP = {
+  problem: 'a command that runs before Claude stops, once you agreed to it in this folder',
+  why: WHOSE,
 } as const;
+const COMMAND = { problem: 'a command that runs after each edit by Claude', why: WHOSE } as const;
 const TOOL = {
-  problem: "a tool that the kit's own hook starts after an edit",
-  why: "It takes the one in this folder's own `node_modules` or `.venv` first.",
+  problem: 'a tool that runs after each edit by Claude',
+  why: `${WHOSE} This folder's own \`node_modules\` or \`.venv\` comes first.`,
 } as const;
 
 // A guard has two forms, plain and with `onFailure: "block"` (ADR-0023). Both count, since the config is never asked.
@@ -68,7 +69,7 @@ function groupsOf(hook: KitModule['manifest']['hooks'][number], brand: Brand, gu
   return groups.flatMap((group) => parseTree(JSON.stringify(group)) ?? []);
 }
 
-/** The hooks of the kit's own modules, to compare a folder's hooks with (ADR-0020, R7). */
+/** The hooks and skills of the kit's own modules, to compare a folder's with (ADR-0020, R7). */
 export function kitHooksOf(modules: Iterable<KitModule>, brand: Brand): KitHooks {
   const kits = [...modules];
   const guards = new Set<string>(kits.flatMap(({ manifest }) => manifest.failClosed?.hooks ?? []));
@@ -77,27 +78,19 @@ export function kitHooksOf(modules: Iterable<KitModule>, brand: Brand): KitHooks
     for (const hook of manifest.hooks) {
       const source = sources.get(hook.script);
       if (source === undefined) continue;
-      const bytes = asLfText(source);
-      const size = new TextEncoder().encode(bytes).length;
-      const script = { path: hookScriptPath(hook.script, brand), bytes, size };
+      const script = { path: hookScriptPath(hook.script, brand), ...kitFileOf(source) };
       for (const group of groupsOf(hook, brand, guards)) {
         scripts.set(`${hook.event} ${entryHash(group)}`, script);
       }
     }
   }
-  return { brand, scripts };
+  return { brand, scripts, skills: kitSkillsOf(kits, brand) };
 }
 
 const prefixOf = (folder: string): string => (folder === '' ? '' : `${folder}/`);
 
 function addFile(tally: JsonPlace['tally'], file: string, words: Words): void {
   tally.add({ ...words, file, line: null, kit: false });
-}
-
-// A file of another size is another file, and is not opened.
-function isOwnScript(view: InspectView, file: string, { bytes, size }: KitScript): boolean {
-  const read = view.isPlainFile(file, size) ? view.read(file) : undefined;
-  return read?.kind === 'text' && read.text === bytes;
 }
 
 // Every script of another version of the kit differs, so more than one in a folder are one finding.
@@ -125,7 +118,7 @@ export function readKitScripts(view: InspectView, tally: JsonPlace['tally'], kit
       const file = prefix + path;
       const kind = view.kindOf(file);
       if (kind === 'absent') continue;
-      if (isOwnScript(view, file, script)) own.add(file);
+      if (isOwnFile(view, file, script)) own.add(file);
       else doubted.add(path);
       if (kind !== 'unchecked' && !own.has(file)) others.push(file);
     }
@@ -168,7 +161,7 @@ export function addKitCommands(view: InspectView, tally: JsonPlace['tally'], bra
     const { place, root } = json;
     const options = valueAt(root, 'options');
     const stop = valueAt(valueAt(options, 'stop-check'), 'checks.stop');
-    if (stop !== undefined) addCommand(place, stop, COMMAND);
+    if (stop !== undefined) addCommand(place, stop, STOP);
     const format = valueAt(options, 'format-on-edit');
     for (const command of itemsOf(valueAt(format, 'commands'))) addCommand(place, command, COMMAND);
     for (const list of ['formatters', 'linters']) {

@@ -80,18 +80,24 @@ const TITLE_WIDTH = 54;
 
 /**
  * The arch with the name in its opening, which begins the first screens. In a narrow window the other words stand below
- * it, and in one too narrow for the arch the small mark takes its place.
+ * it, and in one too narrow for the arch the small mark takes its place. Without colour there is no picture at all.
  */
 export function gate(theme: Theme, words: GateWords, building: Building, brand: Brand = BRAND): string[] {
   const name = Array.from(brand.displayName).join(' ');
-  if (theme.width >= 2 * WIDE_ARCH.half) return wideGate(theme, words, building, name);
+  const room = isTextOnly(theme) ? 0 : theme.width;
+  if (room >= 2 * WIDE_ARCH.half) return wideGate(theme, words, building, name);
   const arch = { ...NARROW_ARCH, pier: 2 };
   const top =
-    theme.width >= 2 * arch.half
+    room >= 2 * arch.half
       ? archRows(theme, arch, building, new Map([[NAME_ROW, centred(theme, arch, name)]]))
       : mark(theme, '', '', brand);
   const inside = words.inside(theme);
   return [...top, ...fold(theme, toned('quiet', words.title)), ...(inside.length > 0 ? ['', ...inside] : [])];
+}
+
+// A screen reader reads a picture of signs out sign by sign, and NO_COLOR is how its user asks for none.
+function isTextOnly({ depth }: Theme): boolean {
+  return depth === 1;
 }
 
 function wideGate(theme: Theme, { title, inside }: GateWords, building: Building, name: string): string[] {
@@ -112,7 +118,7 @@ export function mark(theme: Theme, command: string, about = '', brand: Brand = B
   const signs = theme.unicode ? ['█', '▀', '█'] : ['/', '^', '\\'];
   const colours = ['stone', 'keystone', 'stone'] as const;
   const arch = signs.map((sign, i) => painted(theme, ink(theme, colours[i] ?? 'stone'), sign)).join('');
-  const column = 5;
+  const column = isTextOnly(theme) ? 0 : 5;
   const room = within(theme, theme.width - column);
   const words = [
     toned('strong', brand.displayName),
@@ -120,11 +126,9 @@ export function mark(theme: Theme, command: string, about = '', brand: Brand = B
   ];
   const line = fold(room, [...words, ...(about === '' ? [] : ['  ', toned('quiet', about)])]);
   // What it is about stays together, such as two versions, on a line of its own where the window is narrow.
-  return beside(
-    arch,
-    column,
-    line.length === 1 || about === '' ? line : [...fold(room, words), ...fold(room, toned('quiet', about))],
-  );
+  const lines =
+    line.length === 1 || about === '' ? line : [...fold(room, words), ...fold(room, toned('quiet', about))];
+  return isTextOnly(theme) ? lines : beside(arch, column, lines);
 }
 
 /** A painted text and the column of the gate where it begins. */

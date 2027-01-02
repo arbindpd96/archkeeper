@@ -2,6 +2,7 @@ import { parseTree } from 'jsonc-parser';
 import type { Brand } from './brand.js';
 import { MergeError, RenderError } from './errors.js';
 import { contentHash } from './hash.js';
+import { HELD } from './held-cause.js';
 import {
   containerProblem,
   editDocument,
@@ -15,7 +16,7 @@ import {
 import { entryKey, SCHEMA_KEY } from './json-keys.js';
 import { holdsCommentAt } from './json-comments.js';
 import { isEmptyObject, withoutEmptyContainers } from './json-emptied.js';
-import { AMBIGUOUS, COMMENTED, decideEntry, type Step } from './json-step.js';
+import { decideEntry, ENTRY_DELETED, type Step } from './json-step.js';
 import { lineAndColumn } from './json.js';
 import type { Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
@@ -43,6 +44,8 @@ export interface JsonJob {
   readonly ownable: Ownable;
   /** What the hook script at a path holds once the plan is applied; only the kit's script is registered. */
   readonly script: (path: string) => ScriptState;
+  /** Whether the entry of a hook stays although the kit no longer writes it, since the user changed its script. */
+  readonly goesOn?: (key: string) => boolean;
   readonly brand: Brand;
 }
 
@@ -139,16 +142,15 @@ function unregister(merge: Merge, key: string, base: string): void {
   if (entry === undefined) {
     merge.owned.delete(key);
     merge.removed.push({ path: merge.job.path, key });
-    const reason = 'the user deleted the kit entry; recorded in removed[] so it is never added back';
-    record(merge, 'respectRemoval', key, reason);
+    record(merge, 'respectRemoval', key, ENTRY_DELETED);
     return;
   }
   if (entryHash(entry.node) !== base) {
-    record(merge, 'skip', key, 'its script is gone, but the user changed the registration; kept');
+    record(merge, 'skip', key, `${HELD.scriptGone} the user changed the registration; kept`);
     return;
   }
   if (!tryRemove(merge, key, entry)) {
-    record(merge, 'skip', key, 'its script is gone, but the registration holds a comment; kept');
+    record(merge, 'skip', key, `${HELD.scriptGone} the registration holds a comment; kept`);
     return;
   }
   merge.owned.delete(key);
@@ -169,8 +171,7 @@ function unregisteredHook(merge: Merge, key: string): boolean {
   } else if (script === 'missing') {
     unregister(merge, key, base);
   } else {
-    const reason = 'its script is not the kit version, so the registration the kit wrote is left as it is';
-    record(merge, 'skip', key, reason);
+    record(merge, 'skip', key, HELD.scriptEdited);
   }
   return true;
 }
@@ -178,11 +179,11 @@ function unregisteredHook(merge: Merge, key: string): boolean {
 // An ambiguous entry may be the user's, and writing over an entry would delete a comment inside it.
 function stepOf(merge: Merge, entry: KitEntry): Step {
   const current = lookup(merge, entry.key);
-  if (current?.ambiguous === true) return { kind: 'skip', reason: AMBIGUOUS };
+  if (current?.ambiguous === true) return { kind: 'skip', reason: HELD.ambiguous };
   const hash = current === undefined ? undefined : entryHash(current.node);
   const step = decideEntry(entry.hash, merge.job.lock?.get(entry.key), hash);
   const commented = step.write === true && current !== undefined && holdsCommentAt(merge.text, current.node);
-  return commented ? { kind: 'skip', reason: COMMENTED } : step;
+  return commented ? { kind: 'skip', reason: HELD.commented } : step;
 }
 
 function mergeEntry(merge: Merge, entry: KitEntry): void {
@@ -191,7 +192,7 @@ function mergeEntry(merge: Merge, entry: KitEntry): void {
   if (job.isRemoved(key)) {
     // Only an owned key left beside the removal, as a rebuilt lock can hold, still changes the lock.
     const disowned = owned.delete(key);
-    const reason = 'the user deleted it earlier; the kit never adds it back';
+    const reason = `${HELD.deleted} it earlier; the kit never adds it back`;
     record(merge, disowned ? 'respectRemoval' : 'skip', key, reason);
     return;
   }
@@ -214,11 +215,15 @@ function dropEntry(merge: Merge, key: string, base: string): void {
   }
   const entry = lookup(merge, key);
   if (entry !== undefined && entryHash(entry.node) !== base) {
-    record(merge, 'skip', key, 'the kit no longer writes it, but the user changed it; kept');
+    record(merge, 'skip', key, `${HELD.dropped} the user changed it; kept`);
+    return;
+  }
+  if (entry !== undefined && job.goesOn?.(key) === true) {
+    record(merge, 'skip', key, `${HELD.dropped} the user changed its script; kept`);
     return;
   }
   if (entry !== undefined && !tryRemove(merge, key, entry)) {
-    record(merge, 'skip', key, 'the kit no longer writes it, but it holds a comment; kept');
+    record(merge, 'skip', key, `${HELD.dropped} it holds a comment; kept`);
     return;
   }
   owned.delete(key);

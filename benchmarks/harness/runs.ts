@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { ACCOUNT_LIMIT } from './account-limit.js';
 import { type Budget, createBudget, type Limits } from './budget.js';
+import { type ConversationFile, conversationKeeper, type Keeper } from './conversation.js';
 import type { Credential } from './credential.js';
 import { gradeRun } from './grading.js';
 import { pairsOf, type Slot } from './order.js';
 import { withProject } from './project.js';
-import { describeRun, recordOf, savedLine } from './record.js';
+import { describeRun, publicRecord, recordOf } from './record.js';
 import { holdRun, requestsOf } from './steps.js';
 import type { Check, Project, PublishedKit, RunRecord, Scenario, Session, Transcript } from './types.js';
 
@@ -30,6 +31,8 @@ export interface Plan {
 export interface Sink {
   readonly result: (line: string) => void;
   readonly progress: (text: string) => void;
+  /** Without it, no conversation is kept. */
+  readonly conversations?: ConversationFile | undefined;
 }
 
 /** What a benchmark did. `stopped` says why it ended early, if it did. */
@@ -46,6 +49,7 @@ interface Bench {
   readonly session: Session;
   readonly sink: Sink;
   readonly budget: Budget;
+  readonly keep: Keeper;
 }
 
 interface Grades {
@@ -70,10 +74,11 @@ const aboutPlan = ({ mode, commit, runs, credential, kit }: Plan) => ({
   plannedRuns: runs,
   paidBy: credential?.paidBy ?? null,
   kit: kit?.version ?? null,
+  kitIntegrity: kit?.integrity ?? null,
 });
 
 // The line is saved before the project is removed, so nothing after a paid session can lose it.
-function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scenario>): RunRecord {
+function runSlot({ plan, start, session, sink, budget, keep }: Bench, slot: Slot<Scenario>): RunRecord {
   const { scenario, arm } = slot;
   const { credential, claudeVersion, limits, kit } = plan;
   const holding = { session, perRunUsd: limits.perRunUsd, claudeVersion, progress: sink.progress };
@@ -86,8 +91,9 @@ function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scena
         : { reason: held.reason, checks: [] };
     const date = new Date().toISOString().slice(0, 10);
     const record = recordOf({ ...aboutPlan(plan), date, start, ...slot, held, reason, checks, chargedUsd });
-    const { line, leak } = savedLine(record, credential);
-    sink.result(line);
+    const { saved, leak } = publicRecord(record, credential);
+    sink.result(JSON.stringify(saved));
+    keep(saved, held.sessions, project);
     if (leak !== undefined) {
       throw new Error(`A result held a likely secret (${leak}), so only its numbers were saved. Stopped.`);
     }
@@ -128,7 +134,8 @@ function stopReason(
 /** Runs every scenario in both arms, one run at a time, and starts no pair that might pass the budget cap. */
 export function runBenchmark(plan: Plan, session: Session, sink: Sink): Summary {
   const budget = createBudget(plan.limits);
-  const bench = { plan, start: randomUUID(), session, sink, budget };
+  const keep = conversationKeeper(sink.conversations, plan.credential, sink.progress);
+  const bench = { plan, start: randomUUID(), session, sink, budget, keep };
   const planned = pairsOf(plan.scenarios, plan.runs);
   const records: RunRecord[] = [];
   let stopped: string | undefined;

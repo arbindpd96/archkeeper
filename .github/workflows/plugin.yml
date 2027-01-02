@@ -59,19 +59,13 @@ jobs:
           "$claude" --version
           "$claude" plugin validate --strict "$RUNNER_TEMP/plugin-build"
           "$claude" plugin validate --strict "$RUNNER_TEMP/plugin-build/plugin"
-      # Anthropic's directory warns about a missing icon, which --strict fails. So --strict starts with the icon; until
-      # then an error still fails the job.
+      # A part of what Anthropic's directory checks. --strict fails on its warnings too, such as one about the icon.
       - name: claude plugin validate --profile directory
         if: steps.claude.outcome == 'success'
         run: |
           claude="$RUNNER_TEMP/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64/claude"
           export CLAUDE_CONFIG_DIR="$RUNNER_TEMP/claude-config"
-          if [ -f scripts/plugin/icon.png ]; then
-            "$claude" plugin validate "$RUNNER_TEMP/plugin-build/plugin" --profile directory --strict
-          else
-            echo "::warning title=The plugin has no icon yet::Its directory check runs without --strict until scripts/plugin/icon.png is there."
-            "$claude" plugin validate "$RUNNER_TEMP/plugin-build/plugin" --profile directory
-          fi
+          "$claude" plugin validate "$RUNNER_TEMP/plugin-build/plugin" --profile directory --strict
       - name: Say that only our own rules were checked
         if: steps.claude.outcome != 'success'
         run: echo "::warning title=Plugin not validated by Claude Code::Its pinned version could not be installed, so only scripts/plugin-rules.mjs checked the plugin."

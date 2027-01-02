@@ -68,7 +68,7 @@ describe('the start screen in a project that is set up', () => {
   it('offers the check first while the versions are the same', async () => {
     const ran = await runStart(await setUp(), [], { ...PERSON, answers: [undefined] });
 
-    expect(ran.stdout).toMatch(/Version {2}1\.0\.0 /);
+    expect(ran.stdout).toMatch(/Version {2}1\.0\.0$/m);
     expect(ran.stdout).toMatch(/Size {5}medium/);
     expect(ran.stdout).toMatch(/Parts {4}\d+ on, \d+ off/);
     expect(ran.stdout).not.toContain('Open');
@@ -122,6 +122,7 @@ describe('the start screen in a project that is set up', () => {
     expect(ran.asked[1]).toContain('Which part?');
     expect(ran.asked[1]).toContain('knowledge (on)');
     expect(labels(ran.asked[1])).not.toContain('base');
+    expect(labels(ran.asked[1])).not.toContain('turn');
     const after = await runStart(dir, [], { ...PERSON, answers: ['parts', undefined] });
     expect(after.asked[1]).toContain('knowledge (off)');
     expect(after.code).toBe(1);
@@ -204,7 +205,7 @@ describe.skipIf(process.platform === 'win32')('a folder with a hostile name', ()
     await runInit(dir, ['--yes']);
     const ran = await runStart(dir, [], { ...PERSON, answers: [undefined] });
 
-    expect(ran.stdout).toMatch(/ \\u001b\[2J\S*\.\.\.x+ is set up /);
+    expect(ran.stdout).toMatch(/ \\u001b\[2J\S*\.\.\.x+ is set up$/m);
     expect(ran.stdout).not.toMatch(/[^\P{C}\n]/u);
     expect(ran.stdout).not.toMatch(/^\s*\? Overwrite/m);
   });

@@ -3,7 +3,7 @@ import { fixtureCopy } from './helpers.js';
 import { existingClaudeSetup, initialisedProject, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { NEXT, SETTINGS } from './update-helpers.js';
+import { CONFIG, edit, NEXT, SETTINGS } from './update-helpers.js';
 
 const GUARD = `${TEST_BRAND.hookDir}/guard-bash.mjs`;
 const NOTHING_WRITTEN = '\n\nDry run: nothing was written.\n';
@@ -23,9 +23,8 @@ describe('--dry-run a person can read', () => {
     expect(code).toBe(0);
     expect(stdout.split('\n').length).toBeLessThan(60);
     expect(shownIn(stdout)).toEqual([]);
-    expect(stdout).toMatch(
-      /\n\n\d+ new files and \d+ of the kit's own are not shown\. Add --verbose to read them\.\n\nDry run: nothing was written\.\n$/,
-    );
+    const end = `\n\nWhat the new files hold is not shown. Add --verbose to read it.${NOTHING_WRITTEN}`;
+    expect(stdout.endsWith(end)).toBe(true);
     expect(projectText(dir)).toBe(before);
   });
 
@@ -52,11 +51,20 @@ describe('--dry-run a person can read', () => {
     expect(shownIn(stdout)).toContain('AGENTS.md');
     expect(shownIn(stdout)).not.toContain(GUARD);
     expect(stdout).not.toContain('+// v2');
-    expect(stdout).toContain("\n\n1 of the kit's own files is not shown. Add --verbose to read it.\n");
+    expect(stdout).toContain("\n\nWhat the kit's own files hold is not shown. Add --verbose to read it.\n");
     const verbose = await runUpdate(dir, ['--dry-run', '--verbose'], NEXT);
     expect(shownIn(verbose.stdout)).toEqual(expect.arrayContaining(['AGENTS.md', GUARD]));
     expect(verbose.stdout).toContain('\n+// v2\n');
     expect(verbose.stdout).not.toContain('not shown');
+  });
+
+  it('names new files and changed ones of the kit where an update leaves out both', async () => {
+    const dir = await initialisedProject({ args: ['--parts=-knowledge'] });
+    edit(dir, CONFIG, (text) => text.replace('"knowledge"', ''));
+    const { stdout } = await runUpdate(dir, ['--dry-run'], NEXT);
+    expect(stdout).toContain(
+      "\n\nWhat the new files and the kit's own files hold is not shown. Add --verbose to read it.\n",
+    );
   });
 
   it('leaves the line out when uninstall shows every file it edits', async () => {

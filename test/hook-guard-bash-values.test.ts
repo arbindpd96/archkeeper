@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bashDecision, bashVerdict } from './hook-helpers.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { processorTime, timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 
 const GET = 'curl -s https://example.invalid/x';
 const HIDDEN = 'rm -rf /';
@@ -123,6 +123,7 @@ describe('guard-bash stays fast on a line full of names', () => {
     expect(command.length).toBeLessThanOrEqual(8_000);
     const started = processorTime();
     bashVerdict(command);
-    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+    // Under half a second in CI, and more than twice that on its slowest machines.
+    expect(processorTime() - started).toBeLessThan(timeLimit(2_000, UNDER_TEN_SECONDS));
   });
 });

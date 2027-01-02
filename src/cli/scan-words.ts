@@ -3,8 +3,8 @@ import type { ListedFinding } from '../core/inspect/listing.js';
 
 const ALONE = 'run without a window (claude -p)';
 const STARTS = `Starts by itself once you trust the folder, and in a ${ALONE} even before.`;
-/** How a finding in a hook of the kit's own begins. */
-export const OURS = `${BRAND.displayName}'s hook, unchanged.`;
+/** How a finding in a hook or skill of the kit's own begins. */
+export const OURS = `${BRAND.displayName}'s own, unchanged.`;
 const SENT = 'It can hold a password or a key of yours.';
 const NEWER = 'A newer Claude Code may run something through it.';
 
@@ -16,7 +16,6 @@ const MEANINGS: Readonly<Record<string, string>> = {
   'hook-agent': STARTS,
   'hook-mcp-tool': STARTS,
   'settings-command': STARTS,
-  'kit-config-command': `The hook is ${BRAND.displayName}'s, the command is the folder's.`,
   'mcp-local': `A program that runs with all your rights. A ${ALONE} starts it without asking.`,
   'mcp-remote': 'What Claude gives its tools goes to this address.',
   'mcp-headers-command': 'Runs at each connection once you trust the folder.',
@@ -57,10 +56,7 @@ export function wholeMeaning({
 }
 
 /** What a finding means in a short sentence; one without such a sentence says what it is and why in full. */
-export function meaningOf(
-  finding: Pick<ListedFinding, 'id' | 'kind' | 'kit' | 'text' | 'problem' | 'why'>,
-): string {
-  if (finding.kit) return `${OURS} It runs this project's own tools.`;
+export function meaningOf(finding: Pick<ListedFinding, 'id' | 'kind' | 'text' | 'problem' | 'why'>): string {
   const short = finding.id === 'env-variable' ? VARIABLES[finding.kind] : MEANINGS[finding.id];
   return short ?? wholeMeaning(finding);
 }

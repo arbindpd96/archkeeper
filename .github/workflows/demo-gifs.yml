@@ -62,3 +62,27 @@ jobs:
           path: ${{ runner.temp }}/demo-gifs/*.gif
           if-no-files-found: warn
           retention-days: 30
+
+  # The benchmark's chart with made-up results, to look at. Its failure leaves the GIFs of the run usable.
+  chart:
+    name: Draw the benchmark's chart
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node benchmarks/pictures.mjs "$RUNNER_TEMP/chart"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: chart-pictures
+          path: ${{ runner.temp }}/chart/
+          retention-days: 30

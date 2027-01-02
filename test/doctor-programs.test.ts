@@ -10,9 +10,12 @@ import {
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { claudeFindings, nodeFindings, programsFor } from '../src/cli/doctor-programs.js';
+import type { SlowGit } from '../src/core/doctor/install.js';
 import { fakeBin, realTemp, REPO_ROOT, stubEnv, writeFiles } from './helpers.js';
 
 const POSIX = process.platform !== 'win32';
+/** What each built hook that starts git holds, as `startsGit` looks for it. */
+const ASKS_GIT = '// --no-optional-locks -c core.fsmonitor=false\n';
 
 /** A stand-in program that notes where and how it ran, and prints `says`; the only one on PATH. */
 function standIn(name: string, says: string, exit = 0): { folder: string; log: string } {
@@ -37,7 +40,7 @@ describe('the self-test of the built hooks (#42)', () => {
     const hooks = readdirSync(built).filter((name) => name.endsWith('.mjs'));
     for (const name of hooks) copyFileSync(path.join(built, name), path.join(root, name));
     const { selfTest } = programsFor(root, 60_000);
-    expect(hooks.map((name) => `${name} ${String(selfTest(name))}`)).toEqual(
+    expect(hooks.map((name) => `${name} ${JSON.stringify(selfTest(name))}`)).toEqual(
       hooks.map((name) => `${name} 0`),
     );
     expect(hooks.length).toBeGreaterThan(5);
@@ -72,6 +75,42 @@ describe('the self-test of the built hooks (#42)', () => {
     expect(selfTest('next.mjs')).toBeNull();
     expect(existsSync(path.join(root, 'next.mjs.ran'))).toBe(false);
     expect(programsFor(root).selfTest('next.mjs')).toBe(0);
+  });
+
+  it.runIf(POSIX)('is left out beside a slow git for each hook that starts git, and for no guard', () => {
+    const root = realTemp();
+    const built = path.join(REPO_ROOT, 'dist/hooks');
+    const hooks = readdirSync(built).filter((name) => name.endsWith('.mjs'));
+    for (const name of hooks) copyFileSync(path.join(built, name), path.join(root, name));
+    stubEnv('PATH', fakeBin('git', '#!/bin/sh\n/bin/sleep 1.1\n'));
+    const { selfTest } = programsFor(root, 60_000);
+    const answers = hooks.map((name) => [name, selfTest(name)] as const);
+    const leftOut = answers.filter(([, answer]) => answer !== 0);
+    const names = ['duplicates', 'pre-compact', 'session-start', 'turn-checks'].map((name) => `${name}.mjs`);
+    expect(leftOut.map(([name]) => name).sort()).toEqual(names);
+    for (const [, answer] of leftOut) expect((answer as SlowGit).gitMs).toBeGreaterThan(1_000);
+  });
+
+  it.runIf(POSIX)('counts the first start of a git so slow that the second one is cut off', () => {
+    const root = realTemp({ 'asks.mjs': `${ASKS_GIT}process.exit(0);\n` });
+    stubEnv('PATH', fakeBin('git', '#!/bin/sh\nexec /bin/sleep 4.5\n'));
+    const answer = programsFor(root).selfTest('asks.mjs') as SlowGit;
+    expect(answer.gitMs).toBeGreaterThanOrEqual(4_500);
+  });
+
+  it.runIf(POSIX)('names a git of under a second only for a hook that starts it and did not end', () => {
+    const hangs = 'setInterval(() => {}, 1_000);\n';
+    const root = realTemp({
+      'asks.mjs': `${ASKS_GIT}${hangs}`,
+      'ends.mjs': `${ASKS_GIT}process.exit(0);\n`,
+      'plain.mjs': hangs,
+    });
+    stubEnv('PATH', fakeBin('git', '#!/bin/sh\nexec /bin/sleep 0.4\n'));
+    expect(programsFor(root).selfTest('ends.mjs')).toBe(0);
+    expect((programsFor(root, 300).selfTest('asks.mjs') as SlowGit).gitMs).toBeGreaterThanOrEqual(400);
+    expect(programsFor(root, 300).selfTest('plain.mjs')).toBeNull();
+    stubEnv('PATH', realTemp());
+    expect(programsFor(root, 300).selfTest('asks.mjs')).toBeNull();
   });
 });
 

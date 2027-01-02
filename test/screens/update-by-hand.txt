@@ -1,7 +1,7 @@
 == 40 columns, plain
    ! Updated. 2 files wait for your
    decision.
-   The files as they were:
+   Backup:
    .‹name›/local/backup/2027-01-02
 
    .claude/skills/why/SKILL.md
@@ -28,7 +28,7 @@
 == 40 columns, colour
    ‹bold amber›! Updated. 2 files wait for your‹/›
    ‹bold amber›decision.‹/›
-   The files as they were:
+   Backup:
    ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
@@ -54,7 +54,7 @@
 
 == 80 columns, plain
    ! Updated. 2 files wait for your decision.
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept. Keep what you
@@ -71,7 +71,7 @@
 
 == 80 columns, colour
    ‹bold amber›! Updated. 2 files wait for your decision.‹/›
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept. Keep what you
@@ -88,7 +88,7 @@
 
 == 120 columns, plain
    ! Updated. 2 files wait for your decision.
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept. Keep what you want of each side, and
@@ -103,7 +103,7 @@
 
 == 120 columns, colour
    ‹bold amber›! Updated. 2 files wait for your decision.‹/›
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept. Keep what you want of each side, and

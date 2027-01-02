@@ -184,7 +184,7 @@ describe('the result', () => {
     expect(row?.measured).toBe('1.0.0: 1,900 of 2,000 · 1.1.0: 1,950 of 2,000');
     expect(row?.means).toContain('15 public projects, most of them of one company, mostly in Go.');
     expect(row?.means).toContain(
-      'In 1.1.0 you are asked before 40, and 10 are blocked. 4 of those only for words',
+      'In 1.1.0 you are asked before 40, and 10 are blocked, 4 of them only for words such as `rm -rf`.',
     );
   });
 

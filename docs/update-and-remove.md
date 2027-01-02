@@ -6,11 +6,13 @@ This page says what `setup`, `update` and `remove` do with files you changed, an
 
 archkeeper writes only its own marked blocks and settings entries, and leaves every line you wrote as it is. Where `setup` would have to replace a file of yours, yours stays, and archkeeper puts its version next to it. That second file waits for your decision, and its name ends in `.archkeeper-new`.
 
-If your project already has hooks of its own, they stay and run beside archkeeper's. `setup` warns you, naming each event both use and the settings file.
+If your project already has hooks of its own, they stay and run beside archkeeper's. `setup` says so in its plan, naming each event both use and the settings file.
+
+If Claude already reads 4,000 tokens or more of your own rules at every start, the plan says so once, with what archkeeper adds and what the size `small` would add.
 
 ## Update
 
-`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. It names each part the new version turns on, which you can [turn off](#turn-parts-on-or-off) again. It never overwrites an edit. Where you and the new version both changed a skill (the file behind a slash command) or a block, such as one in `AGENTS.md`, it merges the two after a backup.
+`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. In a terminal it first says what is new for you, in at most three lines. It names each part the new version turns on, which you can [turn off](#turn-parts-on-or-off) again. It never overwrites an edit. Where you and the new version both changed a skill (the file behind a slash command) or a block, such as one in `AGENTS.md`, it merges the two after a backup.
 
 ### When both changed the same lines
 
@@ -74,7 +76,7 @@ If a teammate types `setup` or `check` and reads "unknown command", their own ar
 
 ## Turn parts on or off
 
-`npx archkeeper parts` lists the parts of your setup, and `parts on <part>` or `parts off <part>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written. `off` keeps what you changed and the documents you write in, such as decisions and memories.
+`npx archkeeper parts` lists the parts of your setup, and `parts on <part>` or `parts off <part>` turns one on or off. In a terminal, the rules for other languages and frameworks that are off share one row; `--verbose` names each. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written. `off` keeps what you changed and the documents you write in, such as decisions and memories. An `.archkeeper-new` file of that part goes too, unless you edited it.
 
 Where a plan takes out a guard or a rule that protects your project, the question starts at No. This holds for `update` too. Before the question of `parts off safety`, you also read that nothing stops dangerous commands or leaked passwords then.
 
@@ -90,7 +92,7 @@ Where a plan takes out a guard or a rule that protects your project, the questio
 
 The question under the plan starts at No.
 
-What you changed stays, and `remove` names it; where that is a lot, `--verbose` lists it all. `--force` removes that too, after a yes from you, but never [a file of your own](#when-the-file-is-your-own). Use it on the first run: `remove` also deletes archkeeper's own record, so a later run can't tell what archkeeper wrote.
+What you changed stays, and `remove` names it; where that is a lot, `--verbose` lists it all. `--force` removes that too, after a yes from you, but never [a file of your own](#when-the-file-is-your-own) or a document you write in, such as the map, the decisions and the memories. Use it on the first run: `remove` also deletes archkeeper's own record, so a later run can't tell what archkeeper wrote.
 
 A hook of your own in the same group as one of archkeeper's in `.claude/settings.json` stays, with `--force` too. It is better off in a group of its own, since `update` leaves a group that holds both as it is.
 

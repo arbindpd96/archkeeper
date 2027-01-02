@@ -23,10 +23,10 @@ export function leakIn(line: string, used?: string, called = 'the API key in use
   return undefined;
 }
 
-/** Lists why a results file must not be published: a line with a likely secret, a line that is not JSON, no lines. */
+/** Lists why a file of results or conversations must not be published: a likely secret, a line that is not JSON, no lines. */
 export function publishProblems(jsonl: string): string[] {
   const lines = jsonl.split('\n').filter((line) => line.trim() !== '');
-  if (lines.length === 0) return ['the file holds no results'];
+  if (lines.length === 0) return ['the file holds no lines'];
   return lines.flatMap((line, index) => {
     const where = `line ${String(index + 1)}`;
     try {

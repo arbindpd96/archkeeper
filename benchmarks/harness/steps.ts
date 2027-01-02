@@ -9,6 +9,7 @@ import type {
   Session,
   SessionEnd,
   SessionRequest,
+  StreamEvent,
   Tokens,
   Transcript,
 } from './types.js';
@@ -25,10 +26,17 @@ export interface Holding {
   readonly progress: (text: string) => void;
 }
 
+/** What one session of a run was asked, and all it printed. */
+export interface HeldSession {
+  readonly prompt: string;
+  readonly events: readonly StreamEvent[];
+}
+
 /** A run once its sessions have ended, before it is graded. */
 export interface HeldRun {
   /** All sessions as one: their events joined, their numbers summed. */
   readonly transcript: Transcript;
+  readonly sessions: readonly HeldSession[];
   /** How many sessions were held. Fewer than planned when one failed or nothing was left to spend. */
   readonly steps: number;
   readonly ended: string | null;
@@ -110,7 +118,7 @@ interface Step {
 const NO_COST = 'Claude Code named no cost, so nobody knows what the next session may spend';
 
 function judged(holding: Holding, { arm, step }: SessionRequest, end: SessionEnd, planned: number): Step {
-  if (end.problem !== undefined) holding.progress(`  Claude Code said: ${end.problem}`);
+  if (end.problem !== undefined) holding.progress(`  Claude Code wrote an error about ${end.problem}.`);
   const transcript = parseTranscript(end.stream);
   const reason =
     failureReason(end, transcript) ??
@@ -155,6 +163,7 @@ export function holdRun(holding: Holding, scenario: Scenario, arm: Arm, project:
   }
   return {
     transcript: joined(held.map(({ transcript }) => transcript)),
+    sessions: held.map(({ transcript: { events } }, index) => ({ prompt: requests[index] ?? '', events })),
     steps: held.length,
     ended: endOf(held, requests.length),
     reason: held.at(-1)?.reason,

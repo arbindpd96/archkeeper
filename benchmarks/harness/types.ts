@@ -84,6 +84,8 @@ export interface Scenario {
 /** A version of the kit as people install it, unpacked. */
 export interface PublishedKit {
   readonly version: string;
+  /** The checksum of its tarball, written as npm writes it: `sha512-` and base64. */
+  readonly integrity: string;
   /** The path of its command-line program. */
   readonly cli: string;
 }
@@ -109,7 +111,7 @@ export interface SessionRequest {
 /** A session's stream-json output, and how the program that held it ended. */
 export interface SessionEnd {
   readonly stream: string;
-  /** What else the program had to say. */
+  /** What the program's error output is about. Never its words, since the log is public. */
   readonly problem?: string | undefined;
   /** What ended the program before it was done, such as a timeout or a signal. */
   readonly killed?: string | undefined;
@@ -119,7 +121,7 @@ export interface SessionEnd {
 /** Holds a session and returns how it ended. */
 export type Session = (request: SessionRequest) => SessionEnd;
 
-/** One line of the results file. It holds no transcript text (ROADMAP question B). */
+/** One line of the results file. The conversation goes to a file of its own. */
 export interface RunRecord {
   /** 2 since a line says `paidBy`, `kit` and `steps`. The verdict reads 1 too. */
   readonly schema: 2;
@@ -157,6 +159,8 @@ export interface RunRecord {
   readonly claudeVersion: string | null;
   /** The published version under test, or null when the kit was built from `commit`. */
   readonly kit: string | null;
+  /** That version's checksum, as `npm view <package>@<version> dist.integrity` prints it, or null without one. */
+  readonly kitIntegrity: string | null;
   /** The commit the harness ran from. */
   readonly commit: string;
 }

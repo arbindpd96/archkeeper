@@ -1,16 +1,20 @@
 import { type FunctionCode, functionsIn, type Language } from './functions.js';
-import { type IndexedFunction, languageOf } from './index-store.js';
-import { hashOfNameWord, isComparable, type Keys, type Profile, profileOf } from './profile.js';
+import type { IndexedFunction } from './index-store.js';
+import { isComparable, type Keys, nameKeysOf, type Profile, profileOf } from './profile.js';
+import { languageOf } from './source-files.js';
 
 // How much sharing one key says, from 0 to 1.
 type Weight = (key: number) => number;
 
 // Words of any function's name, which say little even where the project is too small to show how common they are.
-const GENERIC = new Set(
-  'get make remove is to format parse calculate str num arr max min avg sum err uniq truncate merge run send setup save update walk copy by of in for with the a and or on at from all data value item objec array key name resul fn func funct helpe util handl proce'
-    .split(' ')
-    .map(hashOfNameWord),
-);
+const GENERIC_WORDS = [
+  'get make remove format parse calculate truncate merge run send setup save update walk copy handle process',
+  'is to by of in for with the a and or on at from all',
+  'str num arr max min avg sum err uniq',
+  'data value item object array key name result',
+  'fn func function helper util',
+];
+const GENERIC = new Set(nameKeysOf(GENERIC_WORDS.join(' ')));
 
 function countsOf(keys: readonly number[]): Map<number, number> {
   const counts = new Map<number, number>();

@@ -36,15 +36,21 @@ function bench(args: readonly string[], env: NodeJS.ProcessEnv = {}) {
   return { code: main(args, { env, stdout: stderr, stderr, fetchRelease }), said };
 }
 
+function newFiles(): [string, string] {
+  const dir = tempDir();
+  return [path.join(dir, 'results.jsonl'), path.join(dir, 'conversations.jsonl')];
+}
+
 describe.skipIf(process.platform === 'win32')('the live path, with a stand-in for Claude Code', () => {
   it('holds a whole trial: every judged scenario in both arms, without the harness test', () => {
     stubEnv('PATH', `${fakeBin('claude', STAND_IN)}${path.delimiter}${process.env.PATH ?? ''}`);
-    const out = path.join(tempDir(), 'results.jsonl');
+    const [out, talk] = newFiles();
     const limits = ['--cap-usd', '10', '--per-run-usd', '1'];
     const pinned = ['--model', 'recorded', '--claude-version', VERSION, '--kit-version', '1.2.3'];
+    const files = ['--out', out, '--conversations', talk];
     const byHand = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch' };
     const env = { ...byHand, CLAUDE_CODE_OAUTH_TOKEN: FAKE_KEY };
-    const { code, said } = bench(['--live', '--runs', '1', ...limits, ...pinned, '--out', out], env);
+    const { code, said } = bench(['--live', '--runs', '1', ...limits, ...pinned, ...files], env);
     expect(said).toContain('8 of 8 runs done, 8 counted, US$');
     expect(said).toContain('10 runs per arm, 80 sessions, take about US$');
     expect(code).toBe(0);
@@ -60,6 +66,8 @@ describe.skipIf(process.platform === 'win32')('the live path, with a stand-in fo
     expect(lines.every(({ paidBy, kit }) => paidBy === 'plan' && kit === '1.2.3')).toBe(true);
     expect(saved).not.toContain(FAKE_KEY);
     expect(bench(['check', out]).code).toBe(0);
+    expect(readFileSync(talk, 'utf8').trimEnd().split('\n')).toHaveLength(lines.length);
+    expect(bench(['check', talk]).code).toBe(0);
     const verdict = bench(['verdict', out]);
     expect(verdict.code).toBe(2);
     expect(verdict.said).toContain('so it is a trial: publish it, but judge a copy without it');
@@ -68,15 +76,16 @@ describe.skipIf(process.platform === 'win32')('the live path, with a stand-in fo
 
   it('holds a development run on the kit built from the branch, and no verdict takes its lines', () => {
     stubEnv('PATH', `${fakeBin('claude', STAND_IN)}${path.delimiter}${process.env.PATH ?? ''}`);
-    const out = path.join(tempDir(), 'results.jsonl');
+    const [out, talk] = newFiles();
     const limits = ['--cap-usd', '10', '--per-run-usd', '1'];
     const pinned = ['--model', 'recorded', '--claude-version', VERSION, '--kit-version', ''];
+    const files = ['--out', out, '--conversations', talk];
     const env = {
       GITHUB_ACTIONS: 'true',
       GITHUB_EVENT_NAME: 'workflow_dispatch',
       ANTHROPIC_API_KEY: FAKE_KEY,
     };
-    const { code, said } = bench(['--dev', '--scenario', 'smoke', ...limits, ...pinned, '--out', out], env);
+    const { code, said } = bench(['--dev', '--scenario', 'smoke', ...limits, ...pinned, ...files], env);
     expect(said).toContain('2 of 2 runs done, 2 counted, US$');
     expect(said).not.toContain('10 runs per arm');
     expect(code).toBe(0);

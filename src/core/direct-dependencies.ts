@@ -1,7 +1,10 @@
-import { requirementName, requirementsPackages } from './detect-python.js';
+import { requirementsPackages } from './detect-python.js';
+import { openView } from './open-view.js';
 import { PACKAGE_JSON, packageManifest, PYPROJECT, tomlTable } from './project-manifests.js';
+import { requirementName } from './python-groups.js';
 import type { Stack } from './schema-parts.js';
 import { type ProjectView, recordOf, stringsOf } from './stack-profile.js';
+import { packageFiles } from './workspace-packages.js';
 
 /** The packages a project itself needs to run, by the stack whose manifest names them. */
 export type DirectDependencies = Readonly<Record<Stack, ReadonlySet<string>>>;
@@ -16,8 +19,8 @@ function installsItself(version: unknown): boolean {
   return typeof version === 'string' && !version.trimStart().startsWith('npm:');
 }
 
-function nodeDependencies(view: ProjectView): string[] {
-  const manifest = packageManifest(view.read(PACKAGE_JSON) ?? '');
+function nodeDependencies(view: ProjectView, file: string): string[] {
+  const manifest = packageManifest(view.read(file) ?? '');
   const peersMeta = recordOf(manifest?.peerDependenciesMeta) ?? {};
   const own = Object.entries(recordOf(manifest?.dependencies) ?? {});
   const peers = Object.entries(recordOf(manifest?.peerDependencies) ?? {}).filter(
@@ -47,13 +50,16 @@ function pythonDependencies(view: ProjectView, names: readonly string[]): string
 }
 
 /**
- * Reads the packages that a project's root manifests name for running it.
+ * Reads the packages that a project's root manifests, and those of its workspace's packages, name for running it.
  * Development groups, extras, aliases and lockfiles don't count: the project need not be built with a package there.
  * Neither does a file that does not parse, which `detectStack` reports.
  */
 export function directDependencies(view: ProjectView): DirectDependencies {
+  const names = view.list('');
+  const open = openView(view);
+  const below = packageFiles(open, names).flatMap((file) => nodeDependencies(open, file));
   return {
-    ts: new Set(nodeDependencies(view)),
-    python: new Set(pythonDependencies(view, view.list(''))),
+    ts: new Set([...nodeDependencies(view, PACKAGE_JSON), ...below]),
+    python: new Set(pythonDependencies(view, names)),
   };
 }

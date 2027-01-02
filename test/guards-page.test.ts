@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
+import { builtDecision } from './built-guard.js';
 import { REPO_ROOT } from './helpers.js';
-import { bashContext, bashDecision } from './hook-helpers.js';
+import { bashContext, bashDecision, HOME } from './hook-helpers.js';
 
 type Lines = Readonly<Record<string, readonly string[]>>;
 
@@ -254,6 +255,19 @@ describe('the tables of docs/guards.md hold for guard-bash', () => {
     expect(wrong([...helps, ...(SERVICES[programs] ?? []).map((line) => `${line} --help`)], 'allow')).toEqual(
       [],
     );
+  });
+});
+
+describe('the built guard answers each row of the tables as the page says', () => {
+  const rows = [['deny', DENIED] as const, ['ask', ASKED] as const, ['ask', SERVICES] as const].flatMap(
+    ([verdict, lists]) => Object.entries(lists).map(([row, lines]) => [verdict, row, lines] as const),
+  );
+
+  it.each(rows)('%s: %s', (verdict, _row, lines) => {
+    const folders = { project: PROJECT, home: HOME };
+    const ask = (command: string): string =>
+      builtDecision('guard-bash', { tool: 'Bash', input: { command } }, folders);
+    expect(lines.filter((line) => ask(line) !== verdict)).toEqual([]);
   });
 });
 

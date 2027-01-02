@@ -13,6 +13,8 @@ export interface NumberRow {
   readonly list?: string;
   /** Where a number comes from that this run did not measure. */
   readonly source?: string;
+  /** For a count by Claude Code: what our own estimate was on that day. */
+  readonly estimated?: number;
 }
 
 /** A file that differs after setup and removal, or a project that could not be measured. */

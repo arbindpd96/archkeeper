@@ -1,5 +1,5 @@
 import type { Brand } from '../core/brand.js';
-import { UPGRADE_HINT } from '../core/command-words.js';
+import { UPGRADE } from '../core/command-words.js';
 import { configPath, configSchemaUrl, kitSchemaVersion, parseConfig } from '../core/config.js';
 import { ConfigError } from '../core/errors.js';
 import { isRecord, lenientRoot, parseJson } from '../core/json.js';
@@ -8,6 +8,8 @@ import { splitBom } from '../core/text.js';
 import { compareVersions } from '../core/version.js';
 import { recordedTools, type Settled, settle } from './init-tools.js';
 import { type ExistingConfig, moduleChanges, type NextConfig } from './project-config.js';
+import { isSelected } from './run.js';
+import { STOP_CHECK } from './stop-option.js';
 import type { ModuleChoice, UpdateRun } from './update-run.js';
 
 function refuseNewer(written: string, version: string, brand: Brand): never {
@@ -15,7 +17,7 @@ function refuseNewer(written: string, version: string, brand: Brand): never {
     file: configPath(brand),
     location: '$schema',
     problem: `was written by ${brand.displayName} ${written}, as its $schema says, newer than this one (${version})`,
-    hint: UPGRADE_HINT,
+    ...UPGRADE,
   });
 }
 
@@ -56,12 +58,26 @@ export function moduleWords({ ids, isOn }: ModuleChoice): string {
   return ids.map((id) => `${isOn ? '+' : '-'}${id}`).join(',');
 }
 
-/** Settles what update renders, without asking, from the config or what the `modules` command chose. */
+// The stop check can be on and still wait for its command, so turning it on always counts.
+function isOnAlready(run: UpdateRun, profile: StackProfile, existing: ExistingConfig): boolean {
+  const { choice } = run;
+  if (choice?.isOn !== true || choice.ids.includes(STOP_CHECK)) return false;
+  const { preset, modules } = existing.config;
+  if (choice.ids.some((id) => modules.remove.includes(id))) return false;
+  const settled = settle(run, profile, existing, { preset, ...modules });
+  return choice.ids.every((id) => isSelected(settled, id));
+}
+
+/**
+ * Settles what update renders, without asking, from the config or what the `modules` command chose.
+ * A part that is on already changes nothing in the config.
+ */
 export function updateSettled(run: UpdateRun, profile: StackProfile, existing: ExistingConfig): Settled {
   const { config } = existing;
   const { choice } = run;
   const options = choice?.options;
-  const words = choice === undefined ? undefined : moduleWords(choice);
+  const isNew = choice !== undefined && !isOnAlready(run, profile, existing);
+  const words = isNew ? moduleWords(choice) : undefined;
   const lists = moduleChanges(words, config, run.session.catalog);
   const answers = { preset: config.preset, ...lists, ...(options === undefined ? {} : { options }) };
   const plain = settle(run, profile, existing, answers);

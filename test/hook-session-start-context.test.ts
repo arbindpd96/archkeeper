@@ -2,17 +2,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import type { Payload } from '../src/hooks/runtime/io.js';
 import { preCompact } from '../src/hooks/runtime/memory/pre-compact.js';
-import {
-  OVERVIEW_PRESETS,
-  SESSION_START_CAPS,
-  sessionStart,
-} from '../src/hooks/runtime/memory/session-start.js';
+import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
 import { SNAPSHOT_FILE } from '../src/hooks/runtime/memory/snapshot.js';
+import { OVERVIEW_PRESETS, SESSION_START_CAPS } from '../src/hooks/runtime/memory/start-caps.js';
 import { fixtureCopy, REPO_ROOT, tempDir, tempRepo, writeFiles } from './helpers.js';
-import { injectedContext, memoryText } from './hook-helpers.js';
+import { contextOf, memoryText } from './hook-helpers.js';
 import { runInit } from './init-helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const POINTER = `${BRAND.stateDir}/local/active-feature`;
 const CONFIG = `${BRAND.stateDir}/config.json`;
@@ -25,11 +22,8 @@ const MAP_PRESETS = (
     presets: string[];
   }
 ).presets;
+const WHERE = 'docs/architecture.md has an overview of the project: read it when the task needs it.';
 const ARCHITECTURE = '# Map\n\n## Overview\n\nThe app has three layers.\n\n## Index\n\nNot injected.\n';
-
-function contextOf(projectDir: string, payload: Payload = { source: 'startup' }): string {
-  return injectedContext(sessionStart.answer({ payload }, { projectDir, home: tempDir() }));
-}
 
 const SAVED_AT = new Date(Date.now() - 60_000).toISOString();
 
@@ -91,7 +85,7 @@ describe('the SessionStart caps (ADR-0015, ADR-0017)', () => {
     },
   );
 
-  it('sends Claude to the file where the cut takes some of the notes, and not where only the Overview is cut', () => {
+  it('sends Claude to the file where the cut takes some of the notes, and not where only the Overview has no room', () => {
     const fully = 'Read that file fully before changing code.';
     for (const [size, cutsNotes] of [
       [300, false],
@@ -100,7 +94,9 @@ describe('the SessionStart caps (ADR-0015, ADR-0017)', () => {
       const dir = projectOf('full', size);
       writeFiles(dir, { 'docs/architecture.md': `# Map\n\n## Overview\n\n${'overview '.repeat(900)}\n` });
       const context = contextOf(dir);
-      expect(context).toMatch(/\n…\(truncated\)$/);
+      expect(context.endsWith('\n…(truncated)'), String(size)).toBe(cutsNotes);
+      expect(context.endsWith(WHERE), String(size)).toBe(!cutsNotes);
+      expect(context).not.toContain('overview overview');
       expect(context.includes(fully), String(size)).toBe(cutsNotes);
       expect(context.includes('can wait until you need it.'), String(size)).toBe(!cutsNotes);
     }
@@ -142,6 +138,40 @@ describe('session-start and the architecture Overview (#35)', () => {
     },
   );
 
+  it.each([
+    [
+      'whole and without its drawing',
+      'Two parts.\n\n```mermaid\nflowchart LR\n  a --> b\n```\n\n- The core.\n\n```text\nsrc\n```',
+      '## Architecture overview (docs/architecture.md)\nTwo parts.\n\n- The core.\n\n```text\nsrc\n```',
+    ],
+    ['as one line that says where it is, when it is only a drawing', '~~~ mermaid\na --> b\n```\n~~~', WHERE],
+    ['as that line, when the drawing never ends', '```mermaid\na --> b\n\nMore.', WHERE],
+  ])('gives the Overview %s', (_how, overview, shown) => {
+    const dir = tempDir();
+    writeFiles(dir, {
+      [CONFIG]: '{"preset":"full"}',
+      [LOGIN]: memoryText(),
+      'docs/architecture.md': `# Map\n\n## Overview\n\n${overview}\n`,
+    });
+    const context = contextOf(dir);
+    expect(context.endsWith(`\n\n${shown}`), context).toBe(true);
+    expect(context).not.toContain('-->');
+  });
+
+  it('finds drawings in linear time', () => {
+    for (const line of ['```mermaid\n```\n', '```mermaid\n', '~~~mermaid\n```\n', '```mermaid `\n']) {
+      const dir = tempDir();
+      writeFiles(dir, {
+        [CONFIG]: '{"preset":"full"}',
+        [LOGIN]: memoryText(),
+        'docs/architecture.md': `# Map\n\n## Overview\n\n${line.repeat(40_000)}`,
+      });
+      const started = processorTime();
+      expect(contextOf(dir).endsWith(WHERE)).toBe(true);
+      expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+    }
+  });
+
   it("shows the Overview a fresh medium init seeds, the project's stack (#36)", async () => {
     const { dir } = fixtureCopy('ts-app');
     expect((await runInit(dir, ['--yes', '--preset', 'medium'])).code).toBe(0);
@@ -161,6 +191,52 @@ describe('session-start and the architecture Overview (#35)', () => {
     expect(contextOf(dir)).not.toContain('Architecture overview');
     writeFiles(dir, { [CONFIG]: '{"preset":"full"}', [LOGIN]: memoryText({ status: 'done' }) });
     expect(contextOf(dir)).not.toContain('Architecture overview');
+  });
+});
+
+describe('session-start and a map without purposes', () => {
+  const LINE = 'docs/architecture.md has no purposes yet: offer /map to fill them.';
+  const layout = (...rows: string[]): string =>
+    `## Layout\n\n| Path   | Purpose |\n| ------ | ------- |\n${rows.join('\n')}\n\n## Entry points\n`;
+  const EMPTY = ['a', 'b', 'c', 'd', 'e'].map((name) => `| \`${name}/\` |         |`);
+
+  function said(map: string, config: object = { preset: 'medium' }, source = 'startup'): boolean {
+    const dir = tempDir();
+    writeFiles(dir, { [CONFIG]: JSON.stringify(config), 'docs/architecture.md': map });
+    return contextOf(dir, { source }).includes(LINE);
+  }
+
+  it('offers to fill them where none of at least two folders has one', () => {
+    expect(said(layout(...EMPTY))).toBe(true);
+    expect(said(layout(...EMPTY, '| … and 3 more folders | |'))).toBe(true);
+    expect(said(layout(...EMPTY.slice(3)))).toBe(true);
+    expect(said(layout(...EMPTY.slice(4)))).toBe(false);
+    expect(said(layout(...EMPTY, '| `src/` | Code |'))).toBe(false);
+    expect(said(layout('| `src/` | Code |', ...EMPTY))).toBe(false);
+  });
+
+  it('offers it for a map with Windows line ends too', () => {
+    expect(said(layout(...EMPTY).replaceAll('\n', '\r\n'))).toBe(true);
+  });
+
+  it('takes no other table for an empty map, and overlooks no row that is a link', () => {
+    const variables = '| Variable | Default |\n| --- | --- |\n| `PORT` | |\n| `HOST` | |\n';
+    expect(said(`## Layout\n\n- \`src/\`: the code\n\n${variables}`)).toBe(false);
+    expect(said(layout(...EMPTY, '| [docs](docs/) | The pages |'))).toBe(false);
+  });
+
+  it('says so neither after compaction, nor without the map or the alerts', () => {
+    const off = { preset: 'medium', options: { 'feature-memory': { staleAlerts: false } } };
+    expect(said(layout(...EMPTY), undefined, 'compact')).toBe(false);
+    expect(said(layout(...EMPTY), { preset: 'small' })).toBe(false);
+    expect(said(layout(...EMPTY), off)).toBe(false);
+  });
+
+  it('is found in linear time', () => {
+    const texts = [layout(...EMPTY.join('\n').repeat(4_000).split('\n')), '|--|--|\n'.repeat(60_000)];
+    const started = processorTime();
+    for (const text of texts) said(text);
+    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
   });
 });
 

@@ -8,6 +8,7 @@ import { BRAND } from '../src/core/brand.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
 import { fixtureCopy, git, read, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
+import { linesOf } from './hook-turn-helpers.js';
 import { projectText } from './install-helpers.js';
 import { moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -59,7 +60,6 @@ function written(file: string): string {
 describe('the feature-memory module (#34)', () => {
   it('writes the memory template and the mistakes log once, and owns its hooks, two skills and AGENTS.md block', () => {
     expect(moduleEntries(TREE, 'feature-memory')).toEqual([
-      [`${TEST_BRAND.hookDir}/memory-stop.mjs`, 'owned', ''],
       [`${TEST_BRAND.hookDir}/pre-compact.mjs`, 'owned', ''],
       [`${TEST_BRAND.hookDir}/session-start.mjs`, 'owned', ''],
       ['.claude/settings.json', 'json', ''],
@@ -119,7 +119,10 @@ describe('the feature-memory module (#34)', () => {
       `the one named in \`${POINTER}\`, if that file holds one feature name (${NAME_RULE})`,
     );
     expect(skill).toContain(
-      'the only MEMORY.md in a folder of `docs/features/` with such a name that says so',
+      'each MEMORY.md in a folder of `docs/features/` with such a name that says so, which leaves out `docs/features/_template/`: it is the only one whose `Branch:` names the current git branch, else the only one.',
+    );
+    expect(skill).toContain(
+      'where `.git` is a file that names a `worktrees` folder, and every one names another branch, they belong to other sessions',
     );
     expect(skill).toContain(
       'Unless the user chose or confirmed that feature in this session, confirm it with them before you edit its memory',
@@ -142,7 +145,7 @@ describe('the feature-memory module (#34)', () => {
     const block = written('AGENTS.md');
     expect(block).toContain('`docs/features/<feature>/MEMORY.md`');
     expect(block).toContain(
-      `the one named in \`${POINTER}\`, else the only MEMORY.md that says \`Status: in progress\``,
+      `the one named in \`${POINTER}\`, else, of those that say \`Status: in progress\`, the only one whose \`Branch:\` names the current git branch, else the only one; in a second worktree, other branches' don't count.`,
     );
     expect(block).toContain('`/start <name>`');
     expect(block).toContain('`/save`');
@@ -154,15 +157,15 @@ describe('the feature-memory module (#34)', () => {
 describe('the memory hooks (#35, ADR-0015)', () => {
   const manifest = KIT_ON_DISK.modules.get('feature-memory')?.manifest;
 
-  it('registers session-start on every session start, pre-compact before and after a compaction, and memory-stop', () => {
+  it('registers session-start on every session start, pre-compact before and after a compaction, and needs turn', () => {
     expect(
       manifest?.hooks.map(({ event, matcher, script, timeout }) => [event, matcher, script, timeout]),
     ).toEqual([
       ['SessionStart', 'startup|resume|clear|compact', 'dist/hooks/session-start.mjs', 10],
       ['PreCompact', undefined, 'dist/hooks/pre-compact.mjs', 10],
       ['PostCompact', undefined, 'dist/hooks/pre-compact.mjs', 10],
-      ['Stop', undefined, 'dist/hooks/memory-stop.mjs', 10],
     ]);
+    expect(manifest?.requires).toEqual(['base', 'turn']);
   });
 
   const features = ['login', 'v0.1-m7-lifecycle'];
@@ -171,7 +174,8 @@ describe('the memory hooks (#35, ADR-0015)', () => {
     const { dir } = fixtureCopy('ts-app');
     const memory = `docs/features/${name}/MEMORY.md`;
     const flags = ['--yes', '--preset', 'small', '--modules', '-proof'];
-    expect((await runInit(dir, flags, { catalog: KIT_ON_DISK })).code).toBe(0);
+    // The real bundles read the real brand's lock.
+    expect((await runInit(dir, flags, { catalog: KIT_ON_DISK, brand: BRAND })).code).toBe(0);
     writeFiles(dir, { [memory]: memoryText() });
     git(dir, 'init', '-q', '-b', 'main');
     git(dir, 'add', '-A');
@@ -179,7 +183,7 @@ describe('the memory hooks (#35, ADR-0015)', () => {
     writeFiles(dir, { [`${BRAND.stateDir}/local/active-feature`]: `${name}\n` });
     const hourAgo = new Date(Date.now() - 3_600_000);
     utimesSync(path.join(dir, memory), hourAgo, hourAgo);
-    writeFiles(dir, { 'src/greet.ts': 'export const greet = (name: string): string => `Hi ${name}`;\n' });
+    writeFiles(dir, { 'src/greet.ts': linesOf(20) });
     const hooks = new Map(registered(dir).filter(([event]) => MEMORY_EVENTS.includes(event)));
     expect([...hooks.keys()].sort()).toEqual([...MEMORY_EVENTS].sort());
     const run = (event: string, payload: unknown): string => runHook(dir, hooks.get(event) ?? [], payload);
@@ -194,10 +198,11 @@ describe('the memory hooks (#35, ADR-0015)', () => {
     const context = run('SessionStart', { source: 'compact' });
     expect(context).toContain(`the active feature is ${name} (${memory})`);
     expect(context).toContain('M src/greet.ts');
-    const stop = JSON.parse(run('Stop', { stop_hook_active: false })) as { reason?: string };
+    const atStop = { hook_event_name: 'Stop', stop_hook_active: false };
+    const stop = JSON.parse(run('Stop', atStop)) as { reason?: string };
     expect(stop).toMatchObject({ decision: 'block' });
     expect(stop.reason).toContain(memory);
-    expect(run('Stop', { stop_hook_active: true })).toBe('');
+    expect(run('Stop', { ...atStop, stop_hook_active: true })).toBe('');
   });
 });
 

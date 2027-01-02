@@ -1,4 +1,4 @@
-import * as childProcess from 'node:child_process';
+import type * as childProcess from 'node:child_process';
 import dns from 'node:dns';
 import { existsSync, readFileSync } from 'node:fs';
 import net from 'node:net';
@@ -9,6 +9,7 @@ import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, unfolded } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
+import { programsStarted } from './offline-spies.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof childProcess>();
@@ -42,13 +43,6 @@ function configOf(dir: string): Record<string, unknown> {
 
 function writeConfig(dir: string, compose: object): void {
   writeFiles(dir, { [CONFIG]: `${JSON.stringify({ preset: 'medium', compose }, null, 2)}\n` });
-}
-
-/** The spied `node:child_process` functions that were called, whatever module called them. */
-function programsStarted(): string[] {
-  return Object.entries(childProcess)
-    .filter(([, member]) => vi.isMockFunction(member) && member.mock.calls.length > 0)
-    .map(([name]) => name);
 }
 
 function changesOf(stdout: string): readonly { readonly kind: string }[] {

@@ -62,6 +62,16 @@ export function trackedFiles(root: string): string[] | undefined {
 }
 
 /**
+ * The files of `root` that git tracks or would add, without the ignored ones, relative to it.
+ * Undefined when git gives no answer or the list is too large.
+ */
+export function projectFiles(root: string): string[] | undefined {
+  const git = gitRunner(root, LIST_BUDGET_MS, LIST_MAX_BYTES);
+  const listed = git?.('ls-files -z --cached --others --exclude-standard -- .'.split(' '));
+  return listed?.status === 0 ? listed.stdout.split('\0').filter((file) => file !== '') : undefined;
+}
+
+/**
  * Which of these folders of `root` hold a file git tracks; undefined when git gives no answer.
  * Names match in any case, as a case-insensitive file system resolves them.
  */

@@ -3,11 +3,13 @@ import path from 'node:path';
 import * as prettier from 'prettier';
 import { describe, expect, it } from 'vitest';
 import { blockParts, parseBlocks } from '../src/core/blocks-file.js';
+import { BRAND } from '../src/core/brand.js';
 import { contentHash } from '../src/core/hash.js';
+import { render } from '../src/core/render.js';
 import { toLf } from '../src/core/text.js';
 import { fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { existingClaudeSetup, KIT, runInit } from './init-helpers.js';
+import { EMPTY_VALUES, existingClaudeSetup, KIT, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const PRESETS = KIT.presets.map((preset) => preset.name);
@@ -20,7 +22,9 @@ const OPTIONS: readonly (readonly [string, prettier.Options])[] = [
   ["ts-app's .prettierrc.json", TS_APP_OPTIONS],
 ];
 const LOCK = `${TEST_BRAND.stateDir}/lock.json`;
-const STATE_FILES = [LOCK, `${TEST_BRAND.stateDir}/config.json`, '.claude/settings.json'];
+const SETTINGS = '.claude/settings.json';
+const OWN_SETTINGS = '{\n  "model": "opus"\n}\n';
+const STATE_FILES = [LOCK, `${TEST_BRAND.stateDir}/config.json`, SETTINGS];
 
 interface LockShape {
   readonly files: Readonly<Record<string, { readonly base: string | null }>>;
@@ -83,6 +87,31 @@ describe.each(FIXTURES)('Prettier on a fresh %s', (fixture) => {
       }
     },
   );
+});
+
+// Run as the real brand: how long the folder of the hooks is decides whether Prettier would join a line.
+describe.each(OPTIONS)('Prettier on the settings the kit writes, with %s', (_name, options) => {
+  async function expectStable(text: string): Promise<void> {
+    expect(await formatted(text, SETTINGS, options)).toBe(text);
+  }
+
+  it.each([...KIT.modules.keys()])('changes nothing of what %s brings', async (id) => {
+    const kit = KIT.modules.get(id);
+    const tree = render(kit === undefined ? [] : [kit], { stack: ['ts'], values: EMPTY_VALUES }, BRAND);
+    for (const { content } of tree.get(SETTINGS) ?? []) await expectStable(content);
+  });
+
+  it.each(
+    PRESETS.flatMap((preset) => [{}, { [SETTINGS]: OWN_SETTINGS }].map((own) => [preset, own] as const)),
+  )('changes nothing of a whole file with the %s preset, set up over %j', async (preset, own) => {
+    const { dir } = fixtureCopy('ts-app');
+    writeFiles(dir, own);
+    const args = ['--yes', '--preset', preset];
+    expect((await runInit(dir, args, { brand: BRAND })).code).toBe(0);
+    const text = readText(dir, SETTINGS);
+    expect(text).toContain(`${BRAND.hookDir}/`);
+    await expectStable(text);
+  });
 });
 
 describe('Prettier around the kit blocks', () => {

@@ -93,7 +93,7 @@ export interface MemoryView extends FolderView {
   readonly above: () => readonly FolderAbove[];
   /**
    * Sorts out paths by git's ignore rules.
-   * Every call starts git, about 10 ms however many paths it holds, so gather the paths and ask once.
+   * Every call starts git, which takes as long for one path as for many, so gather the paths and ask once.
    */
   readonly ignored: (paths: readonly string[]) => IgnoreAnswer;
   /**

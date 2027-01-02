@@ -91,6 +91,19 @@ describe('modules enable for a module that stays off', () => {
     expect(config.modules.add).toContain(id);
   });
 
+  it('says so to a person before it asks, and once only with --yes', async () => {
+    const dir = tempDir();
+    await runInit(dir, ['--yes']);
+    const words = ['on', 'format-on-edit'];
+    const asked = await runModules(dir, words, { interactive: true, answers: ['no'] });
+    expect(asked.code).toBe(1);
+    expect(asked.transcript.replaceAll(/\s+/gu, ' ')).toMatch(
+      /format-on-edit stays off for now: it needs prettier[^?]*Yes saves your choice until the project has that\. \[\? Turn format-on-edit on\?/u,
+    );
+    const yes = await runModules(dir, [...words, '--yes'], { interactive: true });
+    expect(yes.stdout.split('stays off for now')).toHaveLength(2);
+  });
+
   it('turns it on with the first update after the project has what it needs', async () => {
     const dir = tempDir();
     writeFiles(dir, { 'package.json': '{ "name": "app" }\n' });

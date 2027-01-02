@@ -93,7 +93,7 @@ describe('the knowledge module (#34)', () => {
     for (const doc of [DECISIONS, 'docs/adr/', GLOSSARY, '/why <topic>', '/decide <title>']) {
       expect(block).toContain(`\`${doc}\``);
     }
-    expect(block).toContain('Never contradict an accepted ADR without asking the user first.');
+    expect(block).toContain('Never contradict an accepted ADR: ask the user, then record a new one');
   });
 });
 

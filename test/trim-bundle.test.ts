@@ -3,29 +3,20 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Command, Command as WholeCommand } from 'commander';
 import { Lexer } from 'marked';
-import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
 import {
   eachLicenseCommentOnce,
-  noBudgetComments,
   noDemoFields,
   noSchemaDescriptions,
+  noLanguageSources,
   onlyMarkedLexer,
   onlyReachedCommander,
 } from '../scripts/trim-bundle.mjs';
 import { COMMANDS } from '../src/cli/commands.js';
 import { lexedTokens } from '../src/core/bounded-lexer.js';
+import { LANGUAGE_FILES } from '../src/core/language-files.js';
+import { bundled } from './bundle-helpers.js';
 import { REPO_ROOT, tempDir } from './helpers.js';
-
-/** Bundles one source file with a plugin, and returns the path of the bundle. */
-async function bundled(entry: string, plugin: Rolldown.Plugin): Promise<string> {
-  const outDir = tempDir();
-  await build({
-    ...{ entry: { out: entry }, outDir, cwd: REPO_ROOT, config: false, logLevel: 'silent' },
-    ...{ format: 'esm', platform: 'node', dts: false, plugins: [plugin], deps: { onlyBundle: false } },
-  });
-  return path.join(outDir, 'out.mjs');
-}
 
 describe('the schemas that the CLI bundles', () => {
   it('drop the description of a field and nothing else', async () => {
@@ -41,29 +32,26 @@ describe('the schemas that the CLI bundles', () => {
 });
 
 describe('what only a maintainer reads, which the CLI does not bundle', () => {
+  it('leaves the sources out of the language files, and keeps every fact', async () => {
+    const file = await bundled(path.join(REPO_ROOT, 'src/core/language-files.ts'), noLanguageSources());
+    const small = (await import(pathToFileURL(file).href)) as { LANGUAGE_FILES: object };
+    const whole = JSON.parse(JSON.stringify(LANGUAGE_FILES), (key, value: unknown) =>
+      key === 'sources' ? undefined : value,
+    ) as unknown;
+    expect(JSON.stringify(LANGUAGE_FILES)).toContain('"sources"');
+    expect(small.LANGUAGE_FILES).toEqual(whole);
+    expect(readFileSync(file, 'utf8')).not.toContain('sources');
+  });
+
   it('leaves the demo fields out of the table of commands, and keeps each name and summary', async () => {
     const file = await bundled(path.join(REPO_ROOT, 'src/cli/commands.ts'), noDemoFields());
     const small = (await import(pathToFileURL(file).href)) as { COMMANDS: readonly object[] };
     expect(COMMANDS.some(({ demo }) => demo !== undefined)).toBe(true);
     expect(COMMANDS.some(({ internal }) => internal === true)).toBe(true);
-    expect(small.COMMANDS).toEqual(COMMANDS.map(({ name, was, summary }) => ({ name, was, summary })));
-    expect(small.COMMANDS.filter((command) => 'demo' in command || 'internal' in command)).toEqual([]);
-  });
-
-  it('leaves the comments out of budgets.json, and keeps each number', async () => {
-    const budgets = path.join(REPO_ROOT, 'budgets.json');
-    const entry = path.join(tempDir(), 'entry.mjs');
-    const from = `${JSON.stringify(budgets)} with { type: 'json' }`;
-    writeFileSync(entry, `import budgets from ${from};\nexport default budgets;\n`);
-    const file = await bundled(entry, noBudgetComments());
-    const small = (await import(pathToFileURL(file).href)) as { default: unknown };
-    const whole = readFileSync(budgets, 'utf8');
-    const numbers: unknown = JSON.parse(whole, (key, value: unknown) =>
-      key === '$comment' ? undefined : value,
+    expect(small.COMMANDS).toEqual(
+      COMMANDS.map(({ name, was, summary, short, takes }) => ({ name, was, summary, short, takes })),
     );
-    expect(whole).toContain('$comment');
-    expect(readFileSync(file, 'utf8')).not.toContain('$comment');
-    expect(small.default).toEqual(numbers);
+    expect(small.COMMANDS.filter((command) => 'demo' in command || 'internal' in command)).toEqual([]);
   });
 });
 
@@ -178,7 +166,8 @@ const GONE = [
   ...['addCommand', 'addHelpCommand', 'hook', 'requiredOption', 'combineFlagAndOptionalValue'],
   ...['allowUnknownOption', 'allowExcessArguments', 'enablePositionalOptions', 'passThroughOptions'],
   ...['storeOptionsAsProperties', 'getOptionValueSourceWithGlobals', 'optsWithGlobals', 'commandsGroup'],
-  ...['optionsGroup', 'nameFromFilename', 'executableDir'],
+  ...['optionsGroup', 'nameFromFilename', 'executableDir', 'showSuggestionAfterError', 'setOptionValue'],
+  ...['getOptionValueSource', 'parse', 'missingMandatoryOptionValue', 'addHelpOption'],
 ];
 
 describe('the commander that the CLI bundles', () => {
@@ -195,23 +184,45 @@ describe('the commander that the CLI bundles', () => {
     expect(GONE.filter((name) => name in program)).toEqual([]);
     expect(GONE.filter((name) => !(name in new WholeCommand()))).toEqual([]);
     const option = program.createOption('--one');
-    expect(['preset', 'conflicts', 'implies', 'env', 'choices'].filter((name) => name in option)).toEqual([]);
-    expect(() => program.parse(['node', 'tool'])).toThrow(
+    const ofOptions = ['preset', 'conflicts', 'implies', 'env', 'choices', '_collectValue'];
+    expect(ofOptions.filter((name) => name in option)).toEqual([]);
+    const argument = program.createArgument('<one>');
+    const ofArguments = ['choices', 'argRequired', 'argOptional', '_collectValue'];
+    expect(ofArguments.filter((name) => name in argument)).toEqual([]);
+    await expect(program.parseAsync(['node', 'tool'])).rejects.toThrow(
       "only an array of arguments, with { from: 'user' }",
     );
+  });
+
+  it('parses once with each program, and says so the second time', async () => {
+    const small = await smallCommander();
+    const program = new small.Command().argument('[one]').action(() => undefined);
+    await program.parseAsync(['a'], { from: 'user' });
+    await expect(program.parseAsync(['b'], { from: 'user' })).rejects.toThrow('parses only once');
+  });
+
+  it('refuses to make an option mandatory, since nothing would ask for it', async () => {
+    const small = await smallCommander();
+    const option = new small.Command().createOption('--one <word>');
+    expect(() => option.makeOptionMandatory()).toThrow('has no mandatory options');
+    expect(option.makeOptionMandatory(false)).toBe(option);
   });
 
   it('runs a command as an action, and cannot start one as a program of its own', async () => {
     const small = await smallCommander();
     const greeted: string[] = [];
-    const program = new small.Command().exitOverride();
-    program.command('greet <name>').action((name: string) => {
-      greeted.push(name);
-    });
-    program.command('own', 'a program of its own');
-    program.parse(['greet', 'Ada'], { from: 'user' });
+    const both = (): Command => {
+      const program = new small.Command().exitOverride();
+      program.command('greet <name>').action((name: string) => {
+        greeted.push(name);
+      });
+      return program.command('own', 'a program of its own');
+    };
+    await both().parseAsync(['greet', 'Ada'], { from: 'user' });
     expect(greeted).toEqual(['Ada']);
-    expect(() => program.parse(['own'], { from: 'user' })).toThrow('own would run as a program of its own');
+    await expect(both().parseAsync(['own'], { from: 'user' })).rejects.toThrow(
+      'own would run as a program of its own',
+    );
     expect(readFileSync(small.file, 'utf8')).not.toContain('incrementNodeInspectorPort');
   });
 
@@ -281,6 +292,8 @@ describe('the marked that the CLI bundles', () => {
     expect(() => new small.Lexer()).toThrow('lexes only with gfm: false');
     expect(() => new small.Lexer({ gfm: true })).toThrow('lexes only with gfm: false');
     expect(() => new small.Lexer({ gfm: false, pedantic: true })).toThrow('without pedantic');
+    const extensions = { renderers: {}, childTokens: {} };
+    expect(() => new small.Lexer({ gfm: false, extensions })).toThrow('or extensions');
   });
 
   it('fails the build when marked has a line more', async () => {

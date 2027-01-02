@@ -98,7 +98,7 @@ Neither command opens a connection, and neither reads a design tool's API.
 
 1. A token the import cannot express is kept and is an error.
 2. The path is `docs/design/design.tokens.json`, fixed.
-3. **Still open: one real export.** DES-2 needs a file exported from Figma's Variables view (one collection, with a colour, a number, a string, a boolean and a reference), free of private names. Without it the import has no rules.
+3. **One real export: moved to v0.6 by the owner on 2026-12-31.** DES-2 needs a file exported from Figma's Variables view (one collection, with a colour, a number, a string, a boolean and a reference), free of private names. Until there is one, the import has no rules for Figma's own export.
 4. Tokens gone from the design tool are kept and listed.
 5. One mode in v0.3.
 6. The names are `tokens validate` and `tokens import <file>`.

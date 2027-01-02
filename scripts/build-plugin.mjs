@@ -4,6 +4,7 @@ import path from 'node:path';
 import { exitWith } from './lib.mjs';
 import {
   ICON_FILE,
+  ICON_PATH,
   MARKETPLACE_FILE,
   PLUGIN_FILE,
   PLUGIN_FOLDER,
@@ -52,12 +53,6 @@ function renderedFiles({ slug, description }) {
   });
 }
 
-/** The icon, once it is in the repository: the build is complete without one. */
-function iconFile() {
-  const icon = path.join(OWN_SOURCES, 'icon.png');
-  return existsSync(icon) ? [[ICON_FILE, readFileSync(icon)]] : [];
-}
-
 /** Names the released version wherever a text runs the program, so that the plugin never fetches any other. */
 function pinned([file, text], { version }) {
   return [file, text.replace(RUNS_PROGRAM, `$&@${version}`)];
@@ -82,6 +77,7 @@ function manifestFiles({ version, description: sentence, license, url, slug }) {
     repository: url,
     license,
     keywords: KEYWORDS,
+    icon: ICON_PATH,
   };
   const marketplace = {
     name: BRAND.marketplaceName,
@@ -167,7 +163,8 @@ if (folders.length > 1 || folders.some((folder) => folder.startsWith('-'))) exit
 const root = path.resolve(folders[0] ?? SOURCE);
 const facts = packageFacts();
 const texts = renderedFiles(facts).map((entry) => pinned(entry, facts));
-const files = new Map([...manifestFiles(facts), ...texts, ...iconFile()]);
+const icon = readFileSync(path.join(OWN_SOURCES, 'icon.png'));
+const files = new Map([...manifestFiles(facts), ...texts, [ICON_FILE, icon]]);
 const problems = pluginProblems(files);
 if (problems.length > 0) exitWith(`build-plugin: the build breaks its rules.\n${problems.join('\n')}`, 1);
 if (args.includes('--check')) check(root, files);

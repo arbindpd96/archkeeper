@@ -1,6 +1,6 @@
 import type * as z from 'zod/mini';
 import { BRAND, type Brand } from './brand.js';
-import { UPGRADE_HINT } from './command-words.js';
+import { UPGRADE } from './command-words.js';
 import { type Finding, LockError } from './errors.js';
 import { checkSchema } from './issues.js';
 import { isRecord, parseJson } from './json.js';
@@ -162,7 +162,7 @@ function rawLock(text: string, file: string): Record<string, unknown> {
 }
 
 function upgrade(file: string, location: string, problem: string): LockError {
-  return new LockError({ file, location, problem, hint: UPGRADE_HINT });
+  return new LockError({ file, location, problem, ...UPGRADE });
 }
 
 // A newer lock format, or a lock from a newer kit, must never be rewritten by this one (ADR-0014).

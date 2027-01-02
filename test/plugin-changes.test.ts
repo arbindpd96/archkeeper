@@ -128,12 +128,10 @@ describe('the plugin workflow', () => {
     expect(steps.filter((step) => step.includes('continue-on-error'))).toEqual([stepWith('id: claude\n')]);
   });
 
-  it('runs the directory check in every build, strictly as soon as the icon is there', () => {
-    const step = WORKFLOW.split(/^ {6}- /mu).find((one) => one.includes('--profile directory\n')) ?? '';
-    const [strict = '', loose = ''] = step.split('          else\n');
-    expect(strict).toContain('if [ -f scripts/plugin/icon.png ]; then\n');
-    expect(strict).toContain('--profile directory --strict\n');
-    expect(loose).toContain('plugin" --profile directory\n');
+  it('runs the directory check in every build, where a warning fails as well', () => {
+    const checks = WORKFLOW.split('\n').filter((line) => line.includes('plugin" --profile directory'));
+    expect(checks).toHaveLength(1);
+    expect(checks[0]).toMatch(/ --profile directory --strict$/);
   });
 
   it('fails a release that Claude Code did not validate, and only warns about any other change', () => {

@@ -1,14 +1,25 @@
+import { type HeldCause, heldCause } from '../core/held-cause.js';
 import type { PlanOp } from '../core/plan-types.js';
+import { counted } from '../core/text.js';
 import { UNINSTALL_REASONS } from '../core/uninstall-outcome.js';
 import type { Row } from './look/blocks.js';
 import { shortened } from './look/lines.js';
 import type { Role, Theme } from './look/theme.js';
 import type { StyleFormat } from './output.js';
-import { DENY_OR_ASK_RULE, type Notice } from './update-report.js';
+import { wholeCommands } from './screen.js';
+import { DENY_OR_ASK_RULE, named, type Notice } from './update-report.js';
 
 /** A number of files in words, with a word such as `new ` before "files" where one is given. */
 export function countOf(files: number, kind = ''): string {
-  return `${String(files)} ${kind}${files === 1 ? 'file' : 'files'}`;
+  return counted(files, `${kind}file`);
+}
+
+/** The row that promises a person that their own lines stay. */
+export const YOURS: Row = { label: 'Yours', text: 'your own lines stay as they are' };
+
+/** The row for the records that a run writes in a folder of the kit's own. */
+export function recordRow(folder: string): Row {
+  return { label: 'Ours', text: `our records in ${folder}/` };
 }
 
 const NAMED = 3;
@@ -37,14 +48,36 @@ const LABELS: Readonly<Record<string, string>> = {
   stays: 'Kept',
   'left out': 'Left out',
 };
-const DIVERGED = /: diverged: the user changed it, so it is kept as it is$/;
+
+// Why something stays, in words for a person. Each cause has a line, so that a new one is not forgotten here.
+// Where there are no words yet, a person reads the reason that a script gets.
+const WHY_KEPT: Readonly<Record<HeldCause, string | undefined>> = {
+  changed: 'you changed it, so it stays',
+  ambiguous: 'several hooks run this file and none is as we wrote it, so each stays',
+  commented:
+    'you wrote a comment in it, so it stays. To get our new version, delete the comment and update again',
+  scriptGone: undefined,
+  scriptEdited: undefined,
+  dropped: undefined,
+  deleted: undefined,
+  git: undefined,
+  unownable: undefined,
+  sidecarEdited: undefined,
+  sidecarUnsure: undefined,
+};
+
+function wordsOf(text: string, op: PlanOp | undefined): string {
+  const cause = op && heldCause(op);
+  const why = cause && WHY_KEPT[cause];
+  return op === undefined || why === undefined ? text : `${named(op)}: ${why}`;
+}
 
 /** The rows a script gets under a plan, for a screen; the blocks escape and fold them. */
 export function noticeRows(notices: readonly Notice[]): Row[] {
-  return notices.map(([label, style, text]) => ({
+  return notices.map(([label, style, text, op]) => ({
     label: LABELS[label] ?? label,
     role: roleOf(style),
-    text: text.replace(DIVERGED, ': you changed it, so it stays'),
+    text: wholeCommands(wordsOf(text, op)),
   }));
 }
 
@@ -66,6 +99,13 @@ const isGuard = ({ kind, entry = '' }: PlanOp): boolean =>
 /** Whether a plan takes out protection, a deny or ask rule or a hook that guards, so that No is picked before the yes. */
 export function takesProtection(ops: readonly PlanOp[]): boolean {
   return ruleLists(ops).size > 0 || ops.some(isGuard);
+}
+
+/** Whether a plan takes out a guard or a deny rule, which only the safety part brings. */
+export function takesGuards(ops: readonly PlanOp[]): boolean {
+  const isDenyRule = ({ kind, entry = '' }: PlanOp): boolean =>
+    kind === 'delete' && entry.startsWith('permissions.deny ');
+  return ops.some((op) => isGuard(op) || isDenyRule(op));
 }
 
 /** What leaves with the protection, for a person: what no guard stops, what is not refused, what needs no yes. */

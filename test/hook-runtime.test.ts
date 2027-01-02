@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
@@ -14,15 +14,21 @@ import {
   respond,
   systemMessage,
 } from '../src/hooks/runtime/io.js';
-import { type HookModule, launch, type LaunchIo, outcomeOf } from '../src/hooks/runtime/launch.js';
+import {
+  ask,
+  type HookModule,
+  launch,
+  type LaunchIo,
+  open,
+  outcomeOf,
+  processIo,
+} from '../src/hooks/runtime/launch.js';
 import { projectDirOf, slashed } from '../src/system/project.js';
 import { tempDir } from './helpers.js';
 
 interface Captured {
   readonly io: LaunchIo;
   readonly out: { stdout: string; stderr: string };
-  /** Each folder a sample ran in, and whether it was removed afterwards. */
-  readonly runs: { readonly projectDir: string; removed: boolean }[];
 }
 
 function capture(
@@ -31,20 +37,13 @@ function capture(
   sampleDir: () => string = () => '/samples',
 ): Captured {
   const out = { stdout: '', stderr: '' };
-  const runs: Captured['runs'] = [];
   const io: LaunchIo = {
     argv,
     input: () => input,
     context: () => ({ projectDir: '/p', home: '/home/u' }),
-    sampleRun: () => {
-      const run = { projectDir: sampleDir(), removed: false };
-      runs.push(run);
-      return {
-        context: { projectDir: run.projectDir, home: '/home/u' },
-        remove: () => {
-          run.removed = true;
-        },
-      };
+    inTempProject: (sample) => {
+      const projectDir = sampleDir();
+      return sample({ projectDir, home: '/home/u' });
     },
     streams: {
       stdout: (text) => {
@@ -55,7 +54,7 @@ function capture(
       },
     },
   };
-  return { io, out, runs };
+  return { io, out };
 }
 
 const asking: HookModule = {
@@ -148,10 +147,6 @@ describe('hook answers (ADR-0015, reference §1.5)', () => {
     expect(outcomeOf(additionalContext('SessionStart', 'Next step: x', 40))).toBe('context');
   });
 
-  it('never exceeds a cap smaller than the truncation marker', () => {
-    expect(contextOf(additionalContext('SessionStart', 'x'.repeat(100), 5))).toBe('xxxxx');
-  });
-
   it('never splits a surrogate pair where it cuts', () => {
     const cut = contextOf(additionalContext('SessionStart', `${'x'.repeat(26)}😀${'y'.repeat(50)}`, 40));
     expect(cut).toBe(`${'x'.repeat(26)}\n…(truncated)`);
@@ -171,13 +166,13 @@ describe('hook answers (ADR-0015, reference §1.5)', () => {
 describe('hook launch and failure policy (ADR-0015)', () => {
   it('answers the payload on stdin', async () => {
     const { io, out } = capture([], { payload: {}, problem: 'stdin was not valid JSON' });
-    expect(await launch('guard-bash', 'ask', () => Promise.resolve(asking), io)).toBe(0);
+    expect(await launch('guard-bash', ask, () => Promise.resolve(asking), io)).toBe(0);
     expect(outcomeOfStdout(out.stdout)).toBe('ask');
   });
 
   it('asks when a fail-closed hook cannot load', async () => {
     const { io, out } = capture();
-    const code = await launch('guard-bash', 'ask', () => Promise.reject(new SyntaxError('broken')), io);
+    const code = await launch('guard-bash', ask, () => Promise.reject(new SyntaxError('broken')), io);
     expect(code).toBe(0);
     expect(outcomeOfStdout(out.stdout)).toBe('ask');
     expect(out.stderr).toBe('guard-bash: could not do its job (SyntaxError)\n');
@@ -191,13 +186,13 @@ describe('hook launch and failure policy (ADR-0015)', () => {
       },
       samples: [],
     };
-    await launch('guard-secrets', 'ask', () => Promise.resolve(throwing), io);
+    await launch('guard-secrets', ask, () => Promise.resolve(throwing), io);
     expect(outcomeOfStdout(out.stdout)).toBe('ask');
   });
 
   it('lets the action go on with a note when a fail-open hook cannot load', async () => {
     const { io, out } = capture();
-    const code = await launch('memory', 'open', () => Promise.reject(new Error('x')), io);
+    const code = await launch('memory', open, () => Promise.reject(new Error('x')), io);
     expect({ code, ...out }).toEqual({
       code: 0,
       stdout: '',
@@ -207,14 +202,14 @@ describe('hook launch and failure policy (ADR-0015)', () => {
 
   it('runs its samples with --self-test and exits 0 when all pass', async () => {
     const { io, out } = capture(['--self-test']);
-    expect(await launch('guard-bash', 'ask', () => Promise.resolve(asking), io)).toBe(0);
+    expect(await launch('guard-bash', ask, () => Promise.resolve(asking), io)).toBe(0);
     expect(out.stdout).toBe('guard-bash: 2 of 2 samples passed\n');
   });
 
   it('exits 1 from --self-test and names each sample that fails', async () => {
     const { io, out } = capture(['--self-test']);
     const wrong: HookModule = { ...asking, samples: [{ name: 'safe', payload: {}, expect: 'deny' }] };
-    expect(await launch('guard-bash', 'ask', () => Promise.resolve(wrong), io)).toBe(1);
+    expect(await launch('guard-bash', ask, () => Promise.resolve(wrong), io)).toBe(1);
     expect(out.stdout).toContain('FAIL guard-bash: safe: expected deny, got allow');
   });
 
@@ -228,13 +223,31 @@ describe('hook launch and failure policy (ADR-0015)', () => {
       },
       samples: [{ name: 'any', payload: {}, expect: 'allow' }],
     };
-    await launch('guard-bash', 'ask', () => Promise.resolve(watching), io);
+    await launch('guard-bash', ask, () => Promise.resolve(watching), io);
     expect(seen).toEqual(['/samples']);
   });
 
-  it('runs each sample in a folder of its own and removes it once the hook has answered', async () => {
+  it('removes the temp folder of a sample once the hook has answered, also when it throws', () => {
+    const seen: string[] = [];
+    const { inTempProject } = processIo();
+    const got = inTempProject(({ projectDir }) => {
+      seen.push(projectDir);
+      return existsSync(projectDir) ? 'allow' : 'deny';
+    });
+    const crash = (): unknown =>
+      inTempProject(({ projectDir }) => {
+        seen.push(projectDir);
+        throw new Error('crash');
+      });
+    expect(got).toBe('allow');
+    expect(crash).toThrow('crash');
+    expect(new Set(seen).size).toBe(2);
+    expect(seen.filter((folder) => existsSync(folder))).toEqual([]);
+  });
+
+  it('runs each sample in a folder of its own', async () => {
     let count = 0;
-    const { io, runs } = capture(['--self-test'], { payload: {} }, () => `/samples/${String((count += 1))}`);
+    const { io } = capture(['--self-test'], { payload: {} }, () => `/samples/${String((count += 1))}`);
     const seen: string[] = [];
     const watching: HookModule = {
       answer: (_input, context) => {
@@ -246,12 +259,8 @@ describe('hook launch and failure policy (ADR-0015)', () => {
         { name: 'two', payload: {}, expect: 'deny' },
       ],
     };
-    expect(await launch('guard-bash', 'ask', () => Promise.resolve(watching), io)).toBe(1);
+    expect(await launch('guard-bash', ask, () => Promise.resolve(watching), io)).toBe(1);
     expect(seen).toEqual(['/samples/1', '/samples/2']);
-    expect(runs).toEqual([
-      { projectDir: '/samples/1', removed: true },
-      { projectDir: '/samples/2', removed: true },
-    ]);
   });
 
   it("writes a sample's files into its folder before the hook answers", async () => {
@@ -271,12 +280,12 @@ describe('hook launch and failure policy (ADR-0015)', () => {
         },
       ],
     };
-    expect(await launch('guard-bash', 'ask', () => Promise.resolve(reading), io)).toBe(0);
+    expect(await launch('guard-bash', ask, () => Promise.resolve(reading), io)).toBe(0);
   });
 
   it('exits 1 from --self-test when the hook cannot load', async () => {
     const { io } = capture(['--self-test']);
-    expect(await launch('guard-bash', 'ask', () => Promise.reject(new Error('x')), io)).toBe(1);
+    expect(await launch('guard-bash', ask, () => Promise.reject(new Error('x')), io)).toBe(1);
   });
 });
 

@@ -9,7 +9,7 @@ import { type Theme, themeFor } from './look/theme.js';
 import { folded, type StyleFormat, styled } from './output.js';
 import { textAt } from './project-files.js';
 
-/** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
+/** How a command prints: lines on stdout unless --json is set, warnings on stderr always. */
 export interface Reporter {
   readonly say: (text?: string) => void;
   readonly warn: (text: string) => void;
@@ -92,15 +92,17 @@ function isMachineMade(file: string, brand: Brand): boolean {
   return file === lockFilePath(brand) || file.startsWith(`${brand.hookDir}/`);
 }
 
-function leftOutLines(created: number, kit: number): string[] {
-  if (created + kit === 0) return [];
-  const files = created === 0 ? [] : [`${String(created)} new ${created === 1 ? 'file' : 'files'}`];
-  const own = kit === 0 ? [] : [`${String(kit)} of the kit's own${created === 0 ? ' files' : ''}`];
-  const [are, them] = created + kit === 1 ? ['is', 'it'] : ['are', 'them'];
-  return ['', `${[...files, ...own].join(' and ')} ${are} not shown. Add --verbose to read ${them}.`];
+const NEW_FILES = 'the new files';
+const OWN_FILES = "the kit's own files";
+
+// Without a number: the plan has counted the files, and a second count would differ from it.
+function leftOutLines(leftOut: ReadonlySet<string>): string[] {
+  if (leftOut.size === 0) return [];
+  const files = [NEW_FILES, OWN_FILES].filter((name) => leftOut.has(name)).join(' and ');
+  return ['', `What ${files} hold is not shown. Add --verbose to read it.`];
 }
 
-/** What a `--dry-run` prints of the files a plan writes: their diffs, and the line that counts those left out. */
+/** What a `--dry-run` prints of the files a plan writes: their diffs, and the line that names those left out. */
 interface ShownDiffs {
   readonly diffs: readonly string[];
   readonly notShown: readonly string[];
@@ -108,24 +110,24 @@ interface ShownDiffs {
 
 /**
  * A unified diff of each file `writes` changes, as `--dry-run` shows them.
- * Without `--verbose` it only counts new files, which the plan names, and the kit's machine-made ones.
+ * Without `--verbose` it leaves out new files, which the plan names, and the kit's machine-made ones.
  */
 export function diffsOf(run: DiffRun, writes: ReadonlyMap<string, string | null>): ShownDiffs {
   const { paint } = run.asking.report;
   const diffs: string[] = [];
-  const leftOut = { created: 0, kit: 0 };
+  const leftOut = new Set<string>();
   for (const [file, text] of writes) {
     const before = textAt(run.rootReal, file);
     const diff = unifiedDiff(file, before, text ?? undefined);
     if (diff === '') continue;
-    if (run.flags.verbose !== true && isMachineMade(file, run.brand)) leftOut.kit += 1;
-    else if (run.flags.verbose !== true && before === undefined) leftOut.created += 1;
+    if (run.flags.verbose !== true && before === undefined) leftOut.add(NEW_FILES);
+    else if (run.flags.verbose !== true && isMachineMade(file, run.brand)) leftOut.add(OWN_FILES);
     else for (const line of ['', ...diffLines(diff, paint)]) diffs.push(line);
   }
-  return { diffs, notShown: leftOutLines(leftOut.created, leftOut.kit) };
+  return { diffs, notShown: leftOutLines(leftOut) };
 }
 
-/** Prints what {@link diffsOf} gives, the count of the files left out last. */
+/** Prints what {@link diffsOf} gives, the line on the files left out last. */
 export function sayDiffs(run: DiffRun, writes: ReadonlyMap<string, string | null>): void {
   const { diffs, notShown } = diffsOf(run, writes);
   for (const line of [...diffs, ...notShown]) run.asking.report.say(line);

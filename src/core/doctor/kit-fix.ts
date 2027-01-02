@@ -55,9 +55,9 @@ function isEdited(
 // The advice on an unsafe text always stays, since the user may have added it to the kit's.
 function kitFix({ id, fix }: Draft, edited: boolean | undefined, restore: string): string {
   const own = fix.replace(/\.$/, '');
-  if (edited === true) return `${own}; or, for the kit's own text, ${restore}.`;
+  if (edited === true) return `${own}; or, for our own text, ${restore}.`;
   const changed = edited === false ? '' : `; if you changed it, which update keeps, ${restore}`;
-  const start = UNSAFE.has(id) ? `${own}; for the kit's own text, also` : 'the kit wrote this text:';
+  const start = UNSAFE.has(id) ? `${own}; for our own text, also` : 'we wrote this text:';
   return `${start} run ${UPDATE}, which writes the current one${changed}.`;
 }
 

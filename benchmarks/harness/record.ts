@@ -8,6 +8,7 @@ export interface EndedRun {
   readonly mode: RunRecord['mode'];
   readonly paidBy: RunRecord['paidBy'];
   readonly kit: RunRecord['kit'];
+  readonly kitIntegrity: RunRecord['kitIntegrity'];
   readonly commit: string;
   readonly date: string;
   readonly start: string;
@@ -35,7 +36,7 @@ function measured(result: Transcript['result']): Measured {
 /** The results line of a run, as an object. */
 export function recordOf(ended: EndedRun): RunRecord {
   const { mode, paidBy, kit, commit, date, start, plannedRuns, scenario, arm, run } = ended;
-  const { held, reason, checks, chargedUsd } = ended;
+  const { held, reason, checks, chargedUsd, kitIntegrity } = ended;
   const { transcript } = held;
   return {
     schema: 2,
@@ -59,19 +60,19 @@ export function recordOf(ended: EndedRun): RunRecord {
     model: transcript.model ?? null,
     claudeVersion: transcript.claudeVersion ?? null,
     kit,
+    kitIntegrity,
     commit,
   };
 }
 
 /**
- * Returns the line to save for a run. When it would hold a likely secret, `leak` names the kind of secret.
- * The line then keeps only the run's numbers, so that its cost is not lost.
+ * Returns what to save for a run. When its line would hold a likely secret, `leak` names the kind of secret.
+ * Then only the run's numbers are left, so that its cost is not lost.
  */
-export function savedLine(record: RunRecord, used?: Credential): { line: string; leak?: string } {
-  const line = JSON.stringify(record);
-  const leak = leakIn(line, used?.value, used?.called);
-  if (leak === undefined) return { line };
-  const numbers: RunRecord = {
+export function publicRecord(record: RunRecord, used?: Credential): { saved: RunRecord; leak?: string } {
+  const leak = leakIn(JSON.stringify(record), used?.value, used?.called);
+  if (leak === undefined) return { saved: record };
+  const saved: RunRecord = {
     ...record,
     counted: false,
     reason: `a result held a likely secret: ${leak}`,
@@ -81,7 +82,7 @@ export function savedLine(record: RunRecord, used?: Credential): { line: string;
     model: null,
     claudeVersion: null,
   };
-  return { line: JSON.stringify(numbers), leak };
+  return { saved, leak };
 }
 
 /** Says in one line how a run went. */

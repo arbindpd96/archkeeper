@@ -415,7 +415,7 @@ Accepting this ADR accepts: bar 3 for 4.2 under its seven conditions; `onFailure
 6. **Open, only if T2 fails: `unattended`,** the option's name.
 7. **About 60 always-on tokens** for 4.4: yes.
 8. **The preset names** `strict`, `normal` and `relaxed`, and the lists of section 3, as written.
-9. **Open: who runs T1 to T9.** The hook caps stay as they are: since #167 the bundles have room, 2,694 bytes in guard-bash.
+9. **Who runs T1 to T9.** T1, T3, T4, T7, T8 and T9 ran on 2027-01-01, on macOS, by `npm run live-permissions`; the [reference file](../research/claude-code-reference.md) has the results. T2, T5 and T6 have no result yet. The hook caps stay as they are: since #167 the bundles have room, 2,694 bytes in guard-bash.
 
 ## Appendix: the counted list
 

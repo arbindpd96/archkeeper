@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { npmSettingsSaid, saidInFull } from '../src/cli/npm-settings.js';
+import { npmSettingsSaid } from '../src/cli/npm-settings.js';
+import { saidInFull } from '../src/core/shown.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { runInit, runUpdate, UNASKED_QUESTION, unfolded } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';

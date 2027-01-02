@@ -1,6 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› setup
-        26 new files
+   ‹name› setup  26 new files
 
    For    TypeScript and JavaScript,
           medium
@@ -14,8 +13,8 @@
    Ours   our records in .‹name›/
    Yours  your own lines stay as they
           are
-   Undo   one command takes it out
-          again
+   Undo   npx ‹name› remove takes
+          it out again
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›
@@ -33,11 +32,11 @@
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they
           are
-   ‹grey›Undo‹/›   one command takes it out
-          again
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes
+          it out again
 
 == 80 columns, plain
-   /^\  ‹name› setup  26 new files
+   ‹name› setup  26 new files
 
    For    TypeScript and JavaScript, medium
    New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
@@ -45,7 +44,7 @@
    New    6 files in docs/: notes for you and Claude
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
-   Undo   one command takes it out again
+   Undo   npx ‹name› remove takes it out again
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›26 new files‹/›
@@ -56,10 +55,10 @@
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
-   ‹grey›Undo‹/›   one command takes it out again
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes it out again
 
 == 120 columns, plain
-   /^\  ‹name› setup  26 new files
+   ‹name› setup  26 new files
 
    For    TypeScript and JavaScript, medium
    New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
@@ -67,7 +66,7 @@
    New    6 files in docs/: notes for you and Claude
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
-   Undo   one command takes it out again
+   Undo   npx ‹name› remove takes it out again
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›26 new files‹/›
@@ -78,4 +77,4 @@
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
-   ‹grey›Undo‹/›   one command takes it out again
+   ‹grey›Undo‹/›   ‹bold teal›npx ‹name› remove‹/› takes it out again

@@ -1,11 +1,16 @@
 {
   "$comment": "Lightness contract (ADR-0017). scripts/check-package.mjs enforces it in npm run check and CI. Raising a budget needs an ADR note. Sizes are bytes (1 kB = 1000 bytes, as npm reports them).",
-  "tarball": { "maxBytes": 360000 },
+  "tarball": { "maxBytes": 430000 },
   "runtimeDependencies": { "max": 0 },
   "hookBundle": {
     "$comment": "Each dist/hooks/<name>.mjs bundle; overrides gives a hook its own budget, each with an ADR-0017 note.",
     "maxBytes": 40000,
-    "overrides": { "guard-bash": 125000 }
+    "overrides": {
+      "guard-bash": 125000,
+      "turn-checks": 115000,
+      "duplicates": 55000,
+      "session-start": 44000
+    }
   },
   "hookLatency": {
     "$comment": "p95 wall time of one run of each built hook answering its sample payloads on stdin, as scripts/hook-latency.mjs measures it; gated on ubuntu CI, reported on Windows and macOS (ADR-0015).",
@@ -16,7 +21,7 @@
     "maxMs": 2000
   },
   "alwaysOnContext": {
-    "$comment": "Tokens (characters / 4) Claude Code loads in every session per preset, with SessionStart output counted at its cap (ADR-0017). scripts/context-budget.mjs and test/context-budget.test.ts enforce it; init shows it.",
+    "$comment": "Tokens (characters / 4) Claude Code loads in every session per preset, with SessionStart output counted at its cap (ADR-0017). Claude Code itself counts about a third more; its count is in benchmarks/numbers/context-counts.json. scripts/context-budget.mjs and test/context-budget.test.ts enforce it.",
     "small": 1500,
     "medium": 3000,
     "full": 4500

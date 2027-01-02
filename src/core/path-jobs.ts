@@ -3,6 +3,7 @@ import type { Brand } from './brand.js';
 import type { FileJob } from './file-plan.js';
 import type { JsonJob } from './json-plan.js';
 import { type Lock, removalKey } from './lock.js';
+import { SETTINGS_FILE } from './manifest-schema.js';
 import type { PathMerge } from './merge3/merge-step.js';
 import type { Ownership, ScriptState, Snapshot } from './plan-types.js';
 import { isRenderedBlock, isRenderedFile, isRenderedJson, type RenderTree } from './render-tree.js';
@@ -18,6 +19,8 @@ export interface Planning {
   readonly ownership: Ownership;
   readonly held: ReadonlyMap<string, string>;
   readonly ignored: Ignored;
+  /** The registrations in the settings that stay although the kit no longer writes them. */
+  readonly goesOn: ReadonlySet<string>;
   /** The `removalKey` of each entry of the lock's `removed[]`. */
   readonly removed: ReadonlySet<string>;
   readonly merge: (path: string) => PathMerge | undefined;
@@ -56,6 +59,7 @@ export function jsonJob(input: Planning, path: string): JsonJob {
     isRemoved: (key) => removed.has(removalKey({ path, key })),
     ownable: ownership.owns,
     script: input.script,
+    goesOn: (key) => path === SETTINGS_FILE && input.goesOn.has(key),
     brand,
   };
 }

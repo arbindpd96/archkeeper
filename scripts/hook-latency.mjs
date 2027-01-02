@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -16,7 +16,7 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
 import { BRAND } from '../src/core/brand.ts';
-import { EDITED_FILE, MEMORY_FILE, PROJECT_FILES, SAMPLES } from './hook-samples.mjs';
+import { BACKGROUND, EDITED_FILE, MEMORY_FILE, PROJECT_FILES, SAMPLES } from './hook-samples.mjs';
 import { exitWith, isolatedGitEnv, reportTable } from './lib.mjs';
 
 const USAGE = 'Usage: node scripts/hook-latency.mjs [<root>] [--gate] [--runs <n>]';
@@ -131,6 +131,35 @@ function measure(hook, samples, projects, runs) {
   return { p50: quantile(times, 0.5), p95: quantile(times, 0.95) };
 }
 
+/** Times how long it takes to start a hook and hand it its payload, which is all that waits for one in the background. */
+function timeStart(hook, payload, dir) {
+  return new Promise((resolve, reject) => {
+    const env = { ...process.env, CLAUDE_PROJECT_DIR: dir };
+    const start = performance.now();
+    const child = spawn(process.execPath, [hook], { cwd: dir, env, stdio: ['pipe', 'ignore', 'ignore'] });
+    let elapsed = 0;
+    child.stdin.end(JSON.stringify(payload), () => {
+      elapsed = performance.now() - start;
+    });
+    child.once('error', reject);
+    // The next start waits for this one to end, so that two never share the processor.
+    child.once('close', () => resolve(elapsed));
+  });
+}
+
+/** Two rows: what a command waits for its note when Claude Code waits for the hook, and when it does not. */
+async function backgroundRows({ hook, payload }, dir, runs) {
+  const file = path.join(hooksDir, `${hook}.mjs`);
+  const waited = measure(file, [payload], { main: dir }, runs);
+  const starts = [];
+  for (let run = 0; run < runs; run += 1) starts.push(await timeStart(file, payload, dir));
+  starts.sort((a, b) => a - b);
+  const started = { p50: quantile(starts, 0.5), p95: quantile(starts, 0.95) };
+  return Object.entries({ 'Waited for': waited, 'In the background': started }).map(
+    ([name, { p50, p95 }]) => [name, `${p50.toFixed(1)} ms`, `${p95.toFixed(1)} ms`],
+  );
+}
+
 const options = readOptions();
 const budget = readBudget(options.root);
 const hooksDir = path.join(options.root, 'dist', 'hooks');
@@ -159,6 +188,11 @@ for (const file of hooks) {
 const where = `${process.platform}, Node.js ${process.versions.node}`;
 const footer = options.gate ? `Gated on ${where}.` : `Reported, not gated, on ${where}.`;
 reportTable('Hook latency', ['Hook', 'p50', 'p95', 'Budget (p95)'], rows, footer);
+if (hooks.includes(`${BACKGROUND.hook}.mjs`)) {
+  const waits = await backgroundRows(BACKGROUND, projects.main, options.runs);
+  const about = 'Measured here, not in Claude Code. In the background, only the start of the program counts.';
+  reportTable('What a passed check waits for its note', ['The note', 'p50', 'p95'], waits, about);
+}
 if (options.gate && problems.length > 0) {
   exitWith(`Hook latency over budget (ADR-0015, ADR-0017):\n${problems.join('\n')}`, 1);
 }

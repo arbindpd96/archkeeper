@@ -2,17 +2,40 @@
   "$schema": "../../schema/module.schema.json",
   "schemaVersion": 1,
   "id": "duplicate-check",
-  "description": "Tells Claude when a function it just wrote already exists in the project.",
+  "description": "Gives Claude a list of the project's functions, classes and types, and a hint when a new one already exists.",
   "presets": ["full"],
   "requires": ["base"],
-  "files": [{ "to": ".claude/settings.json", "strategy": "json", "target": "project" }],
+  "when": { "stack": ["ts", "python"] },
+  "files": [
+    { "to": ".claude/settings.json", "strategy": "json", "target": "project" },
+    {
+      "to": "CLAUDE.md",
+      "strategy": "blocks",
+      "target": "project",
+      "when": { "options": { "codeList": true } }
+    }
+  ],
+  "blocks": [{ "file": "CLAUDE.md", "id": "code-list", "template": "claude-code-list.md" }],
   "hooks": [
     {
       "event": "PostToolUse",
       "matcher": "Edit|Write|MultiEdit",
       "script": "dist/hooks/duplicates.mjs",
       "timeout": 10
+    },
+    {
+      "event": "SessionStart",
+      "matcher": "startup|resume|clear|compact",
+      "script": "dist/hooks/duplicates.mjs",
+      "timeout": 10
     }
   ],
+  "options": {
+    "codeList": {
+      "type": "boolean",
+      "default": true,
+      "description": "Keep a list of the project's functions, classes and types for Claude to look names up."
+    }
+  },
   "internal": true
 }

@@ -2,7 +2,7 @@
 
 Thanks for helping. Most rules are enforced by tooling, so CI will tell you when something is off.
 
-## Your first contribution, in 15 minutes
+## Your first contribution
 
 You need git and Node.js 22.22.2, 24.15 or 26, or a later release of these. Pick a [good first issue](https://github.com/arbindpd96/archkeeper/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) and say in it that you take it. Fork this repository on GitHub, then get your fork and see what the kit does to a copy of an example project:
 
@@ -16,27 +16,55 @@ cp -r examples/ts-app ../try-app
 node dist/cli.mjs setup --yes --cwd ../try-app
 ```
 
-Two messages are expected: npm's vulnerabilities are in development tools, not in our package, and `try-app` does not use git.
+Setup warns that `try-app` is not a git repository. That is expected. If npm names vulnerabilities, they are in development tools, not in our package.
 
-Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. A change in `src/`, `modules/`, `packs/` or `schema/` needs a changelog line: run `npm run changeset`, and choose patch for a fix or minor for something new. After a change in `modules/`, `src/hooks/` or `src/system/`, also run `npm run dogfood`. Then run the test file your change belongs to, check the types and commit:
+Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. Then run what belongs to your change:
+
+| You changed                               | Run                                                                                                   |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| A page, such as `README.md` or in `docs/` | `npx vitest run test/page-links.test.ts`                                                              |
+| Code in `src/`                            | `npx vitest related --run src/hooks/runtime/proof/check-kinds.ts` with your file, `npm run typecheck` |
+| A test                                    | `npx vitest run test/detect.test.ts` with your file, `npm run typecheck`                              |
+| `src/`, `modules/`, `packs/` or `schema/` | `npm run changeset`: patch for a fix, minor for something new, and a changelog line                   |
+| `modules/`, `src/hooks/` or `src/system/` | `npm run dogfood`, and commit what it changes here                                                    |
+
+- **`related` starts hundreds of test files?** Then half the code uses your file, as with `src/core/detect.ts`. Stop it, and run only the tests that name the file: `git grep -l "core/detect.js" test` finds them. CI runs the others.
+- **A page can have a test of its own.** `git grep -l guards.md test` finds those of `docs/guards.md`.
+- **A stored output differs on purpose?** Add `-u` at the end, after the file, and read what changed. In front of the file it renews the outputs of all tests.
+
+Commit and push:
 
 ```bash
-npx vitest run test/detect.test.ts
-npm run typecheck
 git add -A
 git commit -m "fix(core): say what changed"
 git push -u origin fix/my-change
 ```
 
-The commit hook formats and checks your files. Open a pull request on GitHub, and CI runs everything else. Open it as ready for review, not as a draft: on a draft, the check `CI passed` is always red. To run it all yourself first, use `npm run check`.
+The commit hook formats and checks your files. Open a pull request on GitHub, as ready for review and not as a draft: on a draft, the check `CI passed` is always red. CI runs everything else, in about 10 to 25 minutes. On your first pull request it may wait until the maintainer starts it. To run it all yourself first, use `npm run check`; you don't have to.
+
+When a check is red, open it: the last lines say what to do. The table under [What CI checks](#what-ci-checks) names the command that repeats it on your computer.
 
 ## Workflow
 
 - To add coding rules for a framework or a language, follow [Write a standards pack](docs/packs.md): it needs no code.
+- To add another coding agent to `--agents`, follow [Add your agent](docs/add-your-agent.md).
+- To have `AGENTS.md` name the commands of one more language, follow [Add a language's commands](#add-a-languages-commands).
 - For anything that is not small, agree on the approach in the issue first.
 - Branch names and commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat/<short-name>`, `feat(core): add module loader`. So does the PR title, which becomes the squash-merge message.
 - CI must be green. PRs merge by **rebase** (to keep atomic commits) or **squash** (for noisy histories).
 - Commits are authored by people. Do not add AI co-author trailers or "generated with" lines; commitlint and CI reject them.
+
+## Add a language's commands
+
+`setup` writes into `AGENTS.md` how to build and test a project. One more language, such as Swift with its `Package.swift`, takes about ten lines:
+
+1. **Name it** in `LANGUAGES` and `LANGUAGE_NAMES` in `src/core/stack-profile.ts`.
+2. **Say its commands** in `src/core/language-commands.ts`: a function that looks at the files in the project's root, and its row in `READERS`. Name a command only where a file proves it. A linter, for example, needs its own settings file.
+3. **Let it count as a check** in `src/hooks/runtime/proof/check-kinds.ts`. Without this, Claude is asked for a check although it ran the tests.
+4. **Test it** with a row in `test/command-table.test.ts` and a made-up project in `PROJECTS` in `test/named-commands-count.test.ts`. That test fails while a command from step 2 is missing in step 3. If `test/code-intelligence.test.ts` fails, Claude Code has no plugin for the language: add its name to `WITHOUT_PLUGIN` there.
+5. **Tell people:** `docs/features.md` lists the languages, and `README.md` and `docs/problems.md` count them. `npx vitest run test/language-pages.test.ts` shows what each must say.
+
+You need no file in `packs/languages/`. The `language.json` there adds a formatter that runs after each edit and says how tests look, so that removed and skipped ones are counted; `pack.json` adds coding rules. Then follow the table above: types, changeset (minor) and dogfood.
 
 ## What CI checks
 
@@ -70,9 +98,17 @@ The commit hook formats and checks your files. Open a pull request on GitHub, an
 
 - `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it, unless it failed in an earlier attempt of the same run and has not passed since. One that somebody cancelled while it waited is not excused: re-run the failed jobs.
 - An excused job can still get its machine later. Before you merge, look at the `macOS when available` jobs too: a red one is a real failure, even beside a green `CI passed`. Don't use auto-merge on such a PR: it would merge before anyone sees the red job.
-- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs`, `scripts/lib.mjs`, `scripts/pull-request.mjs`, or the scripts that check, pack and update-test a release (`check-release`, `pack-release`, `tight-tarball` and `previous-release`). The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
+- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs`, `scripts/lib.mjs`, `scripts/pull-request.mjs`, how the tests are divided (`vitest.config.ts`, `test/parts-by-time.ts`), or the scripts that check, pack and update-test a release (`check-release`, `pack-release`, `tight-tarball` and `previous-release`). The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
 - A draft PR runs no macOS tests, so its `CI passed` is always red: mark it as ready for review, which starts a new run with them.
 - `macOS nightly` tests `main` every night, on Apple chips; every other macOS job runs on Intel. It is red when a job failed or got no machine. It also tests the update from 0.1.0, on Linux. CI updates only from the version npm tags `latest`, and a release tests both.
+
+**Tests in parts.** CI divides the test files into parts that take about the same time, by the seconds in `test/file-times.json`. A new test file needs no entry: it counts as an average small one. When one part takes much longer than the others, save the logs of all the parts of that system from one green run, and measure again:
+
+```bash
+node scripts/test-times.mjs win32 part-1.log part-2.log part-3.log part-4.log part-5.log
+```
+
+The system is `linux`, `darwin` or `win32`.
 
 The pre-commit hook runs Prettier, ESLint and the comment check on staged files, and commit-msg runs commitlint. Types and tests run in CI (and in `npm run check`), not in the hook, to keep commits fast.
 
@@ -148,12 +184,13 @@ Shell writes are not checked for secrets, so review fixtures that a command adds
 - Added a package, module or shared util? Update `docs/architecture.md` in the same PR.
 - Made a project-wide decision? Add an ADR (`docs/adr/`, copy the template) and a row in `docs/decisions.md`.
 - Shipped a user-facing feature? Add it to the README, with a section there or a page under `docs/` that the README links to, and a demo GIF (`docs/media/tapes/<feature>.tape`, see [Demo GIFs](#demo-gifs)).
+- Changing a line that the kit writes into a user's `AGENTS.md` or `CLAUDE.md` (`modules/*/files/`)? Do it only when the line is wrong, never just to make it sound better: whoever edited that line, or one beside it, can get a conflict to settle at their next update.
 
 ## Demo GIFs
 
 Every user-facing feature ships a section, in the README or on a page under `docs/` that the README links to, and a GIF recorded with [VHS](https://github.com/charmbracelet/vhs) from `docs/media/tapes/<feature>.tape`.
 
-- **Brand placeholders.** Write commands as `Type "{{brand.binName}} setup"`, never with the product name. `scripts/render-tapes.mjs` fills `{{brand.*}}` from `src/core/brand.ts` into a temp copy, so a tape never runs through `vhs` directly and GIFs always show the current command.
+- **Brand placeholders.** Write commands as `Type "npx {{brand.npmName}} setup"`, never with the product name. `npx` stays in it, since somebody may copy the line from the GIF. Where a pipe follows, write `npx --yes`: otherwise the question npx asks before a first download goes into the pipe unseen. `scripts/render-tapes.mjs` fills `{{brand.*}}` from `src/core/brand.ts` into a temp copy, so a tape never runs through `vhs` directly and GIFs always show the current command.
 - **Tape header.** A `# fixture: <name>` line names the `examples/` project the tape runs in. A `# repo` line makes the fixture copy a git repository with one commit, as a real project is: made without your `GIT_*` variables, git config or templates, and with an empty `core.hooksPath` folder of its own, so none of your global git hooks run in it. Font, size and theme come from `docs/media/tapes/_settings.tape`, and the script adds the output path, so tapes contain no `Output`, `Source` or settings other than `Set TypingSpeed` and, where a command prints more than 22 rows, `Set Height`.
 - **Tapes are shell scripts.** The script refuses `Env`, `Hide`, `Screenshot`, `Copy` and `Paste` anywhere on a line. It gives the tape's shell only `PATH`, terminal and locale variables, and, except for live tapes, a throwaway `HOME`.
 - **CI tapes.** The `demo-gifs` workflow renders every tape not marked `# live` against the packed CLI and uploads the GIFs as the `demo-gifs` artifact. It never commits: the maintainer runs `npm run gifs:pull -- <run-id>` and commits the GIFs. `gifs:pull` accepts only a successful run of this repository that neither a fork nor Dependabot started, and prints the run's commit and branch.

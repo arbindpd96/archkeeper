@@ -5,12 +5,12 @@
 # in-process and holds each screen to 22 rows and each Wait+Screen to one line its command prints.
 # fixture: ts-app
 Set TypingSpeed 20ms
-Type "echo '@docs/adr' > CLAUDE.md && {{brand.binName}} check"
+Type "echo '@docs/adr' > CLAUDE.md && npx {{brand.npmName}} check"
 Sleep 400ms
 Enter
 Wait+Screen /95 of 100/
 Sleep 7500ms
-Type "echo '@docs/adr/0001-run-tests-with-vitest.md' > CLAUDE.md && clear && {{brand.binName}} check"
+Type "echo '@docs/adr/0001-run-tests-with-vitest.md' > CLAUDE.md && clear && npx {{brand.npmName}} check"
 Sleep 400ms
 Enter
 Wait+Screen /No errors or warnings/

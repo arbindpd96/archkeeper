@@ -46,17 +46,10 @@ export const SAMPLES = {
       tool_input: { file_path: EDITED_FILE, old_string: 'line 900', new_string: 'line 9000' },
     },
   ],
-  'memory-stop': [{ stop_hook_active: false }, { stop_hook_active: true }],
   'pre-compact': [
     { trigger: 'manual' },
     { trigger: 'auto' },
     { hook_event_name: 'PostCompact', compact_summary: 'The next step is to run the tests. '.repeat(500) },
-  ],
-  // A stop without the report, one with it and one a Stop hook caused; the first two read git and hash the changes.
-  'proof-stop': [
-    { stop_hook_active: false, last_assistant_message: 'Done.' },
-    { stop_hook_active: false, last_assistant_message: 'What I ran: npm test' },
-    { stop_hook_active: true, last_assistant_message: 'Done.' },
   ],
   'session-start': [{ source: 'startup' }, { source: 'compact' }, { source: 'resume' }],
   // The first file's tool is not installed, the second is outside the project, and no tool takes the third.
@@ -75,6 +68,7 @@ export const SAMPLES = {
     },
     { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
     { tool_name: 'Edit', tool_input: { file_path: MEMORY_FILE, old_string: 'a', new_string: 'b' } },
+    { hook_event_name: 'SessionStart', source: 'startup' },
   ],
   // A style sheet of 500 rules whose values are all among the project's 2,000 design tokens.
   // Then an edit without a fixed value, and a file that is no UI file.
@@ -87,12 +81,26 @@ export const SAMPLES = {
     { tool_name: 'Edit', tool_input: { file_path: STYLE_FILE, old_string: 'a', new_string: 'b' } },
     { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
   ],
-  // A command no runner takes, a stop a Stop hook caused, and checks.stop unset: no sample starts a test (ADR-0015).
-  'stop-check': [
-    { stop_hook_active: false },
-    { stop_hook_active: true },
-    elsewhere('unset', { stop_hook_active: false }),
+  // A check that passed, one that failed, an edit, and a stop where tests, proof and notes all look at the change.
+  // The stop's command is one no runner takes, and the other project sets none: no sample starts a test (ADR-0015).
+  'turn-checks': [
+    { hook_event_name: 'PostToolUse', ...bash('npm test') },
+    {
+      hook_event_name: 'PostToolUseFailure',
+      ...bash('npm test'),
+      error: 'expected 1 to be 2\n'.repeat(2_000),
+    },
+    { hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: EDITED_FILE } },
+    { hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: 'Done.' },
+    { hook_event_name: 'Stop', stop_hook_active: true, last_assistant_message: 'Done.' },
+    elsewhere('unset', { hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: 'Done.' }),
   ],
+};
+
+/** The hook that Claude Code starts in the background after a shell command that passed, and a check it notes. */
+export const BACKGROUND = {
+  hook: 'turn-checks',
+  payload: { hook_event_name: 'PostToolUse', ...bash('npm test') },
 };
 
 // A feature memory at the template's 80-line limit, and a map with an Overview, for the memory hooks to read.
@@ -114,6 +122,7 @@ const MEMORY = [
 export const PROJECT_FILES = {
   '.gitignore': `${BRAND.stateDir}/local/\n`,
   [`${BRAND.stateDir}/config.json`]: `${JSON.stringify({ preset: 'full', options: { 'format-on-edit': RECORDED, 'stop-check': STOP } })}\n`,
+  [`${BRAND.stateDir}/lock.json`]: '{"modules":["feature-memory","proof","stop-check"]}\n',
   [`${BRAND.stateDir}/local/active-feature`]: 'latency\n',
   [MEMORY_FILE]: [
     ...MEMORY,

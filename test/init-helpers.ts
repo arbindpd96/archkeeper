@@ -4,12 +4,12 @@ import { expect } from 'vitest';
 import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
-import { kitReader, readPacks } from '../src/cli/kit.js';
-import { canAsk, terminalOf } from '../src/cli/look/terminal.js';
+import { kitReader, loadKit } from '../src/cli/kit.js';
+import { canAsk, type Terminal, terminalOf } from '../src/cli/look/terminal.js';
 import { main } from '../src/cli/main.js';
 import type { Choice, Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
-import { type Catalog, type KitModule, loadCatalog, type ReadKitFile } from '../src/core/loader.js';
+import type { Catalog, KitModule, ReadKitFile } from '../src/core/loader.js';
 import { render, type RenderTree } from '../src/core/render.js';
 import { fixtureCopy, REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 import { filesUnder } from './install-helpers.js';
@@ -49,13 +49,14 @@ export function standInReader(root: string): ReadKitFile {
   };
 }
 
-const MODULE_IDS = readdirSync(path.join(REPO_ROOT, 'modules'), { withFileTypes: true })
+/** The ids of this repository's modules, without the packs. */
+export const MODULE_IDS = readdirSync(path.join(REPO_ROOT, 'modules'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
-/** This repository's modules and packs, with every file read through `read`. */
+/** This repository's modules, packs and agents, with every file read through `read`. */
 export function kitFrom(read: ReadKitFile): Catalog {
-  return loadCatalog(MODULE_IDS, read, readPacks(REPO_ROOT, read));
+  return loadKit(REPO_ROOT, MODULE_IDS, read);
 }
 
 /** The kit as this repository ships it, loaded once, with stand-ins for its hook bundles. */
@@ -73,14 +74,14 @@ export function doneCode(fixture: string, preset: string): number {
 /** The template values {@link renderedKit} renders with: no detected command, stack, folder or entry point. */
 export const EMPTY_VALUES = {
   project: { reference: [] },
-  map: { stack: 'not detected', layout: [], entryPoints: [] },
+  map: { overview: ['- Stack: not detected'], layout: [], entryPoints: [] },
   design: { tokens: ['No tokens yet.'] },
 } as const;
 
 /** The kit's modules named by `ids` rendered for the test brand, on a TS stack with {@link EMPTY_VALUES}. */
-export function renderedKit(ids: readonly string[]): RenderTree {
+export function renderedKit(ids: readonly string[], catalog = KIT): RenderTree {
   const modules = ids.map((id): KitModule => {
-    const kit = KIT.modules.get(id);
+    const kit = catalog.modules.get(id);
     if (kit === undefined) throw new Error(`modules/${id} is missing`);
     return kit;
   });
@@ -123,14 +124,22 @@ export interface InitSetup {
   readonly interactive?: boolean;
   /** The environment that decides how the terminal looks; empty by default. */
   readonly env?: NodeJS.ProcessEnv;
+  /** The terminal's bits of colour; none by default, so that texts match. */
+  readonly depth?: number;
   /** The width of the terminal; without it stdout is a pipe or a file. */
   readonly columns?: number;
   /** Gets each text as it is printed on stdout, so a test can look at the project at that moment. */
   readonly onOutput?: (text: string) => void;
+  /** Gets each text as it is printed on stderr. */
+  readonly onWarning?: (text: string) => void;
+  /** Answers in place of `answers`, for a test that needs the questions themselves. */
+  readonly prompter?: Prompter;
   /** False where a terminal shows the output and a pipe or a file is the input. */
   readonly keyboard?: false;
   /** The height of the terminal's window; unknown by default. */
   readonly rows?: number;
+  /** What else the window is, such as its colours; by default it has none. */
+  readonly terminal?: Partial<Terminal>;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /** What git says of the project, which ignores no file then, or `real` to ask it. */
@@ -153,7 +162,7 @@ export interface InitSetup {
   /** The brand to run as; the test brand by default. */
   readonly brand?: Brand;
   /** The programs doctor starts besides git; without them any use throws, so no test starts the real `claude`. */
-  readonly programs?: Programs;
+  readonly programs?: Omit<Programs, 'starter'> & Partial<Programs>;
   /** Claude Code's plugins; without them none is installed and an install throws, so no test starts the real `claude`. */
   readonly plugins?: CliContext['pluginsFor'];
   /** Spec Kit; without it there is no `uv` and any start throws, so no test starts the real one. */
@@ -184,6 +193,7 @@ function inWords(given: unknown): unknown {
 }
 
 function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
+  if (setup.prompter !== undefined) return setup.prompter;
   const answers = [...(setup.answers ?? [])];
   const answer = (question: string, initial: unknown): unknown => {
     log(question, initial);
@@ -236,8 +246,12 @@ export async function runCommand(
   const written = { stdout: '', stderr: '', transcript: '' };
   const asked: string[] = [];
   const defaults: unknown[] = [];
-  const screen = { isTTY: setup.interactive === true, rows: setup.rows ?? 0 };
-  const terminal = terminalOf(screen, setup.env ?? {});
+  const screen = {
+    isTTY: setup.interactive === true,
+    rows: setup.rows ?? 0,
+    getColorDepth: () => setup.depth ?? 1,
+  };
+  const terminal = { ...terminalOf(screen, setup.env ?? {}), ...setup.terminal };
   const context: Partial<CliContext> = {
     output: {
       columns: setup.columns,
@@ -248,6 +262,7 @@ export async function runCommand(
       },
       stderr: (text) => {
         written.stderr += text;
+        setup.onWarning?.(text);
       },
     },
     readInfo: () => ({ ...INFO, version: setup.version ?? INFO.version }),
@@ -277,7 +292,7 @@ export async function runCommand(
         const { shipped } = setup;
         return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
       }),
-    programsFor: () => setup.programs ?? noPrograms(),
+    programsFor: () => ({ starter: noPrograms, ...(setup.programs ?? noPrograms()) }),
     pluginsFor:
       setup.plugins ??
       (() => ({ hasSuperpowers: () => false, installed: () => undefined, installSuperpowers: noPrograms })),
@@ -319,9 +334,10 @@ export async function initialisedProject({
   fixture = 'ts-app',
   args = [],
   brand = TEST_BRAND,
-}: { fixture?: string; args?: readonly string[]; brand?: Brand } = {}): Promise<string> {
+  catalog = KIT,
+}: { fixture?: string; args?: readonly string[]; brand?: Brand; catalog?: Catalog } = {}): Promise<string> {
   const { dir } = fixtureCopy(fixture);
-  expect((await runInit(dir, ['--yes', ...args], { brand })).code).toBe(0);
+  expect((await runInit(dir, ['--yes', ...args], { brand, catalog })).code).toBe(0);
   return dir;
 }
 

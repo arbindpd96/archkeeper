@@ -1,6 +1,6 @@
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import type { Credential } from './credential.js';
-import { leakIn } from './leaks.js';
+import { subjectOf } from './person-names.js';
 import type { Session, SessionRequest } from './types.js';
 
 const MINUTE_MS = 60_000;
@@ -48,16 +48,11 @@ function killedBy({ error, signal }: SpawnSyncReturns<string>): string | undefin
 // Node.js types a program's output as a string, but it is null when the program could not start.
 const printed = (output: string | null): string => output ?? '';
 
-function safeText(text: string, { value, called }: Credential): string | undefined {
-  if (text === '') return undefined;
-  const leak = leakIn(JSON.stringify(text), value, called);
-  return leak === undefined ? text : `hidden, since it holds ${leak}`;
-}
-
 /** Types one request into a new session of Claude Code. The key or token reaches only that program's environment. */
 export function claudeSession({ credential, model, command, timeoutMs }: LiveSettings): Session {
   const [program, ...first] = command ?? ['claude'];
   return (request) => {
+    const errorsOf = (text: string): string | undefined => (text === '' ? undefined : subjectOf(text));
     const run = spawnSync(program, [...first, ...claudeArgs(request, model)], {
       cwd: request.project.dir,
       input: request.prompt,
@@ -76,7 +71,7 @@ export function claudeSession({ credential, model, command, timeoutMs }: LiveSet
     });
     return {
       stream: printed(run.stdout),
-      problem: safeText(printed(run.stderr).trim(), credential),
+      problem: errorsOf(printed(run.stderr).trim()),
       killed: killedBy(run),
       exitCode: run.status ?? undefined,
     };

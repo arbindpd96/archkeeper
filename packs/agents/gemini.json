@@ -1,0 +1,14 @@
+{
+  "name": "Gemini CLI",
+  "foundBy": [".gemini"],
+  "rules": "@./AGENTS.md",
+  "skills": ".agents/skills/",
+  "claudeHooks": "not read",
+  "runs": [{ "path": ".gemini/settings.json", "holds": "settings" }],
+  "sources": {
+    "read": "2026-12-28",
+    "rules": "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md",
+    "skills": "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md",
+    "hooks": "https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/index.md"
+  }
+}

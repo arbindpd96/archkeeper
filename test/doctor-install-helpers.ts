@@ -88,6 +88,7 @@ export function calmPrograms(): Programs & { readonly tested: string[] } {
       tested.push(script);
       return 0;
     },
+    starter: unused,
   };
 }
 

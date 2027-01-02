@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RESTART_STEP } from '../src/cli/plan-lines.js';
+import { RESTART_STEP, startTokens } from '../src/cli/plan-lines.js';
 import { BRAND } from '../src/core/brand.js';
 import { WRITTEN_CONFIG_VERSION } from '../src/core/config-schema.js';
 import { fixtureCopy, git, read, runCliProcess, stubEnv, tempDir, withEnv, writeFiles } from './helpers.js';
@@ -171,13 +171,15 @@ describe('init, scripted', () => {
     });
     expect(read(dir, 'AGENTS.md')).not.toContain('npm run');
     expect(result.stdout).toContain(
-      'Modules: base, architecture-map, doctor-fix, feature-memory, format-on-edit, permissions, proof, python-rules, resolve, safety, stop-check',
+      'Modules: base, architecture-map, doctor-fix, format-on-edit, permissions, python-rules, resolve, safety, feature-memory, proof, stop-check',
     );
   });
 
   it.each([
     [['--stack', 'rust'], '--stack: "rust" is not a stack'],
     [['--parts', '+nope'], '--parts: "nope" is not a module'],
+    [['--parts', '+turn'], '--parts: turn is no part of its own'],
+    [['--parts', '-turn'], '--parts: turn is no part of its own'],
     [['--preset', 'huge'], '--preset: "huge" is not a preset'],
     [['--cwd', 'missing'], 'is not a folder'],
   ])('refuses %j before it asks or writes anything', async (args, message) => {
@@ -217,7 +219,7 @@ describe('init, interactive', () => {
     expect([result.code, result.stderr]).toEqual([0, '']);
     const order = [
       'setup in ts-app',
-      'Tokens count what Claude reads when a session starts.',
+      'Read by Claude at every start. Long notes add more.',
       '[? How much would you like?',
       '[? Run npm run test each time Claude wants to stop?',
       'your own lines stay as they are',
@@ -230,9 +232,10 @@ describe('init, interactive', () => {
     const positions = order.map((text) => result.transcript.indexOf(text));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
-    expect(result.asked[0]).toContain('small   the basics: notes, guards, memory - up to 1,500 tokens');
+    const tokens = (size: string): string => startTokens(size) ?? 'no count';
+    expect(result.asked[0]).toContain(`small   the basics: notes, guards, memory - ${tokens('small')}`);
     expect(result.asked[0]).toContain(
-      'full    all that, and test and double-code checks - up to 4,500 tokens',
+      `full    all that, and test and double-code checks - ${tokens('full')}`,
     );
     expect(JSON.parse(read(dir, CONFIG))).toMatchObject({ preset: 'full' });
   });

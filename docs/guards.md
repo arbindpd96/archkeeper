@@ -75,7 +75,7 @@ guard-secrets runs before every Write, Edit, MultiEdit and NotebookEdit. It deni
 
 The assignment rule needs at least 20 characters (32 for a hex value) with letters, digits and enough entropy. It skips values that hold a placeholder word such as `example`, `test`, `your` or `here`, and names such as `key`, `publicKey`, `integrity` or `checksum`, so placeholders and lockfile hashes pass. Behind a name in the style of `apiKey`, a call and a value of words and short numbers pass too, such as `cacheKey = 'user-settings-v2'`.
 
-An edit is judged by the lines it leaves in the file: guard-secrets replays it on the file, so changing only the token on a line is caught. When the text to replace is not in the file, there is no question, since Claude Code refuses such an edit itself; a secret in the new text is still denied. A test fixture that needs a token-like value takes `archkeeper:allow-secret` on its line; you confirm each new marked line once, and later edits that keep the line pass.
+An edit is judged by the lines it leaves in the file: guard-secrets replays it on the file, so it also asks when an edit changes only the value behind a name such as `API_KEY`. When the text to replace is not in the file, there is no question, since Claude Code refuses such an edit itself; a secret in the new text is still denied. A test fixture that needs a token-like value takes `archkeeper:allow-secret` on its line; you confirm each new marked line once, and later edits that keep the line pass.
 
 ## The deny rules
 
@@ -126,14 +126,14 @@ While an option has the wrong type, or `denyCommands` has an empty entry, one of
 
 In auto mode, strict's rules still ask about the plain forms. A run that turns strict on prints a rule for your own `~/.claude/settings.json` that tells auto mode to be careful with the other forms. It is no guarantee: pushes to the project's own repository may still go through. archkeeper never writes that file.
 
-<p align="center"><img src="media/permissions.gif" alt="archkeeper setup --permissions strict warns that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>
+<p align="center"><img src="media/permissions.gif" alt="archkeeper setup --permissions strict says in its plan that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>
 
 ### Relaxed
 
 `setup --permissions relaxed` lets Claude run your project's own checks without asking: the build, test, lint and type check commands `setup` finds, at most eight. `setup` shows each command with the script it runs, and writes nothing until you say yes. In a script, `setup --yes --permissions relaxed` is that yes; `--yes` alone is not. In a shell that Claude Code started, `setup` refuses both: run it in your own terminal.
 
 - Each command gets one exact rule in `.claude/settings.json`, so a command with another word still asks, and so does `npm test` where the rule says `npm run test`. `setup` records the same list as `options.safety.checkCommands`.
-- It takes only `npm run`, `pnpm run` and `yarn run` with a usual script name, such as `test` or `lint`, and plain `pytest`, `ruff check .`, `mypy .` and `pyright`. It takes nothing that Bun, Deno, `uv run` or `poetry run` starts.
+- It takes only `npm run`, `pnpm run` and `yarn run` with a usual script name, such as `test` or `lint`, and plain `pytest`, `ruff check .`, `mypy .` and `pyright`. It takes nothing that Bun, Deno, `uv run` or `poetry run` starts. Where a project has none of them, as one in Go alone, `relaxed` changes nothing, and `setup` says so.
 - You commit the rules, so they hold for every teammate who trusts the folder.
 - **A rule allows the command, not what the script does today.** Whoever changes the script changes what runs without asking.
 - No rule is written while `.claude/settings.json` does not run guard-bash as archkeeper registers it, or sets `disableAllHooks`.

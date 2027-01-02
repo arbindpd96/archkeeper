@@ -13,6 +13,11 @@ export const STACK_NAMES: Readonly<Record<Stack, string>> = {
   python: 'Python',
 };
 
+/** The languages of these stacks as a screen names them, such as `TypeScript and JavaScript, Python`. */
+export function stackNames(stack: readonly Stack[]): string {
+  return stack.map((name) => STACK_NAMES[name].replace('/', ' and ')).join(', ');
+}
+
 /** The form of a module, preset or block id: kebab-case, so it is safe in paths, markers and messages. */
 export const KEBAB_ID = new RegExp(`^${KEBAB_CASE}$`);
 
@@ -48,6 +53,20 @@ export function refusing(refuse: (value: string) => Refusal | undefined): z.core
     context.addIssue({ code: 'custom', input: value, message: hint, params: { problem } });
   });
 }
+
+/** The address of a page that says a fact, starting with `https://`. */
+export const address = z
+  .string()
+  .check(z.regex(/^https:\/\/[!-~]+$/, { error: "write the page's address, starting with https://" }));
+
+// A day that no month has, such as 31 February, may be read as one of the next month.
+function isDay(value: string): boolean {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : Number.NaN;
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
+/** A day of the calendar, such as the one on which somebody read a page. */
+export const day = z.string().check(z.refine(isDay, { error: 'write a day, such as 2026-12-28' }));
 
 /** A relative path with forward slashes that stays inside its root (see `relativePathProblem`). */
 export const relativePath = z.string().check(

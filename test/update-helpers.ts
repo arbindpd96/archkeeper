@@ -41,13 +41,35 @@ export const NEXT = {
   }),
 } as const;
 
+// Gives a module back the Stop hook of its own that `turn` took over.
+const withStopHook =
+  (name: string, timeout: number) =>
+  (text: string): string => {
+    const today = JSON.parse(text) as { files: { to: string }[]; retired: string[]; hooks?: object[] };
+    const others = today.files.filter(({ to }) => to !== SETTINGS);
+    const files = [...others, { to: SETTINGS, strategy: 'json', target: 'project' }];
+    const retired = today.retired.filter((file) => !file.endsWith(`/${name}.mjs`));
+    const hooks = [...(today.hooks ?? []), { event: 'Stop', script: `dist/hooks/${name}.mjs`, timeout }];
+    return JSON.stringify({ ...today, requires: ['base'], files, retired, hooks });
+  };
+
+/** The kit before one hook spoke at the end of a turn: each of the three parts had a Stop hook of its own. */
+export const OWN_STOP_HOOKS = kitWith({
+  'modules/feature-memory/module.json': withStopHook('memory-stop', 10),
+  'modules/proof/module.json': withStopHook('proof-stop', 10),
+  'modules/stop-check/module.json': withStopHook('stop-check', 600),
+});
+
 /** Deletes the kit's base copies, without which update merges nothing and offers its version in a sidecar. */
 export function dropBases(dir: string, brand: Brand = TEST_BRAND): void {
   const folder = path.join(dir, brand.stateDir, 'base');
   for (const name of readdirSync(folder)) unlinkSync(path.join(folder, name));
 }
 
-const neverMatching = (text: string): string => text.replace('"matcher": "Bash"', '"matcher": "Nothing"');
+/** The matcher of guard-bash's registration in the settings, which another hook's may come before. */
+export const GUARD_BASH_MATCHER = /"matcher": "Bash"(?=[^\]]*\/guard-bash\.mjs)/u;
+
+const neverMatching = (text: string): string => text.replace(GUARD_BASH_MATCHER, '"matcher": "Nothing"');
 
 /** Changes the settings, by default so that guard-bash matches nothing, and moves the lock's hash of it along. */
 export function disarmGuardBash(dir: string, brand: Brand, change = neverMatching): void {

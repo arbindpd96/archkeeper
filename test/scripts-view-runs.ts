@@ -16,7 +16,7 @@ import {
 import { withoutFolder } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
-const PROGRAMS: Programs = { version: () => '24.15.0', selfTest: () => 0 };
+const PROGRAMS: Omit<Programs, 'starter'> = { version: () => '24.15.0', selfTest: () => 0 };
 const number = (value: number): object => ({ $type: 'number', $value: value });
 const HOOK = { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo a' }] }] } };
 

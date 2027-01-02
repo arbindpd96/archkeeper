@@ -9,13 +9,14 @@
     "architecture-map",
     "doctor-fix",
     "duplicate-check",
-    "feature-memory",
     "format-on-edit",
     "knowledge",
     "permissions",
-    "proof",
     "resolve",
     "safety",
+    "turn",
+    "feature-memory",
+    "proof",
     "stop-check",
     "typescript-rules"
   ],
@@ -23,47 +24,37 @@
     ".claude/hooks/archkeeper/duplicates.mjs": {
       "module": "duplicate-check",
       "strategy": "owned",
-      "base": "e47806fdaeff147cc70bb40b3e8eb3f5753c4ce14478ccb7ac739462c8bc4c80"
+      "base": "78014622501b51f361e079d2c3ba2f9f29cbf99990db076c0c742f18c0959333"
     },
     ".claude/hooks/archkeeper/format-on-edit.mjs": {
       "module": "format-on-edit",
       "strategy": "owned",
-      "base": "3f1319eafab11dfad798285d631d869b065b4803f177411016718d676a32ffeb"
+      "base": "cbca947ac8501af8cfa6181c41affcb68734f7eeeff9ffd150b9c41540effa5a"
     },
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "2cf71490f1e8ec8f0bd899e9caa09ea661320883f23ff4c9946e65bd3867d918"
+      "base": "60a37aeb6fff5a4d6fdb5eafa5ffe824615485dde389e2eb89493ff443d4440f"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "1774d0616d82dffda12686076be3c9ec857c3a0e3c8dda637150d9920e14e430"
-    },
-    ".claude/hooks/archkeeper/memory-stop.mjs": {
-      "module": "feature-memory",
-      "strategy": "owned",
-      "base": "c4955c575d2743bfe28695e06da81a859cacdc1c46abce510c4b7499c70c5fb0"
+      "base": "a833bdbb4ef237b14a2e9113d0480d091c1ad2e7bfc0e5eefe8d3f93a015103a"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "0e6c723df31e9ee6618d16c646c9c597ed8b4a5000df4e236fea10042ae0fba7"
-    },
-    ".claude/hooks/archkeeper/proof-stop.mjs": {
-      "module": "proof",
-      "strategy": "owned",
-      "base": "b7dd81086a4701006222afb098793ec6e912bc55f96ac57cb37ae49d4f5583a1"
+      "base": "ca4f5b4f8b90aa6343391169eec528d30c164599b0f00d4a4e6aa86e8cdff962"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "81ef0251a02c4f3b9751e1b5410470149fc6276b33bbe37b9f9fe176f7722c05"
+      "base": "d97eccfdf2b790c7289ac38e3ea9ddf9f3ae1923a2d38ee8da9bc86ca2e8a2cb"
     },
-    ".claude/hooks/archkeeper/stop-check.mjs": {
-      "module": "stop-check",
+    ".claude/hooks/archkeeper/turn-checks.mjs": {
+      "module": "turn",
       "strategy": "owned",
-      "base": "d0bc7b5122999d3ce0bbdf49327b347183a3212484fea23b3abc6536f2fc30e8"
+      "base": "35b0342d5a5e527afa5e4445f1af2c96946993c09dda579e6c625ded4d5d7f6f"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
@@ -78,7 +69,7 @@
     ".claude/skills/decide/SKILL.md": {
       "module": "knowledge",
       "strategy": "owned",
-      "base": "1ba8ebebed031c6194482427600c15c01337dcb1accada80d227372c76cbb3a2"
+      "base": "ca0037043ac2c8e3f56c727310883ac09c609db523fed23dedecfab63f393067"
     },
     ".claude/skills/fix/SKILL.md": {
       "module": "doctor-fix",
@@ -88,7 +79,7 @@
     ".claude/skills/map/SKILL.md": {
       "module": "architecture-map",
       "strategy": "owned",
-      "base": "451fb2a5b276df8282b0defb8f208417fc5c71d547496579bb99ceb6382f9496"
+      "base": "51da5e66cd5ee720a90dad7625b708e242e1d4f7409ac18aa29504dbc2da8920"
     },
     ".claude/skills/resolve/SKILL.md": {
       "module": "resolve",
@@ -98,12 +89,12 @@
     ".claude/skills/save/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "5251965341e4bc435a31ce01f00893d53ec869df8e0ac70e7cff6d317b920fd6"
+      "base": "21dbe6d05afacf41027c7ad826e7ac5c99bb2669f9b980878a2fbc2e859e0b20"
     },
     ".claude/skills/start/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "1c015ef3863d3f547636fa0e5010f3c4333683e726b51ce85f6e819b64ff6291"
+      "base": "51072d7c1db459d637ee83a03f0beb62f5b211f449cc5474d2ed395a45c6fa1b"
     },
     ".claude/skills/why/SKILL.md": {
       "module": "knowledge",
@@ -119,7 +110,7 @@
     },
     ".gitignore": {
       "base": {
-        "base": "7f20283c53185138dd77b78f320251ed065d00adc1fccd06c43abd9fb887e20c"
+        "base": "800e907306fd00f0f56579e1bc1095ba00a7d937211b783e804f5a7d34a1ca45"
       }
     },
     ".prettierignore": {
@@ -129,30 +120,33 @@
     },
     "AGENTS.md": {
       "agent-rules": {
-        "base": "a0b802c3d35d027844bc743791e1daaea9d3e5563bf309c05f16cea78bfd8292"
+        "base": "736229ff95eba47fd6556b0da0acf56f4b181f91262ad8e75c666fe3d12d8ecb"
       },
       "architecture-map": {
-        "base": "869ae27e7351b8045077e2a24e19bc1608b76679be51445a75332d99a5221002"
+        "base": "5364c56314df8e48d6fc3cb183a9e9b651257b54ba2b72dc7c2af9770eed35e4"
       },
       "attribution": {
         "base": "e70eb892d06204c3fa1a3b3087c65faedda02a55f241c51c5b320a2a0aceb920"
       },
       "feature-memory": {
-        "base": "45509268db5e2e3cd310ab34d95bac7d39c19952389ce023a2232a6fd9f59cc2"
+        "base": "d3cd4de47258d63eb4825013662b802d895533f200b5d623d7e8e85b88ff22ca"
       },
       "knowledge": {
-        "base": "e839fbbe7c96ed79f703eeb6397849b4d3541cb22bd2fc4e1bd1108085efb44b"
+        "base": "bedb7b0b2bff30676cff88cd27b2b1433517eca301ca1fcd275e9ac9d82283a6"
       },
       "proof": {
-        "base": "e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a"
+        "base": "4e33726ee7f752c2461ccf8238e6fdffb49656eb18890f805b529200adaea303"
       },
       "safety": {
-        "base": "d69d3a846961242db2db560539f81ea96425b02beb8a5c3ac07717019a2b84c3"
+        "base": "6ce9737c1afc7b0dcd79718580365b08c6e3bf323696fc0f668a651bff520b68"
       }
     },
     "CLAUDE.md": {
       "claude-code": {
-        "base": "688354bcbb9680ab17d7c2aaa8ecda2ba9ed3ee47019b4fddd7f6e303b7a5f53"
+        "base": "4465e1793d06789eca699fe9400eb8fcd4bca6ae04777f791a3633055ee7f417"
+      },
+      "code-list": {
+        "base": "b970710242e3d11fe16132bb9bee8ca16c24aa66e7251852f4a869587ffbb075"
       }
     }
   },
@@ -161,13 +155,14 @@
       "hooks.PostCompact .claude/hooks/archkeeper/pre-compact.mjs": "ac41ad2bb293aaaf5a6fd2cd4bbccb2c1ab86a58ca5623232dda99e4d2f95aa6",
       "hooks.PostToolUse .claude/hooks/archkeeper/duplicates.mjs": "2d8697b836e9a351332ad9be367c5f315189b0830c8521e54beeeb75a76dc250",
       "hooks.PostToolUse .claude/hooks/archkeeper/format-on-edit.mjs": "159b21c9d1b93fd1f943712742d68bc28dccec2ba25c9900b0b67c38a078008f",
+      "hooks.PostToolUse .claude/hooks/archkeeper/turn-checks.mjs": "8703eb8bbb1e52c4e157ba74308a6f2385d75dceed6fb9c78da4f629a00c285e",
+      "hooks.PostToolUseFailure .claude/hooks/archkeeper/turn-checks.mjs": "360e37cb77c487f640e43a12f584d2dd624790d484f282da4117a4bbc799d2fd",
       "hooks.PreCompact .claude/hooks/archkeeper/pre-compact.mjs": "ac41ad2bb293aaaf5a6fd2cd4bbccb2c1ab86a58ca5623232dda99e4d2f95aa6",
       "hooks.PreToolUse .claude/hooks/archkeeper/guard-bash.mjs": "b21b71115bad0f6c656ce084911ae93b56aa3d0691f5027e8ab3d22138b3066e",
       "hooks.PreToolUse .claude/hooks/archkeeper/guard-secrets.mjs": "6b7ce2ff3f9722e6d3af2b966a2c3f23483b104fe2ad6170edf11c4ca06b6648",
+      "hooks.SessionStart .claude/hooks/archkeeper/duplicates.mjs": "d45428226faee94040b1fdabbb13418113788c82e26509223a01acea4848b2b2",
       "hooks.SessionStart .claude/hooks/archkeeper/session-start.mjs": "11df86ce66055b59bca484b5b2f3079e865c56c6030ad6554abe11ed40b445a2",
-      "hooks.Stop .claude/hooks/archkeeper/memory-stop.mjs": "bfa532d1ad5450f8f541a089cd861d434ea5183a80b00a60e6972f3ff27f4087",
-      "hooks.Stop .claude/hooks/archkeeper/proof-stop.mjs": "e696959fcd6cbcbc0ff291bdbe850c5fa0600ba43f5a1fefd88d0c9d55d32f5c",
-      "hooks.Stop .claude/hooks/archkeeper/stop-check.mjs": "71c86f820f9fc9597e298949fc7f5dad1c9b3fcfbf573bb74310f9e1feebffc5",
+      "hooks.Stop .claude/hooks/archkeeper/turn-checks.mjs": "ac3d43f095819a20af70dff5ef7233239ea957d683bd8f9ce06ece715cc3d0a3",
       "permissions.deny Bash(git push --force:*)": "16d0bdb489da12c0dddedd42b30f5f98ff0280a5976c1534bf1dc8bf3b690762",
       "permissions.deny Bash(git push -f:*)": "d88442ae36c0123bf32f50ec1a070cf0490fcb5fb9c77bc672ec7b9a65ed2403",
       "permissions.deny Bash(rm -rf:*)": "8dd3b1a58515b0c193982a408b39ffa017372a95e8a2d4a4c44636f35c6eedf6"

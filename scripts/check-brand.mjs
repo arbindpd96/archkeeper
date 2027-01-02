@@ -48,6 +48,12 @@ function readText(file) {
   return text.includes('\0') ? undefined : text;
 }
 
+/** Says what to do about the slug: a page cannot import BRAND, and a file of a module has a placeholder for it. */
+function adviceFor(file) {
+  if (!file.endsWith('.md')) return 'use BRAND';
+  return file.startsWith('modules/') ? 'write {{brand.displayName}}' : 'leave the name out';
+}
+
 /** Returns `path:line` findings for every slug literal outside the allowlist. */
 function slugLeaks(root, slugs) {
   const findings = [];
@@ -57,7 +63,7 @@ function slugLeaks(root, slugs) {
     lines.forEach((line, index) => {
       const slug = slugs.find((candidate) => line.includes(candidate));
       if (!slug) return;
-      findings.push(`${file}:${String(index + 1)}  "${slug}" belongs in ${BRAND_SOURCE}; use BRAND`);
+      findings.push(`${file}:${String(index + 1)}  "${slug}" belongs in ${BRAND_SOURCE}; ${adviceFor(file)}`);
     });
   }
   return findings;

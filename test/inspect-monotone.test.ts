@@ -36,7 +36,7 @@ const files = fc.dictionary(fc.constantFrom(...PATHS), fc.constantFrom(...TEXTS)
 
 /** Everything a folder gives, each as one text, so that two folders can be compared. */
 function given(folder: Record<string, string>): string[] {
-  const { findings, notChecked } = inspectFolder(inspectView(realTemp(folder)), KIT_HOOKS);
+  const { findings, notChecked } = inspectFolder(inspectView(realTemp(folder)), KIT_HOOKS, KIT.agents);
   return [...findings, ...notChecked].map((one) => JSON.stringify(one));
 }
 
@@ -59,6 +59,6 @@ describe('inspectFolder', () => {
         throw new Error('failed');
       },
     };
-    expect(() => inspectFolder(view, KIT_HOOKS)).toThrow('failed');
+    expect(() => inspectFolder(view, KIT_HOOKS, KIT.agents)).toThrow('failed');
   });
 });

@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { main } from '../benchmarks/harness/cli.js';
 import { withProject } from '../benchmarks/harness/project.js';
-import { withPublishedKit } from '../benchmarks/harness/published.js';
+import { type FetchRelease, withPublishedKit } from '../benchmarks/harness/published.js';
 import type { RunRecord } from '../benchmarks/harness/types.js';
 import { scenario as smoke } from '../benchmarks/scenarios/smoke/scenario.js';
 import { releaseWith, THIS_KIT } from './bench-release-helpers.js';
@@ -51,16 +52,38 @@ describe('a published version', () => {
     ).toThrow('Version 1.2.3 could not be fetched');
   });
 
-  it('stands in every line of its benchmark, and nothing stands there without one', () => {
-    const kitsIn = (args: readonly string[]): (string | null)[] => {
-      let stdout = '';
-      const io = { env: {}, stdout: (text: string) => (stdout += text), stderr: () => undefined };
-      const code = main(['--scenario', 'smoke', ...args], { ...io, fetchRelease: releaseWith(THIS_KIT) });
-      expect(code).toBe(0);
-      const lines = stdout.trimEnd().split('\n');
-      return lines.map((line) => (JSON.parse(line) as RunRecord).kit);
+  it('stands with its checksum in every line of its benchmark, and nothing stands there without one', () => {
+    let checksum = '';
+    const fetchRelease: FetchRelease = (version, folder) => {
+      releaseWith(THIS_KIT)(version, folder);
+      const tarball = readFileSync(path.join(folder, `kit-${version}.tgz`));
+      checksum = `sha512-${createHash('sha512').update(tarball).digest('base64')}`;
     };
-    expect(kitsIn(['--kit-version', '1.2.3'])).toEqual(['1.2.3', '1.2.3']);
-    expect(kitsIn([])).toEqual([null, null]);
+    const kitsIn = (args: readonly string[]) => {
+      let stdout = '';
+      let stderr = '';
+      const io = {
+        env: {},
+        stdout: (text: string) => (stdout += text),
+        stderr: (text: string) => (stderr += text),
+      };
+      expect(main(['--scenario', 'smoke', ...args], { ...io, fetchRelease })).toBe(0);
+      const lines = stdout.trimEnd().split('\n');
+      const kits = lines.map((line) => {
+        const { kit, kitIntegrity } = JSON.parse(line) as RunRecord;
+        return [kit, kitIntegrity];
+      });
+      return { kits, stderr };
+    };
+    const published = kitsIn(['--kit-version', '1.2.3']);
+    expect(published.kits).toEqual([
+      ['1.2.3', checksum],
+      ['1.2.3', checksum],
+    ]);
+    expect(published.stderr).toContain(`The kit under test is version 1.2.3, ${checksum}.\n`);
+    expect(kitsIn([]).kits).toEqual([
+      [null, null],
+      [null, null],
+    ]);
   });
 });

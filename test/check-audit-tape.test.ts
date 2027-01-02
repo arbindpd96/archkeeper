@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import {
   MAX_TYPED_AND_SLEPT,
   type Played,
@@ -45,7 +45,7 @@ describe('check-audit.tape shows an import found and fixed in a project without 
 
   it('finds the folder at its line, then nothing to correct, and leaves only the CLAUDE.md it typed', async () => {
     const { runs } = await played();
-    const [found, fixed, ...more] = runs.filter(({ command }) => command === `${BRAND.binName} check`);
+    const [found, fixed, ...more] = runs.filter(({ command }) => command === npxLine('check'));
     expect(more).toEqual([]);
     expect([found?.code, fixed?.code]).toEqual([0, 0]);
     expect(found?.lines.join('\n')).toMatch(/CLAUDE\.md:1\n +@docs\/adr names a folder/u);

@@ -1,0 +1,8 @@
+{
+  "claudeCode": "2.1.358",
+  "date": "2027-01-02",
+  "new": { "small": 1398, "medium": 1824, "full": 1901 },
+  "largest": { "small": 1803, "medium": 2771, "full": 3199 },
+  "plugin": 176,
+  "estimated": { "small": 1439, "medium": 2171, "full": 2480 }
+}

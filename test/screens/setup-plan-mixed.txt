@@ -1,7 +1,6 @@
 == 40 columns, plain
-   /^\  ‹name› setup
-        27 new files, 2 of yours get
-        lines
+   ‹name› setup
+   27 new files, 2 of yours get lines
 
    For      TypeScript and
             JavaScript, medium
@@ -24,8 +23,8 @@
             .‹name›/
    Yours    your own lines stay as
             they are
-   Undo     one command takes it out
-            again
+   Undo     npx ‹name› remove
+            takes it out again
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›
@@ -53,11 +52,11 @@
             .‹name›/
    ‹grey›Yours‹/›    your own lines stay as
             they are
-   ‹grey›Undo‹/›     one command takes it out
-            again
+   ‹grey›Undo‹/›     ‹bold teal›npx ‹name› remove‹/›
+            takes it out again
 
 == 80 columns, plain
-   /^\  ‹name› setup  27 new files, 2 of yours get lines
+   ‹name› setup  27 new files, 2 of yours get lines
 
    For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
@@ -69,7 +68,7 @@
    Kept     docs/architecture.md: yours stays, ours is next to it
    Ours     our records in .‹name›/
    Yours    your own lines stay as they are
-   Undo     one command takes it out again
+   Undo     npx ‹name› remove takes it out again
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›27 new files, 2 of yours get lines‹/›
@@ -84,10 +83,10 @@
    ‹bold amber›Kept‹/›     docs/architecture.md: yours stays, ours is next to it
    ‹grey›Ours‹/›     our records in .‹name›/
    ‹grey›Yours‹/›    your own lines stay as they are
-   ‹grey›Undo‹/›     one command takes it out again
+   ‹grey›Undo‹/›     ‹bold teal›npx ‹name› remove‹/› takes it out again
 
 == 120 columns, plain
-   /^\  ‹name› setup  27 new files, 2 of yours get lines
+   ‹name› setup  27 new files, 2 of yours get lines
 
    For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
@@ -99,7 +98,7 @@
    Kept     docs/architecture.md: yours stays, ours is next to it
    Ours     our records in .‹name›/
    Yours    your own lines stay as they are
-   Undo     one command takes it out again
+   Undo     npx ‹name› remove takes it out again
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›27 new files, 2 of yours get lines‹/›
@@ -114,4 +113,4 @@
    ‹bold amber›Kept‹/›     docs/architecture.md: yours stays, ours is next to it
    ‹grey›Ours‹/›     our records in .‹name›/
    ‹grey›Yours‹/›    your own lines stay as they are
-   ‹grey›Undo‹/›     one command takes it out again
+   ‹grey›Undo‹/›     ‹bold teal›npx ‹name› remove‹/› takes it out again

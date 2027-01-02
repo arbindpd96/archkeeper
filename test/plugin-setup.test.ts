@@ -55,6 +55,13 @@ describe('the setup skill', () => {
     expect(setup.indexOf('setup --dry-run')).toBeLessThan(setup.indexOf(WRITE_QUESTION));
   });
 
+  it('has the answer begin with the folder that the plan names', () => {
+    const [, step = ''] = setup.split('\n3. **Look, without writing.** ');
+    expect(step).toMatch(
+      /^Run `[^`]+`\. Begin your answer with the folder it prints, in full, as its first sentence\./,
+    );
+  });
+
   it('offers every preset, and looks for the config that says the project is set up', () => {
     for (const size of SIZES) expect(setup).toContain(`- ${size}: `);
     expect(setup).toContain(`\`${BRAND.stateDir}/config.json\``);

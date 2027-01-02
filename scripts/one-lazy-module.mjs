@@ -60,11 +60,11 @@ function lazyImports(entry, shared) {
 }
 
 /**
- * Hands what the entry `name` imports dynamically to the build as one module, which a build of its own makes.
+ * Hands what an entry of these names imports dynamically to the build as one module, which a build of its own makes.
  * Otherwise the bundler wraps every file behind that import, which takes thousands of bytes in a hook of many files.
  * The one module still loads inside the import.
  */
-export function oneLazyModule(name) {
+export function oneLazyModule(...names) {
   const entries = new Map();
   return {
     name: 'one-lazy-module',
@@ -74,7 +74,7 @@ export function oneLazyModule(name) {
       }
       if (options.kind !== 'dynamic-import') return null;
       const entry = [...this.getModuleIds()].find((file) => this.getModuleInfo(file)?.isEntry);
-      if (entry === undefined || path.parse(entry).name !== name) return null;
+      if (entry === undefined || !names.includes(path.parse(entry).name)) return null;
       const found = await this.resolve(id, importer, { ...options, skipSelf: true });
       if (!found || found.external) return found;
       // A second lazy module would hold its own copy of what both import.

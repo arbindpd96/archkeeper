@@ -35,7 +35,8 @@ With `--verbose` and in the whole report, the code in brackets, such as `MEM-01`
 - Summaries of long conversations kept the next step of the feature in progress. If some lost it on this computer, a note says how many (`MEM-41`).
 - The config names no part that archkeeper no longer has. Such a name does nothing, and a note says so.
 - Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). `check` never opens them. It takes only the line `!.claude/agent-memory/` below archkeeper's block as your yes to sharing, not another pattern that does the same.
-- The notes Claude is sent to are short enough to read: the architecture map, `docs/decisions.md`, `docs/glossary.md`, `docs/mistakes.md` and the memory of each feature in progress. Over 16,000 characters, about 4,000 tokens, `check` leaves a note. Over 100,000 it warns, since one read no longer shows all of the file.
+- No two decisions in `docs/adr/` have the same number, as two branches leave them that each took the next one.
+- The notes Claude is sent to are short enough to read: the architecture map, `docs/decisions.md`, `docs/glossary.md`, `docs/mistakes.md` and the memory of each feature in progress. Over 16,000 characters, about 4,000 tokens, `check` leaves a note. Over 100,000 it warns, since one read no longer shows all of the file. Our estimate is four characters a token; Claude Code counts about a third more.
 
 **Your memory files**
 
@@ -118,6 +119,22 @@ It shows what would go back, asks once, and leaves a file alone that changed sin
 
 Drafts and backups stay in `.archkeeper/local/`, which git ignores. To get a file back by hand, look up its `blob` in the `manifest.json` of the backup folder that `fix` named, and print the old text with `gunzip -c < <backup folder>/<blob>`.
 
+## See whether Claude Code calls the hooks
+
+`check` proves that the hooks are there and work. Whether the Claude Code on your computer really calls them, it finds out only when you ask:
+
+```bash
+npx archkeeper check --live
+```
+
+It starts your Claude Code once, in a made-up project in the temporary folder, and says what happened with the hooks that run at the start of a session: that Claude Code called them and how long they took, that they failed and with which words, or that it did not call them. The last two are errors. Where a settings file of the project switches the hooks off, it names the file.
+
+- **It costs nothing.** Claude Code runs the hooks of a start and ends, so no conversation begins. You need not be signed in.
+- **It tries only the hooks that run at the start.** The others, the guards among them, Claude Code calls only while it works. The report lists them as `not tried`.
+- **Of your project only one setting goes there:** `disableAllHooks`, if you set it. Everything else there is archkeeper's own hooks, and only those that are unchanged. The folder is deleted afterwards.
+- **Your own hooks run there too,** those for `SessionStart`, `SessionEnd` and `Setup` in your personal settings and plugins. An ordinary start leaves the `Setup` ones out, and they may install something, so look at them first if you have any.
+- If Claude Code does not end within 30 seconds, or is too old for this, a note says that it stays open.
+
 ## In CI
 
 ```bash
@@ -146,7 +163,7 @@ npx archkeeper update --check
 - It looks for memory files in your project and in the folders above it, up to the root of the git repository. It never reads your own settings and memory files in `~/.claude`, nor memory files directly in your home folder or above it.
 - Where the project has archkeeper's skills, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it, and in which scope and version. A list it cannot read counts as "not installed", and a plugin you installed for all your projects counts even while it is off.
 - It never opens a file whose name suggests secrets, such as `.env` or `id_rsa`.
-- It may run `git`, `node --version`, `claude --version` and the self-test of each of archkeeper's hooks. It does not run a hook that differs from archkeeper's.
+- It may run `git`, `node --version`, `claude --version` and the self-test of each of archkeeper's hooks. It does not run a hook that differs from archkeeper's, nor one that needs `git` where `git` takes over a second to start, and says so. Only with [`--live`](#see-whether-claude-code-calls-the-hooks) does it start Claude Code itself.
 
 ## Known limits
 

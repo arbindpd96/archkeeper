@@ -5,7 +5,7 @@ import { writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { initialisedProject, runUpdate, UNASKED_QUESTION } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, configure, edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
+import { CONFIG, configure, edit, GUARD_BASH_MATCHER, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const GUARD_BASH = path.join(TEST_BRAND.hookDir, 'guard-bash.mjs');
 const RESTORE = `run update --restore ${SETTINGS} to put it back, or name it in options.safety.optOut in ${CONFIG} to leave it out on purpose`;
@@ -53,11 +53,11 @@ describe('update warns about guards the settings turn off or change (#40, ADR-00
 
   it('names a guard whose registration the user changed so it may never fire', async () => {
     const dir = await initialisedProject();
-    edit(dir, SETTINGS, (text) => text.replace('"matcher": "Bash"', '"matcher": "Nothing"'));
+    edit(dir, SETTINGS, (text) => text.replace(GUARD_BASH_MATCHER, '"matcher": "Nothing"'));
     const result = await runUpdate(dir, ['--yes']);
     expect(result.code).toBe(0);
     expect(result.stderr).toContain(
-      `Warning: ${SETTINGS} registers the safety guard guard-bash otherwise than the kit writes it, so it may never run; undo that change, or delete that registration and run update --restore ${SETTINGS}; to turn the guard off on purpose, name it in options.safety.optOut in ${CONFIG}, which also stops update from updating its bundle\n`,
+      `Warning: ${SETTINGS} registers the safety guard guard-bash otherwise than we write it, so it may never run; undo that change, or delete that registration and run update --restore ${SETTINGS}; to turn the guard off on purpose, name it in options.safety.optOut in ${CONFIG}, which also stops update from updating its bundle\n`,
     );
   });
 });

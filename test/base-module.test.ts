@@ -9,7 +9,8 @@ import { planInstall } from '../src/core/plan.js';
 import { projectValues } from '../src/core/project-values.js';
 import { render, type RenderTree } from '../src/core/render.js';
 import type { StackProfile } from '../src/core/stack-profile.js';
-import { git, REPO_ROOT, tempRepo } from './helpers.js';
+import { viewOf } from './command-roots.js';
+import { git, REPO_ROOT, tempRepo, writeFiles } from './helpers.js';
 import { blockEntry } from './kit-fixtures.js';
 import { processorTime, timeLimit } from './time-limit.js';
 
@@ -42,7 +43,7 @@ const PROFILE: StackProfile = {
 function baseTree(profile: StackProfile = PROFILE, stack = profile.stack): RenderTree {
   return render([baseModule()], {
     stack,
-    values: projectValues(profile, stack),
+    values: projectValues(profile, stack, viewOf({})),
   });
 }
 
@@ -106,11 +107,12 @@ describe('the base module', () => {
 
   it('ignores the local files and the kit temp files of an interrupted write', () => {
     const lines = blockOf(baseTree(), '.gitignore', 'base').trimEnd().split('\n');
-    expect(lines.slice(0, 5)).toEqual([
+    expect(lines.slice(0, 6)).toEqual([
       'CLAUDE.local.md',
       '.claude/settings.local.json',
       '.claude/agent-memory/',
       '.claude/agent-memory-local/',
+      '.claude/worktrees/',
       `${BRAND.stateDir}/local/`,
     ]);
     const repo = tempRepo();
@@ -119,6 +121,16 @@ describe('the base module', () => {
       '.CLAUDE.md.0123456789ab.tmp\ndocs/.notes.md.a1b2c3d4e5f6.tmp\n',
     );
     expect(() => git(repo, 'check-ignore', '.notes.tmp', 'build.0123456789ab.tmp')).toThrow();
+  });
+
+  it('keeps the folder of a second session out of git add', () => {
+    const repo = tempRepo();
+    writeFiles(repo, {
+      '.gitignore': blockOf(baseTree(), '.gitignore', 'base'),
+      '.claude/worktrees/search/a.ts': 'x\n',
+    });
+    git(repo, 'add', '-A');
+    expect(git(repo, 'diff', '--cached', '--name-only')).toBe('.gitignore\n');
   });
 
   it('writes no settings, MCP servers or files the kit keeps private', () => {

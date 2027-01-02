@@ -3,8 +3,8 @@
 `setup` adds short coding rules for the languages it finds: complexity, naming, error handling, types and comments, only what a linter cannot check. A project that depends on React, Next.js, Django or FastAPI gets a few rules for it too. Claude Code loads them with a matching file, so they add nothing to every session, and your project's own rules come first.
 
 - **Turn them off** with `npx archkeeper parts off typescript-rules` or `npx archkeeper parts off python-rules`. In a new project, `setup --parts=-typescript-rules` leaves them out from the start.
-- **In a monorepo**, name the languages, as in `setup --stack ts,python`: `setup` looks only at the root folder.
-- **A framework in a subfolder** is not found. Turn its rules on yourself: `npx archkeeper parts on react-rules`. If the root folder has none of that framework's language, name the languages first, as above.
+- **In a monorepo**, name the languages, as in `setup --stack ts,python`: `setup` looks for them only in the root folder.
+- **A framework in a package** of a JavaScript workspace is found, in up to 50 packages, where the root lists them as `packages/web` or `packages/*`. In any other subfolder it is not. Turn its rules on yourself: `npx archkeeper parts on react-rules`. If the root folder has none of that framework's language, name the languages first, as above.
 - **Another framework?** You can [write a pack](packs.md) without code.
 
 ## Linter config

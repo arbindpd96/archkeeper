@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { UsageError } from '../core/errors.js';
+import { withoutHelpers } from '../core/parts.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
-import { GUARDS } from '../core/relaxed-rules.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { CANCELLED } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
@@ -10,19 +10,19 @@ import { badge } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { foreignWarnings } from './plugin-offer.js';
-import { newModuleLines } from './module-news.js';
+import { newModuleLines, stayingOff, staysOff } from './module-news.js';
 import { droppedLines, presetLine, stackLine } from './plan-lines.js';
 import { takesProtection } from './plan-rows.js';
 import type { Reporter } from './reporter.js';
 import { startRun } from './run.js';
-import { agreesToPlan, screenFor } from './screen.js';
+import { agreesToPlan, screenFor, stoppedPage, tell } from './screen.js';
 import { clashWarnings } from './slash-clashes.js';
 import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
-import type { UpdateFlags, UpdatePlanned, UpdateRun } from './update-run.js';
+import { turnsGuardsOff, type UpdateFlags, type UpdatePlanned, type UpdateRun } from './update-run.js';
 import { everyFile, updatePage } from './update-screen.js';
 import { type Unasked, unaskedCommands } from './unasked-commands.js';
 import { goAheadUpdate, updateWarnings } from './update-warnings.js';
@@ -95,22 +95,23 @@ function asksForYes(run: UpdateRun, planned: UpdatePlanned): boolean {
   return run.asking.interactive && check !== true && dryRun !== true && !restoresNothing(run, planned);
 }
 
-function sayPlan(run: UpdateRun, planned: UpdatePlanned): void {
-  const { say, paint, fold } = run.asking.report;
-  for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
-  say(presetLine(planned.next.config.preset));
-  say(stackLine(planned.stack));
-  say(fold(`Modules: ${planned.modules.join(', ')}`));
-  for (const line of [...droppedLines(planned.dropped), ...newModuleLines(run, planned)]) say(line);
-  say();
-  say(paint('bold', 'Plan:'));
-  for (const line of updatePlanLines(run, planned)) say(line);
+function planLines(run: UpdateRun, planned: UpdatePlanned): string[] {
+  const { paint, fold: folded } = run.asking.report;
+  return [
+    ...kitLines(run, planned.from).map(escapeUnprintable),
+    presetLine(planned.next.config.preset),
+    stackLine(planned.stack, planned.profile),
+    folded(`Modules: ${withoutHelpers(planned.modules, run.session.catalog).join(', ')}`),
+    ...droppedLines(planned.dropped),
+    ...newModuleLines(run, planned),
+    '',
+    paint('bold', 'Plan:'),
+    ...updatePlanLines(run, planned),
+  ];
 }
 
 function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
-  const theme = screenFor(run.session);
-  if (theme === undefined) sayPlan(run, planned);
-  else run.session.context.output.stdout(updatePage(theme, run, planned));
+  tell(run.session, { lines: planLines(run, planned), page: (theme) => updatePage(theme, run, planned) });
   const { warn } = run.asking.report;
   const asks = asksForYes(run, planned);
   const chance = { asks, interactive: asks, seen: run.stopSeen, brand: run.brand };
@@ -127,16 +128,13 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
 
 /** Ends a run the user cancelled, with its exit code. */
 export function cancelled(run: UpdateRun): number {
-  const theme = screenFor(run.session);
   // Only an answer cancels a run, and only a screen asks.
-  if (theme !== undefined) {
-    const stopped = badge(theme, 'note', 'Stopped. Nothing was written.');
-    run.session.context.output.stdout(page(fold(theme, stopped)));
-  }
+  tell(run.session, { page: stoppedPage });
   return 1;
 }
 
 const SAFETY_OFF = 'Then nothing stops dangerous commands or leaked passwords here.';
+const GUARD_ANSWERS = { no: 'No, keep the guards', yes: 'Yes, turn them off' };
 
 function questionOf({ choice, flags }: UpdateRun): string {
   const [part = ''] = choice?.ids ?? [];
@@ -151,12 +149,19 @@ async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: The
   const show = (text: string): void => {
     run.session.context.output.stdout(text);
   };
-  const isSafetyOff = run.choice?.isOn === false && run.choice.ids.includes(GUARDS);
+  const isSafetyOff = turnsGuardsOff(run);
   if (isSafetyOff) show(`\n${page(fold(theme, badge(theme, 'danger', SAFETY_OFF)))}`);
+  // With --yes the last screen says it at once.
+  const [off] = run.asking.interactive ? stayingOff(run, planned) : [];
+  if (off !== undefined) {
+    const now = `${staysOff(off, ' for now')} Yes saves your choice until the project has that.`;
+    show(`\n${page(fold(theme, badge(theme, 'look', now)))}`);
+  }
   return agreesToPlan(run.asking, show, {
     command: run.command,
     question: questionOf(run),
     careful: isSafetyOff || takesProtection(planned.plan.ops),
+    ...(isSafetyOff ? { words: GUARD_ANSWERS } : {}),
     everyFile: () => everyFile(theme, run, planned),
   });
 }

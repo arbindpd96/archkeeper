@@ -2,9 +2,10 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { terminalOf } from '../src/cli/look/terminal.js';
-import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { writeFiles } from './helpers.js';
 import { runInspect } from './inspect-run.js';
+import { shownLines } from './look-helpers.js';
 import {
   MAX_TYPED_AND_SLEPT,
   ON_SCREEN,
@@ -19,9 +20,9 @@ import {
 const INSIDE = 'web-app/.claude';
 
 const scan: Player = async (dir, [command, folder = '']) => {
-  const terminal = terminalOf({ isTTY: true }, ON_SCREEN.env ?? {});
+  const terminal = terminalOf({ isTTY: true, getColorDepth: () => ON_SCREEN.depth }, ON_SCREEN.env);
   const { stdout, stderr, code } = await runInspect([folder], { cwd: dir, terminal }, 'scan');
-  return ranOf(command, `${stdout}${stderr}`.trimEnd().split('\n'), { code });
+  return ranOf(command, shownLines(`${stdout}${stderr}`.trimEnd()), { code });
 };
 
 it('scan.tape shows the hook a project brings, and waits for the last line of the screen', async () => {
@@ -41,7 +42,7 @@ it('scan.tape shows the hook a project brings, and waits for the last line of th
         return ranOf(command);
       },
     ],
-    [new RegExp(`^${BRAND.binName} scan (\\S+)$`, 'u'), scan],
+    [new RegExp(`^${npxLine('scan')} (\\S+)$`, 'u'), scan],
   ]);
   const shown = runs.at(-1);
   expect(shown?.code).toBe(1);

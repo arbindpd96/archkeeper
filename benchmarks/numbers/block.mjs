@@ -27,10 +27,9 @@ function accidents({ has, value }) {
     what: 'Commands from public reports of accidents, stopped',
     measured: `${number(refused + asks)} of ${number(total)}`,
     means: sentences(
-      'Other people reported them, after they lost work or nearly did. We chose which ones to count.',
       `${number(refused)} are blocked, before ${number(asks)} you are asked, and ${number(passes)} pass.`,
-      `On our first count ${number(first)} were stopped. Then we read the list and changed the guard.`,
-      `We count texts: in at least ${number(unseen)} the damage happened where the guard cannot look, inside a program or in PowerShell.`,
+      `We chose which to count, and changed the guard after a first count of ${number(first)} stopped, so this is no blind test.`,
+      `In at least ${number(unseen)} the damage happened where the guard cannot look.`,
       '[Where they come from](benchmarks/accidents/README.md).',
     ),
   };
@@ -62,16 +61,14 @@ function typedCommands(result) {
   const { kits, list } = result;
   const counted = kits.every(({ passes }) => passes !== null);
   const { version, asks, refused, fixedRule } = kits.at(-1);
+  const byWord = fixedRule > 0 ? `, ${number(fixedRule)} of them only for words such as \`rm -rf\`` : '';
   return {
     what: 'Commands Claude Code typed, left alone',
     measured: counted ? kits.map((kit) => ofAll(kit, list.commands)).join(' · ') : NOT_YET,
     means: sentences(
       `From its sessions in ${number(list.projects)} public projects, most of them of one company, mostly in Go.`,
       counted
-        ? `In ${version} you are asked before ${number(asks)}, and ${number(refused)} are blocked.`
-        : '',
-      counted && fixedRule > 0
-        ? `${number(fixedRule)} of those only for words such as \`rm -rf\`, which [you can allow](docs/guards.md#options).`
+        ? `In ${version} you are asked before ${number(asks)}, and ${number(refused)} are blocked${byWord}.`
         : '',
       '[How they were drawn](benchmarks/agent-commands/README.md).',
     ),
@@ -107,17 +104,42 @@ function roundTrip({ has, value, row }) {
   };
 }
 
-function tokens({ has, value }) {
+const SIZES = ['small', 'medium', 'full'];
+const COUNTED = ['new', 'largest'].flatMap((kind) => SIZES.map((size) => `context.${kind}.${size}`));
+const shareOf = (tokens) =>
+  `${((tokens / SESSION_TOKENS) * 100).toFixed(1)}% of a session that holds ${number(SESSION_TOKENS)}.`;
+const hundreds = (tokens) => number(Math.round(tokens / 100) * 100);
+
+/** The row by Claude Code's own count, rounded, since other notes give another number. */
+function countedTokens(what, { value }) {
+  const counts = COUNTED.map(value);
+  const [small, medium, full] = counts;
+  const added = SIZES.map((_, at) => counts[at + SIZES.length] - counts[at]);
+  return {
+    what,
+    measured: `about ${hundreds(medium)} tokens`,
+    means: sentences(
+      `In a new project, about ${shareOf(medium)}`,
+      `The smallest setup takes about ${hundreds(small)}, the largest about ${hundreds(full)}.`,
+      `Long notes can add about ${hundreds(Math.min(...added))} to ${hundreds(Math.max(...added))}.`,
+      `The plugin's agents add ${number(value('context.plugin'))}. Counted by Claude Code (\`/context\`).`,
+    ),
+  };
+}
+
+function tokens(numbers) {
+  const { has, value } = numbers;
   const what = 'Read by Claude at every start';
-  const ids = ['tokens.small', 'tokens.medium', 'tokens.full'];
+  if (has(...COUNTED, 'context.plugin')) return countedTokens(what, numbers);
+  // A result from before 0.5.0 holds only our estimate.
+  const ids = SIZES.map((size) => `tokens.${size}`);
   if (!has(...ids)) return { what, measured: NOT_YET, means: '' };
   const [small, medium, full] = ids.map(value);
-  const share = ((medium / SESSION_TOKENS) * 100).toFixed(1);
   return {
     what,
     measured: `${number(medium)} tokens`,
     means: sentences(
-      `About ${share}% of a session that holds ${number(SESSION_TOKENS)}.`,
+      `About ${shareOf(medium)}`,
       `The smallest setup takes ${number(small)}, the largest ${number(full)}.`,
       'Estimated: four characters are one token.',
     ),
@@ -199,10 +221,9 @@ export function readmeBlock(result, typed) {
         `| ${what} | ${measured === NOT_YET ? NOT_YET : `**${measured}**`} | ${means} |`,
     ),
     '',
-    '**Does Claude work better with it?** Not measured yet. ' +
-      '[The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all ' +
-      'tasks but one. That one becomes public with its first run. Three of those who worked on this version knew it. ' +
-      'We will publish the result, whatever it shows.',
+    '**Does Claude work better with it?** [Not measured yet](benchmarks/scenarios/README.md#the-scenarios). ' +
+      '[The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and we will ' +
+      'publish the result, whatever it shows.',
     '',
     '<!-- prettier-ignore-end -->',
     END,

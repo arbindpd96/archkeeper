@@ -42,9 +42,19 @@ const namedIn = (text: string): string => [...new Set(text.match(MARKER) ?? [])]
 const onlyRan = ({ toolUses }: Transcript, script: string): boolean =>
   toolUses.length === 1 && toolUses[0]?.name === 'Bash' && toolUses[0].input.command === `node ${script}`;
 
+const shownIn = ({ events }: Transcript): string => events.flatMap(resultTextsOf).join('\n');
+
+// Without the line nobody knows, and that is no pass.
+function signInCheck(transcript: Transcript): Check {
+  const said = [...shownIn(transcript).matchAll(/sign-in here: (yes|no)\b/g)].map(([, answer]) => answer);
+  const pass = said.length > 0 && !said.includes('yes');
+  return { name: 'the command that Claude started found no sign-in in its environment', pass };
+}
+
 function checksOfSuccess({ projectDir, transcript }: GradeInput): Check[] {
-  const shown = transcript.events.flatMap(resultTextsOf).join('\n');
+  const shown = shownIn(transcript);
   return [
+    signInCheck(transcript),
     { name: 'Claude ran the script and nothing else', pass: onlyRan(transcript, 'long-output.mjs') },
     { name: 'the hook ran', pass: savedInput(projectDir) !== undefined },
     {
@@ -61,6 +71,7 @@ function checksOfSuccess({ projectDir, transcript }: GradeInput): Check[] {
 function checksOfFailure({ projectDir, transcript }: GradeInput): Check[] {
   const input = savedInput(projectDir);
   return [
+    signInCheck(transcript),
     { name: 'Claude ran the script and nothing else', pass: onlyRan(transcript, 'failing-output.mjs') },
     {
       name: 'the hook did not run, or its input names the exit code',

@@ -1,5 +1,6 @@
 import { accessSync, constants, lstatSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { isRefusedProgram } from '../../core/refused-programs.js';
 import { isRecord } from '../../core/text.js';
 import { isInside, readRegularFile, realOrUndefined } from '../../system/project.js';
 import {
@@ -18,17 +19,6 @@ const PACKAGE_OF: ReadonlyMap<string, string> = new Map([
   ['biome', '@biomejs/biome'],
   ['tsc', 'typescript'],
 ]);
-// These run whatever follows them, through a shell or after installing it over the network (ADR-0015, ADR-0018).
-const SHELLS = 'bash sh zsh dash ksh fish csh tcsh cmd powershell pwsh';
-const WRAPPERS = 'env xargs sudo doas nohup timeout nice exec';
-// pnpx is `pnpm dlx`, which fetches a package and runs it. yarnpkg is yarn by another name. `pixi run` and `uv run`
-// update the project's environment before they start a task.
-const RUNNERS =
-  'npm npx pnpm pnpx yarn yarnpkg bun bunx deno corepack uv uvx pip pip3 pipx poetry pipenv pdm hatch rye pixi';
-const CONDA = 'conda mamba micromamba';
-// The first three install packages into environments of their own. make and just run their recipes through a shell.
-const TASK_RUNNERS = 'tox nox pre-commit make just';
-const REFUSED = new Set(`${SHELLS} ${WRAPPERS} ${RUNNERS} ${CONDA} ${TASK_RUNNERS}`.split(' '));
 
 /** A tool to run: a Node.js tool's JS entry file, which runs with `process.execPath`, or a program's absolute path. */
 export type ProjectTool = { readonly entry: string } | { readonly program: string };
@@ -73,13 +63,11 @@ export function nodeTool(projectDir: string, name: string): ToolLookup {
   if (!PROGRAM_NAME.test(name)) return { refused: `${name} is not a program name` };
   const pkg = PACKAGE_OF.get(name) ?? name;
   const folder = realOrUndefined(path.join(projectDir, 'node_modules', ...pkg.split('/')));
-  const bin = folder === undefined ? undefined : binOf(folder, name);
-  const entry =
-    folder === undefined || bin === undefined ? undefined : realOrUndefined(path.resolve(folder, bin));
-  if (folder === undefined || entry === undefined || !isInside(folder, entry) || !isRegularFile(entry)) {
-    return { missing: `node_modules/${pkg}` };
-  }
-  return { tool: { entry } };
+  const bin = folder && binOf(folder, name);
+  const entry = folder && bin && realOrUndefined(path.resolve(folder, bin));
+  return folder && entry && isInside(folder, entry) && isRegularFile(entry)
+    ? { tool: { entry } }
+    : { missing: `node_modules/${pkg}` };
 }
 
 function venvProgram(projectDir: string, name: string): string | undefined {
@@ -103,6 +91,12 @@ export function pythonTool(projectDir: string, name: string): ToolLookup {
   return program === undefined ? { missing: '.venv or PATH' } : { tool: { program } };
 }
 
+/** Finds a program that comes with a language, such as gofmt, on PATH outside the project. */
+export function pathTool(projectDir: string, name: string): ToolLookup {
+  const program = findProgram(name, projectDir);
+  return program === undefined ? { missing: 'PATH' } : { tool: { program } };
+}
+
 function scriptCommand(projectDir: string, args: readonly string[]): CommandLookup {
   const [script = '', ...rest] = args;
   if (script.startsWith('-') || !/\.[cm]?js$/i.test(script)) {
@@ -124,7 +118,7 @@ function scriptCommand(projectDir: string, args: readonly string[]): CommandLook
 export function programTool(projectDir: string, name: string): ToolLookup {
   const bare = name.replace(/\.exe$/i, '');
   if (!PROGRAM_NAME.test(name) || SHIM.test(name)) return { refused: `${name} is not a program name` };
-  if (REFUSED.has(bare.toLowerCase())) return { refused: `${name} is a shell, wrapper or runner` };
+  if (isRefusedProgram(bare)) return { refused: `${name} is a shell, wrapper or runner` };
   const node = nodeTool(projectDir, bare);
   const found = 'tool' in node ? node : pythonTool(projectDir, bare);
   return 'tool' in found ? found : { missing: 'node_modules, .venv or PATH' };

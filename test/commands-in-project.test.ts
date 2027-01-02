@@ -37,6 +37,15 @@ const allOf = (dir: string): string[][] => textsIn(dir, (file) => !isLocal(file)
 const said = ({ stdout, stderr }: InitRan): string => `${stdout}${stderr}`;
 const settingsOf = (dir: string): unknown => JSON.parse(read(dir, SETTINGS));
 
+/** Setup adds and never takes out, so the Stop hooks of 0.3.2 stay until an update; `turn` is silent beside them. */
+function withoutOldStops(dir: string): unknown {
+  const settings = settingsOf(dir) as { hooks: { Stop: unknown[] } };
+  const { Stop: stops } = settings.hooks;
+  const isOld = (entry: unknown): boolean => /(?:memory|proof)-stop\.mjs/.test(JSON.stringify(entry));
+  expect(stops.filter(isOld)).toHaveLength(2);
+  return { ...settings, hooks: { ...settings.hooks, Stop: stops.filter((entry) => !isOld(entry)) } };
+}
+
 function change(dir: string, values: object): void {
   edit(dir, SETTINGS, (text) => JSON.stringify({ ...(JSON.parse(text) as object), ...values }, null, 2));
 }
@@ -67,9 +76,12 @@ describe('a project that 0.3.2 set up with the commands from the plugin', () => 
     expect(textsIn(dir, isSkill)).toEqual(textsIn(fresh, isSkill));
     for (const file of ['AGENTS.md', 'CLAUDE.md']) expect(read(dir, file)).toBe(read(fresh, file));
     // A hook event that 0.3.2 did not know comes last, so the order differs.
-    expect(settingsOf(dir)).toEqual(settingsOf(fresh));
+    expect(command === 'update' ? settingsOf(dir) : withoutOldStops(dir)).toEqual(settingsOf(fresh));
     expect(read(dir, 'AGENTS.md')).not.toContain(LONG_NAME);
     expect(said(ran)).toContain(SAYS_MOVED);
+    expect((await runUpdate(dir, ['--check'])).code).toBe(command === 'update' ? 0 : 1);
+    if (command === 'init') await runUpdate(dir, ['--yes']);
+    expect(settingsOf(dir)).toEqual(settingsOf(fresh));
     expect((await runUpdate(dir, ['--check'])).code).toBe(0);
   });
 

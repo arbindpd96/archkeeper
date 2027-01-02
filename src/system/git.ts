@@ -7,8 +7,14 @@ import { absoluteFolders, findProgram, runProgram, type ToolRun } from './tools.
 export type Git = (args: readonly string[]) => ToolRun;
 
 // No fsmonitor, so a repository's config cannot start its fsmonitor hook; no optional locks, so git writes nothing.
-const SAFE = '--no-optional-locks -c core.fsmonitor=false'.split(' ');
+const SAFE_ARGS = '--no-optional-locks -c core.fsmonitor=false';
+const SAFE = SAFE_ARGS.split(' ');
 const CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
+
+/** Whether a built hook can start git: only one with {@link gitRunner} in it holds the arguments each call begins with. */
+export function startsGit(bundle: string): boolean {
+  return bundle.includes(SAFE_ARGS);
+}
 
 /** The nearest folder from `folder` up that holds a `.git`, found without git; undefined when there is none. */
 export function repositoryRoot(folder: string): string | undefined {

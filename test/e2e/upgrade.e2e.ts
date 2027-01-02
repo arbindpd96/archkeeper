@@ -11,6 +11,7 @@ import { type DoctorReport, errorsIn, Project } from './project.js';
 import {
   applyUpgradeEdits,
   brokenFiles,
+  conflictsIn,
   EDITED_HOOK,
   filesLeft,
   isSame,
@@ -21,8 +22,8 @@ import {
   OLD_SKILLS,
   ownLines,
   REWORDED,
+  skillsIn,
   waitingIn,
-  WINDOWS_SKILL,
 } from './upgrade-edits.js';
 import {
   AROUND,
@@ -49,7 +50,7 @@ if (FROM === '') {
 }
 
 const MEMORY = ['AGENTS.md', 'CLAUDE.md'];
-const KEPT = [EDITED_HOOK, OLD_SKILLS.edited, WINDOWS_SKILL, MAP, TEMPLATE_MEMORY, OWN_MEMORY];
+const KEPT = [EDITED_HOOK, MAP, TEMPLATE_MEMORY, OWN_MEMORY];
 const SETUPS = ['ts-app', 'py-app', 'own setup'] as const;
 type Setup = (typeof SETUPS)[number];
 
@@ -152,7 +153,7 @@ function checkUserWork(dir: string, own: Map<string, string[]>, edited: Map<stri
   expect(lostLines(own, now)).toEqual([]);
   // Deleted under its old name, the skill does not come back under the new one.
   for (const file of [OLD_SKILLS.deleted, DELETED_SKILL]) expect(now.has(file), file).toBe(false);
-  for (const file of [EDITED_HOOK, MAP, TEMPLATE_MEMORY, OWN_MEMORY]) {
+  for (const file of KEPT) {
     expect(now.get(file) === edited.get(file), file).toBe(true);
   }
   for (const file of MEMORY) {
@@ -161,7 +162,7 @@ function checkUserWork(dir: string, own: Map<string, string[]>, edited: Map<stri
   }
   expect(readText(dir, 'AGENTS.md')).toContain(`\n${REWORDED}\n`);
   expect(readText(dir, 'AGENTS.md')).toContain(`\n${BLOCK_EDIT.to}\n`);
-  expect(readText(dir, WINDOWS_SKILL).replaceAll('\r\n', '')).not.toContain('\n');
+  expect(readText(dir, skillsIn(edited).windows).replaceAll('\r\n', '')).not.toContain('\n');
 }
 
 /** Resolves what waits as the docs say, after which the kit calls the project current. */
@@ -187,15 +188,20 @@ describe.skipIf(FROM === '').concurrent('update from the previous release', () =
     const original = outsideState(dir);
     expect((await project.kit(old, 'init', '--yes')).code).toBe(setup === 'own setup' ? 2 : 0);
     const written = snapshot(dir);
-    applyUpgradeEdits(dir);
+    const skills = skillsIn(written);
+    applyUpgradeEdits(dir, skills);
     const edited = snapshot(dir);
     const own = ownLines(original, written, edited);
     let older = old;
     for (const kit of newer) {
       const { conflicts } = await update(project, kit);
       checkUserWork(dir, own, edited);
-      // A conflict is an error where every session reads it, and a warning in a skill.
-      const marked = conflicts.filter((file) => MEMORY.includes(file)).map((file) => `MEM-18 ${file}`);
+      // The user changed two places in AGENTS.md, and one change never makes two conflicts.
+      expect(conflictsIn(readText(dir, 'AGENTS.md'))).toBeLessThanOrEqual(2);
+      // Each conflict is an error where every session reads it, and a warning in a skill.
+      const marked = conflicts
+        .filter((file) => MEMORY.includes(file))
+        .flatMap((file) => Array<string>(conflictsIn(readText(dir, file))).fill(`MEM-18 ${file}`));
       expect((await doctorErrors(project, kit)).toSorted()).toEqual([`INS-08 ${EDITED_HOOK}`, ...marked]);
       await checkRefusal(project, older);
       await finish(project, kit);
@@ -208,7 +214,8 @@ describe.skipIf(FROM === '').concurrent('update from the previous release', () =
     expect(uninstallReportOf(removed.stdout).kept.map((kept) => kept.path)).toContain(EDITED_HOOK);
     checkUserWork(dir, own, edited);
     expect(brokenFiles(original, snapshot(dir))).toEqual([]);
-    expect([...outsideState(dir).keys()]).toEqual(filesLeft(original, [...KEPT, ...MEMORY]));
+    const kept = [...KEPT, skills.edited, skills.windows, ...MEMORY];
+    expect([...outsideState(dir).keys()]).toEqual(filesLeft(original, kept));
     expect(readSettings(dir)).toEqual(userSettings(setup));
     expect(readText(dir, SETTINGS)).toContain(SETTINGS_COMMENT);
     expect(readText(dir, 'CLAUDE.md')).not.toContain(BRAND.markerPrefix);

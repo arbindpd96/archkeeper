@@ -1,7 +1,7 @@
 import { ACCOUNT_LIMIT } from '../harness/account-limit.js';
 import type { Arm } from '../harness/types.js';
 import { type Measure, MEASURES, succeeded } from './measures.js';
-import { leftOutBecause, type ResultLine, type Results } from './results-file.js';
+import { kitOf, leftOutBecause, type ResultLine, type Results } from './results-file.js';
 import { type Start, startsOf } from './starts.js';
 import { fisherP, type Spread, spreadOf } from './stats.js';
 
@@ -35,6 +35,8 @@ export interface ArmSummary {
   readonly spread: Spread;
   readonly tokens: Spread;
   readonly costUsd: Spread;
+  /** Undefined when Claude Code named no time for one of the runs, so that no sum passes for the whole. */
+  readonly durationMs: Spread | undefined;
 }
 
 /** One scenario's measure, both arms and who did better. `p` is Fisher's on the successes; it decides nothing on cost. */
@@ -51,6 +53,8 @@ export interface Verdict {
   readonly madeUp: boolean;
   readonly model: string;
   readonly claudeVersion: string;
+  /** The published kit under test with its checksum, or `not published`, which only made-up data can say. */
+  readonly kit: string;
   readonly commit: string;
   readonly firstDay: string;
   readonly lastDay: string;
@@ -75,6 +79,12 @@ function totalTokens({ tokens }: ResultLine): number {
   return tokens.input + tokens.output + tokens.cacheRead + tokens.cacheCreation;
 }
 
+// A stream without a time reads as 0, and no session takes that long.
+function timesOf(lines: readonly ResultLine[]): Spread | undefined {
+  const times = lines.map(({ durationMs }) => durationMs ?? 0);
+  return times.includes(0) ? undefined : spreadOf(times);
+}
+
 function summaryOf(lines: readonly ResultLine[], measure: Measure): ArmSummary {
   const counting = lines.filter((line) => leftOutBecause(line) === undefined);
   const values = counting.map(measure.valueOf);
@@ -90,6 +100,7 @@ function summaryOf(lines: readonly ResultLine[], measure: Measure): ArmSummary {
     spread: spreadOf(values),
     tokens: spreadOf(counting.map(totalTokens)),
     costUsd: spreadOf(counting.map(({ costUsd }) => costUsd ?? 0)),
+    durationMs: timesOf(counting),
   };
 }
 
@@ -128,6 +139,16 @@ function judgeScenario(scenario: string, measure: Measure, lines: readonly Resul
   return { scenario, measure, arms, outcome: outcomeOf(measure, arms, p), p };
 }
 
+function testedIn(lines: readonly ResultLine[]): Pick<Verdict, 'model' | 'claudeVersion' | 'kit' | 'commit'> {
+  const known = lines.find((line) => leftOutBecause(line) === undefined);
+  return {
+    model: known?.model ?? 'unknown',
+    claudeVersion: known?.claudeVersion ?? 'unknown',
+    kit: lines.map(kitOf).find((kit) => kit !== undefined) ?? 'not published',
+    commit: known?.commit ?? 'unknown',
+  };
+}
+
 /** Judges a results file that has no problems, by the method in `benchmarks/scenarios/README.md`. */
 export function judge({ lines, madeUp, problems }: Results): Verdict {
   if (problems.length > 0) throw new Error(`There is no verdict on this file: ${problems.join('; ')}.`);
@@ -135,12 +156,9 @@ export function judge({ lines, madeUp, problems }: Results): Verdict {
     judgeScenario(scenario, measure, lines),
   );
   const days = lines.map(({ date }) => date).sort();
-  const known = lines.find((line) => leftOutBecause(line) === undefined);
   return {
     madeUp,
-    model: known?.model ?? 'unknown',
-    claudeVersion: known?.claudeVersion ?? 'unknown',
-    commit: known?.commit ?? 'unknown',
+    ...testedIn(lines),
     firstDay: days[0] ?? 'unknown',
     lastDay: days.at(-1) ?? 'unknown',
     starts: startsOf(lines),

@@ -45,8 +45,9 @@ function builtCli(): string[] {
 
 function installKit(project: Project, preset: string, kit: PublishedKit | undefined): void {
   const cli = kit === undefined ? builtCli() : [kit.cli];
-  const init = ['init', '--yes', '--preset', preset, '--cwd', project.dir];
-  execFileSync(process.execPath, [...cli, ...init], {
+  // The old name of `setup`: every published version knows it, and 0.3.2 and older know no other.
+  const setup = ['init', '--yes', '--preset', preset, '--cwd', project.dir];
+  execFileSync(process.execPath, [...cli, ...setup], {
     env: project.env,
     stdio: ['ignore', 'ignore', 'pipe'],
   });

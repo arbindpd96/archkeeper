@@ -11,7 +11,11 @@ archkeeper sets up your project for Claude Code with rules, notes and safety che
 | is not set up yet         | The languages and tools it found, and whether you use git here            | Set up this project · Look first, change nothing · Scan a project you downloaded |
 | is set up with archkeeper | The version, the size, how many parts are on, and files that wait for you | Check · Update · Turn parts on or off · Remove                                   |
 
+In the older Windows console, the arch and the signs are drawn with plain characters such as `#` and `V`. Windows Terminal and VS Code show the full ones.
+
 `npx archkeeper help` lists the commands, and `npx archkeeper help all` says everything.
+
+If you use a screen reader, set `NO_COLOR=1`. The pages are then text only, and nothing moves.
 
 ## Your project's memory
 
@@ -25,15 +29,15 @@ archkeeper sets up your project for Claude Code with rules, notes and safety che
 
 ## Safety and quality
 
-| Part               | What it does                                                                                                                     | Details                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Safety checks      | Block many dangerous commands and likely secrets, and ask before others, such as one that deletes a database; also called guards | [Guards](guards.md)                               |
-| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                             | [Presets](guards.md#permission-presets)           |
-| Proof report       | Asks what changed, what was run and what you can check yourself                                                                  | [Proof](proof.md)                                 |
-| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                    | [Formatting](format-and-tests.md#format-on-edit)  |
-| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                               | [Standards](standards.md)                         |
-| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes    | [Tests](format-and-tests.md#tests-before-done)    |
-| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only      | [Duplicates](format-and-tests.md#duplicate-check) |
+| Part               | What it does                                                                                                                                                     | Details                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Safety checks      | Block many dangerous commands and likely secrets, and ask before others, such as one that deletes a database; also called guards                                 | [Guards](guards.md)                               |
+| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                                                             | [Presets](guards.md#permission-presets)           |
+| Proof              | Asks Claude to run a check before it stops, and to say what changed, what ran and what you can check yourself                                                    | [Proof](proof.md)                                 |
+| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                                                    | [Formatting](format-and-tests.md#format-on-edit)  |
+| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                                                               | [Standards](standards.md)                         |
+| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes                                    | [Tests](format-and-tests.md#tests-before-done)    |
+| Duplicate check    | Gives Claude a list of your functions, classes and types, and a hint when one it just wrote already exists (59% found in our test); never blocks, in `full` only | [Duplicates](format-and-tests.md#duplicate-check) |
 
 ## Commands and other tools
 
@@ -70,7 +74,7 @@ Keep the plugin for its [five agents](#agents) and for setting up other projects
 
 ## Choose parts in a script
 
-For a new project, `setup` takes the size with `--preset small|medium|full`, and adds or leaves out single parts with `--parts=+knowledge,-format-on-edit`. In a project that is set up, use [`parts on` and `parts off`](update-and-remove.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
+For a new project, `setup` takes the size with `--preset small|medium|full`, and adds or leaves out single parts with `--parts=+knowledge,-format-on-edit`. In a project that is set up, use [`parts on` and `parts off`](update-and-remove.md#turn-parts-on-or-off). Format on edit needs Prettier, Biome, Ruff or Go in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
 
 ## Agents
 
@@ -146,15 +150,26 @@ your-project/
 ├── .prettierignore                  a marked block, only where you use Prettier
 ├── .claude/
 │   ├── settings.json                permissions and hook registration
-│   ├── hooks/archkeeper/            guards, session memory, format on edit
+│   ├── hooks/archkeeper/            guards, session memory, format on edit, end of a turn
 │   ├── rules/archkeeper/            the standards for your languages
 │   └── skills/                      /start  /save  /why  /decide  /map  /resolve  /fix
 ├── docs/
-│   ├── architecture.md              the living map: what exists and where
+│   ├── architecture.md              a first map of your folders, which /map completes
 │   ├── decisions.md, adr/           why things are the way they are
 │   ├── glossary.md, mistakes.md     your project's terms, and what not to try again
 │   └── features/<name>/MEMORY.md    goal, decisions, done, next step
 └── .archkeeper/                     your choices, and a record of what was installed
 ```
+
+The commands in `AGENTS.md` come from your project's own files: build, test, lint, format and type check, for TypeScript, JavaScript, Python, Rust, Go, .NET, Java, Zig, Ruby and PHP, and from a `Makefile`, `justfile` or `Taskfile.yml`. It looks only in the main folder of your project, and names only what the files there show. A target in a `Makefile` to test, lint or format that has the name of a file or folder beside it counts only where `.PHONY` lists it, since `make` runs nothing otherwise. In an npm, pnpm or Yarn workspace where two or more packages have tests, one more line can say how to test a single one, and Claude then reads about 30 tokens more in every session.
+
+| Your project has                                                | `AGENTS.md` names                           | Why                                                 |
+| --------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------- |
+| `go.mod` and a `main.go`                                        | `go build ./...`, `go test ./...`           | The files of the language show both                 |
+| The same, and a `Makefile` with `test`                          | `go build ./...`, `make test`               | Your own target comes before our guess              |
+| A `test` script in `package.json`, and a `Makefile` with `test` | `npm run test`                              | Your script comes before both                       |
+| A `test` script, and a `Cargo.toml`                             | `npm run test`                              | Nothing shows that you run the Rust tests           |
+| The same, and `cargo test` in the README                        | `npm run test`, `cargo build`, `cargo test` | Now something does, and each row names its language |
+| `pytest`, and a `Cargo.toml` that maturin builds                | `pytest`                                    | The Rust code is the inside of the Python package   |
 
 Commit them all, so that your team gets the same setup. Git ignores the parts that are only for your computer. With `--agents`, Codex and Gemini CLI get [files of their own](other-agents.md) too.

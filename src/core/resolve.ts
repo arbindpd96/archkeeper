@@ -5,10 +5,11 @@ import { type ProblemReport, ResolveError } from './errors.js';
 import { installOrder } from './install-order.js';
 import type { Catalog, KitModule, Preset } from './loader.js';
 import { moduleOptions, type ResolvedOptions } from './options.js';
+import { isHelper, partIds } from './parts.js';
 import { RETIRED_MODULES } from './retired-modules.js';
 import type { Stack } from './schema-parts.js';
 import { compareText } from './text.js';
-import { whenMismatch } from './when.js';
+import { stackMismatch, whenMismatch } from './when.js';
 
 /** What to install: a preset adjusted by `add` and `remove`, for a stack, with resolved option values. */
 export interface ResolveRequest {
@@ -21,6 +22,14 @@ export interface ResolveRequest {
   readonly tools?: readonly string[];
   /** What the project depends on, which decides the framework packs a preset selects; none when not given. */
   readonly dependencies?: DirectDependencies;
+  /** What the source files show for the `when.stack` of a module; asked only where `stack` has none of those. */
+  readonly sourceStacks?: (id: string) => SourceStacks;
+}
+
+/** The stacks that a project's source files are of, and how the reason of a module ends that finds none of its own. */
+export interface SourceStacks {
+  readonly stacks: readonly Stack[];
+  readonly none: string;
 }
 
 /** A selected module left out because its `when` does not hold, with the reason for the CLI to show. */
@@ -76,10 +85,6 @@ function kitsById(selected: Selection): KitModule[] {
     .sort((left, right) => compareText(left.manifest.id, right.manifest.id));
 }
 
-function knownIds(catalog: Catalog): string {
-  return [...catalog.modules.keys()].join(', ');
-}
-
 function findPreset({ request, catalog, configFile }: Context): Preset {
   const preset = catalog.presets.find((candidate) => candidate.name === request.preset);
   if (preset !== undefined) return preset;
@@ -103,7 +108,7 @@ function checkRequestedIds({ request, catalog, configFile }: Context): void {
         location: `modules.${list}[${String(index)}]`,
         chain: [],
         problem: `${JSON.stringify(id)} is not a module`,
-        hint: `use one of ${knownIds(catalog)}`,
+        hint: `use one of ${partIds(catalog).join(', ')}`,
       });
     }
   }
@@ -128,18 +133,24 @@ function isOtherProjectsPack({ pack }: KitModule, { stack, dependencies }: Resol
   return !pack.packages.some((name) => shared.some((language) => dependencies?.[language].has(name)));
 }
 
-function seed({ request, catalog, selected }: Context, preset: Preset): void {
-  const { add = [], remove = [] } = request;
+// A helper comes only through what needs it, so that it never stays behind alone.
+function seedAdded({ request, catalog, selected }: Context): void {
+  for (const id of request.add ?? []) {
+    const kit = isHelper(id, catalog) ? undefined : catalog.modules.get(id);
+    if (kit !== undefined && !selected.has(id)) selected.set(id, { kit, origin: { label: 'modules.add' } });
+  }
+}
+
+function seed(context: Context, preset: Preset): void {
+  const { request, catalog, selected } = context;
+  const { remove = [] } = request;
   for (const [id, kit] of catalog.modules) {
     if (isOtherProjectsPack(kit, request)) continue;
     if (kit.manifest.presets.includes(preset.name) && !remove.includes(id)) {
       selected.set(id, { kit, origin: { label: `preset ${preset.name}` } });
     }
   }
-  for (const id of add) {
-    const kit = catalog.modules.get(id);
-    if (kit !== undefined && !selected.has(id)) selected.set(id, { kit, origin: { label: 'modules.add' } });
-  }
+  seedAdded(context);
 }
 
 /** Selects the module at `index` of what `kit` requires; undefined when that adds none. */
@@ -156,7 +167,7 @@ function requireModule(context: Context, kit: KitModule, index: number, id: stri
       hint: `fix the id in ${kit.file}, or add modules/${id}/module.json`,
     });
   }
-  const removed = (request.remove ?? []).indexOf(id);
+  const removed = isHelper(id, catalog) ? -1 : (request.remove ?? []).indexOf(id);
   if (removed !== -1) {
     context.removedRequirements.push({
       file: configFile,
@@ -183,12 +194,22 @@ function addRequirements(context: Context): void {
   }
 }
 
+// A project file in the main folder decides the stack, but the code of a language may lie only in a folder below.
+function mismatchOf({ manifest }: KitModule, request: ResolveRequest): string | undefined {
+  const { when, id } = manifest;
+  const { stack, tools = [] } = request;
+  const sources = stackMismatch(when, stack) === undefined ? undefined : request.sourceStacks?.(id);
+  const all = [...stack, ...(sources?.stacks ?? [])];
+  return (
+    stackMismatch(when, all, sources?.none) ??
+    whenMismatch(when, all, moduleOptions(request.options, manifest), tools)
+  );
+}
+
 function unmatched({ request, selected }: Context): Map<string, string> {
   const dropped = new Map<string, string>();
   for (const [id, { kit }] of selected) {
-    const { manifest } = kit;
-    const options = moduleOptions(request.options, manifest);
-    const reason = whenMismatch(manifest.when, request.stack, options, request.tools ?? []);
+    const reason = mismatchOf(kit, request);
     if (reason !== undefined) dropped.set(id, reason);
   }
   return dropped;

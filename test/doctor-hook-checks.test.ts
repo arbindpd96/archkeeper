@@ -45,6 +45,23 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     expect(hookRows(dir, with1(null))).toEqual([`INS-08 info ${GUARD}:-`]);
   });
 
+  it('names a slow git once, and no hook as the cause, for all the hooks it held up', async () => {
+    const dir = await installed();
+    const slowFor = (...files: string[]): InstallSetup => ({
+      programs: { selfTest: (file) => (files.includes(file) ? { gitMs: 2034 } : 0) },
+    });
+    expect(hookRows(dir, slowFor(GUARD))).toEqual([`INS-08 info ${GUARD}:-`]);
+    const found = onlyFinding(dir, 'INS-08', slowFor(GUARD, FORMAT));
+    expect(found).toMatchObject({ severity: 'info', file: BRAND.hookDir });
+    expect(found.problem).toMatch(
+      /^git takes 2\.0 seconds or more to start here, so check could not test the hooks that need it: \S+, \S+\.$/,
+    );
+    expect(found.problem).toContain('format-on-edit.mjs');
+    expect(`${found.why} ${found.fix}`).not.toMatch(/hangs|Node/);
+    expect(found.why).toMatch(/^nothing is broken, and our guards do not need git\./);
+    expect(found.fix).toMatch(/If you cannot change it, you can leave it\.$/);
+  });
+
   it('reports a changed hook and never starts it', async () => {
     const dir = await installed();
     writeFiles(dir, { [GUARD]: WEAK });
@@ -63,7 +80,7 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     const programs = calmPrograms();
     const found = onlyFinding(dir, 'INS-08', { programs });
     expect(found.severity).toBe('error');
-    expect(found.fix).toContain('the lock says the kit wrote it: see in git who changed both');
+    expect(found.fix).toContain('the lock says that we wrote it: see in git who changed both');
     expect(programs.tested).not.toContain(GUARD);
   });
 

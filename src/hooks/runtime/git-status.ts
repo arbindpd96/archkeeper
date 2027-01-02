@@ -1,8 +1,10 @@
 import { gitRunner, unsafeForStatus } from '../../system/git.js';
 
-// One deadline for all git calls of a status read. Even when git hangs, the hook then answers well inside its 10-second
-// timeout and is not killed.
-const GIT_BUDGET_MS = 3000;
+/**
+ * The longest that git's calls for one look at the project, or for the note of a commit, take together. Even when git
+ * hangs, a hook then answers well inside its 10-second timeout and is not killed.
+ */
+export const GIT_BUDGET_MS = 3000;
 // The space-separated fields before the path in each porcelain v2 record kind; a path may hold spaces.
 const FIELDS_BEFORE_PATH: Readonly<Record<string, number>> = { '1': 8, '2': 9, u: 10, '?': 1, '!': 1 };
 
@@ -70,8 +72,11 @@ export function parseStatus(stdout: string, prefix: string): ProjectStatus {
  * Undefined when git cannot say within 3 seconds: no git, no repository, or a failure.
  * Also undefined when the repository's own config could make status run or fetch something: {@link unsafeForStatus}.
  */
-export function projectStatus(projectDir: string, untracked: boolean): ProjectStatus | undefined {
-  const git = gitRunner(projectDir, GIT_BUDGET_MS);
+export function projectStatus(
+  projectDir: string,
+  untracked: boolean,
+  git = gitRunner(projectDir, GIT_BUDGET_MS),
+): ProjectStatus | undefined {
   const prefix = git?.(['rev-parse', '--show-prefix']);
   if (git === undefined || prefix?.status !== 0 || unsafeForStatus(git) !== false) return undefined;
   const files = untracked ? 'normal' : 'no';

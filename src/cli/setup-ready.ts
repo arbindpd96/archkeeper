@@ -4,24 +4,25 @@ import { CODE_INTELLIGENCE, pluginInstallLine } from '../core/code-intelligence.
 import { npxLine } from '../core/command-words.js';
 import type { ComposeTool } from '../core/compose-schema.js';
 import { lockFilePath } from '../core/lock.js';
+import { stackNames, STACKS } from '../core/schema-parts.js';
 import type { ApplyResult } from './apply.js';
 import type { GitState } from './git-state.js';
 import { toolsLeft } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import { startCommand } from './init-report.js';
 import type { InitRun } from './init-run.js';
-import { nextSteps, type Step } from './look/blocks.js';
-import { beside, type Content, fold, toned } from './look/lines.js';
+import { stepTexts } from './init-stop-check.js';
+import { nextSteps, point, type Step } from './look/blocks.js';
+import { fold, toned } from './look/lines.js';
 import { building } from './look/motion.js';
-import { type Theme, within } from './look/theme.js';
+import type { Theme } from './look/theme.js';
 import { numberedSteps } from './plan-lines.js';
 import type { Planned } from './run.js';
+import { backupLine } from './screen.js';
 import { writingGate } from './setup-screens.js';
 import { besideYours } from './updated-screen.js';
 
-const POINT = 2;
 const BUILD_FIRST = 'Build your first feature: type in Claude Code';
-const LANGUAGES = ['Python', 'TypeScript and JavaScript'];
 
 /** What is left to do and to know once setup has written its files. */
 export interface Ready {
@@ -38,16 +39,6 @@ export interface Ready {
   readonly namesExtras: boolean;
 }
 
-/** One point of a list, each of its texts from a line of its own. */
-function point(theme: Theme, ...texts: readonly Content[]): string[] {
-  const room = within(theme, theme.width - POINT);
-  return beside(
-    theme.signs.note,
-    POINT,
-    texts.flatMap((text) => fold(room, text)),
-  );
-}
-
 function toolLines(theme: Theme, { name, commands, warning }: ComposeTool): string[] {
   const typed = commands.map((command) => toned('command', command));
   return point(theme, `Add ${name}:`, ...typed, ...(warning === undefined ? [] : [warning]));
@@ -59,16 +50,21 @@ export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][
   return [
     ...besideYours(theme, sidecars, brand),
     nextSteps(theme, steps),
-    more.flatMap((text) => point(theme, text)),
+    more.flatMap((text) => point(theme, ...stepTexts(text))),
     ...tools.map((tool) => toolLines(theme, tool)),
-    backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)]),
-    namesExtras ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`)) : [],
+    [
+      ...backupLine(theme, backup),
+      ...(namesExtras
+        ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`))
+        : []),
+    ],
   ];
 }
 
 /** What `setup --help` says about the extras, which setup's last screen only points to. */
 export function extrasHelp(): string {
-  const plugins = CODE_INTELLIGENCE.filter(({ language }) => LANGUAGES.includes(language));
+  const languages = STACKS.map((name) => stackNames([name]));
+  const plugins = CODE_INTELLIGENCE.filter(({ language }) => languages.includes(language));
   return [
     '',
     'Extras for later, to type in Claude Code:',

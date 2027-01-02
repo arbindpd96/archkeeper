@@ -255,10 +255,14 @@ describe('runs left out in one arm', () => {
     const open = verdictOn(killed('with', 3));
     expect(open.met).toBe(false);
     expect(reportText(open)).toContain(
-      'decision-recall: NO VERDICT\n  No verdict: more than 2 runs of an arm',
+      'Follow an earlier decision (decision-recall): NO RESULT\n  No result: more than 2 runs of an arm',
     );
-    expect(reportText(open)).toContain('Better: reuse. Worse: none. No verdict: decision-recall.');
-    expect(chartSvg(open)).toContain('>NO VERDICT</text>');
-    expect(chartSvg(open)).toContain('1 better, 0 worse, 2 no difference, 1 no verdict</text>');
+    expect(reportText(open)).toContain('Better: reuse. Worse: none. No result: decision-recall.');
+    expect(chartSvg(open)).toContain('class="badge">No result</text>');
+    expect(chartSvg(open)).toContain('>Too many runs did not count, so this decides nothing.</text>');
+    expect(chartSvg(open)).toContain('>Runs that do not count: 3 with, 0 without.</text>');
+    expect(chartSvg(open)).toContain(
+      'Better in 1 of 4 tasks, worse in 0, no clear difference in 2, no result in 1</title>',
+    );
   });
 });

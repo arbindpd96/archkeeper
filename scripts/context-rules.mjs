@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { importsOf } from './markdown-imports.mjs';
@@ -106,6 +107,16 @@ function skillChars(root) {
 function agentChars(folder) {
   if (folder === undefined) return 0;
   return descriptionChars(markdownFiles(folder).map((file) => readText(file) ?? ''));
+}
+
+/** Characters that the built session-start at `hook` really says when a session starts in the project at `root`. */
+export function sessionStartChars(root, hook) {
+  const output = execFileSync(process.execPath, [hook], {
+    input: JSON.stringify({ source: 'startup' }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+    encoding: 'utf8',
+  });
+  return JSON.parse(output).hookSpecificOutput.additionalContext.length;
 }
 
 /**

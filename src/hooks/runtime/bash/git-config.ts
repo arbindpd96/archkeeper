@@ -11,8 +11,6 @@ const RUNS_PROGRAM = ask(
 const GIT_ALIAS = ask('A git alias can hide what a command runs.');
 
 const HOOKS_PATH_KEY = /core\.hookspath/i;
-const ALIAS_KEY = /^alias\./i;
-const CLEAN_UNGUARDED = /^clean\.requireforce$/i;
 
 // Keys that change only what git records, shows or how it merges, and never name a program to run.
 const SAFE_KEYS: ReadonlySet<string> = wordSet(`
@@ -21,7 +19,6 @@ const SAFE_KEYS: ReadonlySet<string> = wordSet(`
   pull.rebase pull.ff merge.ff push.default push.autosetupremote fetch.prune log.decorate diff.renames
   status.showuntrackedfiles rebase.autostash gc.auto
 `);
-const SAFE_SECTION = /^(?:color|advice)\./;
 // A pager or editor that runs nothing else: `GIT_PAGER=cat git log`, `GIT_EDITOR=true git rebase --continue`.
 const PAGERS = wordSet('core.pager GIT_PAGER');
 const EDITORS = wordSet('core.editor sequence.editor GIT_EDITOR GIT_SEQUENCE_EDITOR');
@@ -53,7 +50,7 @@ function isSafeProgram(name: string, value: string | null | undefined): boolean 
 /** Tells whether git may run a program because of this config entry, unless its key is on the safe allowlist. */
 function mayRunProgram({ key, value }: ConfigEntry): boolean {
   const lower = key.toLowerCase();
-  return !SAFE_KEYS.has(lower) && !SAFE_SECTION.test(lower) && !isSafeProgram(lower, value);
+  return !SAFE_KEYS.has(lower) && !/^(?:color|advice)\./.test(lower) && !isSafeProgram(lower, value);
 }
 
 /**
@@ -67,10 +64,10 @@ export function configVerdict(
 ): Verdict | null {
   const keys = entries.map(({ key }) => key);
   if (context.options.blockNoVerify && keys.some((key) => HOOKS_PATH_KEY.test(key))) return HOOKS_PATH;
-  if (keys.some((key) => ALIAS_KEY.test(key))) return GIT_ALIAS;
+  if (keys.some((key) => /^alias\./i.test(key))) return GIT_ALIAS;
   if (keys.some(hasExpansion)) return UNCHECKED;
   const cleaning = subcommand === 'clean' || subcommand === 'config';
-  if (cleaning && keys.some((key) => CLEAN_UNGUARDED.test(key))) return DISCARDS_WORK;
+  if (cleaning && keys.some((key) => /^clean\.requireforce$/i.test(key))) return DISCARDS_WORK;
   return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
 }
 

@@ -8,7 +8,6 @@ import { BRAND } from '../src/core/brand.js';
 import { commitFiles, fixtureCopy, git, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
 import { agreeTo } from './hook-helpers.js';
 import { moduleEntries, renderedKit, runInit } from './init-helpers.js';
-import { TEST_BRAND } from './kit-fixtures.js';
 
 const catalog = readKit(REPO_ROOT);
 const manifest = catalog.modules.get('stop-check')?.manifest;
@@ -25,11 +24,10 @@ interface Settings {
 }
 
 describe('the stop-check module (#38, ADR-0015)', () => {
-  it('is in the full preset only and registers its Stop hook with a 600-second timeout', () => {
+  it('is in the full preset only and leaves its hook to the module turn', () => {
     expect(manifest?.presets).toEqual(['full']);
-    expect(
-      manifest?.hooks.map(({ event, matcher, script, timeout }) => [event, matcher, script, timeout]),
-    ).toEqual([['Stop', undefined, 'dist/hooks/stop-check.mjs', 600]]);
+    expect(manifest?.requires).toEqual(['base', 'turn']);
+    expect(manifest?.hooks).toEqual([]);
   });
 
   it('runs nothing until checks.stop is set: the command starts empty, the timeout at 300 seconds', () => {
@@ -44,19 +42,17 @@ describe('the stop-check module (#38, ADR-0015)', () => {
     ]);
   });
 
-  it('writes its bundle and its registration only, and no AGENTS.md block', () => {
-    expect(moduleEntries(renderedKit(['base', 'stop-check']), 'stop-check')).toEqual([
-      [`${TEST_BRAND.hookDir}/stop-check.mjs`, 'owned', ''],
-      ['.claude/settings.json', 'json', ''],
-    ]);
+  it('writes nothing of its own, and no AGENTS.md block', () => {
+    expect(moduleEntries(renderedKit(['base', 'stop-check']), 'stop-check')).toEqual([]);
   });
 });
 
 describe('the installed stop-check hook, run as Claude Code runs it', () => {
   it('is the real bundle, under a path with a space, and blocks once with what the failing command printed', async () => {
     const { dir } = fixtureCopy('py-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'full'], { catalog })).code).toBe(0);
-    // The real bundle reads the real brand's config, and init tests write the test brand's.
+    // The real bundle reads the real brand's config and lock.
+    const setup = { catalog, brand: BRAND };
+    expect((await runInit(dir, ['--yes', '--preset', 'full'], setup)).code).toBe(0);
     const options = { 'stop-check': { 'checks.stop': ['checker', '-q'] } };
     writeFiles(dir, {
       [`${BRAND.stateDir}/config.json`]: JSON.stringify({ preset: 'full', options }),
@@ -69,7 +65,7 @@ describe('the installed stop-check hook, run as Claude Code runs it', () => {
     writeFiles(dir, { 'src/py_app/__init__.py': 'def greet(name):\n    return f"Hi, {name}!"\n' });
     const settings = parse(readFileSync(path.join(dir, '.claude/settings.json'), 'utf8')) as Settings;
     const handler = settings.hooks.Stop.flatMap((group) => group.hooks).find((entry) =>
-      entry.args[0]?.endsWith('/stop-check.mjs'),
+      entry.args[0]?.endsWith('/turn-checks.mjs'),
     );
     expect(handler).toMatchObject({ command: 'node', timeout: 600 });
     const args = (handler?.args ?? []).map((arg) => arg.replace('${CLAUDE_PROJECT_DIR}', dir));

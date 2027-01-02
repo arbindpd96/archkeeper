@@ -104,8 +104,8 @@ export function updateFindings(install: Install, pending: Pending, brand: Brand)
     version === running ? '' : `version ${shown(version)} wrote this install, and this is ${running}; `;
   const what =
     listed.length === 0
-      ? 'only the kit’s own records'
-      : `${String(listed.length)} ${listed.length === 1 ? 'path' : 'paths'}: ${named(listed)}`;
+      ? 'only our own records'
+      : `${String(listed.length)} ${listed.length === 1 ? 'file' : 'files'}: ${named(listed)}`;
   const first = lacksHook ? 'first put back each hook that is gone, as INS-08 says; then ' : '';
   return [
     {
@@ -114,7 +114,7 @@ export function updateFindings(install: Install, pending: Pending, brand: Brand)
       file: lockFilePath(brand),
       line: null,
       problem: `${older}${oldFormats(install, pending, brand)}update would change ${what}.`,
-      why: 'the kit, its config or the project changed since the last update, or someone changed the kit’s text and the lock.',
+      why: 'our texts, the config or the project changed since the last update, or someone changed what we wrote and the lock.',
       fix: `${first}run ${UPDATE} --dry-run to see the changes, then ${UPDATE}.`,
     },
   ];

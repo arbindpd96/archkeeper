@@ -45,8 +45,11 @@ export const lineOf = (overrides: Partial<ResultLine> = {}): ResultLine => ({
   ended: 'success',
   costUsd: 0.25,
   tokens: { input: 100, output: 200, cacheRead: 3000, cacheCreation: 700 },
+  durationMs: 120_000,
   model: 'test-model',
   claudeVersion: '9.9.9',
+  kit: '1.2.3',
+  kitIntegrity: 'sha512-made-up',
   commit: 'c0ffee1234567890',
   ...overrides,
 });

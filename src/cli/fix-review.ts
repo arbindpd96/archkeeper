@@ -34,13 +34,15 @@ export function canAskPerson({ interactive }: CliContext): boolean {
 /** Ends `command` where {@link canAskPerson} is false, and says where to run it instead. */
 export function refuseToAsk(command: string): never {
   const isAgent = isAgentShell();
+  const line = `${npxLine()} ${command}`;
   throw new UsageError({
     file: command,
     location: '',
     problem: isAgent
       ? 'asks a person, and this shell belongs to a coding agent; nothing was changed'
       : 'asks a person, and there is no terminal to ask on; nothing was changed',
-    hint: `run ${npxLine()} ${command} in your own terminal`,
+    hint: `run ${line} in your own terminal`,
+    run: [line],
   });
 }
 
@@ -117,7 +119,7 @@ export function sayApplied(
   { backup = '', warnings }: ApplyResult,
 ): void {
   report.say(`Changed: ${[...files].map(quoted).join(', ')}`);
-  report.say(`The files as they were are in ${escapeUnprintable(backup)}.`);
+  report.say(`Backup: ${escapeUnprintable(backup)}`);
   report.say(RESTART_STEP);
   for (const warning of warnings) report.warn(warning);
 }

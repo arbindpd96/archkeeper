@@ -8,12 +8,6 @@
   "files": [
     { "to": "CLAUDE.md", "strategy": "blocks", "target": "project" },
     { "to": "AGENTS.md", "strategy": "blocks", "target": "project" },
-    {
-      "to": "GEMINI.md",
-      "strategy": "blocks",
-      "target": "project",
-      "when": { "options": { "geminiCli": true } }
-    },
     { "to": ".gitignore", "strategy": "blocks", "target": "project" },
     {
       "to": ".prettierignore",
@@ -26,7 +20,6 @@
     { "file": "CLAUDE.md", "id": "agents-import", "template": "claude-import.md" },
     { "file": "CLAUDE.md", "id": "claude-code", "template": "claude-code.md" },
     { "file": "AGENTS.md", "id": "agent-rules", "template": "agents.md" },
-    { "file": "GEMINI.md", "id": "agents-import", "template": "gemini-import.md" },
     { "file": ".prettierignore", "id": "kit-files", "template": "prettierignore.txt" }
   ],
   "gitignore": [
@@ -34,15 +27,9 @@
     ".claude/settings.local.json",
     ".claude/agent-memory/",
     ".claude/agent-memory-local/",
+    ".claude/worktrees/",
     "{{brand.stateDir}}/local/",
     ".*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp"
   ],
-  "options": {
-    "geminiCli": {
-      "type": "boolean",
-      "default": false,
-      "description": "Write a GEMINI.md that imports AGENTS.md, which Gemini CLI does not read by default. setup --agents sets it."
-    }
-  },
   "demo": { "tape": "setup", "section": "Quick start" }
 }

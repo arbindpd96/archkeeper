@@ -1,10 +1,9 @@
 owned        .claude/hooks/acmekit/format-on-edit.mjs
 owned        .claude/hooks/acmekit/guard-bash.mjs
 owned        .claude/hooks/acmekit/guard-secrets.mjs
-owned        .claude/hooks/acmekit/memory-stop.mjs
 owned        .claude/hooks/acmekit/pre-compact.mjs
-owned        .claude/hooks/acmekit/proof-stop.mjs
 owned        .claude/hooks/acmekit/session-start.mjs
+owned        .claude/hooks/acmekit/turn-checks.mjs
 owned        .claude/rules/acmekit/javascript.md
 owned        .claude/rules/acmekit/python.md
 owned        .claude/rules/acmekit/typescript.md

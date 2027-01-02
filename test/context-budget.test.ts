@@ -1,8 +1,10 @@
 import { chmodSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import counts from '../benchmarks/numbers/context-counts.json' with { type: 'json' };
 import budgets from '../budgets.json' with { type: 'json' };
-import { alwaysOnContext, importsOf } from '../scripts/context-rules.mjs';
+import { alwaysOnContext, importsOf, sessionStartChars } from '../scripts/context-rules.mjs';
+import { presetLine } from '../src/cli/plan-lines.js';
 import { BRAND } from '../src/core/brand.js';
 import { fixtureCopy, REPO_ROOT, runScript, tempDir, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
@@ -129,6 +131,15 @@ describe('the always-on context budget (ADR-0017)', () => {
     },
   );
 
+  it('says for every preset what Claude Code itself counted in a new project, and never the limit', () => {
+    const wanted = Object.entries(counts.new).map(([name, tokens]) => {
+      const rounded = (Math.round(tokens / 100) * 100).toLocaleString('en-US');
+      return `Preset: ${name} (about ${rounded} tokens at every start, more when your notes grow)`;
+    });
+    expect(KIT.presets.map(({ name }) => presetLine(name))).toEqual(wanted);
+    expect(presetLine('other')).toBe('Preset: other');
+  });
+
   it('has a budget for every preset', () => {
     expect(KIT.presets.map((preset) => typeof BUDGETS.get(preset.name))).not.toContain('undefined');
   });
@@ -163,6 +174,16 @@ describe('the always-on context budget (ADR-0017)', () => {
       expect(alwaysOnContext(dir, injected, AGENTS).tokens).toBeLessThanOrEqual(BUDGETS.get(name) ?? 0);
     },
   );
+
+  it('counts what the built session-start really says in a project, not its cap', () => {
+    const hook = path.join(REPO_ROOT, 'dist/hooks/session-start.mjs');
+    const dir = tempDir();
+    writeFiles(dir, { 'docs/features/login/MEMORY.md': memoryText({ next: 'Short.' }) });
+    const short = sessionStartChars(dir, hook);
+    writeFiles(dir, { 'docs/features/login/MEMORY.md': memoryText({ next: 'Short, and 11.' }) });
+    expect(sessionStartChars(dir, hook) - short).toBe(', and 11'.length);
+    expect(short).toBeLessThan(1_200);
+  });
 
   it('is checked on the built CLI by scripts/context-budget.mjs, which needs a build first', () => {
     const result = runScript('scripts/context-budget.mjs', { cwd: tempDir() });

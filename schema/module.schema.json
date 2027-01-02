@@ -47,7 +47,7 @@
 }
 },
 "when": {
-"description": "Render only when the project stack is one of `stack`, detection found one of `tools` for the stacks in effect, and every listed option of this module has its value.",
+"description": "Add the module only when the project stack is one of `stack` or a source file that git lists is in one of those languages, detection found one of `tools` for the stacks in effect, and every listed option has its value.",
 "type": "object",
 "properties": {
 "stack": {
@@ -80,6 +80,11 @@
 "pytest"
 ]
 }
+},
+"languageFormatters": {
+"description": "A formatter from a language file, such as gofmt, counts as one of `tools` too.",
+"type": "boolean",
+"const": true
 },
 "options": {
 "type": "object",
@@ -155,6 +160,11 @@
 "pytest"
 ]
 }
+},
+"languageFormatters": {
+"description": "A formatter from a language file, such as gofmt, counts as one of `tools` too.",
+"type": "boolean",
+"const": true
 },
 "options": {
 "type": "object",
@@ -234,6 +244,11 @@
 ]
 }
 },
+"languageFormatters": {
+"description": "A formatter from a language file, such as gofmt, counts as one of `tools` too.",
+"type": "boolean",
+"const": true
+},
 "options": {
 "type": "object",
 "propertyNames": {
@@ -311,6 +326,11 @@
 "pytest"
 ]
 }
+},
+"languageFormatters": {
+"description": "A formatter from a language file, such as gofmt, counts as one of `tools` too.",
+"type": "boolean",
+"const": true
 },
 "options": {
 "type": "object",
@@ -391,6 +411,11 @@
 "pytest"
 ]
 }
+},
+"languageFormatters": {
+"description": "A formatter from a language file, such as gofmt, counts as one of `tools` too.",
+"type": "boolean",
+"const": true
 },
 "options": {
 "type": "object",
@@ -546,6 +571,11 @@
 ]
 }
 },
+"languageFormatters": {
+"description": "A formatter from a language file, such as gofmt, counts as one of `tools` too.",
+"type": "boolean",
+"const": true
+},
 "options": {
 "type": "object",
 "propertyNames": {
@@ -584,7 +614,7 @@
 "type": "string",
 "enum": [
 "PreToolUse",
-"PostToolUse"
+"PostToolUseFailure"
 ]
 },
 "matcher": {
@@ -606,6 +636,46 @@
 "if": {
 "type": "string",
 "pattern": "^[A-Za-z][\\w-]*(?:\\(.+\\))?$"
+}
+},
+"required": [
+"event",
+"script",
+"timeout"
+],
+"additionalProperties": false
+},
+{
+"type": "object",
+"properties": {
+"event": {
+"type": "string",
+"const": "PostToolUse"
+},
+"matcher": {
+"type": "string",
+"minLength": 1
+},
+"script": {
+"type": "string",
+"pattern": "^dist\\/hooks\\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.mjs$"
+},
+"timeout": {
+"type": "integer",
+"minimum": 1,
+"maximum": 600
+},
+"once": {
+"not": {}
+},
+"if": {
+"type": "string",
+"pattern": "^[A-Za-z][\\w-]*(?:\\(.+\\))?$"
+},
+"async": {
+"description": "Run in the background: Claude goes on at once. Only for a hook that stops nothing and tells Claude nothing.",
+"type": "boolean",
+"const": true
 }
 },
 "required": [

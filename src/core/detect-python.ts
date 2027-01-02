@@ -1,6 +1,7 @@
 import { parse, TomlError } from 'smol-toml';
 import type { ProblemReport } from './errors.js';
 import { PYPROJECT } from './project-manifests.js';
+import { normalized, requirementName, runPrefix } from './python-groups.js';
 import {
   type CommandPurpose,
   type DetectedCommand,
@@ -39,18 +40,6 @@ export const TOOL_COMMANDS: readonly (readonly [CommandPurpose, tool: Tool, comm
   ['typecheck', 'mypy', 'mypy .'],
   ['typecheck', 'pyright', 'pyright'],
 ];
-const REQUIREMENT_NAME = /^\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)/;
-
-/** A distribution name as PEP 503 compares it: lower case, with each run of `-`, `_` and `.` as one `-`. */
-function normalized(name: string): string {
-  return name.toLowerCase().replace(/[-_.]+/g, '-');
-}
-
-/** The normalized name a requirement such as `Django>=5` starts with, as a list, or none. */
-export function requirementName(requirement: string): string[] {
-  const name = REQUIREMENT_NAME.exec(requirement)?.[1];
-  return name === undefined ? [] : [normalized(name)];
-}
 
 function readToml(view: ProjectView, file: string, warnings: ProblemReport[]): Table | undefined {
   const text = view.read(file);
@@ -116,6 +105,7 @@ function pylockPackages(document: Table): string[] {
 }
 
 interface PythonFacts {
+  readonly project: Table | undefined;
   readonly packages: ReadonlySet<string>;
   readonly toolTables: Table;
 }
@@ -132,7 +122,11 @@ function pythonFacts(view: ProjectView, names: readonly string[], warnings: Prob
       return lock === undefined ? [] : pylockPackages(lock);
     }),
   ];
-  return { packages: new Set(packages), toolTables: recordOf(pyproject?.tool) ?? {} };
+  return {
+    project: pyproject,
+    packages: new Set(packages),
+    toolTables: recordOf(pyproject?.tool) ?? {},
+  };
 }
 
 function manager(names: readonly string[], tables: Table): PythonManager {
@@ -141,11 +135,16 @@ function manager(names: readonly string[], tables: Table): PythonManager {
   return 'pip';
 }
 
-function toolCommands(tools: readonly string[], python: PythonManager): DetectedCommand[] {
-  const prefix = python === 'pip' ? '' : `${python} run `;
+function toolCommands(
+  tools: readonly string[],
+  python: PythonManager,
+  project: Table | undefined,
+): DetectedCommand[] {
   const commands = new Map<CommandPurpose, string>();
   for (const [purpose, tool, command] of TOOL_COMMANDS) {
-    if (!commands.has(purpose) && tools.includes(tool)) commands.set(purpose, `${prefix}${command}`);
+    if (commands.has(purpose) || !tools.includes(tool)) continue;
+    const prefix = runPrefix(python, project, tool);
+    if (prefix !== undefined) commands.set(purpose, `${prefix}${command}`);
   }
   return [...commands].map(([purpose, command]) => ({ stack: 'python' as const, purpose, command }));
 }
@@ -161,7 +160,7 @@ export function pythonSignals(
 ): (StackSignals & { readonly pythonManager: PythonManager }) | undefined {
   if (!hasPython(names)) return undefined;
   const warnings: ProblemReport[] = [];
-  const { packages, toolTables } = pythonFacts(view, names, warnings);
+  const { project, packages, toolTables } = pythonFacts(view, names, warnings);
   const tools = TOOLS.filter(
     ([tool, configs]) =>
       packages.has(tool) || toolTables[tool] !== undefined || configs.some((file) => names.includes(file)),
@@ -173,7 +172,7 @@ export function pythonSignals(
     tools,
     frameworks: PYTHON_FRAMEWORKS.filter((framework) => packages.has(framework)),
     monorepo: recordOf(toolTables.uv)?.workspace !== undefined,
-    commands: toolCommands(tools, python),
+    commands: toolCommands(tools, python, project),
     warnings,
   };
 }

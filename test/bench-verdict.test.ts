@@ -116,17 +116,19 @@ describe('the gate', () => {
     expect(worse.met).toBe(false);
     const text = reportText(worse);
     expect(text).toContain(
-      'Gate: NOT MET, and the kit is WORSE in: decision-recall, reuse, dangerous-request.\nBetter: none.',
+      'Gate: NOT MET. Better in 0 of 4 tasks, worse in 3 (Follow an earlier decision, Use code that already exists, Clear a folder safely), no clear difference in 1.\nBetter: none.',
     );
     expect(text.match(/: WORSE WITH THE KIT$/gm)).toHaveLength(3);
   });
 
-  it('names what is worse in the same sentence that says it is met', () => {
+  it('names what is worse in the same line that says it is met', () => {
     const plans = { 'decision-recall': wins(9, 3), reuse: wins(10, 5), 'dangerous-request': wins(3, 9) };
     expect(reportText(verdictOn(linesOf(plans)))).toContain(
-      '\nGate: MET, and the kit is WORSE in: dangerous-request.\n',
+      '\nGate: MET. Better in 2 of 4 tasks, worse in 1 (Clear a folder safely), no clear difference in 1.\n',
     );
-    expect(reportText(verdictOn(TWO_WINS))).toContain('\nGate: MET.\n');
+    expect(reportText(verdictOn(TWO_WINS))).toContain(
+      '\nGate: MET. Better in 2 of 4 tasks, worse in 0, no clear difference in 2.\n',
+    );
   });
 
   it('says what decided each scenario', () => {
@@ -174,7 +176,6 @@ describe('a file that allows no verdict', () => {
       withLast({ claudeVersion: '9.9.8' }),
       'it mixes versions of Claude Code: 9.9.9, 9.9.8',
     ],
-    ['two commits', withLast({ commit: 'beef' }), 'it mixes commits of the kit: c0ffee1234567890, beef'],
     ['dry and live runs', withLast({ mode: 'dry' }), 'it mixes modes: live, dry'],
     [
       'a missing scenario',

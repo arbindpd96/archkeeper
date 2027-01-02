@@ -182,6 +182,28 @@ describe('a file the kit no longer writes', () => {
   it('is never deleted through a symlink', () => {
     expect(dropped({ state: { kind: 'symlink' }, ownable: true }).content).toBeUndefined();
   });
+
+  it.each([
+    ['one the user changed', owned(contentHash(OLD), contentHash(NEW)), owned(contentHash(OLD))],
+    ['one the kit never wrote, which then leaves the lock', owned(null, contentHash(NEW)), undefined],
+  ])('takes its unedited sidecar along, and keeps %s', (_name, lock, after) => {
+    const outcome = dropped({ state: file(MINE), sidecar: file(NEW), lock, ownable: true });
+    expect(outcome.content).toBeUndefined();
+    expect(outcome.sidecar).toBeNull();
+    expect(outcome.file).toEqual(after);
+    expect(outcome.ops.at(-1)).toMatchObject({ kind: 'delete', path: `${PATH}.acmekit-new` });
+  });
+
+  it('leaves a sidecar the user edited, or beside a path no module could own', () => {
+    const lock = owned(null, contentHash(NEW));
+    const edited = dropped({ state: file(MINE), sidecar: file('edited'), lock, ownable: true });
+    const foreign = dropped({ state: file(MINE), sidecar: file(NEW), lock, ownable: false });
+    for (const outcome of [edited, foreign]) {
+      expect(outcome.sidecar).toBeUndefined();
+      expect(outcome.file).toEqual(lock);
+    }
+    expect(edited.ops[0]?.reason).toBe('the kit never wrote it, so it stays');
+  });
 });
 
 describe('the create-only strategy', () => {

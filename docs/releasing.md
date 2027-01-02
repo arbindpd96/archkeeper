@@ -20,9 +20,28 @@ From the announcement on, the live acceptance is the maintainer's again, and so 
    npm run build:plugin
    ```
 
-   `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. Neither step needs a token: the changelog names the commit that added each changeset. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Do the live check on that commit, then merge the PR like any other: until the public announcement an agent's short check of what changed, with its result in the PR, and from then on the [live acceptance](testing/live-acceptance.md) with its list ticked.
+   `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. Neither step needs a token: the changelog names the commit that added each changeset.
 
    `build:plugin` writes `plugin/` and `.claude-plugin/` (ADR-0016). Run it after `version-packages`, since the plugin's manifest holds the version, and not at all for a prerelease. `main` is the plugin's only channel: once the release is merged, users get the new plugin when they run `claude plugin marketplace update archkeeper` and `claude plugin update archkeeper@archkeeper --scope project` (or the scope they installed it in), or by themselves if they turned on auto-update for this marketplace, which is off by default. The `Claude Code plugin` job fails a final release whose plugin differs from the build or was not validated by Claude Code, a new final version without its `chore(release): vX.Y.Z` commit, and any other pull request that changes these two folders, a prerelease's included. The plugin's first commit is the first final release after v0.3 M1.
+
+   For a final release that is no patch, measure [the numbers in the README](../benchmarks/README.md#the-numbers-in-the-readme) now, after `dogfood`, which builds what they measure. Run `npm run context` first: if it asks for a new count of the tokens, make that before you go on, since `npm run numbers` says so only at its end, and then has to run again:
+
+   ```sh
+   npm run numbers -- --public --out benchmarks/results/numbers.json
+   node scripts/readme-benchmark.mjs --write
+   ```
+
+   It took about 20 minutes on a Mac. The first minute measures times, so let nothing else run then. Look at the version and the day above the table: no check of the pull request notices when this step was left out.
+
+   Review `CHANGELOG.md` and commit `chore(release): vX.Y.Z`. Then compare its author with that of the release before. Both lines must be the same:
+
+   ```sh
+   git log -2 --grep='^chore(release): v' --format='%an <%ae>'
+   ```
+
+   A new clone takes the name that git has for the whole computer. If they differ, set `user.name` and `user.email` in the clone and make the commit again, before you push.
+
+   Open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Do the live check on that commit, then merge the PR like any other: until the public announcement an agent's short check of what changed, with its result in the PR, and from then on the [live acceptance](testing/live-acceptance.md) with its list ticked.
 
 3. **Tag and push.** On `main` at the release commit. If `benchmarks/agent-commands/result.json` holds a count for this version, compare the guard first:
 
@@ -39,7 +58,15 @@ From the announcement on, the live acceptance is the maintainer's again, and so 
    git push origin vX.Y.Z
    ```
 
-4. **Approve.** Do steps 3 and 4 soon after the merge: from the merge on, people can get the new plugin, whose commands start exactly this version, and they fail until npm has it. Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, that the tagged commit is on `main`, and, for a final release, that the plugin in it matches its build. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless its tarball is the same byte for byte. If it fails, compare the Node.js versions in both logs. Re-run all jobs only when they differ. Otherwise release nothing until you know why; if the version is already on npm, follow [Rollback](#rollback). The update job, also with no secret, sets projects up with the version npm tags `latest`, edits them as a user would, updates them with the new tarball, and stops the release if a byte of the user's is lost. When `latest` is the `0.0.1` placeholder, the version being released, or newer, it takes the last stable release before this one in `CHANGELOG.md` and says so in a notice. It passes without a test only when there is none. If that release never reached npm, or is too broken to update from, the job fails: add its version to `UNTESTABLE` in `scripts/previous-release.mjs` with a pull request. It tests that one step, on ubuntu: to test an update that skips a version, see [Updates that skip a version](#updates-that-skip-a-version). The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. Take the shasum and the commands only from the summary of the job **Stage on npm**: other jobs run code that could write on the same page. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
+4. **Approve.** Do steps 3 and 4 soon after the merge: from the merge on, people can get the new plugin, whose commands start exactly this version, and they fail until npm has it. Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, that the tagged commit is on `main`, and, for a final release, that the plugin in it matches its build. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless its tarball is the same byte for byte. If it fails, compare the Node.js versions in both logs. Re-run all jobs only when they differ. Otherwise release nothing until you know why; if the version is already on npm, follow [Rollback](#rollback). The update job, also with no secret, sets projects up with the version npm tags `latest`, edits them as a user would, updates them with the new tarball, and stops the release if a byte of the user's is lost. When `latest` is the `0.0.1` placeholder, the version being released, or newer, it takes the last stable release before this one in `CHANGELOG.md` and says so in a notice. It passes without a test only when there is none. If that release never reached npm, or is too broken to update from, the job fails: add its version to `UNTESTABLE` in `scripts/previous-release.mjs` with a pull request. It tests that one step, on ubuntu: to test an update that skips a version, see [Updates that skip a version](#updates-that-skip-a-version). The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. Take the shasum and the commands only from the summary of the job **Stage on npm**: other jobs run code that could write on the same page.
+
+   **First the live check, for a final release.** Once the rebuild job has passed, an agent or the maintainer starts the workflow **Live check** from `main` and types the tag. It types the plugin's setup command twice where nobody can answer, and looks whether a file was written. That takes two short calls to Claude with the maintainer's plan, about 1 dollar at most ([note of 2027-01-02](adr/0018-offline-no-telemetry.md#notes)), so it waits for a click that only the maintainer makes:
+
+   > Open the run called "Live check of vX.Y.Z", click **Review deployments**, tick **benchmark**, and click **Approve and deploy**.
+
+   Go on only when the run is green, both lines say `YES`, and its shasum is the one of **Stage on npm**. `NO` means that something was written: do not approve this release. `NOT ANSWERED` means that nobody knows yet: read the reason, and start it again. A prerelease has no plugin of its own, so the check refuses its tag.
+
+   Then, in a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
 
    ```sh
    npm login
@@ -155,7 +182,7 @@ The stage job reads `NPM_STAGE_TOKEN` from the `npm-stage` environment and refus
 - In the repository settings, open **Environments → npm-stage** (the first tag push creates it). Set its deployment rule to allow only tags matching `v*`, and optionally add yourself as a required reviewer.
 - Save the token as an environment secret: `gh secret set NPM_STAGE_TOKEN --env npm-stage --repo arbindpd96/archkeeper`. Do not store it as a repository secret, which every workflow on every branch could read.
 - Add a tag ruleset for `v*` that lets only you create tags and blocks updating and deleting them.
-- When you create the token, open an `owner-action` issue to rotate it, due a week before it expires. To rotate, create a new token, set the secret again, and revoke the old token.
+- When you create the token, put a reminder into your own calendar for a week before it expires. To rotate it, create a new token, set the secret again, and revoke the old token.
 
 ## Rollback
 
@@ -245,6 +272,7 @@ git status --short
 
 - `dogfood` writes in `.claude/`, so it needs a normal terminal, or a clone outside the folder the agent's session runs in.
 - Leave out `build:plugin` as long as no release has shipped the plugin.
+- Leave out the numbers too: the line above the table names the version they belong to.
 - The version must print `FIXED`. If not, another changeset is on `main`: go back to step 5.
 - `git status` may list only the files of the release: `package.json`, `package-lock.json`, `CHANGELOG.md`, and files in `.changeset/`, `.archkeeper/`, `.claude/`, `plugin/` and `.claude-plugin/`, or a kit block in a file such as `AGENTS.md`. Take anything else out first.
 

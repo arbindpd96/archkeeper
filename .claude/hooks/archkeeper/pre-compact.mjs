@@ -3,7 +3,7 @@
 import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
@@ -85,16 +85,6 @@ function noAnswer(note) {
 		note
 	};
 }
-function permission(decision, reason) {
-	return {
-		kind: "done",
-		output: { hookSpecificOutput: {
-			hookEventName: "PreToolUse",
-			permissionDecision: decision,
-			permissionDecisionReason: `${BRAND.displayName} guard: ${reason}`
-		} }
-	};
-}
 function respond(answer, streams) {
 	if (answer.kind === "refuse") {
 		streams.stderr(`${answer.message}\n`);
@@ -114,6 +104,10 @@ var init_io = __esmMin((() => {
 		problem
 	});
 }));
+function openToRead(file) {
+	if (NO_FOLLOW === 0 && lstatSync(file).isSymbolicLink()) throw Object.assign(new Error(`${file} is a symlink`), { code: "ELOOP" });
+	return openSync(file, constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING);
+}
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -144,7 +138,7 @@ function readCapped(descriptor, limit, head) {
 	return buffer.toString("utf8", 0, Math.min(length, limit));
 }
 function readRegularFile(file, maxBytes, head = false) {
-	const descriptor = openSync(file, SAFE_READ);
+	const descriptor = openToRead(file);
 	try {
 		const stats = fstatSync(descriptor);
 		if (!stats.isFile() || stats.size > maxBytes && !head) return null;
@@ -166,16 +160,20 @@ function readProjectFile(projectDir, relative, maxBytes, head = false) {
 		return { problem: "it could not be read" };
 	}
 }
-var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+function projectText(projectDir, relative, maxBytes = 1e6, head = false) {
+	const read = readProjectFile(projectDir, relative, maxBytes, head);
+	return "text" in read ? read.text : void 0;
+}
+var NO_FOLLOW, NON_BLOCKING;
 var init_project = __esmMin((() => {
 	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
 	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
-	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
 init_io();
 init_text();
 init_project();
+const open = () => noAnswer();
 function homeFolder() {
 	try {
 		return homedir();
@@ -183,9 +181,14 @@ function homeFolder() {
 		return "";
 	}
 }
-function tempProject() {
+function inTempProject(sample) {
 	const projectDir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-self-test-`));
-	const remove = () => {
+	try {
+		return sample({
+			projectDir,
+			home: homeFolder()
+		});
+	} finally {
 		try {
 			rmSync(projectDir, {
 				recursive: true,
@@ -194,14 +197,7 @@ function tempProject() {
 		} catch {
 			process.stderr.write(`could not remove the self-test folder ${slashed(projectDir)}\n`);
 		}
-	};
-	return {
-		context: {
-			projectDir,
-			home: homeFolder()
-		},
-		remove
-	};
+	}
 }
 function processIo() {
 	return {
@@ -209,9 +205,10 @@ function processIo() {
 		input: readInput,
 		context: () => ({
 			projectDir: projectDirOf(process.env, process.cwd()),
-			home: homeFolder()
+			home: homeFolder(),
+			startedAt: Math.floor(performance.timeOrigin)
 		}),
-		sampleRun: tempProject,
+		inTempProject,
 		streams: {
 			stdout: (text) => process.stdout.write(text),
 			stderr: (text) => process.stderr.write(text)
@@ -236,18 +233,12 @@ function writeSampleFiles(projectDir, files) {
 		writeFileSync(file, text);
 	}
 }
-function sampleOutcome(hook, sample, io) {
-	const run = io.sampleRun();
-	try {
-		writeSampleFiles(run.context.projectDir, sample.files ?? {});
-		return outcomeOf(hook.answer({ payload: sample.payload }, run.context));
-	} finally {
-		run.remove();
-	}
-}
 function selfTest(name, hook, io) {
 	const failures = hook.samples.flatMap((sample) => {
-		const got = sampleOutcome(hook, sample, io);
+		const got = io.inTempProject((context) => {
+			writeSampleFiles(context.projectDir, sample.files ?? {});
+			return outcomeOf(hook.answer({ payload: sample.payload }, context));
+		});
 		return got === sample.expect ? [] : [`${name}: ${sample.name}: expected ${sample.expect}, got ${got}`];
 	});
 	for (const failure of failures) io.streams.stdout(`FAIL ${failure}\n`);
@@ -256,11 +247,10 @@ function selfTest(name, hook, io) {
 	return failures.length === 0 && hook.samples.length > 0 ? 0 : 1;
 }
 function failure(name, policy, error) {
-	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
-	if (policy === "open") return noAnswer(note);
+	const kind = error instanceof Error ? error.name : typeof error;
 	return {
-		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
-		note
+		...policy(name),
+		note: `${name}: could not do its job (${kind})`
 	};
 }
 async function launch(name, policy, load, io = processIo()) {
@@ -276,15 +266,47 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+function exactHash(data) {
+	return createHash("sha256").update(data).digest("hex");
+}
+var init_hash = __esmMin((() => {
+	init_text();
+}));
+function pause(ms) {
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function withRetry(step) {
+	for (let delay = 10;; delay *= 2) try {
+		return step();
+	} catch (error) {
+		const { code } = error;
+		if (delay > 320 || code !== "EPERM" && code !== "EBUSY") throw error;
+		pause(delay);
+	}
+}
+function removeWithRetry(file) {
+	try {
+		withRetry(() => {
+			rmSync(file, { force: true });
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
+var init_busy_files = __esmMin((() => {}));
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
 function ensureRealFolder(folder, rootReal, create) {
-	const stats = lstatSync(folder, { throwIfNoEntry: false });
+	let stats = lstatSync(folder, { throwIfNoEntry: false });
 	if (stats === void 0) {
 		if (!create) refused(folder, "does not exist");
-		mkdirSync(folder, { mode: PRIVATE_FOLDER });
-		return;
+		mkdirSync(folder, {
+			mode: PRIVATE_FOLDER,
+			recursive: true
+		});
+		stats = lstatSync(folder);
 	}
 	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
@@ -305,15 +327,17 @@ function writeExclusively(file, content, rootReal) {
 		} finally {
 			closeSync(descriptor);
 		}
-		renameSync(temp, file);
+		withRetry(() => {
+			renameSync(temp, file);
+		});
 	} catch (error) {
-		rmSync(temp, { force: true });
+		removeWithRetry(temp);
 		throw error;
 	}
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readSmall(ignore) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -338,10 +362,17 @@ function stateFile(projectDir, name, brand, create) {
 	hasFile(file);
 	return [file, rootReal];
 }
+function placeOf(rootReal, brand) {
+	const local = path.join(rootReal, brand.stateDir, "local");
+	return `${rootReal}\0${String(lstatSync(local, { bigint: true }).ino)}`;
+}
 function writeState(projectDir, name, content, brand = BRAND) {
 	try {
 		const [file, rootReal] = stateFile(projectDir, name, brand, true);
-		writeExclusively(file, content, rootReal);
+		writeExclusively(file, typeof content === "string" ? content : `${JSON.stringify({
+			...content,
+			place: exactHash(placeOf(rootReal, brand))
+		})}\n`, rootReal);
 		return { written: true };
 	} catch (error) {
 		return {
@@ -352,7 +383,7 @@ function writeState(projectDir, name, content, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
+		return readSmall(stateFile(projectDir, name, brand, false)[0]);
 	} catch {
 		return null;
 	}
@@ -364,9 +395,12 @@ function readJsonState(projectDir, name, brand = BRAND) {
 		return;
 	}
 }
-var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
+var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS, readSmall;
 var init_state = __esmMin((() => {
 	init_brand();
+	init_hash();
+	init_text();
+	init_busy_files();
 	init_project();
 	PRIVATE_FOLDER = 448;
 	PRIVATE_FILE = 384;
@@ -375,12 +409,33 @@ var init_state = __esmMin((() => {
 	MAX_STATE_BYTES = 1e6;
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
+	readSmall = (file) => withRetry(() => readRegularFile(file, MAX_STATE_BYTES));
+}));
+function firstMatch(folder, file, pattern) {
+	return pattern.exec(projectText(folder, file, MAX_BYTES, true) ?? "")?.[1];
+}
+function checkedOut(folder) {
+	const git = lstatSync(path.join(folder, ".git"), { throwIfNoEntry: false });
+	const parent = path.dirname(folder);
+	if (git === void 0) return parent === folder ? { isSecond: false } : checkedOut(parent);
+	const isSecond = git.isFile();
+	const named = isSecond ? firstMatch(folder, ".git", GIT_FOLDER) : ".git";
+	if (named === void 0 || git.isSymbolicLink()) return { isSecond: false };
+	return {
+		branch: firstMatch(path.resolve(folder, named), "HEAD", BRANCH),
+		isSecond
+	};
+}
+var GIT_FOLDER, BRANCH, MAX_BYTES;
+var init_checked_out = __esmMin((() => {
+	init_project();
+	GIT_FOLDER = /^gitdir: (?![\\/]{2}|\s)(.+[\\/]worktrees[\\/][^\\/\r\n]+)\s*$/;
+	BRANCH = /^ref: refs\/heads\/([^.\s]\S*)/;
+	MAX_BYTES = 1024;
 }));
 function memoryInProgress(projectDir, name, foundBy) {
-	const file = `${FEATURES}/${name}/MEMORY.md`;
-	const read = readProjectFile(projectDir, file, MAX_MEMORY_BYTES);
-	if (!("text" in read)) return void 0;
-	const text = toLf(read.text);
+	const file = memoryOf(name);
+	const text = toLf(projectText(projectDir, file) ?? "");
 	return IN_PROGRESS.test(text) ? {
 		name,
 		file,
@@ -402,43 +457,58 @@ function isRealFolder(folder) {
 function pointedFeature(projectDir) {
 	const name = readState(projectDir, POINTER_STATE)?.trim();
 	if (name === void 0 || !FEATURE_NAME.test(name)) return void 0;
-	const root = path.join(projectDir, ...FEATURES.split("/"));
+	const root = path.join(projectDir, FEATURES);
 	if (!isRealFolder(root) || !isRealFolder(path.join(root, name))) return void 0;
 	return memoryInProgress(projectDir, name, "pointer");
 }
 function featureFolders(projectDir) {
-	const root = path.join(projectDir, ...FEATURES.split("/"));
+	const root = path.join(projectDir, FEATURES);
 	if (!isRealFolder(root)) return [];
 	return unlessAbsent(() => readdirSync(root), []).filter((name) => FEATURE_NAME.test(name)).sort(compareText).slice(0, MAX_SCANNED_FOLDERS).filter((name) => isRealFolder(path.join(root, name)));
 }
-function saysInProgress(projectDir, name) {
-	const read = readProjectFile(projectDir, `${FEATURES}/${name}/MEMORY.md`, STATUS_BYTES, true);
-	return "text" in read && IN_PROGRESS.test(read.text);
+function inProgressAt(projectDir, name) {
+	const line = IN_PROGRESS.exec(projectText(projectDir, memoryOf(name), STATUS_BYTES, true) ?? "");
+	return line === null ? [] : [{
+		name,
+		branch: line[1]
+	}];
+}
+function scannedFeature(projectDir, found) {
+	const inProgress = found.map(({ name }) => name);
+	const here = checkedOut(projectDir);
+	const mine = found.filter(({ branch }) => branch !== void 0 && branch === here.branch);
+	const branches = new Set(found.flatMap(({ branch }) => branch ?? []));
+	if (mine.length === 0 && found.every(({ branch }) => branch !== void 0) && here.isSecond && here.branch !== void 0) return {
+		inProgress,
+		elsewhere: [...branches]
+	};
+	const [only, another] = mine.length === 0 ? found : mine;
+	if (only === void 0 || another !== void 0) return { inProgress };
+	const memory = memoryInProgress(projectDir, only.name, mine.length === 0 ? "scan" : "branch");
+	return memory === void 0 ? { inProgress: [] } : { memory };
 }
 function activeFeature(projectDir) {
 	const pointed = pointedFeature(projectDir);
 	if (pointed !== void 0) return { memory: pointed };
-	const inProgress = featureFolders(projectDir).filter((name) => saysInProgress(projectDir, name));
-	const [only] = inProgress;
-	if (inProgress.length !== 1 || only === void 0) return { inProgress };
-	const memory = memoryInProgress(projectDir, only, "scan");
-	return memory === void 0 ? { inProgress: [] } : { memory };
+	const found = featureFolders(projectDir).flatMap((name) => inProgressAt(projectDir, name));
+	return found.length === 0 ? { inProgress: [] } : scannedFeature(projectDir, found);
 }
-var POINTER_STATE, POINTER_FILE, FEATURES, FEATURE_NAME, IN_PROGRESS, MAX_MEMORY_BYTES, STATUS_BYTES, MAX_SCANNED_FOLDERS, ABSENT;
+var POINTER_STATE, POINTER_FILE, FEATURES, FEATURE_NAME, IN_PROGRESS, STATUS_BYTES, MAX_SCANNED_FOLDERS, ABSENT, memoryOf;
 var init_active_feature = __esmMin((() => {
 	init_brand();
 	init_text();
 	init_project();
 	init_state();
+	init_checked_out();
 	POINTER_STATE = "active-feature";
 	POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
 	FEATURES = "docs/features";
 	FEATURE_NAME = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.)[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
-	IN_PROGRESS = /^status:[ \t]*in progress\b/im;
-	MAX_MEMORY_BYTES = 1e6;
+	IN_PROGRESS = /^status:[ \t]*in progress\b(?:[^\n]*?[|\n]\s*branch:[ \t]*`?([^\s|`<]{0,99}[^\s|`<,;:.])(?=[,;:.]*(?:[\s|`]|$)))?/im;
 	STATUS_BYTES = 4096;
 	MAX_SCANNED_FOLDERS = 200;
 	ABSENT = new Set(["ENOENT", "ENOTDIR"]);
+	memoryOf = (name) => `${FEATURES}/${name}/MEMORY.md`;
 }));
 function readCompactions(projectDir, brand = BRAND) {
 	const state = readJsonState(projectDir, COMPACTION_STATE, brand);
@@ -646,11 +716,12 @@ function unsafeForStatus(git) {
 	if (config.status === 1) return false;
 	return config.status === 0 ? /^(?:local|worktree)\t/m.test(config.stdout) : void 0;
 }
-var SAFE, CALLER_VARIABLES;
+var SAFE_ARGS, SAFE, CALLER_VARIABLES;
 var init_git = __esmMin((() => {
 	init_project();
 	init_tools();
-	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
+	SAFE_ARGS = "--no-optional-locks -c core.fsmonitor=false";
+	SAFE = SAFE_ARGS.split(" ");
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
 function headerValue(records, header, none) {
@@ -691,8 +762,7 @@ function parseStatus(stdout, prefix) {
 		records
 	};
 }
-function projectStatus(projectDir, untracked) {
-	const git = gitRunner(projectDir, GIT_BUDGET_MS);
+function projectStatus(projectDir, untracked, git = gitRunner(projectDir, GIT_BUDGET_MS)) {
 	const prefix = git?.(["rev-parse", "--show-prefix"]);
 	if (git === void 0 || prefix?.status !== 0 || unsafeForStatus(git) !== false) return void 0;
 	const status = git(`status --porcelain=v2 -z --branch --ignore-submodules=all --untracked-files=${untracked ? "normal" : "no"} -- .`.split(" "));
@@ -843,5 +913,5 @@ Leave out the contents of files and the output of commands: both can be read aga
 		samples: SAMPLES
 	};
 }));
-process.exitCode = await launch("pre-compact", "open", async () => (await Promise.resolve().then(() => (init_pre_compact(), pre_compact_exports))).preCompact);
+process.exitCode = await launch("pre-compact", open, async () => (await Promise.resolve().then(() => (init_pre_compact(), pre_compact_exports))).preCompact);
 export {};

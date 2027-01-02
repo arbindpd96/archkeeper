@@ -29,7 +29,7 @@ export interface InspectFinding extends Pick<DoctorFinding, 'problem' | 'why' | 
   /** Counted from 1, or null when the finding is about no one line. */
   readonly line: number | null;
   readonly text?: ShownText;
-  /** Whether it is a hook of the kit, byte for byte. */
+  /** Whether it is a hook of the kit, or the tools that a skill of the kit allows, byte for byte. */
   readonly kit: boolean;
 }
 

@@ -33,12 +33,12 @@ Would run (1):
 | Would allow                    | Permissions, folders outside the project, and changes to the sandbox                                                                  |
 | Would send                     | Servers on other machines, and variables that redirect traffic or name another account                                                |
 | Not recognised by this version | Settings and files that this version of archkeeper does not know                                                                      |
-| Notes                          | Files for other agents and all other variables, which are only named, and lines with characters no editor shows                       |
+| Notes                          | Files that can start something in an agent it knows, and all other variables, both only named; lines with characters no editor shows  |
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments                                             |
 
 - The quoted text comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. The report says how much is missing: open the file to see the rest.
 - A long list ends at 100 entries. The numbers in the headings count everything, and the report names up to 100 files that hold more and counts the others.
-- "(archkeeper's own, byte for byte)", or "archkeeper's hook, unchanged" in a terminal with `--verbose`, marks a hook that is the same as in the version you run. It is still listed, since it runs too.
+- "(archkeeper's own, byte for byte)", or "archkeeper's own, unchanged" in a terminal with `--verbose`, marks a hook that is the same as in the version you run, and the tools that the `/map` skill may use. They are still listed, since a hook runs too. Without `--verbose`, a terminal shows all of these in one row, "ours", with their number, and leaves them out of the places to look at. A hook or skill of another version never counts as one.
 - It looks for characters no editor shows only in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md` and the Markdown files of `.claude/` that instruct Claude, such as rules, skills, commands and agents. It does not follow their imports: read an imported file yourself.
 
 ## What it does not promise

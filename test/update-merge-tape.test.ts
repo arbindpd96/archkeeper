@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import {
   MAX_TYPED_AND_SLEPT,
   type Played,
@@ -94,14 +94,14 @@ describe('update-merge.tape shows a merge and a conflict resolved, within its fr
 
   it('merges the first edit, marks the second as a conflict, and finds nothing left once it is resolved', async () => {
     const { agents } = await played();
-    const update = await ran(`${BRAND.binName} update --yes`);
+    const update = await ran(npxLine('update', '--yes'));
     expect(update.code).toBe(2);
     expect(update.lines.join('\n')).toMatch(/Conflict +AGENTS\.md: you and the update changed/u);
     const conflict = await ran('grep');
     expect(conflict.lines[0]).toBe('<<<<<<< yours');
     expect(conflict.lines).toContain('- `README.md`');
     expect(conflict.lines.some((line) => line.startsWith('>>>>>>> '))).toBe(true);
-    expect((await ran(`${BRAND.binName} update --check`)).code).toBe(0);
+    expect((await ran(npxLine('update', '--check'))).code).toBe(0);
     for (const kept of ['Never copy it.', '\nAsk Ada first.\n', '\n- `README.md`\n']) {
       expect(agents).toContain(kept);
     }

@@ -6,6 +6,8 @@ export declare const PLUGIN_FILE: string;
 export declare const MARKETPLACE_FILE: string;
 /** The plugin's own README, which says what it runs, sends and fetches. */
 export declare const README_FILE: string;
+/** The icon as the manifest names it, from the plugin's folder: Anthropic's directory shows it in the listing. */
+export declare const ICON_PATH: string;
 /** The plugin's icon, where Claude Code's check for Anthropic's directory looks for it. */
 export declare const ICON_FILE: string;
 

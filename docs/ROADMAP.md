@@ -38,39 +38,39 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 
 ## Phases at a glance
 
-**In a minute (2 January 2027).**
+**In a minute.**
 
-- **What exists.** v0.1, v0.2 and v0.3 are on npm, the last one as 0.3.2. One command sets a project up: notes that carry over between sessions, safety checks, checks of Claude's work, and a safe way to update or remove all of it.
-- **What comes next.** v0.4 makes the start easy. v0.5 checks Claude's "done", saves tokens and helps a team.
+- **What exists.** v0.1 to v0.4 are on npm, the last one as 0.4.0. One command sets a project up: notes that carry over between sessions, safety checks, checks of Claude's work, and a safe way to update or remove all of it. Since v0.4 the start is easy: a start screen, shorter names, and a setup from inside Claude Code.
+- **What comes next.** v0.5 checks at the end of a turn whether a test really ran. It brings a list, in the size `full`, that Claude can look up what exists in, and it knows the right commands for more languages. It helps a team and lets other coding agents in.
 - **What comes later, in this order.** Live design sync, codebase intelligence, workflow skills, health reports, more languages and tools, then 1.0.
 - **Why the order changed.** On 1 January 2027 the owner put first what people struggle with in Claude Code every day: a hard start, too many questions, a "done" that nobody checked, and the cost in tokens. The phases planned before keep all their content and moved two numbers back.
-- **The public announcement** has no date: it comes when the maintainer is satisfied with the whole. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
+- **The public announcement** comes when the owner decides, and has no date. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
 
-| Phase | Theme                      | Headline outcome                                                                                                                                                                                          | Size |
-| ----- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| v0.0  | Runway                     | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
-| v0.1  | Foundation                 | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
-| v0.2  | Trust and proof            | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
-| v0.3  | Distribution               | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
-| v0.4  | Easy to start              | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README           | M    |
-| v0.5  | Proof, tokens and the team | One check at the end of a turn that looks whether a test really ran, shorter output and a lookup list that save tokens, help for a team, a door for other coding agents                                   | M    |
-| v0.6  | Design-system sync         | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
-| v0.7  | Codebase intelligence      | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
-| v0.8  | Workflow depth             | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
-| v0.9  | Health and visibility      | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
-| v0.10 | Ecosystem breadth          | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
-| v1.0  | Stable                     | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
+| Phase | Theme                 | Headline outcome                                                                                                                                                                                          | Size |
+| ----- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| v0.0  | Runway                | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
+| v0.1  | Foundation            | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; on npm                                                                                          | L    |
+| v0.2  | Trust and proof       | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
+| v0.3  | Distribution          | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
+| v0.4  | Easy to start         | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README; on npm   | M    |
+| v0.5  | Proof and the team    | One check at the end of a turn whether a test really ran, a list of what exists and where, the right commands for more languages, help for a team, a door for other coding agents                         | M    |
+| v0.6  | Design-system sync    | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
+| v0.7  | Codebase intelligence | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
+| v0.8  | Workflow depth        | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
+| v0.9  | Health and visibility | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
+| v0.10 | Ecosystem breadth     | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
+| v1.0  | Stable                | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
 
 **The numbers before 1 January 2027.** Until that day the phases from design sync on had numbers two lower: v0.4 was Design-system sync, v0.5 Codebase intelligence, v0.6 Workflow depth, v0.7 Health and visibility and v0.8 Ecosystem breadth. ADRs, feature memories and issues written before it still use those numbers. This page uses the new ones everywhere, also where it tells what was moved earlier.
 
 ```mermaid
 flowchart LR
-  v00[v0.0 Runway] --> v01[v0.1 Foundation<br/>soft launch]
-  v01 --> v02[v0.2 Trust and proof]
+  v00[v0.0 Runway] --> v01[v0.1 Foundation<br/>on npm]
+  v01 --> v02[v0.2 Trust and proof<br/>on npm]
   v02 --> v03[v0.3 Distribution<br/>on npm]
   v03 -.-> announcement([Public announcement<br/>no date yet])
-  v03 --> v04[v0.4 Easy to start]
-  v04 --> v05[v0.5 Proof, tokens<br/>and the team]
+  v03 --> v04[v0.4 Easy to start<br/>on npm]
+  v04 --> v05[v0.5 Proof<br/>and the team]
   v05 --> v06[v0.6 Design sync]
   v06 --> v07[v0.7 Codebase intelligence]
   v07 --> v08[v0.8 Workflow depth]
@@ -293,10 +293,10 @@ The first contact with existing user files loses nothing.
 - [x] chore(dogfood): migrate this repo to the kit-generated setup
 - [x] ci(dogfood): self-check job keeps this repo on the kit
 
-**M9: Release 0.1.0 and soft launch.** The first npm release goes out through staged publishing, and early users get a feedback channel.
+**M9: Release 0.1.0.** The first npm release goes out through staged publishing, and early users get a feedback channel.
 
 - [x] chore(release): publish 0.1.0-rc.0 and 0.1.0 through staged publishing [gate]
-- [ ] docs: README v0.1 pass, soft launch and feedback intake
+- [x] docs: README v0.1 pass and feedback intake
 
 ### Exit criteria (Definition of Done)
 
@@ -400,7 +400,7 @@ M9 adds three more things:
 **Why now.**
 
 - Once real users exist, every release must flow into their repos without loss, and v0.1 already recorded the bases that 3-way merge needs.
-- Soft-launch feedback will centre on "is my setup healthy?" and "what changed?".
+- Feedback from the first users will centre on "is my setup healthy?" and "what changed?".
 - The standards packs complete ADR-0006.
 - The benchmark needs a working harness well before the public launch.
 - People who start with coding agents today often use more than one, and trust what they can check for themselves. On 2026-12-28 the owner moved the support for other agents up from v0.10 and added the proof report and the beginner start (see [Five additions](#five-additions-2026-12-28)).
@@ -551,16 +551,18 @@ A tick means that the feature is built, and that it has run where its item asks 
 | Linter configs                                        | `lint-configs.gif` | CI   | M3        |
 | Test guard                                            | `test-guard.gif`   | live | M4        |
 | Duplicate checker                                     | `duplicates.gif`   | live | M4        |
-| Prove it works                                        | `proof.gif`        | live | M4        |
+| Prove it works                                        | `proof.gif`        | CI   | M4        |
 | Permission presets                                    | `permissions.gif`  | CI   | M5        |
 | Module toggles                                        | `modules.gif`      | CI   | M5        |
 | Works with Superpowers (refreshed: consented install) | `compose.gif`      | live | M5        |
 | Works with other coding agents                        | `adapters.gif`     | CI   | M7        |
 | Guided start (refreshed Quick start)                  | `guided.gif`       | CI   | M8        |
+| The project's own commands and the first map (0.5.0)  | `commands.gif`     | CI   | -         |
+| The lookup list (0.5.0)                               | `code-list.gif`    | CI   | -         |
 
 State on 2027-01-01:
 
-- **Built, but not recorded yet, all live:** `resolve.gif`, `stale.gif`, `standards.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif` and `fix.gif`.
+- **Built, but not recorded yet, all live:** `resolve.gif`, `stale.gif`, `standards.gif`, `test-guard.gif`, `duplicates.gif` and `fix.gif`. `proof.gif` is not recorded yet either, but CI renders it since 0.5.0.
 - **To record again, since the output has changed:** `compose.gif`. The GIFs that CI renders are in the docs, from 0.3.1.
 
 ### Risks and mitigations
@@ -585,7 +587,7 @@ State on 2027-01-01:
 
 ## v0.3 — Distribution and public announcement (L)
 
-**Today.** 0.3.0, 0.3.1 and 0.3.2 are on npm. The boxes without a tick below are still open. The public announcement (M7) has no date.
+**Today.** 0.3.0, 0.3.1 and 0.3.2 are on npm. The boxes without a tick below are still open. The public announcement (M7) comes when the owner decides.
 
 **Goal.** This phase does five things:
 
@@ -656,7 +658,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - [ ] chore(bench): launch run with at least 4 scenarios × 2 arms × 10 runs and a gate check. Raw JSONL, methodology and negative results are published, and the chart goes in the README.
   - The gate check and the chart script exist (`npm run bench -- verdict`). The launch run is still to come.
 
-**M7: Releases and the public announcement.** The releases are out. The announcement comes when the maintainer is satisfied with the whole (the owner, 2027-01-01). Before that day this milestone was called "Public launch", and both were to come together.
+**M7: Releases and the public announcement.** The releases are out. The announcement comes when the owner decides (the owner, 2027-01-01). Before that day this milestone was called "Public launch", and both were to come together.
 
 - [ ] docs(readme): launch README with a hero GIF of 30 s or less, the benchmark chart, the Lightness table, "Works with Superpowers and Spec Kit" and an FAQ
 - [ ] chore: launch-week runbook and a rehearsed staged-publish hotfix path
@@ -682,7 +684,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
   - The README and `inspect --help` say to run it from outside the downloaded folder, since `npx` reads a folder's `.npmrc` and local packages.
 - **Demos.** Every item in the table below has its README section and GIF.
 - **Launch gate.**
-  - At least 5 external installs have reported back from the soft launch.
+  - At least 5 external installs have reported back.
   - At least 2 benchmark scenarios improve, by Fisher's exact test (yes-or-no results) or non-overlapping IQRs (cost). Results are published whatever they show.
 - **Launch.** v0.3.0 is released (met), and the week of the announcement ran per the runbook (still to come).
 
@@ -714,7 +716,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 ## v0.4 — Easy to start (M)
 
-**Today (2 January 2027).** In work, and not released. `relaxed` and the first part of the clean-up are merged. Every other box below is built in a draft pull request, whose number stands beside it, or is being built.
+**Today.** 0.4.0 is on npm, with everything below except three live recordings, which "README and demo" names.
 
 **Goal.** Somebody who has never seen archkeeper types one command, answers one question, and works. Nobody has to learn our words first, and Claude asks less. This phase adds:
 
@@ -731,38 +733,38 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M1: The terminal.**
 
-- [ ] feat(cli): `npx archkeeper` without a command opens a start screen: what it found in the folder, and what you can do there (#295)
-- [ ] feat(cli): one look for every screen, short by default, with the rest behind `--verbose`. A pipe, CI, a dumb terminal and `--json` print what they printed before; `--yes` at a terminal only leaves the questions out (#294)
-- [ ] feat(cli): shorter names: `setup` for `init`, `check` for `doctor`, `remove` for `uninstall`, `scan` for `inspect`, `parts` for `modules` and `design` for `tokens`. The old names keep working
-- [ ] feat(modules): shorter slash commands: `/start`, `/save`, `/decide`, `/map` and `/fix`. An update renames them, and one the user changed keeps its old name (#301)
+- [x] feat(cli): `npx archkeeper` without a command opens a start screen: what it found in the folder, and what you can do there (#312)
+- [x] feat(cli): one look for every screen, short by default, with the rest behind `--verbose`. A pipe, CI and `--json` print what they printed before (#312)
+- [x] feat(cli): shorter names: `setup` for `init`, `check` for `doctor`, `remove` for `uninstall`, `scan` for `inspect`, `parts` for `modules` and `design` for `tokens`. The old names keep working (#312)
+- [x] feat(modules): shorter slash commands: `/start`, `/save`, `/decide`, `/map` and `/fix`. An update renames them, and one the user changed keeps its old name (#306)
 
 **M2: Out of the box.**
 
-- [ ] feat(plugin): `/archkeeper:setup` sets a project up from inside Claude Code (#291)
-- [ ] refactor(cli): the commands always live in the project, so a team has them after a pull. The plugin does the setup and brings the five agents (ADR-0024)
-- [ ] feat(hooks): the first session starts without a question. Claude offers once to keep notes when the work looks larger (#302)
+- [x] feat(plugin): `/archkeeper:setup` sets a project up from inside Claude Code (#312)
+- [x] refactor(cli): the commands always live in the project, so a team has them after a pull. The plugin does the setup and brings the five agents (ADR-0024, #312)
+- [x] feat(hooks): the first session starts without a question. Claude offers once to keep notes when the work looks larger (#306)
 - [x] feat(permissions): `relaxed` lets the tests and checks you confirmed run without a question (#303)
-- [ ] feat(modules): a few short rules that save tokens, and one line each for what Claude Code has already: code navigation, the sandbox, planning first and undo. No limit on what Claude reads at every start rises (#302, and the setup's last screen)
+- [x] feat(modules): a few short rules that save tokens, and one line each for what Claude Code has already: code navigation, the sandbox, planning first and undo. No limit on what Claude reads at every start rises (#306, #312)
 
 **M3: Safety and memory.**
 
-- [ ] feat(hooks): guard-bash asks before a command that deletes a database, cloud resources or a container's data. It never refuses one (#296)
-- [ ] feat(memory): when Claude Code shortens a long conversation, the kit says what the summary must keep, and counts whether the next step survived (#300)
-- [ ] feat(cli): `check` warns before the notes or the map get too big to read in one go
+- [x] feat(hooks): guard-bash asks before a command that deletes a database, cloud resources or a container's data. It never refuses one (#306)
+- [x] feat(memory): when Claude Code shortens a long conversation, the kit says what the summary must keep, and counts whether the next step survived (#306)
+- [x] feat(cli): `check` warns before the notes or the map get too big to read in one go (#312)
 
 **M4: Measured numbers.**
 
-- [ ] feat(bench): `npm run numbers` measures without a model what the kit leaves alone, what it costs, and what stays after it is removed. A script writes the README's block from the result, and CI fails when the two differ
-- [ ] feat(bench): the benchmark with Claude can be paid from a Claude plan, follows work over two sessions, and tests a published version (#298, #299)
+- [x] feat(bench): `npm run numbers` measures without a model what the kit leaves alone, what it costs, and what stays after it is removed. A script writes the README's block from the result, and CI fails when the two differ (#304)
+- [x] feat(bench): the benchmark with Claude can be paid from a Claude plan, follows work over two sessions, and tests a published version (#304)
 
 The run with Claude that counts is still the open box of v0.3 M6. The maintainer starts it, and its result is published whatever it shows.
 
 **M5: A clean house, and the release.**
 
-- [ ] refactor: one pass through the whole code base: shared code in one place, names that say what a thing does, shorter comments (its first part is merged, #303)
-- [ ] refactor(core): the name `archkeeper` is final, so the code that could rename an installed kit goes (ADR-0025)
-- [ ] docs: README, pages, GIFs and changelog in the new names
-- [ ] chore(release): v0.4.0
+- [x] refactor: one pass through the whole code base: shared code in one place, names that say what a thing does, shorter comments (#303, #305)
+- [x] refactor(core): the name `archkeeper` is final, so the code that could rename an installed kit goes (ADR-0025, #312)
+- [x] docs: README, pages, GIFs and changelog in the new names (#312)
+- [x] chore(release): v0.4.0
 
 ### Exit criteria (Definition of Done)
 
@@ -777,12 +779,13 @@ The run with Claude that counts is still the open box of v0.3 M6. The maintainer
 
 ### README and demo
 
-The pages use the terminal's words: size, part, check. Every tape that types a renamed word is recorded again under the new word.
+The pages use the terminal's words: size, part, check. Every tape that types a renamed word is recorded again under the new word, except `compose.gif`.
 
-- **The start screen** becomes the hero GIF.
+- **The start screen** is the hero GIF.
 - **Setup, check and remove:** the GIFs of `init`, `doctor` and the lifecycle, recorded again.
-- **Set up inside Claude Code** (live).
-- **The question before a database is deleted** (live).
+- **Set up inside Claude Code** (live, not recorded yet).
+- **The question before a database is deleted** (live, not recorded yet).
+- **Superpowers and Spec Kit:** `compose.gif` (live, not recorded again yet). It shows the old words, so its page goes without it until then.
 - **Measured:** a table that the script writes, without a GIF.
 
 ### Risks and mitigations
@@ -797,21 +800,22 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 
 ---
 
-## v0.5 — Proof, tokens and the team (M)
+## v0.5 — Proof and the team (M)
 
-**Today (2 January 2027).** Planned. Two parts were tried as prototypes to measure their size; nothing is built.
+**Today.** In work, and not released. The boxes get their tick when a part is merged.
 
-**Goal.** Claude's "done" is checked and not only reported, a session costs fewer tokens, and a team or another coding agent gets in without our help. This phase adds:
+**Goal.** Claude's "done" is checked and not only reported, Claude can look up what exists before it writes something new, and a team or another coding agent gets in without our help. This phase adds:
 
 - one check at the end of a turn, in place of three
 - a look whether a test really ran after the last change, and a word when a test was removed or skipped
-- shorter output of commands that passed, and a list to look things up in
+- a list in `full` that Claude can look things up in: what exists, and where
+- the right commands for more languages
 - a word from Claude when it goes round in circles
 - help for a team, and a door for other coding agents
 
-**Why now.** After a hard start, these are the complaints we found most often when we looked at what people struggle with: a "done" that is not done, and sessions that run into their limits.
+**Why now.** After a hard start, a "done" that is not done is among the complaints we found most often when we looked at what people struggle with.
 
-**Open before it is built.** The size limits this phase needs (ADR-0017), and two hook events that the module format does not know yet. Both go to the owner in one question.
+**Agreed.** The owner agreed to the size limits this phase needs on 2 January 2027 (ADR-0017).
 
 ### Milestones
 
@@ -823,23 +827,26 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 - [ ] feat(hooks): the report names a test that was removed or skipped
 - [ ] feat(modules): the proof report can serve as the text of a pull request
 
-**M2: Fewer tokens.**
+**M2: A list to look things up in, and more languages.**
 
-- [ ] feat(hooks): the long output of a command that passed is cut short, in `medium` and `full`
 - [ ] feat(hooks): at the third same failure Claude is told so, and pointed to Claude Code's undo
 - [ ] feat(modules): a lookup list in `full`: what exists, where, and with which arguments, before Claude writes it again
+- [ ] feat(core): `AGENTS.md` names the right commands to build, test, lint and format a project in Go, Rust, Java, .NET, Ruby, PHP or Zig
+- [ ] feat(hooks): the guard also checks the commands that Claude Code runs through PowerShell on Windows; whether it comes in v0.5 is open, since it needs room in the package ([#87](https://github.com/arbindpd96/archkeeper/issues/87))
+
+Cutting the long output of a command that passed was planned here too. We measured it in recorded sessions of public projects and left it out: in these sessions the output of passed tests is at most 1.5% of what tools give back, and Claude cuts most of it itself, so there is too little to win.
 
 **M3: The team.**
 
-- [ ] feat(modules): Claude says so when the kit did not start in a session
 - [ ] feat(hooks): one sentence for a colleague's first session on their computer
 - [ ] feat(cli): `check` finds two decision records with the same number
 - [ ] docs: the two lines that run `check` on a build server
 
+That Claude says so when the kit did not start in a session was planned here too. We left it out, since what Claude reads at every start has no room for it: `check --live` shows, when somebody asks, whether Claude Code calls the hooks that run at the start.
+
 **M4: A door for other coding agents.**
 
-- [ ] feat(packs): one data file says what the kit has to know about a coding agent, so that the community can add one without touching the code
-- [ ] feat(cli): a config entry for an agent the kit does not know
+- [x] feat(packs): one data file says what the kit has to know about a coding agent, so that the community can add one without touching the code
 
 **M5: Measure it, and release.**
 
@@ -850,7 +857,6 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 
 - **One check.** At the end of a turn the kit starts one program, and Claude gets at most one message from it.
 - **Proof.** After a change with no check since, Claude is told once. After a check that passed, nothing is said and no report is demanded.
-- **Tokens.** A passing test run of this repository costs Claude a tenth or less of the tokens it costs today.
 - **Other agents.** A test adds a coding agent with one data file and no change to the code.
 - **Context.** Each size stays under its limit for what Claude reads at every start.
 - v0.5.0 is released.
@@ -858,17 +864,15 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 ### README and demo
 
 - **A "done" that was checked** (live): the end of a turn with and without a test run.
-- **Shorter output:** the tokens of a test run, before and after, in the block "Measured".
 - **Add your agent:** a page for contributors, with the data file.
 
 ### Risks and mitigations
 
-| Risk                                                                                      | Mitigation                                                                                            |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Claude Code does not shorten a command's output, or hand over a summary, as its pages say | A probe of a few lines in a live session comes first, before anything is built on it                  |
-| The one program needs more room than its limit                                            | Its size is measured on a first build, and the limit is asked for before the rest is built (ADR-0017) |
-| The shortened output hides the line somebody needed                                       | Only the output of a command that passed is cut. A failure stays whole                                |
-| Claude does not use the lookup list                                                       | It starts in `full` only. `medium` gets it once a run with Claude shows that it is used               |
+| Risk                                                       | Mitigation                                                                                            |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Claude Code does not hand over a summary, as its pages say | A probe of a few lines in a live session comes first, before anything is built on it                  |
+| The one program needs more room than its limit             | Its size is measured on a first build, and the limit is asked for before the rest is built (ADR-0017) |
+| Claude does not use the lookup list                        | It starts in `full` only. `medium` gets it once a run with Claude shows that it is used               |
 
 ---
 
@@ -1257,7 +1261,7 @@ The README also gets a provenance badge if trusted publishing is live, and a lin
 - **Blocker.** This repo was created after 2026-07-15, so its GitHub OIDC subject is immutable, and npm's trusted-publishing token exchange fails with E404.
 - **Path (ADR-0013).**
   1. The maintainer versions locally with changesets. Release candidates use pre mode: `npx changeset pre enter rc`, then `npx changeset version`, which produces `0.1.0-rc.0`. Before the final release, `npx changeset pre exit` then `npx changeset version` produces `0.1.0`.
-  2. A tag push triggers `release.yml`, for `0.1.0-rc.0` too, which runs `npm stage publish` with a stage-only `NPM_STAGE_TOKEN` (expiry of 90 days or less, with a rotation issue). The maintainer approves every release with `npm stage approve <id>` and 2FA.
+  2. A tag push triggers `release.yml`, for `0.1.0-rc.0` too, which runs `npm stage publish` with a stage-only `NPM_STAGE_TOKEN` (expiry of 90 days or less, [replaced in time](releasing.md#the-stage-only-token-and-the-npm-stage-environment)). The maintainer approves every release with `npm stage approve <id>` and 2FA.
   3. Staging from the maintainer's laptop is the fallback (ADR-0013's note of 2026-12-29).
   4. There is no `id-token: write` permission and no provenance claim until #9969 is fixed.
   5. `release.yml` asserts npm 11.15 or later, and checks that the tag matches the version and the CHANGELOG. A post-publish job smoke-tests the registry package on 3 OSes.
@@ -1274,9 +1278,9 @@ This repo migrates to kit-generated files in v0.1 M8, before any publish. From t
 
 ### G4: Public launch, which is the announcement (v0.3 M7)
 
-It has no date. The maintainer announces when satisfied with the whole (2027-01-01). Releases on npm do not wait for this gate. For the announcement, all of these must hold too:
+It comes when the owner decides, and has no date (2027-01-01). Releases on npm do not wait for this gate. For the announcement, all of these must hold too:
 
-- At least 5 external installs have reported back from the soft launch.
+- At least 5 external installs have reported back.
 - 3-way update has shipped (v0.2).
 - Design-tokens lite has shipped.
 - The safety check for downloaded projects has shipped (v0.3 M5).
@@ -1426,10 +1430,10 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
   - The private-file import, rule frontmatter and rule file-name checks (MEM-21 to MEM-23) stay in v0.2.
   - v0.1 has no way to silence a finding. Adding an ignore list after 0.1.0 will need a config migration.
 - **Release decisions.** The owner settled the questions open before `0.1.0-rc.0`, question A among them (2026-12-29). The [decision log](decisions.md) lists them.
-  - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
+  - Before the public announcement, 5 to 10 developers the owner knows directly are asked to try it. At least 5 external installs reporting back stays the bar for it.
 - **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
 - **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30). With ADR-0024 it lives in the project only.
-- **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29). From v0.4 the cap is 360 kB (ADR-0017's note of 2027-01-01; the owner).
+- **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29). From v0.4 the cap is 360 kB (ADR-0017's note of 2027-01-01; the owner), and from v0.5 it is 430 kB (its note of 2027-01-02; the owner).
 - **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
 - **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
@@ -1460,18 +1464,17 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 
 ### Questions for the owner, asked when they become relevant
 
-| #   | Question                                                                                                       | Needed by |
-| --- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?       | v0.2 M6   |
-| C   | Announce with v0.3, or wait for live design sync in v0.6? On 2027-01-01: no date, when the owner is satisfied. | v0.3 M6   |
+| #   | Question                                                                                                  | Needed by |
+| --- | --------------------------------------------------------------------------------------------------------- | --------- |
+| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?  | v0.2 M6   |
+| C   | Announce with v0.3, or wait for live design sync in v0.6? On 2027-01-01: no date, when the owner decides. | v0.3 M6   |
 
-### Owner actions (tracked as `owner-action` issues)
+### Owner actions
 
 | When                                                          | Action                                                                                                                                         |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Before the first release (v0.1 M9)                            | Run `npm login` and enable 2FA on the npm account. Approve each staged publish with `npm stage approve <id>`.                                  |
 | v0.1 M9                                                       | Create a "Read and write (stage only)" npm token, saved as the `NPM_STAGE_TOKEN` secret of the `npm-stage` environment, with a 90-day expiry.  |
-| v0.2 M4                                                       | Record the live `proof.gif` in a real Claude Code session.                                                                                     |
 | v0.2 M7                                                       | Run the live check in each of Codex, Cursor, Copilot and Gemini CLI the owner uses, and note each tool's version.                              |
 | Announcement, no date yet (repo at least 14 days old, active) | Submit to awesome-claude-code through its web issue form (a human must submit; no PRs; one-line description, no emojis).                       |
 | Announcement, no date yet                                     | Post Show HN, r/ClaudeAI, X and the launch blog post.                                                                                          |

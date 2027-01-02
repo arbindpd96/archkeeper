@@ -1,4 +1,5 @@
 import type * as z from 'zod/mini';
+import type { CodingAgent } from './agents.js';
 import { type ComposeCatalog, composeCatalogSchema } from './compose-schema.js';
 import { type Finding, ManifestError } from './errors.js';
 import { checkSchema } from './issues.js';
@@ -46,6 +47,8 @@ export interface Catalog {
   readonly defaultPreset: string;
   /** The tools init offers to compose with (ADR-0008), from `modules/compose.json`. */
   readonly compose: ComposeCatalog;
+  /** The coding agents besides Claude Code that the kit knows, in the order of their ids. */
+  readonly agents: readonly CodingAgent[];
 }
 
 const MODULE_SCHEMA = 'schema/module.schema.json';
@@ -200,6 +203,7 @@ export function loadCatalog(
   moduleIds: readonly string[],
   read: ReadKitFile,
   packs: readonly KitModule[] = [],
+  agents: readonly CodingAgent[] = [],
 ): Catalog {
   const presets = loadPresets(read);
   const chain = presets.presets.map((preset) => preset.name);
@@ -221,5 +225,5 @@ export function loadCatalog(
   const clash = retiredClash(manifests) ?? retiredEntryClash(manifests);
   if (clash !== undefined) fail(manifestPath(clash.id), clash.finding);
   const compose = validate(composeCatalogSchema, readJson(COMPOSE_FILE, read), COMPOSE_FILE, COMPOSE_SCHEMA);
-  return { modules, presets: presets.presets, defaultPreset: presets.default, compose };
+  return { modules, presets: presets.presets, defaultPreset: presets.default, compose, agents };
 }

@@ -6,7 +6,18 @@ import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { initialisedProject, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, configure, dropBases, edit, kitWith, NEXT, read, SETTINGS } from './update-helpers.js';
+import {
+  CONFIG,
+  configure,
+  dropBases,
+  edit,
+  GUARD_BASH_MATCHER,
+  kitWith,
+  NEXT,
+  OWN_STOP_HOOKS,
+  read,
+  SETTINGS,
+} from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
@@ -53,7 +64,7 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
   it('keeps a kit entry the user commented inside, though unchanged, rather than write the new version over it', async () => {
     const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) =>
-      text.replace('"matcher": "Bash",', '// Team decision: Bash only.\n      "matcher": "Bash",'),
+      text.replace(GUARD_BASH_MATCHER, '// Team decision: Bash only.\n      "matcher": "Bash"'),
     );
     const longer = {
       version: '1.1.0',
@@ -78,7 +89,8 @@ describe("update's stop-check line names the settings file whose registration ke
 
   async function leftOut(prepare: (dir: string) => void): Promise<{ dir: string; stdout: string }> {
     const { dir } = fixtureCopy('ts-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    const before = { catalog: OWN_STOP_HOOKS };
+    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'], before)).code).toBe(0);
     prepare(dir);
     configure(dir, { modules: { remove: ['stop-check'] } });
     const result = await runUpdate(dir, ['--yes']);

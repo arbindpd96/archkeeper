@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { CodingAgent } from '../core/agents.js';
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
@@ -12,7 +13,7 @@ import { escapeUnprintable } from '../core/text.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
 import type { GitState } from './git-state.js';
-import { type Agent, AGENTS, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
+import { agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import { confirmApply, warnWithoutGit } from './asking.js';
 import { checkInitFlags, stackFlag } from './init-answers.js';
 import {
@@ -44,7 +45,7 @@ import { asksForSize, sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
 import { extrasHelp } from './setup-ready.js';
 import { sizeGate } from './setup-screens.js';
 import { screenFor, shortFolder } from './screen.js';
-import { askSize, goAheadInPerson, sayStopped } from './setup-talk.js';
+import { askSize, haltBeforeSetupInPerson, sayStopped } from './setup-talk.js';
 import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { type Halt, type Unasked, unaskedCommands } from './unasked-commands.js';
 import { kitSchema, movedSchema } from './update-config.js';
@@ -73,7 +74,7 @@ function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
 // answers, the agents and the permission preset never set the same module.
 function optionAnswers(
   run: InitRun,
-  agents: readonly Agent[] | undefined,
+  agents: readonly CodingAgent[] | undefined,
   existing: ExistingConfig | undefined,
   remove: readonly string[],
 ): Pick<ConfigAnswers, 'options'> {
@@ -176,12 +177,12 @@ function isWithPerson({ inPerson, asking }: InitRun): boolean {
 }
 
 // Only a plan that writes asks anything; a run without a person either has its yes in a flag or stops here.
-async function goAhead(
+async function haltBeforeSetup(
   run: InitRun,
   planned: InitPlanned,
   given: { readonly unasked: Unasked | undefined; readonly git: GitState },
 ): Promise<Halt | undefined> {
-  if (isWithPerson(run)) return goAheadInPerson(run, planned, given);
+  if (isWithPerson(run)) return haltBeforeSetupInPerson(run, planned, given);
   await goOnWithChecks(run, planned, run.flags.permissions === RELAXED);
   warnWithoutGit(run.asking, given.git, run.root);
   await confirmApply(run.asking);
@@ -232,7 +233,7 @@ async function askAndApply(
   const writes = planned.written.length > 0;
   const unasked = writes ? unaskedCommands(run, planned, agreement) : undefined;
   const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
-  const halt = writes ? await goAhead(run, planned, { unasked, git }) : undefined;
+  const halt = writes ? await haltBeforeSetup(run, planned, { unasked, git }) : undefined;
   if (halt !== undefined) return stopped(run, planned.specKit, halt);
   if (run.inPerson && !writes) sayInPlace(run, planned);
   const given = { byFlag: run.agreesByFlag, seen: unasked?.stopId ?? planned.stopSeen };
@@ -245,17 +246,20 @@ async function askAndApply(
 export const setupInit: CommandSetup = (command, session) => {
   const { catalog } = session;
   const presets = catalog.presets.map((preset) => preset.name).join(', ');
+  const agentIds = catalog.agents.map(({ id }) => id);
   command
-    .option('--preset <name>', `The preset: ${presets} (default ${catalog.defaultPreset})`)
-    .option('--parts <list>', 'Modules to add or leave out, such as +knowledge,-format-on-edit')
+    .option('--preset <name>', `The size: ${presets} (default ${catalog.defaultPreset})`)
+    .option('--parts <list>', 'Parts to add or leave out, such as +knowledge,-format-on-edit')
     .addOption(command.createOption('--modules <list>').hideHelp())
     .option('--stack <list>', 'The stack, kept in the config: ts, python, ts,python or none')
     .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
     .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
-    .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
+    .option('--stop-check', 'Turn on the stop check (size full) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
-    .option('--agents <list>', `Other coding agents you use: ${AGENTS.join(', ')}`, agentsFlag)
+    .option('--agents <list>', `Other coding agents you use: ${agentIds.join(', ')}`, (value) =>
+      agentsFlag(value, catalog.agents),
+    )
     .option(
       '--permissions <preset>',
       'strict asks before a push, publish or release, normal (default) does not; relaxed lets your checks run unasked',

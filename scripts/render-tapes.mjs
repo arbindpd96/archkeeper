@@ -178,6 +178,8 @@ function tapeEnv(prefix, home) {
     PATH: `${path.join(prefix, 'bin')}${path.delimiter}${process.env.PATH ?? ''}`,
     // With it, `npx <bin>` finds the packed CLI offline.
     npm_config_prefix: prefix,
+    // npm would tell of its own newer version in the picture.
+    npm_config_update_notifier: 'false',
   };
 }
 

@@ -3,7 +3,7 @@
 What Codex, Cursor, GitHub Copilot and Gemini CLI read in a project the kit set up: AGENTS.md, skills, hooks and permission rules. It backs the table in [Other coding agents](../other-agents.md) and the wording of `init --agents`.
 
 - Every claim below comes from the tool's own documentation, read on **2026-12-28**. Nobody has run the kit in these tools yet, so each one holds "per its documentation" until its [live check](#live-checks) is ticked.
-- Re-read the pages before each release. When a tool changes, change this file, the table in `docs/other-agents.md` and `src/cli/init-agents.ts` together.
+- Re-read the pages before each release. When a tool changes, change this file, the table in `docs/other-agents.md` and the agent's file in `packs/agents` together.
 
 ## Summary
 

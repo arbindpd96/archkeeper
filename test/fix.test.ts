@@ -10,6 +10,7 @@ import { exactHash } from '../src/core/hash.js';
 import { installed } from './doctor-install-helpers.js';
 import { decide, FIX, LOCAL, plant, proposed, treeAt, waiting } from './fix-helpers.js';
 import { realTemp, stubEnv, writeFiles } from './helpers.js';
+import { runCommand } from './init-helpers.js';
 
 const MEMORY = '# Project\n\n@docs/a.md\n\n@docs/b.md\n\n@docs/c.md\n';
 const RECORD = `${FIX}/last-run.json`;
@@ -95,6 +96,8 @@ describe('fix', () => {
     const config = JSON.stringify({ version: 1, preset: 'small' });
     const dir = realTemp({ 'CLAUDE.md': MEMORY, [`${BRAND.stateDir}/config.json`]: config });
     expect((await decide(dir, {})).stdout).toContain('In Claude Code, /fix drafts fixes');
+    const person = await runCommand('fix', dir, [], { brand: BRAND, interactive: true, columns: 80 });
+    expect(person.stdout).toMatch(/^ .* fix {2}\S+\n\n +\S No draft waits\.\n +In Claude Code, \/fix /u);
   });
 
   it('leaves the lock, the base files and all else of an install alone', async () => {

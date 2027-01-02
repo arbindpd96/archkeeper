@@ -12,6 +12,7 @@ import {
 import { noticeRows, ruleRows } from '../src/cli/plan-rows.js';
 import { BRAND } from '../src/core/brand.js';
 import type { PlanOp } from '../src/core/plan-types.js';
+import { stillIgnoring } from '../src/core/uninstall-ignore.js';
 import type { Kept } from '../src/core/uninstall-outcome.js';
 import { UNINSTALL_REASONS } from '../src/core/uninstall-outcome.js';
 import type { UninstallPlan } from '../src/core/uninstall-plan.js';
@@ -51,15 +52,24 @@ const FACTS: RemoveFacts = {
   forcible: 0,
   next: 'asks',
   stays: [],
+  isShared: true,
 };
 const KEPT: RemoveFacts = {
   ...FACTS,
   plan: plan([changed(WHY), changed('docs/decisions.md', UNINSTALL_REASONS.added)]),
   forcible: 1,
   stays: [
-    'Superpowers stays on. To turn it off, run "claude plugin disable a@b --scope project", then commit.',
+    {
+      text: 'Superpowers stays on. To turn it off, run "claude plugin disable a@b --scope project", then commit.',
+      run: ['claude plugin disable a@b --scope project'],
+    },
   ],
 };
+const IGNORING = {
+  path: '.gitignore',
+  entry: 'base',
+  reason: stillIgnoring('.claude/settings.local.json\n', new Map([['.claude/settings.local.json', 'found']])),
+} as Kept;
 const DONE: RemovedFacts = {
   plan: plan(),
   backup: `${BRAND.stateDir}/local/backup/2027-01-02`,
@@ -80,6 +90,8 @@ checkScreens({
   'remove-done': (theme) => removedPage(theme, DONE),
   'remove-done-kept': (theme) =>
     removedPage(theme, { ...DONE, plan: KEPT.plan, pluginCommand: 'claude plugin uninstall a@b' }),
+  'remove-ignoring': draw({ ...FACTS, plan: plan([IGNORING]) }),
+  'remove-done-ignoring': (theme) => removedPage(theme, { ...DONE, plan: plan([IGNORING]) }),
 });
 checkHostile({
   remove: draw({
@@ -127,12 +139,25 @@ describe('remove at a terminal', () => {
     expect(shown).toMatch(new RegExp(`Gone +${BRAND.displayName}'s ${words} ${BRAND.stateDir}/\n`, 'u'));
   });
 
+  it.each([
+    ['clean', true],
+    ['dirty', true],
+    ['filters', true],
+    ['unknown', true],
+    ['ignored', false],
+    ['not-a-repo', false],
+  ] as const)('says that it goes for the whole team where git shares it: %s', async (git, says) => {
+    const dir = await initialisedProject();
+    const ran = await runUninstall(dir, [], { interactive: true, answers: ['no'], git });
+    expect(/Team +gone for everybody once you commit/u.test(ran.stdout)).toBe(says);
+  });
+
   it('removes after a yes and says where the copies are', async () => {
     const dir = await initialisedProject();
     const ran = await runUninstall(dir, [], { interactive: true, answers: ['yes'] });
     expect(ran.code).toBe(0);
     expect(ran.stdout).toContain('Removed. Your project is yours alone again.');
-    const [, backup = ''] = /The files as they were: (\S+)/u.exec(ran.stdout) ?? [];
+    const [, backup = ''] = /Backup: (\S+)/u.exec(ran.stdout) ?? [];
     expect(exists(dir, `${backup}/manifest.json`)).toBe(true);
     expect(exists(dir, WHY)).toBe(false);
   });

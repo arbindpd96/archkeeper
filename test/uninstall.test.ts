@@ -33,7 +33,7 @@ const MCP_KIT = kitWith({
 });
 
 function backupOf(dir: string, stdout: string): { paths: Record<string, { type: string; blob?: string }> } {
-  const said = /A backup of what changed is in (\S+)\.\n|The files as they were: (\S+)\n/u.exec(stdout);
+  const said = /A backup of what changed is in (\S+)\.\n|Backup: (\S+)\n/u.exec(stdout);
   const folder = said?.[1] ?? said?.[2] ?? '';
   return JSON.parse(readFileSync(path.join(dir, folder, 'manifest.json'), 'utf8')) as {
     paths: Record<string, { type: string; blob?: string }>;

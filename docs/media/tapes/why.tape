@@ -8,7 +8,7 @@
 # setup's plan and its end fit it, with the 4-row warning where ~/.claude/settings.json turns the sandbox on.
 # fixture: ts-app
 Set Height 960
-Type "{{brand.binName}} setup --yes"
+Type "npx {{brand.npmName}} setup --yes"
 Enter
 Wait+Screen /Extras for later/
 Sleep 1s

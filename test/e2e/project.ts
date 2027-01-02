@@ -5,7 +5,9 @@ import { BRAND } from '../../src/core/brand.js';
 import { type CommandReport, reportSchema } from '../../src/core/report-schema.js';
 import { git, REPO_ROOT } from '../helpers.js';
 import { claudeStandIn, type InstalledKit, logged, type Ran, type Runner, type RunOptions } from './kit.js';
+import type { Driven, Plan } from './terminal-run.js';
 import { changesBetween, readSettings, snapshot } from './user-edits.js';
+import { bridge, play } from './windows-terminal.js';
 
 /** The report `doctor --json` prints. */
 export type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
@@ -49,6 +51,14 @@ export class Project {
     return this.runner.program('python3', [script, ...args], { ...options, env: { ...options.env, ...env } });
   }
 
+  /** Runs a command line that starts the kit in Windows' own pseudo-console, and `env` beside the project's own. */
+  inConsole(kit: InstalledKit, line: string, plan: Plan, env: NodeJS.ProcessEnv): Promise<Driven> {
+    this.scripts.push(kit.bin);
+    const options = this.options(undefined);
+    const [file, args] = bridge(line, plan);
+    return play(this.runner.start(file, args, { ...options, env: { ...options.env, ...env } }), plan);
+  }
+
   hook(script: string, args: readonly string[], payload?: object): Promise<Ran> {
     this.scripts.push(script);
     const stdin = payload === undefined ? '' : JSON.stringify(payload);
@@ -87,18 +97,19 @@ function registrations(dir: string): Registration[] {
 const SMALL_HOOKS = [
   'guard-bash',
   'guard-secrets',
-  'memory-stop',
   'pre-compact',
   'pre-compact',
-  'proof-stop',
   'session-start',
+  'turn-checks',
+  'turn-checks',
+  'turn-checks',
 ];
 
-/** The hooks each preset installs where a formatter is found, by name, one on two events twice. */
+/** The hooks each preset installs where a formatter is found, by name, once for each event they are on. */
 export const PRESET_HOOKS = {
   small: SMALL_HOOKS,
   medium: ['format-on-edit', ...SMALL_HOOKS],
-  full: ['duplicates', 'format-on-edit', ...SMALL_HOOKS, 'stop-check'],
+  full: ['duplicates', 'duplicates', 'format-on-edit', ...SMALL_HOOKS],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** A payload for each hook as Claude Code sends it, and what its answer must say, if anything. */
@@ -116,11 +127,9 @@ export const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: 
     { tool_name: 'Write', tool_input: { file_path: 'src/a.ts', content: `const t = '${FAKE_TOKEN}';\n` } },
     '"deny"',
   ],
-  'memory-stop': [{ stop_hook_active: false }, ''],
   'pre-compact': [{ trigger: 'manual' }, ''],
-  'proof-stop': [{ stop_hook_active: false, last_assistant_message: 'Done.' }, ''],
   'session-start': [{ source: 'startup' }, 'additionalContext'],
-  'stop-check': [{ stop_hook_active: false }, ''],
+  'turn-checks': [{ hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: 'Done.' }, ''],
 };
 
 function startsOf(project: Project): string[] {
@@ -132,7 +141,7 @@ function startsOf(project: Project): string[] {
 async function finishedDoctor(project: Project, kit: InstalledKit): Promise<Ran> {
   const before = startsOf(project).length;
   let ran = await project.kit(kit, 'doctor', '--json');
-  if (ran.stdout.includes('did not finish its self-test')) {
+  if (/did not finish its self-test|could not test the hooks that need it/.test(ran.stdout)) {
     // The first try may not have started every self-test, so only those it did start are expected in the log.
     const [, ...selfTests] = startsOf(project).slice(before);
     project.scripts.push(...selfTests);

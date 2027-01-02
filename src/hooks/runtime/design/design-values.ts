@@ -10,7 +10,7 @@ import { type WrittenValue, writtenValues } from './written.js';
 
 const TOKEN_FILE = 'docs/design/design.tokens.json';
 
-// A file of 2,000 tokens is about 0.3 MB. Past 1 MB the hook stays silent, so it keeps to its 50 ms.
+// Even a file of thousands of tokens is smaller. Past this the hook stays silent, so it keeps to its time limit.
 function read(projectDir: string, file: string): string {
   const found = readProjectFile(projectDir, file, 1_000_000);
   return 'text' in found ? found.text : '';

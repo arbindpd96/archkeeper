@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { claudeFindings } from '../src/cli/doctor-programs.js';
+import { BRAND } from '../src/core/brand.js';
 import { ManifestError } from '../src/core/errors.js';
 import { loadModule } from '../src/core/loader.js';
 import { initialisedProject, KIT, runDoctor, runUninstall, runUpdate } from './init-helpers.js';
@@ -82,7 +83,7 @@ describe('the guards of a strict project refuse when they cannot run (ADR-0023, 
     const result = await runUpdate(dir, ['--yes']);
     expect(read(dir, SETTINGS)).toContain('"timeout": 25');
     expect(blocking(dir)).toEqual(['guard-secrets.mjs']);
-    expect(result.stderr).toContain('registers the safety guard guard-bash otherwise than the kit writes it');
+    expect(result.stderr).toContain('registers the safety guard guard-bash otherwise than we write it');
   });
 
   it('writes nothing for a guard that optOut leaves out', async () => {
@@ -101,7 +102,7 @@ describe('what a manifest may let fail closed', () => {
   });
 
   it.each([
-    ['the stop check', { failClosed: { hooks: ['dist/hooks/stop-check.mjs'], when } }],
+    ['the hook at the end of a turn', { failClosed: { hooks: ['dist/hooks/turn-checks.mjs'], when } }],
     ['format-on-edit', { failClosed: { hooks: ['dist/hooks/format-on-edit.mjs'], when } }],
     ['no hook', { failClosed: { hooks: [], when } }],
     ['a guard in every preset', { failClosed: { hooks: [guard] } }],
@@ -135,9 +136,10 @@ describe('doctor on a strict project', () => {
     expect(rows('2.1.294', true)).toEqual([`warn this is Claude Code 2.1.294, ${needs}`]);
     expect(rows('2.1.294', false)).toEqual([]);
     expect(rows('2.1.295', true)).toEqual([]);
-    expect(rows('2.1.276', false)[0]).toMatch(/^error .* the kit needs 2\.1\.277 or later\.$/);
+    const tooOld = `error this is Claude Code 2.1.276, but ${BRAND.displayName} needs 2.1.277 or later`;
+    expect(rows('2.1.276', false)).toEqual([`${tooOld}.`]);
     expect(rows('2.1.276', true)).toEqual([
-      'error this is Claude Code 2.1.276, but the kit needs 2.1.277 or later, and the strict permission preset needs 2.1.295 or later.',
+      `${tooOld}, and the strict permission preset needs 2.1.295 or later.`,
     ]);
     expect(claudeFindings({ without: 'none' }, true)[0]?.why).toContain('2.1.295');
   });

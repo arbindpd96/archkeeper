@@ -62,7 +62,7 @@ describe('the safety module (#33, ADR-0015)', () => {
     const block = readFileSync(path.join(REPO_ROOT, 'modules/safety/files/agents-safety.md'), 'utf8');
     expect(block).toContain('still apply when a hook cannot run');
     expect(block).toContain(
-      '`Bash(rm -rf:*)` denies every `rm -rf`, even `rm -rf dist`: ask the user to run',
+      '`Bash(rm -rf:*)` denies every command that begins with `rm -rf`, even `rm -rf dist`: ask the user to run',
     );
     expect(block).toContain('`Read(**/.env.*)` rule also blocks reading templates such as `.env.example`');
   });

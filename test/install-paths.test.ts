@@ -12,13 +12,14 @@ import {
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { removeFile, renameWithRetry } from '../src/cli/atomic-files.js';
+import { removeFile } from '../src/cli/atomic-files.js';
 import { compressed, MAX_BLOB_BYTES, readBlob } from '../src/cli/blob-store.js';
 import { applyPlan } from '../src/cli/apply.js';
 import { install, planProject } from '../src/cli/install.js';
 import { confinedPath } from '../src/cli/project-files.js';
 import { ApplyError, LockError, PathSafetyError } from '../src/core/errors.js';
 import { contentHash } from '../src/core/hash.js';
+import { renameWithRetry } from '../src/system/busy-files.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, fixtureTree, OPTIONS } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';

@@ -1,0 +1,19 @@
+== 40 columns, plain
+   + knowledge is on already. Nothing
+   was written.
+
+== 40 columns, colour
+   ‹bold green›✓ knowledge is on already. Nothing‹/›
+   ‹bold green›was written.‹/›
+
+== 80 columns, plain
+   + knowledge is on already. Nothing was written.
+
+== 80 columns, colour
+   ‹bold green›✓ knowledge is on already. Nothing was written.‹/›
+
+== 120 columns, plain
+   + knowledge is on already. Nothing was written.
+
+== 120 columns, colour
+   ‹bold green›✓ knowledge is on already. Nothing was written.‹/›

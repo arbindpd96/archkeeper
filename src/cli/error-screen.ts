@@ -1,19 +1,18 @@
 import type { Brand } from '../core/brand.js';
-import { ArchkeeperError, UsageError } from '../core/errors.js';
+import { npxLine } from '../core/command-words.js';
+import { ArchkeeperError, problemLine, UsageError } from '../core/errors.js';
 import { pluginRepository } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
-import { commandLines, sentence } from './command-lines.js';
 import { COMMANDS } from './commands.js';
 import type { Session } from './context.js';
 import { mark } from './look/banner.js';
-import { badge, rows } from './look/blocks.js';
-import { fold, page, toned } from './look/lines.js';
+import { badge, rows, withCommand } from './look/blocks.js';
+import { fold, page } from './look/lines.js';
 import { type Theme, themeFor } from './look/theme.js';
-import { printError } from './output.js';
-import { screenFor } from './screen.js';
+import { printError, styled } from './output.js';
+import { capital, commandLines, screenFor, sentence } from './screen.js';
 import { reasonOf } from './thrown.js';
 
-const TRY = '\nTry: ';
 const LINE = /^line (\d+)/;
 
 /** An error as a screen: what stopped, where, the way out, and that nothing was written where that is sure. */
@@ -25,10 +24,11 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
       head,
       stopped('Something went wrong that we did not expect.'),
       rows(theme, [{ label: 'Why', text: reasonOf(error) }]),
-      [
-        ...fold(theme, 'Run it again with --debug, and open an issue with what it says:'),
-        ...fold(theme, toned('command', `https://github.com/${pluginRepository(brand)}/issues`)),
-      ],
+      withCommand(
+        theme,
+        'Run it again with --debug, and open an issue with what it says:',
+        `https://github.com/${pluginRepository(brand)}/issues`,
+      ),
     );
   }
   const [, line] = LINE.exec(error.location) ?? [];
@@ -36,19 +36,16 @@ export function errorPage(theme: Theme, error: unknown, command: string, brand: 
     head,
     stopped(sentence(reasonIn(error))),
     line === undefined ? [] : rows(theme, [{ label: 'Where', text: `${error.file}:${line}` }]),
-    commandLines(theme, error.hint),
+    commandLines(theme, { text: error.hint, run: error.run }),
     // A command refuses what it was given before it writes anything.
     error instanceof UsageError ? fold(theme, 'Nothing was written.') : [],
   );
 }
 
 // A problem is mostly worded as what the file does or is, so the file's name makes it a sentence.
-function reasonIn({ message, file, location }: ArchkeeperError): string {
-  const split = message.indexOf(TRY);
-  const whole = split === -1 ? message : message.slice(0, split);
-  const lead = `${file}: ${LINE.test(location) ? `${location}: ` : ''}`;
-  if (!whole.startsWith(lead) || (location !== '' && !LINE.test(location))) return whole;
-  const problem = whole.slice(lead.length);
+function reasonIn(error: ArchkeeperError): string {
+  const { file, location, problem } = error;
+  if (location !== '' && !LINE.test(location)) return problemLine(error);
   return `${file}${location === '' || /^(?:is|has|holds) /.test(problem) ? '' : ':'} ${problem}`;
 }
 
@@ -56,6 +53,29 @@ function reasonIn({ message, file, location }: ArchkeeperError): string {
 function nameOf(typed: string | undefined): string {
   if (typed === undefined) return '';
   return COMMANDS.find(({ name, was = [] }) => typed === name || was.includes(typed))?.name ?? '';
+}
+
+/** A wrong command line as a screen: what we do not know, the nearest word we do, and where all of them stand. */
+export function mistypedPage(theme: Theme, message: string, command: string, brand: Brand): string {
+  const [what = '', meant = ''] = message.replace(/^error: /, '').split('\n');
+  const stopped = `Stopped. ${sentence(capital(what))} ${meant.slice(1, -1)}`.trimEnd();
+  const help = [npxLine(), command, '--help'].filter((word) => word !== '').join(' ');
+  return page(
+    mark(theme, command, '', brand),
+    fold(theme, badge(theme, 'danger', stopped)),
+    withCommand(theme, 'To see them all, run:', help),
+  );
+}
+
+/** Prints what {@link mistypedPage} says on stderr, or for a script the message and one line with the way to the help. */
+export function printMistyped(session: Session, command: string | undefined, message: string): void {
+  const { output, errors, brand } = session.context;
+  const isScreen = errors?.isScreen === true && screenFor(session) !== undefined;
+  output.stderr(
+    isScreen
+      ? mistypedPage(themeFor(errors), message, nameOf(command), brand)
+      : `${styled(output, 'red', message, 'stderr')}\nTry: ${npxLine()} --help\n`,
+  );
 }
 
 /** Prints an error on stderr: as a screen where a person reads stderr, else as the two lines a script gets. */

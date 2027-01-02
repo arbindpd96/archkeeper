@@ -4,12 +4,13 @@ import { oneLazyModule } from './scripts/one-lazy-module.mjs';
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown';
 import {
   eachLicenseCommentOnce,
-  noBudgetComments,
   noDemoFields,
   noSchemaDescriptions,
+  noLanguageSources,
   onlyMarkedLexer,
   onlyReachedCommander,
 } from './scripts/trim-bundle.mjs';
+import { onlyAskedPrompts } from './scripts/trim-prompts.mjs';
 
 const ROOT = import.meta.dirname;
 const HOOK_SOURCES = path.join(ROOT, 'src/hooks');
@@ -56,7 +57,7 @@ const shared = {
   alias: { 'jsonc-parser': 'jsonc-parser/lib/esm/main.js' },
   inputOptions: { experimental: { attachDebugInfo: 'none' } },
   outputOptions: { codeSplitting: false, comments: { legal: true, annotation: false, jsdoc: false } },
-  plugins: [inlinedModules(ROOT), oneLazyModule('guard-bash')],
+  plugins: [inlinedModules(ROOT), oneLazyModule('guard-bash', 'session-start'), noLanguageSources()],
 } satisfies UserConfig;
 
 function hookFiles(): string[] {
@@ -107,9 +108,9 @@ const cliBuild = {
     ...shared.plugins,
     onlyMarkedLexer(),
     onlyReachedCommander(),
+    onlyAskedPrompts(),
     noSchemaDescriptions(),
     noDemoFields(),
-    noBudgetComments(),
     eachLicenseCommentOnce(),
   ],
   entry: { cli: 'src/cli/bin.ts' },

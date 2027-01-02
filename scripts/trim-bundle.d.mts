@@ -9,11 +9,11 @@ export declare function onlyReachedCommander(): Rolldown.Plugin;
 /** Leaves the fields of the command table that only the README's checks read out of a bundle. */
 export declare function noDemoFields(): Rolldown.Plugin;
 
-/** Leaves the comments of `budgets.json` out of a bundle. */
-export declare function noBudgetComments(): Rolldown.Plugin;
-
 /** Keeps a license comment that stands in a bundle several times only once. */
 export declare function eachLicenseCommentOnce(): Rolldown.Plugin;
 
 /** Empties the descriptions of schema fields, which only the files in `schema/` need. */
 export declare function noSchemaDescriptions(): Rolldown.Plugin;
+
+/** Leaves the pages that prove a language file's facts out of a bundle. */
+export declare function noLanguageSources(): Rolldown.Plugin;

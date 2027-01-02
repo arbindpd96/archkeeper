@@ -33,6 +33,8 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   'duplicate-check': ['full'],
   // A project without a user interface has no use for it.
   'design-system': [],
+  // It does nothing alone: feature-memory, proof and stop-check each bring it.
+  turn: [],
 };
 
 describe('the kit modules', () => {
@@ -49,8 +51,8 @@ describe('the kit modules', () => {
     expect(catalog.modules.get(id)?.manifest.presets).toEqual(presets);
   });
 
-  it.each(['small', 'medium', 'full'])('the %s preset resolves to its column of the table', (preset) => {
-    const expected = Object.keys(MEMBERSHIP).filter((id) => MEMBERSHIP[id]?.includes(preset));
+  it.each(['small', 'medium', 'full'])('the %s preset resolves to its column and turn', (preset) => {
+    const expected = [...Object.keys(MEMBERSHIP).filter((id) => MEMBERSHIP[id]?.includes(preset)), 'turn'];
     const request = { preset, stack: ['ts'], tools: ['prettier', 'eslint'] } as const;
     const { modules } = resolveModules(request, catalog);
     const resolved = modules.filter((kit) => kit.pack === undefined).map((kit) => kit.manifest.id);

@@ -8,11 +8,9 @@ dist/hooks/duplicates.mjs
 dist/hooks/format-on-edit.mjs
 dist/hooks/guard-bash.mjs
 dist/hooks/guard-secrets.mjs
-dist/hooks/memory-stop.mjs
 dist/hooks/pre-compact.mjs
-dist/hooks/proof-stop.mjs
 dist/hooks/session-start.mjs
-dist/hooks/stop-check.mjs
+dist/hooks/turn-checks.mjs
 dist/node-version.mjs
 modules/architecture-map/files/agents-architecture-map.md
 modules/architecture-map/files/architecture.md
@@ -21,7 +19,6 @@ modules/architecture-map/module.json
 modules/base/files/agents.md
 modules/base/files/claude-code.md
 modules/base/files/claude-import.md
-modules/base/files/gemini-import.md
 modules/base/files/prettierignore.txt
 modules/base/module.json
 modules/compose.json
@@ -33,6 +30,7 @@ modules/design-system/files/skill.md
 modules/design-system/module.json
 modules/doctor-fix/files/skill-fix.md
 modules/doctor-fix/module.json
+modules/duplicate-check/files/claude-code-list.md
 modules/duplicate-check/module.json
 modules/feature-memory/files/agents-feature-memory.md
 modules/feature-memory/files/memory-template.md
@@ -60,7 +58,12 @@ modules/safety/files/agents-attribution.md
 modules/safety/files/agents-safety.md
 modules/safety/module.json
 modules/stop-check/module.json
+modules/turn/module.json
 package.json
+packs/agents/codex.json
+packs/agents/copilot.json
+packs/agents/cursor.json
+packs/agents/gemini.json
 packs/frameworks/django/pack.json
 packs/frameworks/django/rules/django.md
 packs/frameworks/fastapi/pack.json

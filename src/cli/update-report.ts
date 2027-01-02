@@ -1,10 +1,12 @@
 import type { Brand } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
+import { type HeldCause, heldCause } from '../core/held-cause.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
-import { CONFLICT_LEFT } from '../core/merge3/marked-conflict.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
+import { ownStopHook, whyLeftOut } from '../core/own-stop-hook.js';
 import { condensePlan, type PathSummary, type PlanRow, summarizePlan } from '../core/plan-summary.js';
-import { type PlanOp, UNOWNABLE } from '../core/plan-types.js';
+import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { sidecarPath } from '../core/sidecar.js';
@@ -26,21 +28,13 @@ import { jsonLine, type Printed, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
-/** A row under update's or uninstall's plan: its label, the colour of the label, and what it says. */
-export type Notice = readonly [label: string, style: StyleFormat, text: string];
+/** A row under update's or uninstall's plan: its label and the colour of it, what it says, and the operation it is of. */
+export type Notice = readonly [label: string, style: StyleFormat, text: string, op?: PlanOp];
 
-// What the planners say when a sidecar the user edited, or a file of theirs at its path, keeps a kit version out.
-const WITHHELD: readonly RegExp[] = [
-  / was edited or is not the kit's, so it is left alone and the kit version is not offered/,
-  / so the kit cannot tell it from one the user edited and leaves it alone; /,
-];
-// What the planners say of a kit entry they keep, each listed on a row of its own (ADR-0014).
-const KEPT: readonly RegExp[] = [
-  /^diverged: /,
-  /^its script is (?:gone, but |not the kit version, so the registration)/,
-  /^the kit no longer writes it, but /,
-  ...WITHHELD,
-];
+// A sidecar the user edited, or a file of theirs at its path, keeps a kit version out.
+const WITHHELD: ReadonlySet<HeldCause | undefined> = new Set(['sidecarEdited', 'sidecarUnsure']);
+// What is held for any other cause has a row that says `kept` (ADR-0014).
+const NO_KEPT_ROW: ReadonlySet<HeldCause | undefined> = new Set([undefined, 'deleted', 'git']);
 /** The owned key of a deny or ask rule, which ADR-0014 has every command list by name when it takes one out. */
 export const DENY_OR_ASK_RULE = /^permissions\.(?:ask|deny) /;
 
@@ -49,14 +43,19 @@ export function noticeLine([label, style, text]: Notice, paint: Reporter['paint'
   return `  ${paint(style, label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 
+/** What an operation is about, by name: a file, or a block or an entry in it. */
+export function named({ path, entry }: Pick<PlanOp, 'path' | 'entry'>): string {
+  return entry === undefined ? path : `${path} ${entry}`;
+}
+
 function opNotice(op: PlanOp): Notice[] {
-  const named = `${op.entry === undefined ? op.path : `${op.path} ${op.entry}`}: ${op.reason}`;
+  const text = `${named(op)}: ${op.reason}`;
   if (op.kind === 'delete' && op.path === SETTINGS_FILE && DENY_OR_ASK_RULE.test(op.entry ?? '')) {
-    return [['removes', 'red', named]];
+    return [['removes', 'red', text, op]];
   }
-  if (op.kind !== 'skip') return [];
-  if (op.reason === UNOWNABLE) return [['left', 'yellow', named]];
-  return KEPT.some((reason) => reason.test(op.reason)) ? [['kept', 'yellow', named]] : [];
+  const cause = heldCause(op);
+  if (op.kind !== 'skip' || NO_KEPT_ROW.has(cause)) return [];
+  return [[cause === 'unownable' ? 'left' : 'kept', 'yellow', text, op]];
 }
 
 function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {
@@ -64,19 +63,23 @@ function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {
   return renamed.length === 0 ? [] : [['renamed', 'yellow', renamed.join(', ')]];
 }
 
-// A sidecar written now has its conflict row, and one the user edited has a kept row that says the kit holds back.
-function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
+/**
+ * A row for each file that waits from before, or with a conflict that git left.
+ * A sidecar written now has its conflict row, and one the user edited has a kept row that says the kit holds back.
+ */
+export function waitingNotices(planned: Pick<UpdatePlanned, 'plan'>, brand: Brand): Notice[] {
   const { ops } = planned.plan;
-  const withheld = (op: PlanOp): boolean => WITHHELD.some((reason) => reason.test(op.reason));
   const shown = new Set(
-    ops.filter((op) => op.kind === 'sidecar' || withheld(op)).map((op) => sidecarPath(op.path, brand)),
+    ops
+      .filter((op) => op.kind === 'sidecar' || WITHHELD.has(heldCause(op)))
+      .map((op) => sidecarPath(op.path, brand)),
   );
   const { sidecars, conflicts } = waitingAfter(planned, brand);
   const now = new Set(
     ops.filter((op) => op.kind === 'conflict').flatMap(({ path }) => [path, rejectPath(path)]),
   );
   const fromGit = new Map(
-    ops.filter((op) => op.reason.startsWith(CONFLICT_LEFT)).map(({ path, reason }) => [path, reason]),
+    ops.filter((op) => heldCause(op) === 'git').map(({ path, reason }) => [path, reason]),
   );
   const why = (file: string): string =>
     fromGit.get(file) ?? `${isReject(file) ? 'kit changes' : 'a conflict'} from before, to resolve`;
@@ -100,7 +103,7 @@ function leftOutNotices({ plan, tree }: UpdatePlanned, ids: readonly string[]): 
       ) === true;
   const files = new Map<string, string[]>();
   for (const op of plan.ops) {
-    if (!op.reason.startsWith('the user deleted ') || !isTheirs(op)) continue;
+    if (heldCause(op) !== 'deleted' || !isTheirs(op)) continue;
     files.set(op.path, [...(files.get(op.path) ?? []), ...(op.entry === undefined ? [] : [op.entry])]);
   }
   return [...files].map(([path, entries]) => {
@@ -122,6 +125,38 @@ function choiceNotices(run: UpdateRun, planned: UpdatePlanned): Notice[] {
   if (run.choice === undefined) return [];
   const { ids, isOn } = run.choice;
   return isOn ? leftOutNotices(planned, ids) : documentNotices(run.rootReal, planned, ids);
+}
+
+/** Why `turn` leaves a part out: its user took out or changed the Stop hook it once had. */
+export function whyQuiet(
+  id: string,
+  { plan: { lock } }: Pick<UpdatePlanned, 'plan'>,
+  brand: Brand,
+): ReturnType<typeof whyLeftOut> {
+  const hook = ownStopHook(id, brand);
+  return hook && whyLeftOut(hook, (key) => lock.json.get(SETTINGS_FILE)?.has(key) === true, lock.removed);
+}
+
+/** The Stop hooks of their own that a plan takes from parts which `turn` speaks for from then on, by path. */
+export function replacedHooks(planned: UpdatePlanned, brand: Brand): Set<string> {
+  const scripts = planned.modules
+    .filter((id) => whyQuiet(id, planned, brand) === undefined)
+    .flatMap((id) => ownStopHook(id, brand)?.script ?? []);
+  return new Set(scripts.filter((script) => planned.plan.writes.get(script) === null));
+}
+
+// Each part that is left out so, and the way back.
+function quietPartNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
+  return planned.modules.flatMap((id): Notice[] => {
+    const why = whyQuiet(id, planned, brand);
+    if (why === undefined) return [];
+    const turnOn = npxLine('parts', 'on', id);
+    const text =
+      why === 'taken out'
+        ? `${id}: you took out its hook, so Claude hears nothing of it at the end of a turn; ${turnOn} brings it back`
+        : `${id}: its old hook in ${SETTINGS_FILE} goes on alone; to get the new one, delete that hook there and run ${turnOn}`;
+    return [['left out', 'yellow', text]];
+  });
 }
 
 // A conflict row says what happens in a few words, so it fits a terminal; --verbose gives each reason in full. A
@@ -176,6 +211,7 @@ export function updateNotices(run: UpdateRun, planned: UpdatePlanned): Notice[] 
     ...renameNotices(planned),
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),
+    ...quietPartNotices(planned, run.brand),
     ...choiceNotices(run, planned),
   ];
 }

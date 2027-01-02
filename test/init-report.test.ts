@@ -8,7 +8,9 @@ import {
   verboseHintLines,
 } from '../src/cli/plan-lines.js';
 import { diffLines } from '../src/cli/reporter.js';
+import { detectStack } from '../src/core/detect.js';
 import type { PathSummary, PlanRow } from '../src/core/plan-summary.js';
+import { viewOf } from './command-roots.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const RLO = String.fromCharCode(0x202e);
@@ -90,11 +92,17 @@ describe('verboseHintLines', () => {
 describe('stackLine', () => {
   it('names JavaScript too for ts, and none without a stack', () => {
     const lines = [['ts'], ['ts', 'python'], []] as const;
-    expect(lines.map((stack) => stackLine(stack))).toEqual([
-      'Stack: TypeScript/JavaScript',
-      'Stack: TypeScript/JavaScript, Python',
+    const profile = detectStack(viewOf({}));
+    expect(lines.map((stack) => stackLine(stack, profile))).toEqual([
+      'Stack: TypeScript and JavaScript',
+      'Stack: TypeScript and JavaScript, Python',
       'Stack: none',
     ]);
+  });
+
+  it('never says none where detection names a language', () => {
+    const profile = detectStack(viewOf({ 'go.mod': 'module shop\n' }));
+    expect(stackLine(profile.stack, profile)).toBe('Stack: Go (without rules of its own)');
   });
 });
 

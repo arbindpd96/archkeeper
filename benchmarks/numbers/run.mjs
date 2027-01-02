@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { exitWith } from '../../scripts/lib.mjs';
 import { terminalText } from './block.mjs';
+import { contextRows, movedSinceCount } from './context-counts.mjs';
 import { cost } from './cost.mjs';
 import { everyday } from './everyday.mjs';
 import { accidentRows, typedRows } from './list-rows.mjs';
@@ -75,7 +76,7 @@ async function measure(options) {
   say('1 of 3: how long a check takes');
   const times = await speed(say);
   say('2 of 3: what it costs');
-  const costs = await cost(say);
+  const costs = [...contextRows(), ...(await cost(say))];
   say('3 of 3: commands behind accidents, everyday commands, and setup and removal');
   const [commands, done] = await Promise.all([commandRows(), trips(options)]);
   return resultOf([...commands, ...tripRows(done), ...costs, ...times], tripDifferences(done));
@@ -96,6 +97,13 @@ async function main(options) {
   if (unlike.length > 0) {
     exitWith(
       `numbers: ${options.compare} is out of date. Measure again and commit it:\n${unlike.join('\n')}`,
+      1,
+    );
+  }
+  const moved = options.out === undefined ? [] : movedSinceCount(result.rows);
+  if (moved.length > 0) {
+    exitWith(
+      `numbers: Claude Code must count the tokens again, as benchmarks/README.md says:\n${moved.join('\n')}`,
       1,
     );
   }

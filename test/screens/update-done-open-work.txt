@@ -1,0 +1,41 @@
+== 40 columns, plain
+   + Updated. Everything fits.
+   Backup:
+   .‹name›/local/backup/2027-01-02
+
+   Look at the changes and commit
+   them, then start Claude Code
+   again.
+
+== 40 columns, colour
+   ‹bold green›✓ Updated. Everything fits.‹/›
+   Backup:
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Look at the changes and commit
+   them, then start Claude Code
+   again.
+
+== 80 columns, plain
+   + Updated. Everything fits.
+   Backup: .‹name›/local/backup/2027-01-02
+
+   Look at the changes and commit them, then start Claude Code again.
+
+== 80 columns, colour
+   ‹bold green›✓ Updated. Everything fits.‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Look at the changes and commit them, then start Claude Code again.
+
+== 120 columns, plain
+   + Updated. Everything fits.
+   Backup: .‹name›/local/backup/2027-01-02
+
+   Look at the changes and commit them, then start Claude Code again.
+
+== 120 columns, colour
+   ‹bold green›✓ Updated. Everything fits.‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Look at the changes and commit them, then start Claude Code again.

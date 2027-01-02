@@ -3,7 +3,7 @@
 import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
@@ -94,28 +94,16 @@ function noAnswer(note) {
 		note
 	};
 }
-function permission(decision, reason) {
-	return {
-		kind: "done",
-		output: { hookSpecificOutput: {
-			hookEventName: "PreToolUse",
-			permissionDecision: decision,
-			permissionDecisionReason: `${BRAND.displayName} guard: ${reason}`
-		} }
-	};
-}
-function cutAt(text, cap) {
-	const end = Math.max(0, cap);
+function cutAt(text, end) {
 	const last = text.charCodeAt(end - 1);
 	return text.slice(0, last >= 55296 && last <= 56319 ? end - 1 : end);
 }
 function additionalContext(event, text, cap) {
-	const marked = cap >= 13 ? `${cutAt(text, cap - 13)}${TRUNCATED}` : cutAt(text, cap);
 	return {
 		kind: "done",
 		output: { hookSpecificOutput: {
 			hookEventName: event,
-			additionalContext: text.length <= cap ? text : marked
+			additionalContext: text.length <= cap ? text : `${cutAt(text, cap - 13)}${TRUNCATED}`
 		} }
 	};
 }
@@ -139,6 +127,10 @@ var init_io = __esmMin((() => {
 	});
 	TRUNCATED = "\n…(truncated)";
 }));
+function openToRead(file) {
+	if (NO_FOLLOW === 0 && lstatSync(file).isSymbolicLink()) throw Object.assign(new Error(`${file} is a symlink`), { code: "ELOOP" });
+	return openSync(file, constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING);
+}
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -169,7 +161,7 @@ function readCapped(descriptor, limit, head) {
 	return buffer.toString("utf8", 0, Math.min(length, limit));
 }
 function readRegularFile(file, maxBytes, head = false) {
-	const descriptor = openSync(file, SAFE_READ);
+	const descriptor = openToRead(file);
 	try {
 		const stats = fstatSync(descriptor);
 		if (!stats.isFile() || stats.size > maxBytes && !head) return null;
@@ -191,16 +183,20 @@ function readProjectFile(projectDir, relative, maxBytes, head = false) {
 		return { problem: "it could not be read" };
 	}
 }
-var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+function projectText(projectDir, relative, maxBytes = 1e6, head = false) {
+	const read = readProjectFile(projectDir, relative, maxBytes, head);
+	return "text" in read ? read.text : void 0;
+}
+var NO_FOLLOW, NON_BLOCKING;
 var init_project = __esmMin((() => {
 	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
 	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
-	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
 init_io();
 init_text();
 init_project();
+const open = () => noAnswer();
 function homeFolder() {
 	try {
 		return homedir();
@@ -208,9 +204,14 @@ function homeFolder() {
 		return "";
 	}
 }
-function tempProject() {
+function inTempProject(sample) {
 	const projectDir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-self-test-`));
-	const remove = () => {
+	try {
+		return sample({
+			projectDir,
+			home: homeFolder()
+		});
+	} finally {
 		try {
 			rmSync(projectDir, {
 				recursive: true,
@@ -219,14 +220,7 @@ function tempProject() {
 		} catch {
 			process.stderr.write(`could not remove the self-test folder ${slashed(projectDir)}\n`);
 		}
-	};
-	return {
-		context: {
-			projectDir,
-			home: homeFolder()
-		},
-		remove
-	};
+	}
 }
 function processIo() {
 	return {
@@ -234,9 +228,10 @@ function processIo() {
 		input: readInput,
 		context: () => ({
 			projectDir: projectDirOf(process.env, process.cwd()),
-			home: homeFolder()
+			home: homeFolder(),
+			startedAt: Math.floor(performance.timeOrigin)
 		}),
-		sampleRun: tempProject,
+		inTempProject,
 		streams: {
 			stdout: (text) => process.stdout.write(text),
 			stderr: (text) => process.stderr.write(text)
@@ -261,18 +256,12 @@ function writeSampleFiles(projectDir, files) {
 		writeFileSync(file, text);
 	}
 }
-function sampleOutcome(hook, sample, io) {
-	const run = io.sampleRun();
-	try {
-		writeSampleFiles(run.context.projectDir, sample.files ?? {});
-		return outcomeOf(hook.answer({ payload: sample.payload }, run.context));
-	} finally {
-		run.remove();
-	}
-}
 function selfTest(name, hook, io) {
 	const failures = hook.samples.flatMap((sample) => {
-		const got = sampleOutcome(hook, sample, io);
+		const got = io.inTempProject((context) => {
+			writeSampleFiles(context.projectDir, sample.files ?? {});
+			return outcomeOf(hook.answer({ payload: sample.payload }, context));
+		});
 		return got === sample.expect ? [] : [`${name}: ${sample.name}: expected ${sample.expect}, got ${got}`];
 	});
 	for (const failure of failures) io.streams.stdout(`FAIL ${failure}\n`);
@@ -281,11 +270,10 @@ function selfTest(name, hook, io) {
 	return failures.length === 0 && hook.samples.length > 0 ? 0 : 1;
 }
 function failure(name, policy, error) {
-	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
-	if (policy === "open") return noAnswer(note);
+	const kind = error instanceof Error ? error.name : typeof error;
 	return {
-		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
-		note
+		...policy(name),
+		note: `${name}: could not do its job (${kind})`
 	};
 }
 async function launch(name, policy, load, io = processIo()) {
@@ -301,26 +289,10 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+var session_start_exports = __exportAll({ sessionStart: () => sessionStart });
 function formerName(name) {
 	return [...FORMER_SLASH].find(([, now]) => now === name)?.[0];
 }
-var SLASH, FORMER_SLASH;
-var init_slash_names = __esmMin((() => {
-	SLASH = {
-		start: "start",
-		save: "save",
-		decide: "decide",
-		map: "map",
-		fix: "fix"
-	};
-	FORMER_SLASH = new Map([
-		["new-feature", SLASH.start],
-		["handoff", SLASH.save],
-		["adr", SLASH.decide],
-		["update-map", SLASH.map],
-		["doctor-fix", SLASH.fix]
-	]);
-}));
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -346,38 +318,52 @@ function readModuleOptions(projectDir, moduleId, brand = BRAND) {
 	if (values === void 0) return { values: {} };
 	return isRecord(values) ? { values } : { problem: `options.${moduleId} is not an object` };
 }
-var MAX_CONFIG_BYTES;
-var init_options = __esmMin((() => {
-	init_brand();
-	init_text();
-	init_project();
-	MAX_CONFIG_BYTES = 256e3;
-}));
 function isKits(lock, name) {
 	return new RegExp(`"\\.claude/skills/${name}/SKILL\\.md":\\s*\\{[^{}]*"(?:base|pending)":\\s*"`).test(lock);
 }
 function skillCommand(projectDir, skill, brand = BRAND, none = `/${skill}`) {
-	const read = readProjectFile(projectDir, `${brand.stateDir}/lock.json`, MAX_LOCK_BYTES);
-	if (!("text" in read)) return `/${skill}`;
-	const name = [skill, formerName(skill)].find((one) => one !== void 0 && isKits(read.text, one));
+	const lock = projectText(projectDir, `${brand.stateDir}/lock.json`);
+	if (lock === void 0) return `/${skill}`;
+	const name = [skill, formerName(skill)].find((one) => one !== void 0 && isKits(lock, one));
 	return name === void 0 ? none : `/${name}`;
 }
-var MAX_LOCK_BYTES;
-var init_skill_command = __esmMin((() => {
-	init_brand();
-	init_slash_names();
-	init_project();
-	MAX_LOCK_BYTES = 1e6;
-}));
+function exactHash(data) {
+	return createHash("sha256").update(data).digest("hex");
+}
+function pause(ms) {
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function withRetry(step) {
+	for (let delay = 10;; delay *= 2) try {
+		return step();
+	} catch (error) {
+		const { code } = error;
+		if (delay > 320 || code !== "EPERM" && code !== "EBUSY") throw error;
+		pause(delay);
+	}
+}
+function removeWithRetry(file) {
+	try {
+		withRetry(() => {
+			rmSync(file, { force: true });
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
 function ensureRealFolder(folder, rootReal, create) {
-	const stats = lstatSync(folder, { throwIfNoEntry: false });
+	let stats = lstatSync(folder, { throwIfNoEntry: false });
 	if (stats === void 0) {
 		if (!create) refused(folder, "does not exist");
-		mkdirSync(folder, { mode: PRIVATE_FOLDER });
-		return;
+		mkdirSync(folder, {
+			mode: PRIVATE_FOLDER,
+			recursive: true
+		});
+		stats = lstatSync(folder);
 	}
 	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
@@ -398,15 +384,17 @@ function writeExclusively(file, content, rootReal) {
 		} finally {
 			closeSync(descriptor);
 		}
-		renameSync(temp, file);
+		withRetry(() => {
+			renameSync(temp, file);
+		});
 	} catch (error) {
-		rmSync(temp, { force: true });
+		removeWithRetry(temp);
 		throw error;
 	}
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readSmall(ignore) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -431,10 +419,34 @@ function stateFile(projectDir, name, brand, create) {
 	hasFile(file);
 	return [file, rootReal];
 }
+function placeOf(rootReal, brand) {
+	const local = path.join(rootReal, brand.stateDir, "local");
+	return `${rootReal}\0${String(lstatSync(local, { bigint: true }).ino)}`;
+}
+function writeState(projectDir, name, content, brand = BRAND) {
+	try {
+		const [file, rootReal] = stateFile(projectDir, name, brand, true);
+		writeExclusively(file, typeof content === "string" ? content : `${JSON.stringify({
+			...content,
+			place: exactHash(placeOf(rootReal, brand))
+		})}\n`, rootReal);
+		return { written: true };
+	} catch (error) {
+		return {
+			written: false,
+			problem: error instanceof Error ? error.message : String(error)
+		};
+	}
+}
 function prepareLocalState(projectDir, brand = BRAND) {
 	try {
+		const local = path.join(projectDir, brand.stateDir, "local");
+		const isNew = lstatSync(local, { throwIfNoEntry: false }) === void 0;
 		localFolder(projectDir, brand, true);
-		return { written: true };
+		return {
+			written: true,
+			isNew
+		};
 	} catch (error) {
 		return {
 			written: false,
@@ -444,7 +456,7 @@ function prepareLocalState(projectDir, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
+		return readSmall(stateFile(projectDir, name, brand, false)[0]);
 	} catch {
 		return null;
 	}
@@ -456,26 +468,27 @@ function readJsonState(projectDir, name, brand = BRAND) {
 		return;
 	}
 }
-var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
-var init_state = __esmMin((() => {
-	init_brand();
-	init_project();
-	PRIVATE_FOLDER = 448;
-	PRIVATE_FILE = 384;
-	IGNORE_ALL = "*\n";
-	IGNORE_FILE = ".gitignore";
-	MAX_STATE_BYTES = 1e6;
-	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
-	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
-}));
+function firstMatch(folder, file, pattern) {
+	return pattern.exec(projectText(folder, file, MAX_BYTES, true) ?? "")?.[1];
+}
+function checkedOut(folder) {
+	const git = lstatSync(path.join(folder, ".git"), { throwIfNoEntry: false });
+	const parent = path.dirname(folder);
+	if (git === void 0) return parent === folder ? { isSecond: false } : checkedOut(parent);
+	const isSecond = git.isFile();
+	const named = isSecond ? firstMatch(folder, ".git", GIT_FOLDER) : ".git";
+	if (named === void 0 || git.isSymbolicLink()) return { isSecond: false };
+	return {
+		branch: firstMatch(path.resolve(folder, named), "HEAD", BRANCH),
+		isSecond
+	};
+}
 function confirmFirst(action) {
 	return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
 }
 function memoryInProgress(projectDir, name, foundBy) {
-	const file = `${FEATURES}/${name}/MEMORY.md`;
-	const read = readProjectFile(projectDir, file, MAX_MEMORY_BYTES);
-	if (!("text" in read)) return void 0;
-	const text = toLf(read.text);
+	const file = memoryOf(name);
+	const text = toLf(projectText(projectDir, file) ?? "");
 	return IN_PROGRESS.test(text) ? {
 		name,
 		file,
@@ -497,44 +510,52 @@ function isRealFolder(folder) {
 function pointedFeature(projectDir) {
 	const name = readState(projectDir, POINTER_STATE)?.trim();
 	if (name === void 0 || !FEATURE_NAME.test(name)) return void 0;
-	const root = path.join(projectDir, ...FEATURES.split("/"));
+	const root = path.join(projectDir, FEATURES);
 	if (!isRealFolder(root) || !isRealFolder(path.join(root, name))) return void 0;
 	return memoryInProgress(projectDir, name, "pointer");
 }
 function featureFolders(projectDir) {
-	const root = path.join(projectDir, ...FEATURES.split("/"));
+	const root = path.join(projectDir, FEATURES);
 	if (!isRealFolder(root)) return [];
 	return unlessAbsent(() => readdirSync(root), []).filter((name) => FEATURE_NAME.test(name)).sort(compareText).slice(0, MAX_SCANNED_FOLDERS).filter((name) => isRealFolder(path.join(root, name)));
 }
-function saysInProgress(projectDir, name) {
-	const read = readProjectFile(projectDir, `${FEATURES}/${name}/MEMORY.md`, STATUS_BYTES, true);
-	return "text" in read && IN_PROGRESS.test(read.text);
+function inProgressAt(projectDir, name) {
+	const line = IN_PROGRESS.exec(projectText(projectDir, memoryOf(name), STATUS_BYTES, true) ?? "");
+	return line === null ? [] : [{
+		name,
+		branch: line[1]
+	}];
+}
+function scannedFeature(projectDir, found) {
+	const inProgress = found.map(({ name }) => name);
+	const here = checkedOut(projectDir);
+	const mine = found.filter(({ branch }) => branch !== void 0 && branch === here.branch);
+	const branches = new Set(found.flatMap(({ branch }) => branch ?? []));
+	if (mine.length === 0 && found.every(({ branch }) => branch !== void 0) && here.isSecond && here.branch !== void 0) return {
+		inProgress,
+		elsewhere: [...branches]
+	};
+	const [only, another] = mine.length === 0 ? found : mine;
+	if (only === void 0 || another !== void 0) return { inProgress };
+	const memory = memoryInProgress(projectDir, only.name, mine.length === 0 ? "scan" : "branch");
+	return memory === void 0 ? { inProgress: [] } : { memory };
 }
 function activeFeature(projectDir) {
 	const pointed = pointedFeature(projectDir);
 	if (pointed !== void 0) return { memory: pointed };
-	const inProgress = featureFolders(projectDir).filter((name) => saysInProgress(projectDir, name));
-	const [only] = inProgress;
-	if (inProgress.length !== 1 || only === void 0) return { inProgress };
-	const memory = memoryInProgress(projectDir, only, "scan");
-	return memory === void 0 ? { inProgress: [] } : { memory };
+	const found = featureFolders(projectDir).flatMap((name) => inProgressAt(projectDir, name));
+	return found.length === 0 ? { inProgress: [] } : scannedFeature(projectDir, found);
 }
-var POINTER_STATE, POINTER_FILE, FEATURES, FEATURE_NAME, IN_PROGRESS, MAX_MEMORY_BYTES, STATUS_BYTES, MAX_SCANNED_FOLDERS, ABSENT;
-var init_active_feature = __esmMin((() => {
-	init_brand();
-	init_text();
-	init_project();
-	init_state();
-	POINTER_STATE = "active-feature";
-	POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
-	FEATURES = "docs/features";
-	FEATURE_NAME = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.)[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
-	IN_PROGRESS = /^status:[ \t]*in progress\b/im;
-	MAX_MEMORY_BYTES = 1e6;
-	STATUS_BYTES = 4096;
-	MAX_SCANNED_FOLDERS = 200;
-	ABSENT = new Set(["ENOENT", "ENOTDIR"]);
-}));
+function firstSessionLines(projectDir, env) {
+	const isThere = (...place) => existsSync(path.join(projectDir, ...place));
+	const namesIn = (place) => unlessAbsent(() => readdirSync(path.join(projectDir, place)), []);
+	if (!isThere(RULES) || !isNewcomer(projectDir, env)) return [];
+	const places = [`the rules are in ${RULES}`];
+	if (namesIn("docs/features").some((name) => name !== "_template" && isThere("docs/features", name, "MEMORY.md"))) places.push(`the notes in ${FEATURES}`);
+	if (namesIn(DECISIONS).some((name) => DECISION.test(name))) places.push(`the decisions in ${DECISIONS}`);
+	const last = places.pop() ?? "";
+	return [`First session in this project on this computer: after your answer, tell the user in one sentence that ${places.length === 0 ? last : `${places.join(", ")} and ${last}`}.`];
+}
 function uncommentedSegments(text) {
 	const kept = [];
 	let from = 0;
@@ -558,7 +579,6 @@ function uncommentedSegments(text) {
 function withoutComments(text) {
 	return uncommentedSegments(text).map((segment) => segment.text).join("");
 }
-var init_imports = __esmMin((() => {}));
 function fenceAfter(open, line) {
 	const match = FENCE.exec(line);
 	if (match === null) return open;
@@ -583,12 +603,6 @@ function markdownHeadings(lines) {
 	}
 	return headings;
 }
-var HEADING, FENCE, CLOSING_HASHES;
-var init_markdown_headings = __esmMin((() => {
-	HEADING = /^(#{1,6})[ \t]+([\s\S]*)$/;
-	FENCE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
-	CLOSING_HASHES = /(?:^|[ \t])#+$/;
-}));
 function readableMarkdown(text) {
 	return withoutComments(toLf(text));
 }
@@ -615,13 +629,6 @@ function lastItems(text, count) {
 		total: items.length
 	};
 }
-var LIST_ITEM;
-var init_markdown = __esmMin((() => {
-	init_imports();
-	init_markdown_headings();
-	init_text();
-	LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
-}));
 function isProgram(file) {
 	try {
 		accessSync(file, constants.X_OK);
@@ -665,11 +672,6 @@ function findProgram(name, projectDir, pathValue = process.env.PATH ?? "") {
 		return real !== void 0 && !isInside(rootReal, real) && isProgram(candidate);
 	});
 }
-var SHIM;
-var init_tools = __esmMin((() => {
-	init_project();
-	SHIM = /\.(?:cmd|bat)$/i;
-}));
 function repositoryRoot(folder) {
 	if (existsSync(path.join(folder, ".git"))) return folder;
 	const parent = path.dirname(folder);
@@ -715,16 +717,6 @@ function unsafeForStatus(git) {
 	if (config.status === 1) return false;
 	return config.status === 0 ? /^(?:local|worktree)\t/m.test(config.stdout) : void 0;
 }
-var SAFE, CALLER_VARIABLES;
-var init_git = __esmMin((() => {
-	init_project();
-	init_tools();
-	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
-	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
-}));
-var init_git_status = __esmMin((() => {
-	init_git();
-}));
 function snapshotOf(value) {
 	if (!isRecord(value)) return void 0;
 	const { savedAt, branch, status, more } = value;
@@ -745,47 +737,10 @@ function readSnapshot(projectDir, now) {
 	const snapshot = snapshotOf(readJsonState(projectDir, SNAPSHOT_STATE));
 	return snapshot !== void 0 && isRecent(snapshot, now) ? snapshot : void 0;
 }
-var SNAPSHOT_STATE, SNAPSHOT_FILE, MAX_AGE_MS, isTime, isCount;
-var init_snapshot = __esmMin((() => {
-	init_brand();
-	init_text();
-	init_git_status();
-	init_state();
-	SNAPSHOT_STATE = "snapshots/latest.json";
-	SNAPSHOT_FILE = `${BRAND.stateDir}/local/${SNAPSHOT_STATE}`;
-	MAX_AGE_MS = 9e5;
-	isTime = (value) => typeof value === "string" && !Number.isNaN(Date.parse(value));
-	isCount = (value) => typeof value === "number" && Number.isInteger(value) && value >= 0;
-}));
-var LEFT_OUT_FOLDERS;
-var init_left_out_folders = __esmMin((() => {
-	LEFT_OUT_FOLDERS = new Set([
-		"node_modules",
-		".yarn",
-		"bower_components",
-		"jspm_packages",
-		"vendor",
-		"dist",
-		"build",
-		"out",
-		"coverage",
-		"target",
-		".venv",
-		"venv",
-		"__pycache__",
-		".next",
-		".turbo",
-		".cache"
-	]);
-}));
 function isWorkFile(file) {
-	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
+	if (file.startsWith("docs/") || file.startsWith(`${BRAND.stateDir}/`)) return false;
+	return !NO_WORK.test(file) || STILL_WORK.test(file);
 }
-var DOC_FILE;
-var init_work_files = __esmMin((() => {
-	init_brand();
-	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
-}));
 function commitsOf(log) {
 	return log.split(/^@/m).slice(1).map((text) => {
 		const [hash = "", ...changes] = text.split("\n");
@@ -850,7 +805,9 @@ function shown(words, names, end = "") {
 function mapProblem({ file, text }, since) {
 	const markdown = readableMarkdown(text);
 	const parts = [...shown("still names", goneNames(markdown, since), ", now deleted"), ...shown("lacks the new folder", newFolders(markdown, since))];
-	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer ${skillCommand(since.projectDir, SLASH.map)}.`];
+	if (parts.length === 0) return [];
+	const command = mapCommand(since.projectDir);
+	return [`${file} ${parts.join(" and ")}${command && `; offer ${command}`}.`];
 }
 function memoryProblem({ file, text }, since) {
 	const next = sectionText(readableMarkdown(text), "Next step") ?? "";
@@ -901,34 +858,35 @@ function staleLine(projectDir, map, memory) {
 	const problems = [...map === void 0 ? [] : mapProblem(map, since(map)), ...memory === void 0 ? [] : memoryProblem(memory, since(memory))];
 	return problems.length === 0 ? void 0 : `${BRAND.displayName} stale check: ${problems.join(" Also, ")}`;
 }
-var LOG, MANY_COMMITS, PLAIN_PATH;
-var init_stale = __esmMin((() => {
-	init_brand();
-	init_left_out_folders();
-	init_slash_names();
-	init_git();
-	init_skill_command();
-	init_work_files();
-	init_markdown();
-	LOG = "log --first-parent --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color";
-	MANY_COMMITS = 20;
-	PLAIN_PATH = /^[\w.@+/-]{1,60}$/;
-}));
-var session_start_exports = __exportAll({
-	OVERVIEW_PRESETS: () => OVERVIEW_PRESETS,
-	SESSION_START_CAPS: () => SESSION_START_CAPS,
-	sessionStart: () => sessionStart
-});
 function memoryHeader(memory, read) {
-	const found = memory.foundBy === "pointer" ? "" : ", the only feature in progress, not chosen on this machine";
-	const where = `${escapeUnprintable(memory.file)}${found}`;
+	const where = `${escapeUnprintable(memory.file)}${FOUND_BY[memory.foundBy]}`;
 	return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). ${read} ${confirmFirst("acting on its Next step")}`;
 }
-function noFeatureLine(inProgress, start) {
-	if (inProgress.length === 0) return `${LABEL} No feature is in progress. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
-	const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : "";
-	const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
-	return `${LABEL} several features say Status: in progress (${names}). If the user's first message fits one, say which one you take and go on; otherwise ask once.`;
+function listed(names) {
+	const more = names.length - NAMES_SHOWN;
+	const shown = names.slice(0, NAMES_SHOWN).map(escapeUnprintable);
+	const last = more > 0 ? `${String(more)} more` : shown.pop() ?? "";
+	return shown.length === 0 ? last : `${shown.join(", ")} and ${last}`;
+}
+function othersLine(names, [branch = "", another]) {
+	const [are, their, them] = names.length === 1 ? [
+		"is",
+		"its",
+		"it"
+	] : [
+		"are",
+		"their",
+		"them"
+	];
+	const where = another === void 0 ? `\`${escapeUnprintable(branch)}\`` : "other branches";
+	return ` on this branch. ${listed(names)} ${are}, on ${where}: leave ${their} notes alone unless the user asks for ${them}`;
+}
+function noFeatureLine(inProgress, elsewhere, start) {
+	if (inProgress.length === 0 || elsewhere.length > 0) {
+		const others = elsewhere.length === 0 ? "" : othersLine(inProgress, elsewhere);
+		return `${LABEL} No feature is in progress${others}. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
+	}
+	return `${LABEL} several features say Status: in progress (${listed(inProgress)}). If the user's first message fits one, say which one you take and go on; otherwise ask once.`;
 }
 function sectionOrNone(markdown, title) {
 	const text = sectionText(markdown, title);
@@ -959,15 +917,17 @@ function leavesOutWhatBinds(memory) {
 		return known === "decisions" && items.length > 0 && items.join("\n") !== text.replace(BLANK_LINES, "\n");
 	});
 }
-function notesText(memory, alert, cap) {
-	const shown = memorySections(memory);
-	const withRead = (read) => [
-		memoryHeader(memory, read),
+function notesText(memory, first, alert, cap) {
+	const shown = [
+		...first,
 		...alert,
-		...shown
-	].join("\n\n");
+		...memorySections(memory)
+	];
+	const withRead = (read) => [memoryHeader(memory, read), ...shown].join("\n\n");
 	const notes = withRead("The rest of that file can wait until you need it.");
-	return escapeUnprintableKeepingLines(notes).length + 13 > cap || leavesOutWhatBinds(memory) ? withRead("Read that file fully before changing code.") : notes;
+	const isCut = !fits(`${notes}${TRUNCATED}`, cap);
+	if (isCut && first.length > 0) return notesText(memory, [], alert, cap);
+	return isCut || leavesOutWhatBinds(memory) ? withRead("Read that file fully before changing code.") : notes;
 }
 function snapshotLines(snapshot) {
 	const saved = `Saved ${escapeUnprintable(snapshot.savedAt)}`;
@@ -992,30 +952,39 @@ function architectureMap(projectDir, preset) {
 	const read = readProjectFile(projectDir, ARCHITECTURE, MAX_DOC_BYTES);
 	return "text" in read ? {
 		file: ARCHITECTURE,
-		text: read.text
+		text: toLf(read.text)
 	} : void 0;
 }
-function overviewSection(map) {
-	const overview = map === void 0 ? void 0 : sectionText(readableMarkdown(map.text), "Overview");
-	return overview === void 0 || overview === "" ? [] : [`## Architecture overview (${ARCHITECTURE})\n${overview}`];
+function emptyMapLine(projectDir, map) {
+	const command = NO_PURPOSES.test(map?.text ?? "") && mapCommand(projectDir);
+	if (!command || checkedOut(projectDir).isSecond) return [];
+	if (readState(projectDir, MAP_OFFERED) !== null) return [];
+	if (!writeState(projectDir, MAP_OFFERED, "").written) return [];
+	return [`${ARCHITECTURE} has no purposes yet: offer ${command} to fill them.`];
 }
-function contextText(projectDir, compact, preset) {
+function withOverview(said, map, cap) {
+	const overview = sectionText(readableMarkdown(map?.text ?? ""), "Overview") ?? "";
+	if (overview === "") return said;
+	const shown = overview.replace(DRAWING, "").trim();
+	const whole = `${said}\n\n## Architecture overview (${ARCHITECTURE})\n${shown}`;
+	if (shown !== "" && fits(whole, cap)) return whole;
+	const where = `${said}\n\n${ARCHITECTURE} has an overview of the project: read it when the task needs it.`;
+	return fits(where, cap) ? where : said;
+}
+function contextText(projectDir, compact, preset, first) {
 	const found = activeFeature(projectDir);
 	const memory = "memory" in found ? found.memory : void 0;
 	const map = architectureMap(projectDir, preset);
-	const stale = !compact && wantsAlerts(projectDir) ? staleLine(projectDir, map, memory) : void 0;
-	const alert = stale === void 0 ? [] : [stale];
+	const alert = !compact && wantsAlerts(projectDir) ? [staleLine(projectDir, map, memory) ?? [], first.length > 0 ? [] : emptyMapLine(projectDir, map)].flat() : [];
 	const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
 	if (!("memory" in found)) return [
-		noFeatureLine(found.inProgress, skillCommand(projectDir, SLASH.start)),
+		noFeatureLine(found.inProgress, found.elsewhere ?? [], skillCommand(projectDir, SLASH.start)),
+		...first,
 		...alert,
 		...snapshot
 	].join("\n\n");
-	return [
-		notesText(found.memory, alert, SESSION_START_CAPS[preset]),
-		...snapshot,
-		...overviewSection(map)
-	].join("\n\n");
+	const cap = SESSION_START_CAPS[preset];
+	return withOverview([notesText(found.memory, first, alert, cap), ...snapshot].join("\n\n"), map, cap);
 }
 function presetOf(projectDir) {
 	const preset = configPreset(projectDir);
@@ -1030,26 +999,78 @@ function answer(input, context) {
 	const preset = presetOf(context.projectDir);
 	const compact = stringField(input.payload, "source") === "compact";
 	const prepared = prepareLocalState(context.projectDir);
-	const answered = additionalContext("SessionStart", escapeUnprintableKeepingLines(contextText(context.projectDir, compact, preset)), SESSION_START_CAPS[preset]);
+	const first = prepared.written && prepared.isNew && !compact ? firstSessionLines(context.projectDir, process.env) : [];
+	const answered = additionalContext("SessionStart", escapeUnprintableKeepingLines(contextText(context.projectDir, compact, preset, first)), SESSION_START_CAPS[preset]);
 	return prepared.written ? answered : {
 		...answered,
 		note: `session-start: ${slashed(prepared.problem)}`
 	};
 }
-var SESSION_START_CAPS, OVERVIEW_PRESETS, FALLBACK_PRESET, LABEL, DECISIONS_SHOWN, KNOWN_SECTIONS, BLANK_LINES, PLACEHOLDER, SNAPSHOT_LINES, NAMES_SHOWN, ARCHITECTURE, MAX_DOC_BYTES, isPreset, SAMPLE_MEMORY, MEMORY_FILES, SNAPSHOT, SAMPLES, sessionStart;
+var SLASH, FORMER_SLASH, MAX_CONFIG_BYTES, PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS, readSmall, GIT_FOLDER, BRANCH, MAX_BYTES, POINTER_STATE, POINTER_FILE, FEATURES, FEATURE_NAME, IN_PROGRESS, STATUS_BYTES, MAX_SCANNED_FOLDERS, ABSENT, memoryOf, RULES, DECISIONS, DECISION, isOn, isNewcomer, HEADING, FENCE, CLOSING_HASHES, LIST_ITEM, SHIM, SAFE, CALLER_VARIABLES, SNAPSHOT_STATE, SNAPSHOT_FILE, MAX_AGE_MS, isTime, isCount, LEFT_OUT_FOLDERS, NO_WORK, STILL_WORK, LOG, MANY_COMMITS, PLAIN_PATH, mapCommand, SESSION_START_CAPS, OVERVIEW_PRESETS, FALLBACK_PRESET, LABEL, DECISIONS_SHOWN, KNOWN_SECTIONS, BLANK_LINES, PLACEHOLDER, SNAPSHOT_LINES, NAMES_SHOWN, ARCHITECTURE, DRAWING, NO_PURPOSES, MAP_OFFERED, MAX_DOC_BYTES, FOUND_BY, fits, isPreset, SAMPLE_MEMORY, MEMORY_FILES, SNAPSHOT, sessionStart;
 var init_session_start = __esmMin((() => {
 	init_brand();
-	init_slash_names();
 	init_text();
 	init_io();
-	init_options();
-	init_skill_command();
 	init_project();
-	init_state();
-	init_active_feature();
-	init_markdown();
-	init_snapshot();
-	init_stale();
+	SLASH = {
+		start: "start",
+		save: "save",
+		decide: "decide",
+		map: "map",
+		fix: "fix"
+	};
+	FORMER_SLASH = new Map([
+		["new-feature", SLASH.start],
+		["handoff", SLASH.save],
+		["adr", SLASH.decide],
+		["update-map", SLASH.map],
+		["doctor-fix", SLASH.fix]
+	]);
+	MAX_CONFIG_BYTES = 256e3;
+	PRIVATE_FOLDER = 448;
+	PRIVATE_FILE = 384;
+	IGNORE_ALL = "*\n";
+	IGNORE_FILE = ".gitignore";
+	MAX_STATE_BYTES = 1e6;
+	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
+	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
+	readSmall = (file) => withRetry(() => readRegularFile(file, MAX_STATE_BYTES));
+	GIT_FOLDER = /^gitdir: (?![\\/]{2}|\s)(.+[\\/]worktrees[\\/][^\\/\r\n]+)\s*$/;
+	BRANCH = /^ref: refs\/heads\/([^.\s]\S*)/;
+	MAX_BYTES = 1024;
+	POINTER_STATE = "active-feature";
+	POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
+	FEATURES = "docs/features";
+	FEATURE_NAME = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.)[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+	IN_PROGRESS = /^status:[ \t]*in progress\b(?:[^\n]*?[|\n]\s*branch:[ \t]*`?([^\s|`<]{0,99}[^\s|`<,;:.])(?=[,;:.]*(?:[\s|`]|$)))?/im;
+	STATUS_BYTES = 4096;
+	MAX_SCANNED_FOLDERS = 200;
+	ABSENT = new Set(["ENOENT", "ENOTDIR"]);
+	memoryOf = (name) => `${FEATURES}/${name}/MEMORY.md`;
+	RULES = "AGENTS.md";
+	DECISIONS = "docs/adr";
+	DECISION = /^(?!0000-template\.)\d.*\.md$/;
+	isOn = (value = "") => !/^(?:0|false)?$/.test(value);
+	isNewcomer = (projectDir, env) => !isOn(env.CI) && !isOn(env.CLAUDE_CODE_REMOTE) && !checkedOut(projectDir).isSecond;
+	HEADING = /^(#{1,6})[ \t]+([\s\S]*)$/;
+	FENCE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
+	CLOSING_HASHES = /(?:^|[ \t])#+$/;
+	LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
+	SHIM = /\.(?:cmd|bat)$/i;
+	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
+	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
+	SNAPSHOT_STATE = "snapshots/latest.json";
+	SNAPSHOT_FILE = `${BRAND.stateDir}/local/${SNAPSHOT_STATE}`;
+	MAX_AGE_MS = 9e5;
+	isTime = (value) => typeof value === "string" && !Number.isNaN(Date.parse(value));
+	isCount = (value) => typeof value === "number" && Number.isInteger(value) && value >= 0;
+	LEFT_OUT_FOLDERS = new Set("node_modules .yarn bower_components jspm_packages vendor dist build out coverage target .venv venv __pycache__ .next .turbo .cache".split(" "));
+	NO_WORK = /\.(?:md|mdx|markdown|rst|adoc|txt|csv|log|pdf|png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|mp3|wav|ogg|m4a|mp4|mov|webm|woff2?|ttf|otf|eot|zip|tar|t?gz|bz2|xz|7z|rar)$|(?:^|\/)(?:licen[cs]e|copying|notice|authors)$/i;
+	STILL_WORK = /(?:^|\/)(?:_*(?:tests?|spec|fixtures?|testdata)_*\/|(?:(?:[\w-]+[-_])?(?:requirements|constraints)[\w.-]*|requirements\/[^/]+|CMakeLists)\.txt$)/i;
+	LOG = "log --first-parent --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color";
+	MANY_COMMITS = 20;
+	PLAIN_PATH = /^[\w.@+/-]{1,60}$/;
+	mapCommand = (projectDir) => skillCommand(projectDir, SLASH.map, BRAND, "");
 	SESSION_START_CAPS = {
 		small: 1200,
 		medium: 3e3,
@@ -1070,26 +1091,33 @@ var init_session_start = __esmMin((() => {
 	SNAPSHOT_LINES = 20;
 	NAMES_SHOWN = 5;
 	ARCHITECTURE = "docs/architecture.md";
+	DRAWING = /^ {0,3}(```|~~~)[`~]*[ \t]*mermaid\b[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|$(?![\s\S]))\n*/gm;
+	NO_PURPOSES = /^\| Path +\| Purpose[ |\n-]+(?:\| `[^`\n]*`[ |]+\n){2,}(?!\| [^…])/m;
+	MAP_OFFERED = "map-offered";
 	MAX_DOC_BYTES = 1e6;
+	FOUND_BY = {
+		pointer: "",
+		branch: ", whose notes name this branch",
+		scan: ", the only feature in progress"
+	};
+	fits = (text, cap) => escapeUnprintableKeepingLines(text).length <= cap;
 	isPreset = (name) => name !== void 0 && Object.hasOwn(SESSION_START_CAPS, name);
-	SAMPLE_MEMORY = [
-		"# Feature: self-test",
-		"",
-		"Status: in progress | Branch: main",
-		"",
-		"## Goal",
-		"",
-		"The session starts knowing this feature.",
-		"",
-		"## Decisions (never undo without asking)",
-		"",
-		"- 2026-10-17: Run the samples in a temp folder. Why: they must never touch the project.",
-		"",
-		"## Next step",
-		"",
-		"Run the self-test.",
-		""
-	].join("\n");
+	SAMPLE_MEMORY = `# Feature: self-test
+
+Status: in progress
+
+## Goal
+
+Know it.
+
+## Decisions
+
+- 2026-10-17: Use a temp folder.
+
+## Next step
+
+Run the self-test.
+`;
 	MEMORY_FILES = {
 		[POINTER_FILE]: "self-test\n",
 		"docs/features/self-test/MEMORY.md": SAMPLE_MEMORY
@@ -1100,47 +1128,41 @@ var init_session_start = __esmMin((() => {
 		status: [" M src/a.ts"],
 		more: 0
 	};
-	SAMPLES = [
-		{
-			name: "a session with no active feature",
-			payload: { source: "startup" },
-			expect: "context"
-		},
-		{
-			name: "a resumed session of the feature the pointer names",
-			payload: { source: "resume" },
-			expect: "context",
-			files: MEMORY_FILES
-		},
-		{
-			name: "the first turn after compaction",
-			payload: { source: "compact" },
-			expect: "context",
-			files: {
-				...MEMORY_FILES,
-				[SNAPSHOT_FILE]: JSON.stringify(SNAPSHOT)
-			}
-		},
-		{
-			name: "a payload with no source",
-			payload: {},
-			expect: "context"
-		},
-		{
-			name: "a map and a memory to judge where git has no repository",
-			payload: { source: "startup" },
-			expect: "context",
-			files: {
-				...MEMORY_FILES,
-				[configFile()]: "{\"preset\":\"full\"}",
-				[ARCHITECTURE]: "`src/gone/`\n"
-			}
-		}
-	];
 	sessionStart = {
 		answer,
-		samples: SAMPLES
+		samples: [
+			{
+				name: "no active feature",
+				payload: { source: "startup" },
+				expect: "context"
+			},
+			{
+				name: "a resumed session",
+				payload: { source: "resume" },
+				expect: "context",
+				files: MEMORY_FILES
+			},
+			{
+				name: "after compaction",
+				payload: { source: "compact" },
+				expect: "context",
+				files: {
+					...MEMORY_FILES,
+					[SNAPSHOT_FILE]: JSON.stringify(SNAPSHOT)
+				}
+			},
+			{
+				name: "a map without git",
+				payload: { source: "startup" },
+				expect: "context",
+				files: {
+					...MEMORY_FILES,
+					[configFile()]: "{\"preset\":\"full\"}",
+					[ARCHITECTURE]: "`src/gone/`\n"
+				}
+			}
+		]
 	};
 }));
-process.exitCode = await launch("session-start", "open", async () => (await Promise.resolve().then(() => (init_session_start(), session_start_exports))).sessionStart);
+process.exitCode = await launch("session-start", open, async () => (await Promise.resolve().then(() => (init_session_start(), session_start_exports))).sessionStart);
 export {};

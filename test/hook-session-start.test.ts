@@ -14,18 +14,13 @@ import type { Payload } from '../src/hooks/runtime/io.js';
 import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
 import { SNAPSHOT_FILE } from '../src/hooks/runtime/memory/snapshot.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
-import { injectedContext, memoryText } from './hook-helpers.js';
+import { contextOf, injectedContext, memoryText } from './hook-helpers.js';
 
 const LOCAL = `${BRAND.stateDir}/local`;
 const POINTER = `${LOCAL}/active-feature`;
 const LOGIN = 'docs/features/login/MEMORY.md';
 const CONFIRM =
   'Unless the user chose or confirmed this feature in this session, confirm it with them before acting on its Next step.';
-
-/** What session-start injects for a project, given the event's payload. */
-function contextOf(projectDir: string, payload: Payload = { source: 'startup' }): string {
-  return injectedContext(sessionStart.answer({ payload }, { projectDir, home: tempDir() }));
-}
 
 describe('session-start finds the active feature (#35)', () => {
   it('injects the next step, goal and decisions of the feature the pointer names, labelled with its path', () => {
@@ -58,7 +53,7 @@ describe('session-start finds the active feature (#35)', () => {
     const dir = tempDir();
     writeFiles(dir, { [LOGIN]: memoryText(), 'docs/features/old/MEMORY.md': memoryText({ status: 'done' }) });
     expect(contextOf(dir)).toContain(
-      `the active feature is login (${LOGIN}, the only feature in progress, not chosen on this machine). ` +
+      `the active feature is login (${LOGIN}, the only feature in progress). ` +
         `The rest of that file can wait until you need it. ${CONFIRM}`,
     );
   });
@@ -96,7 +91,7 @@ describe('session-start finds the active feature (#35)', () => {
         [LOGIN]: memoryText(),
         'docs/features/other/MEMORY.md': memoryText(),
       });
-      expect(contextOf(dir)).toContain('several features say Status: in progress (login, other)');
+      expect(contextOf(dir)).toContain('several features say Status: in progress (login and other)');
     },
   );
 
@@ -227,7 +222,7 @@ describe.skipIf(!canSymlink())('session-start symlink safety (ADR-0015)', () => 
       { projectDir: dir, home: tempDir() },
     );
     expect(injectedContext(answer)).toBe(
-      `${BRAND.displayName} feature memory: several features say Status: in progress (login, other). If the ` +
+      `${BRAND.displayName} feature memory: several features say Status: in progress (login and other). If the ` +
         "user's first message fits one, say which one you take and go on; otherwise ask once.",
     );
     expect(answer.kind === 'done' ? answer.note : '').toMatch(/\.gitignore is not a regular file$/);

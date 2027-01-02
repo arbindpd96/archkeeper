@@ -184,7 +184,7 @@ describe('the secret scan', () => {
 
   it('refuses a file with a line that is not JSON, or with no lines, and passes a clean one', () => {
     expect(publishProblems('{"a":1}\nnope\n')).toEqual(['line 2 is not JSON']);
-    expect(publishProblems('\n')).toEqual(['the file holds no results']);
+    expect(publishProblems('\n')).toEqual(['the file holds no lines']);
     expect(publishProblems('{"a":1}\n')).toEqual([]);
   });
 });

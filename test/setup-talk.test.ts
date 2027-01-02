@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { extrasHelp } from '../src/cli/setup-ready.js';
-import { fixtureCopy, tempDir } from './helpers.js';
+import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { runInit, unfolded } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 
@@ -39,7 +39,24 @@ describe('what the plan says besides its files', () => {
     expect(given.stdout).toMatch(/For +TypeScript and JavaScript, small\n/);
     expect(given.stdout).toMatch(/Ours +our records in \S+\/\n/);
     const empty = await runInit(tempDir(), [], { interactive: true, answers: ['medium', false] });
-    expect(empty.stdout).toMatch(/For +no language we know, medium, without format-on-edit\n/);
+    expect(unfolded(empty.stdout)).toContain(
+      'For no language we know, medium, without format-on-edit (no formatter found) New',
+    );
+  });
+
+  it.each([
+    [{ 'go.mod': 'module shop\n' }, 'Go (without rules of its own)'],
+    [{ 'Cargo.toml': '[package]\nname = "shop"\n' }, 'Rust (without rules of its own)'],
+    [
+      { 'go.mod': 'module shop\n', 'shop_test.go': 'package shop\n', 'package.json': '{}' },
+      'TypeScript and JavaScript, Go (without rules of its own)',
+    ],
+  ])('names a language that has no rules of its own: %j', async (files, found) => {
+    const dir = tempDir();
+    writeFiles(dir, files);
+    const answers = ['medium', 'every', false];
+    const { stdout } = await runInit(dir, [], { interactive: true, answers });
+    expect(unfolded(stdout)).toContain(`For ${found}, medium`);
   });
 
   it('lists every file, what it leaves out and its config, when asked to, and then asks again', async () => {

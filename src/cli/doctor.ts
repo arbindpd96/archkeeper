@@ -8,28 +8,35 @@ import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
 import { type MemoryReport, memoryReport } from '../core/doctor/shared-memory.js';
-import { UsageError } from '../core/errors.js';
+import { UsageError, type WayOut } from '../core/errors.js';
 import { DRAFTING_MODULE, takesDraft } from '../core/fix/by-hand.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
-import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { SLASH } from '../core/slash-names.js';
-import { escapeUnprintable, quoted } from '../core/text.js';
+import { quoted } from '../core/text.js';
 import { skillCommand } from '../hooks/runtime/skill-command.js';
 import { repositoryRoot } from '../system/git.js';
 import { baseFolder } from './blob-store.js';
+import { liveFindings } from './check-live.js';
 import { type CheckFacts, checkPage } from './check-screen.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
-import { findingReport, reportedFindings, scoreText, whyNoScore } from './doctor-report.js';
+import {
+  doctorLines,
+  type DoctorReport,
+  hasUncounted,
+  reportedFindings,
+  scoreText,
+  whyNoScore,
+} from './doctor-report.js';
 import { doctorView, isInUserFolder } from './doctor-view.js';
 import { reporterFor } from './reporter.js';
 import { jsonLine } from './output.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
-import { screenFor } from './screen.js';
+import { tell } from './screen.js';
 
 const EXIT_HELP = `
 In a project that was never set up, ${WORDS.check} audits the memory files Claude Code loads there: CLAUDE.md, AGENTS.md, the
@@ -42,12 +49,16 @@ cannot run, whose message goes to stderr.
 The score is about the memory files that git shares. It starts at 100. Each error takes a fifth of the points left, and so
 do a file whose text Claude does not get, a likely secret, a private file and hidden text. Each other warning takes a
 twentieth. Notes, findings marked (local) and the checks of the install take nothing. --badge prints the score as
-Markdown for a README and nothing else.`;
+Markdown for a README and nothing else.
+
+--live starts the Claude Code on this computer once, in a made-up project in the temporary folder, and says which hooks
+it called. No conversation starts, so it costs nothing.`;
 
 interface DoctorFlags {
   readonly strict?: boolean;
   readonly badge?: boolean;
   readonly verbose?: boolean;
+  readonly live?: boolean;
 }
 
 /** The project doctor looked at, and whether it checked an install or audited a project that never had one. */
@@ -114,12 +125,17 @@ export function modeFor(
     if (isInUserFolder(rootReal, home)) refuseUserFolder(rootReal, command);
     return 'audit';
   }
-  const init = `run ${npxLine('setup')} to set the project up, or restore ${brand.stateDir}/ from git`;
+  const setUpHere: WayOut = {
+    hint: `run ${npxLine('setup')} to set the project up, or restore ${brand.stateDir}/ from git`,
+    run: [npxLine('setup')],
+  };
   throw new UsageError({
     file: configPath(brand),
     location: '',
     problem: 'is missing, and so is the lock, so there is no install to check',
-    hint: above === undefined ? init : `run ${command} in ${path.relative(rootReal, above)}, which is set up`,
+    ...(above === undefined
+      ? setUpHere
+      : { hint: `run ${command} in ${path.relative(rootReal, above)}, which is set up` }),
   });
 }
 
@@ -134,11 +150,15 @@ function audited(home: string, rootReal: string): InstallReport & MemoryReport {
   return { ...report, lock: undefined };
 }
 
-function installChecked(session: Session, root: string, rootReal: string): InstallReport & MemoryReport {
+function installChecked(
+  session: Session,
+  [root, rootReal]: readonly [string, string],
+  isLive: boolean,
+): InstallReport & MemoryReport {
   const { context } = session;
   const view = doctorView(rootReal, context.home);
   const programs = context.programsFor(rootReal);
-  const { findings, lock } = doctorInstall(session, {
+  const { findings, lock, live } = doctorInstall(session, {
     root,
     rootReal,
     view,
@@ -147,7 +167,12 @@ function installChecked(session: Session, root: string, rootReal: string): Insta
   });
   const project = { root: rootReal, today: todayInUtc(), install: { lock } };
   const inMemory = memoryReport(view, (memory) => auditFindings(memory, project));
-  return { findings: [...findings, ...inMemory.findings], scored: inMemory.scored, lock };
+  const seen = isLive ? liveFindings(live, context, programs) : [];
+  return { findings: [...findings, ...seen, ...inMemory.findings], scored: inMemory.scored, lock };
+}
+
+function refuseLive(problem: string, hint: string, run: readonly string[] = []): never {
+  throw new UsageError({ file: '--live', location: '', problem, hint, run });
 }
 
 function refuseBadgeWithJson(): never {
@@ -167,11 +192,16 @@ function printBadge({ output, brand }: Session['context'], score: MemoryScore): 
 }
 
 /** What doctor finds in the project the flags name, and how it looked at it. */
-function checkedProject(session: Session): Checked {
+function checkedProject(session: Session, isLive = false): Checked {
   const { context } = session;
   const [root, rootReal] = projectRoot(context, session.flags().cwd, WORDS.check);
   const mode = modeFor(session, rootReal, WORDS.check);
-  const report = mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
+  if (mode === 'audit' && isLive) {
+    const problem = 'needs a project that is set up, whose hooks it can try';
+    refuseLive(problem, `run ${npxLine('setup')} first`, [npxLine('setup')]);
+  }
+  const report =
+    mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, [root, rootReal], isLive);
   return { ...report, root, rootReal, mode };
 }
 
@@ -200,28 +230,16 @@ function factsOf(checked: Checked, brand: Brand, isVerbose: boolean): CheckFacts
     score: memoryScore(scored),
     findings: reportedFindings(findings),
     problems: findings.filter(({ severity }) => severity !== 'info').length,
+    hasUncounted: hasUncounted(scored, findings),
     drafts: draftCommand(checked, brand),
     isVerbose,
   };
 }
 
-function runDoctor(session: Session, strict: boolean, isVerbose: boolean): number {
-  const theme = screenFor(session);
-  const { output, brand } = session.context;
-  const checked = checkedProject(session);
-  if (theme === undefined) return reportDoctor(session, strict, checked);
-  output.stdout(checkPage(theme, factsOf(checked, brand, isVerbose), brand));
-  return doctorExitCode(checked.findings, strict);
-}
-
-function reportDoctor(session: Session, strict: boolean, checked: Checked): number {
-  const { context, info } = session;
-  const json = session.flags().json === true;
-  const reporter = reporterFor(context, session.flags());
-  const { say, paint } = reporter;
+function reportOf({ info }: Session, strict: boolean, checked: Checked): DoctorReport {
   const { findings: found, scored, lock, root, mode } = checked;
   const findings = reportedFindings(found);
-  const report: CommandReport = {
+  return {
     reportVersion: REPORT_VERSION,
     command: 'doctor',
     root,
@@ -233,26 +251,37 @@ function reportDoctor(session: Session, strict: boolean, checked: Checked): numb
     findings,
     exitCode: doctorExitCode(findings, strict),
   };
-  say(paint('bold', `${context.brand.displayName} ${WORDS.check} in ${escapeUnprintable(root)}`));
-  if (mode === 'audit') say('No install here, so this checks only the memory files. Nothing is changed.');
-  say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
-  say();
-  for (const line of findingReport(findings, reporter, scoreText(scored, found))) say(line);
-  if (json) context.output.stdout(jsonLine(report));
+}
+
+function runDoctor(session: Session, { strict = false, verbose = false, live }: DoctorFlags): number {
+  const { context, flags } = session;
+  const { brand, output } = context;
+  const checked = checkedProject(session, live);
+  const report = reportOf(session, strict, checked);
+  const score = scoreText(checked.scored, checked.findings);
+  tell(session, {
+    lines: doctorLines(report, brand, reporterFor(context, flags()), score),
+    page: (theme) => checkPage(theme, factsOf(checked, brand, verbose), brand),
+  });
+  if (flags().json === true) output.stdout(jsonLine(report));
   return report.exitCode;
 }
 
 /**
  * `doctor`: checks the install and the memory files Claude Code loads, and prints each finding with one fix.
  * It writes nothing, asks nothing and stays offline (ADR-0018).
+ * Only `--live` starts Claude Code itself, in a folder of its own.
  */
 export const setupDoctor: CommandSetup = (command, session) => {
   command
     .option('--strict', 'Exit 1 on a warning too, such as in CI')
     .option('--badge', 'Print only the score, as a Markdown badge for a README')
     .option('--verbose', 'Show every finding on a terminal, and why each matters')
+    .option('--live', 'Also start Claude Code once, at no cost, to see whether it calls the hooks')
     .addHelpText('after', EXIT_HELP)
-    .action(({ strict = false, badge = false, verbose = false }: DoctorFlags) => {
-      session.finish(badge ? runBadge(session, strict) : runDoctor(session, strict, verbose));
+    .action((flags: DoctorFlags) => {
+      const { strict = false, badge = false, live = false } = flags;
+      if (badge && live) refuseLive('cannot be used with --badge', 'leave one out');
+      session.finish(badge ? runBadge(session, strict) : runDoctor(session, flags));
     });
 };

@@ -1,0 +1,17 @@
+{
+  "name": "GitHub Copilot",
+  "foundBy": [".github/copilot-instructions.md"],
+  "rules": "AGENTS.md",
+  "skills": ".claude/skills/",
+  "claudeHooks": "may block",
+  "runs": [
+    { "path": ".vscode/mcp.json", "holds": "servers", "program": "VS Code" },
+    { "path": ".github/hooks", "holds": "hook folder" }
+  ],
+  "sources": {
+    "read": "2026-12-28",
+    "rules": "https://docs.github.com/en/copilot/reference/custom-instructions-support",
+    "skills": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+    "hooks": "https://docs.github.com/en/copilot/reference/hooks-reference"
+  }
+}

@@ -14,7 +14,7 @@ export function isSystemError(error: unknown): error is NodeJS.ErrnoException {
 
 /** INS-03: something wrong with the lock, the config or a file of the kit that stops doctor from comparing them. */
 export function lockFinding(file: string, severity: Found['severity'], problem: string, fix: string): Found {
-  const why = `until then ${WORDS.check} cannot check the kit’s files and hooks.`;
+  const why = `until then ${WORDS.check} cannot check our files and hooks.`;
   return { id: 'INS-03', severity, file, line: null, problem, why, fix };
 }
 

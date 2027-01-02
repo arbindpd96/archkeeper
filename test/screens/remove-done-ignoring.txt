@@ -1,0 +1,89 @@
+== 40 columns, plain
+   ! Removed, except our lines in
+   .gitignore.
+   Backup:
+   .‹name›/local/backup/2027-01-02
+
+   They ignore
+   .claude/settings.local.json, which
+   would show in git status without
+   them. Delete them once you ignore
+   it elsewhere.
+
+   Commit, then start Claude Code
+   again.
+
+   Thank you for building with us.
+   The way back:
+   npx ‹name›
+
+== 40 columns, colour
+   ‹bold amber›! Removed, except our lines in‹/›
+   ‹bold amber›.gitignore.‹/›
+   Backup:
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   They ignore
+   .claude/settings.local.json, which
+   would show in git status without
+   them. Delete them once you ignore
+   it elsewhere.
+
+   Commit, then start Claude Code
+   again.
+
+   Thank you for building with us.
+   The way back:
+   ‹bold teal›npx ‹name›‹/›
+
+== 80 columns, plain
+   ! Removed, except our lines in .gitignore.
+   Backup: .‹name›/local/backup/2027-01-02
+
+   They ignore .claude/settings.local.json, which would show in git status
+   without them. Delete them once you ignore it elsewhere.
+
+   Commit, then start Claude Code again.
+
+   Thank you for building with us.
+   The way back:
+   npx ‹name›
+
+== 80 columns, colour
+   ‹bold amber›! Removed, except our lines in .gitignore.‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   They ignore .claude/settings.local.json, which would show in git status
+   without them. Delete them once you ignore it elsewhere.
+
+   Commit, then start Claude Code again.
+
+   Thank you for building with us.
+   The way back:
+   ‹bold teal›npx ‹name›‹/›
+
+== 120 columns, plain
+   ! Removed, except our lines in .gitignore.
+   Backup: .‹name›/local/backup/2027-01-02
+
+   They ignore .claude/settings.local.json, which would show in git status without them. Delete
+   them once you ignore it elsewhere.
+
+   Commit, then start Claude Code again.
+
+   Thank you for building with us.
+   The way back:
+   npx ‹name›
+
+== 120 columns, colour
+   ‹bold amber›! Removed, except our lines in .gitignore.‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   They ignore .claude/settings.local.json, which would show in git status without them. Delete
+   them once you ignore it elsewhere.
+
+   Commit, then start Claude Code again.
+
+   Thank you for building with us.
+   The way back:
+   ‹bold teal›npx ‹name›‹/›

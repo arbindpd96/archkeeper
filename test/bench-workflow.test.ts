@@ -58,7 +58,7 @@ describe('the benchmark workflow', () => {
 
   it('scans and uploads what was saved even when the benchmark failed or was cancelled', () => {
     const after = STEPS.filter((step) => step.includes('id: scan') || step.includes('upload-artifact@'));
-    expect(after).toHaveLength(2);
+    expect(after).toHaveLength(4);
     expect(after.filter((step) => !step.includes('if: ${{ always()'))).toEqual([]);
   });
 
@@ -86,7 +86,19 @@ describe('the benchmark workflow', () => {
       'name: Run the benchmark',
     ]);
     const uploads = STEPS.filter((step) => step.includes('actions/upload-artifact@'));
-    expect(uploads).toHaveLength(1);
-    expect(uploads[0]).toContain("steps.scan.outcome == 'success'");
+    const scanned = { results: 'scan', conversations: 'scan-conversations' };
+    expect(uploads).toHaveLength(2);
+    for (const [index, [file, scan]] of Object.entries(scanned).entries()) {
+      expect(uploads[index]).toContain(`steps.${scan}.outcome == 'success'`);
+      expect(uploads[index]).toContain(`/${file}.jsonl\n`);
+      expect(uploads[index]).toContain(`name: benchmark-${file}-\${{ github.run_attempt }}\n`);
+      const step = STEPS.find((text) => text.includes(`id: ${scan}\n`)) ?? '';
+      expect(step).toContain(`check "$RUNNER_TEMP/${file}.jsonl"`);
+    }
+  });
+
+  it('uploads the conversations of a judged start only, and never those of a trial', () => {
+    const upload = STEPS.find((step) => step.includes('name: benchmark-conversations-')) ?? '';
+    expect(upload).toContain("&& inputs.mode == 'live' && inputs.runs != '1' &&");
   });
 });

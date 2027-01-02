@@ -3,7 +3,6 @@ import {
   closeSync,
   fstatSync,
   lstatSync,
-  openSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -19,7 +18,7 @@ import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
-import { isInside, realOrUndefined, SAFE_READ } from '../system/project.js';
+import { isInside, openToRead, realOrUndefined } from '../system/project.js';
 import { codeOf } from './thrown.js';
 
 const SETTINGS: ReadonlySet<string> = new Set([SETTINGS_FILE, LOCAL_SETTINGS_FILE]);
@@ -134,7 +133,7 @@ export function readFileBytes(
   maxBytes = Infinity,
   accepts: (opened: BigIntStats) => boolean = () => true,
 ): Buffer | undefined {
-  const descriptor = openSync(absolute, SAFE_READ);
+  const descriptor = openToRead(absolute);
   try {
     const stats = fstatSync(descriptor, { bigint: true });
     return stats.isFile() && stats.size <= maxBytes && accepts(stats) ? readFileSync(descriptor) : undefined;

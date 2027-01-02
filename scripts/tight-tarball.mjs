@@ -26,9 +26,7 @@ export const ORDER = [
   'dist/hooks/format-on-edit.mjs',
   'dist/hooks/pre-compact.mjs',
   'dist/hooks/session-start.mjs',
-  'dist/hooks/proof-stop.mjs',
-  'dist/hooks/memory-stop.mjs',
-  'dist/hooks/stop-check.mjs',
+  'dist/hooks/turn-checks.mjs',
   'dist/hooks/guard-secrets.mjs',
   'dist/hooks/guard-bash.mjs',
 ];

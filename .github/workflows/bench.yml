@@ -12,22 +12,22 @@ on:
         options: [dry, live, dev, probe]
         default: dry
       paid_by:
-        description: Not for dry. What pays, the Claude plan or the API key
+        description: Not for dry. What pays. With plan no bill comes, unless usage credits are switched on for it
         type: choice
         options: [plan, key]
         default: plan
       kit_version:
-        description: The published version to test, such as 0.3.2. Live needs one; empty takes the kit of the branch
+        description: The published version to test, such as 0.4.0. Live needs one; empty takes the kit of the branch
         default: ''
       runs:
         description: Runs per scenario and arm, at most 3 for dev. A probe ignores it
         default: '1'
       cap_usd:
         description: Not for dry. No run starts that might take the total past this many US dollars, at most 50
-        default: '5'
+        default: '25'
       per_run_usd:
-        description: Not for dry. The most one run may spend, at most a quarter of the cap
-        default: '1'
+        description: Not for dry. The limit of one run, at most a quarter of the cap. A probe with a cap of 5 needs 1.25 or less
+        default: '3'
       model:
         description: Not for dry. The full model name
         default: ''
@@ -62,9 +62,11 @@ jobs:
         env:
           RUNS: ${{ inputs.runs }}
           KIT_VERSION: ${{ inputs.kit_version }}
-        run: npm run bench -- --runs "$RUNS" --kit-version "$KIT_VERSION" --out "$RUNNER_TEMP/results.jsonl"
+        run: npm run bench -- --runs "$RUNS" --kit-version "$KIT_VERSION" --out "$RUNNER_TEMP/results.jsonl" --conversations "$RUNNER_TEMP/conversations.jsonl"
       - name: Scan the results for secrets
         run: npm run bench -- check "$RUNNER_TEMP/results.jsonl"
+      - name: Scan the conversations for secrets
+        run: npm run bench -- check "$RUNNER_TEMP/conversations.jsonl"
 
   live:
     name: Live run
@@ -109,7 +111,7 @@ jobs:
         run: >-
           npm run bench -- "--$MODE" --runs "$RUNS" --cap-usd "$CAP_USD" --per-run-usd "$PER_RUN_USD"
           --model "$MODEL" --claude-version "$CLAUDE_VERSION" --kit-version "$KIT_VERSION"
-          --out "$RUNNER_TEMP/results.jsonl"
+          --out "$RUNNER_TEMP/results.jsonl" --conversations "$RUNNER_TEMP/conversations.jsonl"
       # A benchmark that failed, ran out of time or was cancelled still cost money, so what it saved is kept.
       - name: Scan the results for secrets
         id: scan
@@ -118,7 +120,22 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() && steps.scan.outcome == 'success' }}
         with:
-          name: benchmark-results
+          # A re-run gets a name of its own, so that what the first attempt saved stays beside it.
+          name: benchmark-results-${{ github.run_attempt }}
           path: ${{ runner.temp }}/results.jsonl
+          if-no-files-found: error
+          retention-days: 90
+      # A likely secret keeps this file back and fails the job; the results are uploaded all the same.
+      - name: Scan the conversations for secrets
+        id: scan-conversations
+        if: ${{ always() && inputs.mode != 'probe' }}
+        run: npm run bench -- check "$RUNNER_TEMP/conversations.jsonl"
+      # Only those of runs that count leave this machine, as the owner allowed (ADR-0018's note).
+      # A start with 1 run per arm is a trial, which never counts.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && inputs.mode == 'live' && inputs.runs != '1' && steps.scan-conversations.outcome == 'success' }}
+        with:
+          name: benchmark-conversations-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/conversations.jsonl
           if-no-files-found: error
           retention-days: 90

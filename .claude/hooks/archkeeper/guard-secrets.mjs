@@ -105,6 +105,10 @@ var init_io = __esmMin((() => {
 		problem
 	});
 }));
+function openToRead(file) {
+	if (NO_FOLLOW === 0 && lstatSync(file).isSymbolicLink()) throw Object.assign(new Error(`${file} is a symlink`), { code: "ELOOP" });
+	return openSync(file, constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING);
+}
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -135,7 +139,7 @@ function readCapped(descriptor, limit, head) {
 	return buffer.toString("utf8", 0, Math.min(length, limit));
 }
 function readRegularFile(file, maxBytes, head = false) {
-	const descriptor = openSync(file, SAFE_READ);
+	const descriptor = openToRead(file);
 	try {
 		const stats = fstatSync(descriptor);
 		if (!stats.isFile() || stats.size > maxBytes && !head) return null;
@@ -144,16 +148,16 @@ function readRegularFile(file, maxBytes, head = false) {
 		closeSync(descriptor);
 	}
 }
-var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+var NO_FOLLOW, NON_BLOCKING;
 var init_project = __esmMin((() => {
 	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
 	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
-	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
 init_io();
 init_text();
 init_project();
+const ask$1 = (name) => permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`);
 function homeFolder() {
 	try {
 		return homedir();
@@ -161,9 +165,14 @@ function homeFolder() {
 		return "";
 	}
 }
-function tempProject() {
+function inTempProject(sample) {
 	const projectDir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-self-test-`));
-	const remove = () => {
+	try {
+		return sample({
+			projectDir,
+			home: homeFolder()
+		});
+	} finally {
 		try {
 			rmSync(projectDir, {
 				recursive: true,
@@ -172,14 +181,7 @@ function tempProject() {
 		} catch {
 			process.stderr.write(`could not remove the self-test folder ${slashed(projectDir)}\n`);
 		}
-	};
-	return {
-		context: {
-			projectDir,
-			home: homeFolder()
-		},
-		remove
-	};
+	}
 }
 function processIo() {
 	return {
@@ -187,9 +189,10 @@ function processIo() {
 		input: readInput,
 		context: () => ({
 			projectDir: projectDirOf(process.env, process.cwd()),
-			home: homeFolder()
+			home: homeFolder(),
+			startedAt: Math.floor(performance.timeOrigin)
 		}),
-		sampleRun: tempProject,
+		inTempProject,
 		streams: {
 			stdout: (text) => process.stdout.write(text),
 			stderr: (text) => process.stderr.write(text)
@@ -214,18 +217,12 @@ function writeSampleFiles(projectDir, files) {
 		writeFileSync(file, text);
 	}
 }
-function sampleOutcome(hook, sample, io) {
-	const run = io.sampleRun();
-	try {
-		writeSampleFiles(run.context.projectDir, sample.files ?? {});
-		return outcomeOf(hook.answer({ payload: sample.payload }, run.context));
-	} finally {
-		run.remove();
-	}
-}
 function selfTest(name, hook, io) {
 	const failures = hook.samples.flatMap((sample) => {
-		const got = sampleOutcome(hook, sample, io);
+		const got = io.inTempProject((context) => {
+			writeSampleFiles(context.projectDir, sample.files ?? {});
+			return outcomeOf(hook.answer({ payload: sample.payload }, context));
+		});
 		return got === sample.expect ? [] : [`${name}: ${sample.name}: expected ${sample.expect}, got ${got}`];
 	});
 	for (const failure of failures) io.streams.stdout(`FAIL ${failure}\n`);
@@ -234,11 +231,10 @@ function selfTest(name, hook, io) {
 	return failures.length === 0 && hook.samples.length > 0 ? 0 : 1;
 }
 function failure(name, policy, error) {
-	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
-	if (policy === "open") return noAnswer(note);
+	const kind = error instanceof Error ? error.name : typeof error;
 	return {
-		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
-		note
+		...policy(name),
+		note: `${name}: could not do its job (${kind})`
 	};
 }
 async function launch(name, policy, load, io = processIo()) {
@@ -614,5 +610,5 @@ var init_guard = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-process.exitCode = await launch("guard-secrets", "ask", async () => (await Promise.resolve().then(() => (init_guard(), guard_exports))).guardSecrets);
+process.exitCode = await launch("guard-secrets", ask$1, async () => (await Promise.resolve().then(() => (init_guard(), guard_exports))).guardSecrets);
 export {};

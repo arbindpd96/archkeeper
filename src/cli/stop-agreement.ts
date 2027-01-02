@@ -1,12 +1,12 @@
 import type { Brand } from '../core/brand.js';
 import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
-import { quotedCommand } from '../core/shown.js';
+import { quotedCommand, saidInFull } from '../core/shown.js';
 import { escapeUnprintable } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
 import type { Cancelled } from './cancelled.js';
 import { detectedStopCommand } from './init-stop-check.js';
-import { npmRunsSaid, npmSettingsSaid, saidInFull } from './npm-settings.js';
+import { npmRunsSaid, npmSettingsSaid } from './npm-settings.js';
 import { hookRuns, type Planned, type Run } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 import { agreesToStop } from './unasked-commands.js';

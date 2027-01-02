@@ -1,0 +1,5 @@
+[package]
+name = "mail"
+version = "1.0.0"
+edition = "2024"
+description = "Writes and sends the receipts"

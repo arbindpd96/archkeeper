@@ -1,5 +1,6 @@
 import { UsageError } from '../core/errors.js';
 import { REPORT_VERSION } from '../core/report-version.js';
+import { placeOf } from '../core/text.js';
 import { readTokens } from '../core/tokens/read.js';
 import type { TokensReport } from '../core/tokens/report.js';
 import type { Session } from './context.js';
@@ -14,8 +15,8 @@ export const TOKENS_FILE = 'docs/design/design.tokens.json';
 export type Checked = Pick<Printed<TokensReport>, 'understood' | 'problems'>;
 
 /** Refuses a file with its problem and what to do about it. */
-export function refuseFile(file: string, problem: string, hint: string): never {
-  throw new UsageError({ file, location: '', problem, hint });
+export function refuseFile(file: string, problem: string, hint: string, ...run: readonly string[]): never {
+  throw new UsageError({ file, location: '', problem, hint, run });
 }
 
 /** The project's token file, or undefined when there is none; anything but a text file there is refused. */
@@ -51,7 +52,7 @@ export function sayFirst(say: Reporter['say'], lines: readonly string[]): void {
 export function problemLines({ paint }: Reporter, { problems }: Checked): string[] {
   return problems.map(({ line, path, severity, problem }) => {
     const label = paint(severity === 'error' ? 'red' : 'yellow', severity);
-    return `${TOKENS_FILE}${line === null ? '' : `:${String(line)}`}: ${label}: ${path} ${problem}`;
+    return `${placeOf({ file: TOKENS_FILE, line })}: ${label}: ${path} ${problem}`;
   });
 }
 

@@ -5,7 +5,7 @@
   "description": "Formats and lints each edited file with the project's own tools.",
   "presets": ["medium", "full"],
   "requires": ["base"],
-  "when": { "tools": ["prettier", "biome", "ruff"] },
+  "when": { "tools": ["prettier", "biome", "ruff"], "languageFormatters": true },
   "files": [{ "to": ".claude/settings.json", "strategy": "json", "target": "project" }],
   "hooks": [
     {
@@ -19,7 +19,7 @@
     "formatters": {
       "type": "string-list",
       "default": [],
-      "description": "The formatters to run on each edited file: prettier or biome, and ruff. setup records the ones it detects."
+      "description": "The formatters to run on each edited file: prettier or biome, ruff, and gofmt. setup records the ones it detects."
     },
     "linters": {
       "type": "string-list",

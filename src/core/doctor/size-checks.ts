@@ -77,10 +77,19 @@ function tokens(chars: number): string {
   return Math.ceil(chars / CHARS_PER_TOKEN).toLocaleString('en-US');
 }
 
+function charsOf(loaded: readonly Loaded[]): number {
+  return loaded.reduce((sum, { chars }) => sum + chars, 0);
+}
+
+/** The tokens of the memory files that load in every session, as MEM-13 estimates them. */
+export function memoryTokens(context: CheckContext): number {
+  return Math.ceil(charsOf(loadedFiles(context)) / CHARS_PER_TOKEN);
+}
+
 function total({ graph }: CheckContext, loaded: readonly Loaded[]): Draft[] {
   const [first] = loaded;
   if (first === undefined) return [];
-  const chars = loaded.reduce((sum, one) => sum + one.chars, 0);
+  const chars = charsOf(loaded);
   const largest = [...loaded]
     .sort((left, right) => right.chars - left.chars)
     .slice(0, LARGEST)

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readTypedResult } from '../benchmarks/agent-commands/result.mjs';
 import { readmeBlock, withBlock } from '../benchmarks/numbers/block.mjs';
+import { movedSinceCount } from '../benchmarks/numbers/context-counts.mjs';
 import { readResult } from '../benchmarks/numbers/result-file.mjs';
 import { exitWith } from './lib.mjs';
 
@@ -20,13 +21,20 @@ function firstDifference(stands, should) {
   return `line ${at + 1}\n  stands: ${lines[at] ?? '(nothing)'}\n  should: ${wanted[at] ?? '(nothing)'}`;
 }
 
+// The result file changes only for a release, so this stops nobody else's change.
+function releaseResult(root) {
+  const result = readResult(path.join(root, RESULT));
+  const moved = movedSinceCount(result.rows);
+  if (moved.length === 0) return result;
+  throw new Error(
+    `Claude Code must count the tokens again, as benchmarks/README.md says:\n${moved.join('\n')}`,
+  );
+}
+
 /** The two files that show the numbers, each as it stands and as the result files make it. */
 function shownIn(root) {
   const typed = path.join(root, TYPED);
-  const block = readmeBlock(
-    readResult(path.join(root, RESULT)),
-    existsSync(typed) ? readTypedResult(typed) : undefined,
-  );
+  const block = readmeBlock(releaseResult(root), existsSync(typed) ? readTypedResult(typed) : undefined);
   const preview = path.join(root, PREVIEW);
   const readme = readFileSync(path.join(root, 'README.md'), 'utf8').replaceAll('\r\n', '\n');
   const filled = withBlock(readme, block);

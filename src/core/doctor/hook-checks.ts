@@ -8,7 +8,7 @@ import { baseName } from '../paths.js';
 import { LOCAL_SETTINGS_FILE } from '../targets.js';
 import type { Told } from './finding.js';
 import { shown } from './fix-text.js';
-import type { Found, Install } from './install.js';
+import type { Found, Install, SlowGit } from './install.js';
 import { UPDATE } from './kit-fix.js';
 import { isUnread, textOf, treeOf } from './project-settings.js';
 
@@ -34,15 +34,16 @@ export function registeredHooks({ view, state, tree, lock, hookDir, ownable }: I
     .filter((path) => runs.some((isRun) => isRun(path)) || (mayRun && state(path) !== undefined));
 }
 
-function tested({ selfTest }: Install, path: string): Told | undefined {
+function tested({ selfTest }: Install, path: string): Told | SlowGit | undefined {
   const status = selfTest(path);
   if (status === 0) return undefined;
+  if (typeof status === 'object' && status !== null) return status;
   const fix = `run node ${shown(path)} --self-test to see which sample fails, and check your Node.js version.`;
   if (status === null) {
     const problem = 'this hook did not finish its self-test.';
     return { severity: 'info', problem, why: 'a hook that hangs holds up each call it checks.', fix };
   }
-  const why = 'it is as the kit wrote it, so something on this machine stops it.';
+  const why = 'it is as we wrote it, so something on this machine stops it.';
   return { severity: 'error', problem: 'this hook fails its self-test.', why, fix };
 }
 
@@ -50,7 +51,7 @@ function dropped({ held }: Install, path: string): Told {
   const kept = held.get(path);
   return {
     severity: 'warn',
-    problem: `the kit does not write this hook for the project any more, but ${kept ?? 'the settings still run it'}.`,
+    problem: `we do not write this hook for the project any more, but ${kept ?? 'the settings still run it'}.`,
     why: `no update changes it again, and ${WORDS.check} cannot tell what it does.`,
     fix:
       kept === undefined
@@ -100,15 +101,33 @@ function otherVersion({ lock, running, hookDir }: Install, paths: readonly strin
 // The lock is committed, so a change that moves the lock's hash along with a script must be reported too (ADR-0014).
 function changed(install: Install, path: string, hash: string | undefined): Told {
   const isBase = isAsLocked(install, path, hash);
-  const problem = `this hook is not as this kit (${install.running}) writes it, so ${WORDS.check} did not run it.`;
+  const problem = `this hook is not as this version (${install.running}) writes it, so ${WORDS.check} did not run it.`;
   const why = 'Claude Code runs it on every matching call, and a changed guard may let anything through.';
   const fix = isBase
-    ? `the lock says the kit wrote it: see in git who changed both, then run ${UPDATE}.`
+    ? `the lock says that we wrote it: see in git who changed both, then run ${UPDATE}.`
     : `delete it and run ${UPDATE} --restore ${shown(path)}.`;
   return { severity: 'error', problem, why, fix };
 }
 
-function hookProblem(install: Install, path: string): Told | undefined {
+// One finding for all the hooks that git held up, since none of them is at fault.
+function heldUp({ hookDir }: Install, slow: readonly (SlowGit & { readonly file: string })[]): Found[] {
+  const [first] = slow;
+  if (first === undefined) return [];
+  const names = slow.map(({ file }) => shown(baseName(file))).join(', ');
+  const took = (first.gitMs / 1000).toFixed(1);
+  const found: Found = {
+    id: 'INS-08',
+    severity: 'info',
+    file: slow.length === 1 ? first.file : hookDir,
+    line: null,
+    problem: `git takes ${took} seconds or more to start here, so ${WORDS.check} could not test the hooks that need it: ${names}.`,
+    why: 'nothing is broken, and our guards do not need git. But a session starts and a turn ends later here, or without what these hooks check.',
+    fix: 'run git --version yourself. If that is slow too, look for what holds programs up, such as a virus scanner. If you cannot change it, you can leave it.',
+  };
+  return [found];
+}
+
+function hookProblem(install: Install, path: string): Told | SlowGit | undefined {
   const kit = install.tree.get(path)?.[0]?.content;
   if (kit === undefined) return dropped(install, path);
   if (install.state(path) === undefined) {
@@ -129,7 +148,7 @@ function personalFinding({ view }: Install): Told | undefined {
     return {
       severity: 'info',
       problem: `${WORDS.check} could not read these personal settings.`,
-      why: 'a kit hook that only they run is not checked.',
+      why: 'a hook of ours that only they run is not checked.',
       fix: 'make it a regular file that you can read.',
     };
   }
@@ -137,14 +156,14 @@ function personalFinding({ view }: Install): Told | undefined {
   if (root === undefined || findNodeAtLocation(root, ['disableAllHooks'])?.value !== true) return undefined;
   return {
     severity: 'warn',
-    problem: 'these personal settings set disableAllHooks, so no kit hook runs on this machine.',
-    why: 'the kit’s guards are off for you.',
+    problem: 'these personal settings set disableAllHooks, so no hook of ours runs on this machine.',
+    why: 'our guards are off for you.',
     fix: 'delete disableAllHooks, unless it is there on purpose.',
   };
 }
 
 /**
- * INS-08: each kit hook that the settings run is there, unchanged and passes its self-test.
+ * INS-08: each kit hook that the settings run is there, unchanged and passes its self-test, or git was too slow for it.
  * A changed one is never started, whatever the lock says (ADR-0014); all those of another version share one finding.
  * It also reports personal settings that cannot be read or that turn all hooks off.
  */
@@ -156,10 +175,14 @@ export function hookFindings(install: Install, hooks: readonly string[]): Found[
       .map((file) => [file, hookProblem(install, file)] as const),
     [LOCAL_SETTINGS_FILE, personalFinding(install)] as const,
   ];
+  const slow = all.flatMap(([file, told]) =>
+    told !== undefined && 'gitMs' in told ? [{ file, gitMs: told.gitMs }] : [],
+  );
   return [
     ...otherVersion(install, older),
     ...all.flatMap(([file, told]) =>
-      told === undefined ? [] : [{ id: 'INS-08', file, line: null, ...told }],
+      told === undefined || 'gitMs' in told ? [] : [{ id: 'INS-08', file, line: null, ...told }],
     ),
+    ...heldUp(install, slow),
   ];
 }

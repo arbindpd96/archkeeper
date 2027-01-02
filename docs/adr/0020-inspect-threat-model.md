@@ -184,7 +184,7 @@ INS-2 measures these and may tune them, each with a test. A cap that is hit is a
 
 ## Notes
 
-- **2026-12-30, v0.3 M5: thirteen additions to the rules.** Approved by the owner with this ADR, in the words of the plan for INS-2 to INS-4, whose gaps they fill. All thirteen are built. What stands in brackets came with the build; the owner has not been asked about it.
+- **2026-12-30, v0.3 M5: thirteen additions to the rules.** Approved by the owner with this ADR, in the words of the plan for INS-2 to INS-4, whose gaps they fill. All thirteen are built. What stands in brackets came with the build; it makes the rules clearer or stricter, and one finding milder (in 12, a plugin that the folder switches off): a clarification by the maintainer's agents of 2027-01-02, reported to the maintainer.
   1. R4: all configuration files together may hold 32 MiB; past that a file is "not checked". A folder is read entry by entry, up to the cap on entries. Where the depth cap stops the walk, that folder is named. (Built: also at most 1,024 characters of a path and 500,000 names in the targets of links; past either, the place is "not checked".)
   2. R2: a running copy of the kit that lies inside the folder counts as a start inside it, and `startedInside` is true.
   3. R5: JSON with comments or a trailing comma is "not checked", since readers differ on it. A leading byte-order mark is fine.
@@ -198,5 +198,9 @@ INS-2 measures these and may tune them, each with a test. A cap that is hit is a
   11. R9: the report never says that nothing was found when something was not checked. Counts, `complete` and the exit code come from all findings, not only those listed.
   12. R6: `extraKnownMarketplaces` and `enabledPlugins` are `runs` findings. A `.claude-plugin/` folder, `.cursor/mcp.json` and `.vscode/mcp.json` are notes, named and not read. (Built: a plugin that the folder switches off is a note, and a plugin in a skill folder, which Claude Code loads by itself, is a `runs` finding. `.cursor/permissions.json`, `.cursor/environment.json`, `.grok/config.toml` and `.grok/hooks/` are named too.)
   13. R6: the hidden-character check covers `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, the rules, skills, agents and commands at any depth, with one note for each line. (Built: output styles, agent memory and `.claude/loop.md` too.)
+
+- **2027-01-02, 0.5.0: what is the kit's own in one row (R7)** (approved by the owner).
+  - On the short screen of a terminal, the kit's own hooks are one row with their number, below everything else. `--verbose`, the text report and `--json` still list each, and the exit code stays as it is.
+  - The tools that a command of the kit may use count as the kit's too, when its `SKILL.md` lies at the place this version writes and holds the same bytes. The conditions of addition 9 hold for it. Anything else in that folder, and any other copy, keeps its own finding.
 
 - **2026-12-29, v0.3 M5: one exception to "the same in `--json`" (R8).** Proposed, pending the owner's sign-off. `root` in `--json` is the inspected folder's own path as it is, neither escaped nor cut, since a script needs it to find the folder again; the text report shows it escaped.

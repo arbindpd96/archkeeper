@@ -1,0 +1,41 @@
+== 40 columns, plain
+   ! safety is off. What you wrote
+   stays.
+   Backup:
+   .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code
+   again.
+
+== 40 columns, colour
+   ‹bold amber›! safety is off. What you wrote‹/›
+   ‹bold amber›stays.‹/›
+   Backup:
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code
+   again.
+
+== 80 columns, plain
+   ! safety is off. What you wrote stays.
+   Backup: .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code again.
+
+== 80 columns, colour
+   ‹bold amber›! safety is off. What you wrote stays.‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.
+
+== 120 columns, plain
+   ! safety is off. What you wrote stays.
+   Backup: .‹name›/local/backup/2027-01-02
+
+   Commit, then start Claude Code again.
+
+== 120 columns, colour
+   ‹bold amber›! safety is off. What you wrote stays.‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   Commit, then start Claude Code again.

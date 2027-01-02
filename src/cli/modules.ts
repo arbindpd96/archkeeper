@@ -3,6 +3,7 @@ import { detectStack } from '../core/detect.js';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { UsageError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
+import { helperWords, isHelper, partIds, partsOf } from '../core/parts.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import type { StackProfile } from '../core/stack-profile.js';
@@ -11,15 +12,17 @@ import { quoted } from '../core/text.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
 import { withoutKitLint } from './init-lint.js';
-import { chooseStopCheck } from './init-stop-check.js';
-import { settle } from './init-tools.js';
+import { chooseStopCheck, waitingStopCheck } from './init-stop-check.js';
+import { settle, type Settled } from './init-tools.js';
 import { previousLock } from './install.js';
-import { fold } from './look/lines.js';
+import { fold, page } from './look/lines.js';
 import { jsonLine } from './output.js';
-import { partsPage } from './parts-screen.js';
+import { type PartsFacts, partsPage } from './parts-screen.js';
 import { type ExistingConfig, moduleChanges, readExistingConfig } from './project-config.js';
 import { projectView } from './project-view.js';
-import { screenFor } from './screen.js';
+import type { Reporter } from './reporter.js';
+import { screenFor, tell } from './screen.js';
+import { STOP_CHECK, stopCommand } from './stop-option.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
 import { moduleWords } from './update-config.js';
 import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
@@ -36,13 +39,13 @@ const ACTIONS: ReadonlyMap<string | undefined, boolean> = new Map([
   ['disable', false],
 ]);
 const HELP = `
-Without words it lists every module and whether it is on, and writes nothing. on and off change modules.add and
+Without words it lists every part and whether it is on, and writes nothing. on and off change modules.add and
 modules.remove in the config, then do what update does: show the plan, ask, back up and write. A newer kit brings its
 other updates along. off keeps what you changed and the documents you write in, such as decisions and memories.
 base stays on; ${WORDS.remove} takes the whole setup out. The exit codes are update's.`;
 
-function refuse(problem: string, hint: string): never {
-  throw new UsageError({ file: COMMAND, location: '', problem, hint });
+function refuse(problem: string, hint: string, ...run: readonly string[]): never {
+  throw new UsageError({ file: COMMAND, location: '', problem, hint, run });
 }
 
 // The fewest letters to add, take out or change to turn one word into the other.
@@ -59,19 +62,26 @@ function editsBetween(from: string, to: string): number {
   return row.at(-1) ?? 0;
 }
 
-// Turning off a module that is gone takes its name out of the config.
+function refuseHelper(id: string, catalog: Catalog): never {
+  const { problem, hint } = helperWords(id, catalog);
+  refuse(problem, hint);
+}
+
+// Turning off a module that is gone, or that only comes with others, takes its name out of the config.
 function checkId(id: string, catalog: Catalog, isOn: boolean): void {
+  if (isHelper(id, catalog) && isOn) refuseHelper(id, catalog);
   if (catalog.modules.has(id)) return;
   if (RETIRED_MODULES.has(id)) {
     if (isOn) refuse(`${id} is no module any more`, RETIRED_HINT);
     return;
   }
-  const near = [...catalog.modules.keys()]
+  const near = partIds(catalog)
     .map((name) => [editsBetween(id, name), name] as const)
     .sort(([left], [right]) => left - right)
     .slice(0, 3);
   const names = near.map(([, name]) => name).join(', ');
-  refuse(`${quoted(id)} is not a part`, `the closest are ${names}; to see them all, run ${npxLine('parts')}`);
+  const all = npxLine('parts', '--verbose');
+  refuse(`${quoted(id)} is not a part`, `the closest are ${names}; to see them all, run ${all}`, all);
 }
 
 // Every module `id` needs, through others too.
@@ -95,9 +105,7 @@ async function agreesToNeeded(run: UpdateRun, id: string, needed: readonly strin
   }
   if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn on ${names} too`);
   const said = `${problem}, so this turns on ${names} too.`;
-  const theme = screenFor(run.session);
-  if (theme === undefined) asking.report.say(said);
-  else asking.report.show(fold(theme, said));
+  tell(run.session, { lines: [said], page: (theme) => page(fold(theme, said)) });
   return true;
 }
 
@@ -118,9 +126,12 @@ async function withStopCheck(
   const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
   const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
   const asker = { ...run, flags: {}, inPerson: screenFor(run.session) !== undefined, agreesByFlag: false };
-  const stopCheck = await chooseStopCheck(asker, settled, profile);
+  const isNamed = choice.ids.includes(STOP_CHECK);
+  const stopCheck = await chooseStopCheck(asker, settled, profile, isNamed);
   if (stopCheck === CANCELLED) return CANCELLED;
   const { options, seen } = stopCheck;
+  // Whoever names this part and then says no to its command wants nothing of it, so there is nothing left to ask.
+  if (isNamed && options !== undefined && stopCommand({ ...config, options })?.length === 0) return CANCELLED;
   return options === undefined ? { choice } : { choice: { ...choice, options }, stopSeen: seen };
 }
 
@@ -132,50 +143,67 @@ async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number
   const existing = configOf(run);
   // update says how to get a missing config back.
   if (existing === undefined) return runUpdate(run);
-  if (!isOn) return runUpdate({ ...run, choice: { ids: [id], isOn } });
-  const { remove } = existing.config.modules;
-  const needed = [...needsOf(id, run.session.catalog)].filter((need) => remove.includes(need));
+  const { catalog } = run.session;
+  const { add, remove } = existing.config.modules;
+  if (!isOn) {
+    if (isHelper(id, catalog) && ![...add, ...remove].includes(id)) refuseHelper(id, catalog);
+    return runUpdate({ ...run, choice: { ids: [id], isOn } });
+  }
+  const parts = partIds(catalog);
+  const needed = [...needsOf(id, catalog)].filter((need) => remove.includes(need) && parts.includes(need));
   if (!(await agreesToNeeded(run, id, needed))) return cancelled(run);
   const answered = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
   return answered === CANCELLED ? cancelled(run) : runUpdate({ ...run, ...answered });
 }
 
+function stateOf(
+  run: UpdateRun,
+  existing: ExistingConfig,
+): Pick<Settled, 'resolution'> & Pick<PartsFacts, 'stopWaits'> {
+  const profile = profileOf(run);
+  const { preset, modules } = existing.config;
+  const settled = settle(run, profile, existing, { preset, ...modules });
+  return { resolution: settled.resolution, stopWaits: waitingStopCheck(run.rootReal, settled, profile) };
+}
+
 // Each module, on while the config and the detected tools keep it, with the resolver's reason where it leaves one out.
-function moduleRows(run: UpdateRun, existing: ExistingConfig | undefined): ModulesReport['modules'] {
-  const resolution =
-    existing === undefined
-      ? { modules: [], dropped: [] }
-      : settle(run, profileOf(run), existing, {
-          preset: existing.config.preset,
-          ...existing.config.modules,
-        }).resolution;
+function moduleRows(
+  run: UpdateRun,
+  resolution: Pick<Settled['resolution'], 'modules' | 'dropped'> = { modules: [], dropped: [] },
+): ModulesReport['modules'] {
   const on = new Set(resolution.modules.map((kit) => kit.manifest.id));
   const why = new Map(resolution.dropped.map(({ id, reason }) => [id, reason]));
-  return [...run.session.catalog.modules.values()].map(({ manifest: { id, description } }) => {
+  return partsOf(run.session.catalog).map(({ manifest: { id, description } }) => {
     const reason = why.get(id);
     return { id, on: on.has(id), description, ...(reason === undefined ? {} : { reason }) };
   });
 }
 
-function list(run: UpdateRun): number {
-  const { say, paint } = run.asking.report;
-  const existing = configOf(run);
-  const modules = moduleRows(run, existing);
-  const theme = screenFor(run.session);
-  if (theme !== undefined) {
-    const isSetUp = existing !== undefined;
-    const verbose = run.flags.verbose === true;
-    const facts = { folder: path.basename(run.root), isSetUp, parts: modules, verbose };
-    run.session.context.output.stdout(partsPage(theme, facts, run.brand));
-    return 0;
-  }
-  const width = Math.max(...modules.map(({ id }) => id.length));
-  for (const { id, on, description, reason } of modules) {
+function partsLines({ parts, isSetUp }: PartsFacts, { paint }: Reporter): string[] {
+  const width = Math.max(...parts.map(({ id }) => id.length));
+  const lines = parts.map(({ id, on, description, reason }) => {
     const state = on ? paint('green', 'on ') : paint('yellow', 'off');
     const leftOut = reason === undefined ? '' : ` Left out: ${reason}.`;
-    say(`  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`);
-  }
-  if (existing === undefined) say(`Not set up here yet: run ${npxLine('setup')}.`);
+    return `  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`;
+  });
+  return isSetUp ? lines : [...lines, `Not set up here yet: run ${npxLine('setup')}.`];
+}
+
+function list(run: UpdateRun): number {
+  const existing = configOf(run);
+  const state = existing === undefined ? undefined : stateOf(run, existing);
+  const modules = moduleRows(run, state?.resolution);
+  const facts: PartsFacts = {
+    folder: path.basename(run.root),
+    isSetUp: existing !== undefined,
+    parts: modules,
+    verbose: run.flags.verbose === true,
+    stopWaits: state?.stopWaits,
+  };
+  tell(run.session, {
+    lines: partsLines(facts, run.asking.report),
+    page: (theme) => partsPage(theme, facts, run.brand),
+  });
   const report: ModulesReport = {
     reportVersion: REPORT_VERSION,
     command: 'modules',
@@ -191,12 +219,14 @@ async function runModules(session: Session, flags: UpdateFlags, words: readonly 
   if (action === undefined) return list(startUpdate(session, flags, COMMAND));
   const isOn = ACTIONS.get(action);
   if (isOn === undefined || id === undefined) {
-    refuse('takes on or off, and the name of one part', `to see the parts, run ${npxLine('parts')}`);
+    const all = npxLine('parts', '--verbose');
+    refuse('takes on or off, and the name of one part', `to see the parts, run ${all}`, all);
   }
   checkId(id, session.catalog, isOn);
   if (!isOn && id === BASE) {
-    const hint = `to take the whole setup out, run ${npxLine('remove')}`;
-    refuse(`${BASE} stays on, since every other part needs it`, hint);
+    const remove = npxLine('remove');
+    const problem = `${BASE} stays on, since every other part needs it`;
+    refuse(problem, `to take the whole setup out, run ${remove}`, remove);
   }
   return change(startUpdate(session, flags, COMMAND), id, isOn);
 }
@@ -208,9 +238,9 @@ async function runModules(session: Session, flags: UpdateFlags, words: readonly 
 export const setupModules: CommandSetup = (command, session) => {
   command
     .argument('[action]', 'on or off')
-    .argument('[id]', 'The module, such as knowledge')
+    .argument('[id]', 'The part, such as knowledge')
     .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
-    .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
+    .option('--verbose', 'Name every part or every file in the plan, and print every diff with --dry-run')
     .addHelpText('after', HELP)
     .action(async (action: string | undefined, id: string | undefined, flags: UpdateFlags) => {
       const words = [action, id].filter((word) => word !== undefined);

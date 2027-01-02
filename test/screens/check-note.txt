@@ -1,0 +1,63 @@
+== 40 columns, plain
+   ‹name› check  webshop
+
+   Your notes: 100 of 100 points
+
+   - note    an update would change 5
+             files.
+             -> run
+                npx ‹name› update.
+
+   No errors or warnings.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›███‹/›
+
+   ‹grey›· note‹/›    an update would change 5
+             files.
+             ‹teal›→‹/› run
+               ‹bold teal›npx ‹name› update‹/›.
+
+   No errors or warnings.
+
+== 80 columns, plain
+   ‹name› check  webshop
+
+   Your notes: 100 of 100 points
+
+   - note    an update would change 5 files.
+             -> run npx ‹name› update.
+
+   No errors or warnings.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
+
+   ‹grey›· note‹/›    an update would change 5 files.
+             ‹teal›→‹/› run ‹bold teal›npx ‹name› update‹/›.
+
+   No errors or warnings.
+
+== 120 columns, plain
+   ‹name› check  webshop
+
+   Your notes: 100 of 100 points
+
+   - note    an update would change 5 files.
+             -> run npx ‹name› update.
+
+   No errors or warnings.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   Your notes: ‹bold›100‹/› of 100 points  ‹teal›█████████████████████████‹/›
+
+   ‹grey›· note‹/›    an update would change 5 files.
+             ‹teal›→‹/› run ‹bold teal›npx ‹name› update‹/›.
+
+   No errors or warnings.

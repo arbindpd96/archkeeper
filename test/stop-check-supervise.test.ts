@@ -99,17 +99,18 @@ describe('the built hook, killed while its tests run (HOOK-1)', () => {
       [`${BRAND.stateDir}/config.json`]: JSON.stringify({
         options: { 'stop-check': { 'checks.stop': ['checker', holder, 'no', 'ignore', 'hangs'] } },
       }),
+      [`${BRAND.stateDir}/lock.json`]: JSON.stringify({ modules: ['stop-check'] }),
       'node_modules/checker/package.json': JSON.stringify({ name: 'checker', bin: './check.js' }),
       'node_modules/checker/check.js': HANGS,
       'a.js': '2;\n',
     });
     agreeTo(dir, ['checker', holder, 'no', 'ignore', 'hangs']);
-    const hook = spawn(process.execPath, [path.join(REPO_ROOT, 'dist/hooks/stop-check.mjs')], {
+    const hook = spawn(process.execPath, [path.join(REPO_ROOT, 'dist/hooks/turn-checks.mjs')], {
       cwd: dir,
       stdio: ['pipe', 'ignore', 'ignore'],
       env: withEnv({ CLAUDE_PROJECT_DIR: dir }),
     });
-    hook.stdin.end('{"stop_hook_active":false}');
+    hook.stdin.end('{"hook_event_name":"Stop","stop_hook_active":false}');
     for (let tries = 0; tries < 100 && !existsSync(path.join(holder, 'child.pid')); tries += 1) {
       await wait(100);
     }

@@ -75,6 +75,7 @@ export function hookGroup(hook: Hook, brand: Brand, failClosed: ReadonlySet<stri
     args: [hookArgument(hookScriptPath(hook.script, brand))],
     timeout: hook.timeout,
     if: hook.if,
+    async: 'async' in hook ? hook.async : undefined,
     onFailure: failClosed.has(hook.script) ? 'block' : undefined,
   });
   return withoutUndefined({ matcher: hook.matcher, hooks: [handler] });

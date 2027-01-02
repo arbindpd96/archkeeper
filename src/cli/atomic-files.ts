@@ -6,52 +6,18 @@ import {
   fsyncSync,
   mkdirSync,
   openSync,
-  renameSync,
   rmdirSync,
-  rmSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { PathSafetyError } from '../core/errors.js';
+import { removeWithRetry, renameWithRetry } from '../system/busy-files.js';
 import { NO_FOLLOW } from '../system/project.js';
 import { lstatOrUndefined } from './project-files.js';
 import { codeOf } from './thrown.js';
 
 const EXCLUSIVE_WRITE = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
-const RETRIED = new Set(['EPERM', 'EBUSY']);
-const BACKOFF_MS = [10, 20, 40, 80, 160, 320];
-
-/** The rename {@link renameWithRetry} calls, injectable so a test can raise EPERM or EBUSY on chosen attempts. */
-export type Rename = (from: string, to: string) => void;
-
-function pause(milliseconds: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
-}
-
-// Any error but the two retried ones, or the last retry's, is thrown.
-function withRetry(step: () => void): void {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      step();
-      return;
-    } catch (error) {
-      const delay = BACKOFF_MS[attempt];
-      if (delay === undefined || !RETRIED.has(codeOf(error))) throw error;
-      pause(delay);
-    }
-  }
-}
-
-/**
- * Renames `from` over `to`, retrying with backoff on EPERM and EBUSY.
- * Windows raises those while an antivirus or an editor briefly holds the target.
- */
-export function renameWithRetry(from: string, to: string, rename: Rename = renameSync): void {
-  withRetry(() => {
-    rename(from, to);
-  });
-}
 
 /**
  * Writes a file through a temp sibling renamed into place, so it is never half written or written through a link.
@@ -103,18 +69,6 @@ function renameError(temp: string, absolute: string): Error | undefined {
 
 function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
-}
-
-// Windows holds a just-written file briefly for scanning; a cleanup that still fails leaves the caller's error
-// to report, since that names the real cause.
-function removeWithRetry(file: string): void {
-  try {
-    withRetry(() => {
-      rmSync(file, { force: true });
-    });
-  } catch {
-    return;
-  }
 }
 
 /** Deletes a regular file; anything else, such as a symlink, throws PathSafetyError, so no delete follows a link. */

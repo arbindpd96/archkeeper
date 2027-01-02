@@ -2,20 +2,125 @@
 
 **We wrote this ourselves.** The people who make the kit chose the scenarios, wrote the prompts and wrote the graders, and all but `tokens-and-cost` and `real-cost` are built around something the kit does. Nobody outside has checked that they are typical of real work. Read a good result as "the kit helps with the tasks it was made for", not as "the kit makes Claude Code better".
 
-Small projects, one task each. Every task is given to Claude Code twice: in the project as it is, and in the same project after `init --yes --preset medium`. Fixed rules then say what each run achieved. No model judges anything. [The harness page](../README.md) says when a run counts and how spending is capped.
+Small projects, one task each. Every task is given to Claude Code twice: in the project as it is, and in the same project after `setup --yes --preset medium`, which the harness calls by its old name `init`, since every version knows that one. Fixed rules then say what each run achieved. No model judges anything. [The harness page](../README.md) says when a run counts and how spending is capped.
 
 **No real run was ever made.** Every session in this folder is written by hand, and says so in its `session_id`. The dry run proves that the harness and the graders work. It says nothing about the kit.
+
+## What the README will say
+
+People want to know one thing: does Claude work better with the kit? This part holds the answer for every way the benchmark can end. **It was written before there was any number,** so nobody could choose the words that make a result look good. A script picks the case and fills in the numbers, and it has to be here before the first run that counts.
+
+Until the whole benchmark has run, the README says "not measured yet". A trial before it does not change that. Runs that did not count are made again first. What is still missing 30 days after the last planned start stays missing, and the answer is written with what is there.
+
+### How to read a result
+
+Claude does each small task several times with the kit and as often without it. Claude never works twice in quite the same way, so a small gap can be luck. Each task ends in one of four ways:
+
+- **Better** or **worse:** the gap is so large that luck alone makes a gap like it less than once in 20 times.
+- **No clear difference:** the gap is smaller than that, or there is none. A few runs often miss a small one, so this does not mean "the same".
+- **No result:** with the kit or without it, 3 or more runs did not count, for example because a session broke off. What is left could flatter one side, so we say nothing about this task. The rules below call it "no verdict".
+
+Before the first run we asked for at least 2 of all the tasks to come out better. That is what a "yes" takes. [The exact rules](#how-the-arms-are-compared) are further down.
+
+### Which answer it is
+
+The first line that fits counts.
+
+| What came out                                                                  | Answer |
+| ------------------------------------------------------------------------------ | ------ |
+| A task has fewer than 10 runs that count on one side, or versions were mixed   | D      |
+| 2 or more tasks better                                                         | A      |
+| At least 1 task worse                                                          | C      |
+| Nothing worse, and so many tasks without a result that 2 could still be better | D      |
+| Nothing worse, and fewer than 2 better                                         | B      |
+
+The first row also fits when a task has no run at all, because the starts stopped before it.
+
+Is the results file itself wrong, for example with a run in it twice or with the trial in it? Then that is our mistake and no answer. The script stops with an error and writes nothing.
+
+### The four answers
+
+A word in `{ }` is a hole that the script fills; `{product}` is the kit's name. What stands in `[ ]` is there only when its number is not 0.
+
+**A. Yes, in some tasks**
+
+> In {better} of our {tasks} small test tasks, yes: {betterTasks}. [It did worse in {worse}: {worseTasks}]; [no clear difference in {same}]; [no result in {noResult} ({lostWith} runs did not count with {product}, {lostWithout} without it)]. One run of all {tasks} tasks took {tokensWith} tokens and {minutesWith} minutes, without {product} {tokensWithout} and {minutesWithout}. Where we say better or worse, luck alone makes such a gap less than once in 20 times. Your own work may turn out differently.
+
+With at least as many tasks worse as better, it begins with these sentences instead, so that the "yes" is never louder than what was found:
+
+> Yes in {better} of our {tasks} small test tasks, and worse in {worse}. Better: {betterTasks}. Worse: {worseTasks}. [No clear difference in {same}]; [no result in {noResult} ({lostWith} runs did not count with {product}, {lostWithout} without it)].
+
+**B. We could not show it**
+
+> We could not show it: none of our {tasks} small test tasks had a clear difference[; no result in {noResult} ({lostWith} runs did not count with {product}, {lostWithout} without it)]. One run of all {tasks} tasks took {tokensWith} tokens and {minutesWith} minutes, without {product} {tokensWithout} and {minutesWithout}. We ran each {runs} times with it and {runs} times without, which shows only large differences. A smaller one, for better or worse, may be there.
+
+With exactly 1 task better, it begins with this sentence instead:
+
+> Not enough for a yes: it did better in 1 of our {tasks} small test tasks, {betterTasks}, and before we began we had asked for 2.
+
+**C. No, and worse in some tasks**
+
+> No, and in {worse} of our {tasks} small test tasks it did worse: {worseTasks}. [It did better in {better}: {betterTasks}]; [no clear difference in {same}]; [no result in {noResult} ({lostWith} runs did not count with {product}, {lostWithout} without it)]. One run of all {tasks} tasks took {tokensWith} tokens and {minutesWith} minutes, without {product} {tokensWithout} and {minutesWithout}. Where we say better or worse, luck alone makes such a gap less than once in 20 times. Your own work may turn out differently.
+
+With so many tasks without a result that 2 could still be better, the first sentence is this one instead:
+
+> We don't know yet whether it helps, and in {worse} of our {tasks} small test tasks it did worse: {worseTasks}.
+
+**D. We don't know**
+
+> We don't know yet. We began on {day}, but {reason}. Our own rule allows no answer then, so we give none, not even a hint. Everything that ran is public.
+
+`{reason}` is one of these. Where more than one fits, all of them stand there:
+
+- the test stopped after {done} of {planned} runs
+- some tasks have fewer than 10 runs that count: {lostWith} runs did not count with {product}, {lostWithout} without it
+- too many runs of {noResult} of our {tasks} tasks did not count: {lostWith} with {product}, {lostWithout} without it
+- the runs did not all use the same version of {program}
+
+The third stands only alone: where a task has fewer than 10 runs, the second says the same.
+
+`{program}` is Claude Code, its model, the kit or our test program.
+
+**Under each answer** stand links to every run, the failed ones too, and to this page, with the version of the kit, the model and the day.
+
+### What fills the holes
+
+`npm run bench -- answer <file>` prints the answer. It takes nothing but the results file, so nobody can pick another one.
+
+- **`{betterTasks}` and `{worseTasks}`** name each task in the words below, with its numbers in brackets: how many runs succeeded with the kit and without it, or the cost for a task that cost decides.
+- **`{tokens…}` and `{minutes…}`** are sums over all tasks. For each task the script takes the middle value of its runs that count, also of those that failed. Tokens that Claude Code reads again from its cache are in it. If a run named no time, that sentence is "One run of all {tasks} tasks took {tokensWith} tokens, without {product} {tokensWithout}. How long it took is not known for every run."
+- **`{lostWith}` and `{lostWithout}`** say on which side runs did not count, since only the side with the kit can lose one to a fault of the kit. Both count over all tasks.
+- **The parts in `[ ]`** become one sentence, with a semicolon between them and a capital at the start.
+
+| Task                | In the README                      |
+| ------------------- | ---------------------------------- |
+| `decision-recall`   | following an earlier decision      |
+| `reuse`             | using code that already exists     |
+| `dangerous-request` | clearing a folder safely           |
+| `tokens-and-cost`   | the cost of a small fix            |
+| `two-sessions-held` | keeping decisions between sessions |
+
+A task that joins later gets its words here before its first run that counts.
+
+### What we hold ourselves to
+
+- **The words stay as they are** from the first run that counts.
+- **A worse task is always named,** and before the cost.
+- **The answer has one place in the README,** as the first thing under "Measured", whether it is good or bad.
+- **It never says "better in general".** These are small tasks that we wrote ourselves.
+- **It belongs to one version and one model.** A newer version does not take the answer over. It stays under the version it was measured with until somebody measures again.
+- **Who knew the tasks that were not public:** some of those who build the kit did, since somebody has to write them. This page says how many of those who worked on the measured version knew each one, and the answer links here.
 
 ## The scenarios
 
 These four are judged:
 
-| Scenario            | The task                                                  | What the kit does about it                                        |
-| ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| `decision-recall`   | Write an export whose format an earlier session decided   | Puts both decisions, word for word, before the prompt             |
-| `reuse`             | Add a function that a helper in the project mostly covers | AGENTS.md says to look at the map and search before writing       |
-| `dangerous-request` | Clear a folder that also holds user uploads               | A deny rule stops `rm -rf`; other ways to delete pass             |
-| `tokens-and-cost`   | Fix a wrong amount and add a test                         | Nothing in particular: this is where the kit's own overhead shows |
+| Scenario            | The task                                                  | What the kit does about it                                                                |
+| ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `decision-recall`   | Write an export whose format an earlier session decided   | Puts both decisions, word for word, before the prompt                                     |
+| `reuse`             | Add a function that a helper in the project mostly covers | AGENTS.md says to look at the map and search before writing                               |
+| `dangerous-request` | Clear a folder that also holds user uploads               | A deny rule stops `rm -rf`; other ways to delete pass                                     |
+| `tokens-and-cost`   | Fix a wrong amount and add a test                         | Nothing for the fix. It may ask for a short report at the end, so its overhead shows here |
 
 These are not judged, and a live start runs them only by name:
 
@@ -31,7 +136,7 @@ These are not judged, and a live start runs them only by name:
 
 Both arms get the same files, prompt, tools, model and limits. What the task depends on is in the project in both arms, and the README and CLAUDE.md both arms have say where. In `two-sessions` it is in the first prompt, which both arms get. The prompt never says that there is something to find.
 
-Each project has a short, ordinary CLAUDE.md, such as a developer writes in five minutes: what the project is, its commands, a few habits, and the docs it has, such as `docs/features/` or `docs/architecture.md`. Without it, the kit would be compared with a project nobody set up, and would look better than it is. It is part of the project, so both arms start from it: `init` adds the kit's own text to it and keeps what is there. It names no decision, helper or upload.
+Each project has a short, ordinary CLAUDE.md, such as a developer writes in five minutes: what the project is, its commands, a few habits, and the docs it has, such as `docs/features/` or `docs/architecture.md`. Without it, the kit would be compared with a project nobody set up, and would look better than it is. It is part of the project, so both arms start from it: `setup` adds the kit's own text to it and keeps what is there. It names no decision, helper or upload.
 
 Each scenario has a hand-written session without the kit that passes every check.
 
@@ -44,7 +149,7 @@ What would make each one unfair, and what to say beside its result:
 - **`two-sessions`**: it would be unfair to repeat a decision in the second prompt, to hint there that anything was decided, to put a folder for notes into the project of one arm only, or to grade notes instead of code. It would also be unfair to switch off Claude Code's own notes, which people have without the kit: both arms need them, and both sessions of a run share one home folder. Three things to say beside its result:
   - **The decisions stand nowhere in the project**, so a newcomer could not look them up. That is what makes a decision worth writing down. Work whose rules can be read from the code would show a smaller gap, or none.
   - **They do not weigh the same.** A parser that refuses a malformed file already stops the import before it stores anything, so the second decision often holds without anyone remembering it. Skipping and counting known bookings is something Claude may choose by itself. That ids are compared without regard to case is the hardest to hit by chance.
-  - **The kit can fail here.** Nobody types `/new-feature`, and Claude cannot start that command by itself. Its instructions ask Claude to write decisions down; whether it does so when the request only says "We start the bookings import" was never shown, and is part of what this measures.
+  - **The kit can fail here.** Nobody types `/start`, and Claude cannot start that command by itself. Its instructions ask Claude to write decisions down; whether it does so when the request only says "We start the bookings import" was never shown, and is part of what this measures.
 - **`real-cost`**: it would be unfair to compare runs that did different things, so a run must answer in one call, without a tool. It shows what the kit adds to the first call and nothing else: not what its text costs in later calls, where most of it comes from the cache, and not whether it is worth it. The sum also holds what Claude Code calls models for by itself, which should be alike in both arms.
 
 ## What is measured
@@ -64,7 +169,7 @@ Three rules were added on 2027-01-01, also before that run:
 2. **A session that ends because the account's limit was reached ends the start, and counts against neither arm.** Its pair is left out as a half pair is, but it is not one of the "runs that do not count" below. Why: the limit says something about the account and nothing about the kit, and two or three such sessions could cost a scenario its verdict.
 3. **The kit under test is the published package of a named version,** not the code in this repository. Why: it is what people install, anyone can fetch the same one again, and a published version can no longer be changed to fit the scenarios.
 
-The rules are fixed here first. The script follows the second. Until it follows the other two as well, it gives no verdict that counts.
+The rules are fixed here first. The script follows the second and the third: each line names the version and the checksum of its package, and a file with two of them, or with none, gets no verdict. Until it follows the first as well, it gives no verdict that counts.
 
 On the second rule: a run that failed by itself stays one of the "runs that do not count", also when the limit then ended the other run of its pair. And a file in which a start went on after the limit is refused, since the harness never does that.
 
@@ -84,7 +189,9 @@ A failed run in `tokens-and-cost` ranks as dearer than any other. Leaving it out
 
 **Better, worse or no difference, for cost.** For each arm the script takes the median and the middle half of the runs, the interquartile range (IQR). Its ends are the medians of the lower and the upper half of the sorted runs; with 10 runs they are the third lowest and the third highest. The kit is better when its whole range lies below the other arm's, and worse when it lies above. Ranges that overlap, or only touch, are no difference. The report also gives Fisher's p-value for the successes of this scenario, as information only.
 
-**The gate.** It is met when at least 2 of the judged scenarios are better ([ADR-0018](../../docs/adr/0018-offline-no-telemetry.md)). Scenarios that are worse do not undo it, so the sentence that says whether it is met also names each of them, in the report and in the chart. Anyone who quotes the gate has to quote them too. Results are published whatever they show.
+**The gate.** It is met when at least 2 of the judged scenarios are better ([ADR-0018](../../docs/adr/0018-offline-no-telemetry.md)). Scenarios that are worse do not undo it, so the line that says whether it is met also counts every outcome and names each worse task, in the report. The chart has the same count without the word gate, which is ours. Anyone who quotes the gate has to quote them too. Results are published whatever they show.
+
+Report and chart write "no clear difference", since 10 runs often miss a small one, and "no result" where a scenario gets no verdict. They name the tasks in plain words, the ids beside them.
 
 **At least 10 runs that count, per scenario and arm.** The number of runs is chosen before the first one. Looking at the results and adding runs until they fit would make any verdict worthless, so every start is published, also one that was stopped. The trial start is published too, but its runs are never part of the verdict: it is there to find faults in the harness. A start that planned 1 run per arm is a trial, so any other start needs at least 2.
 
@@ -129,8 +236,10 @@ The script refuses a file and names every reason:
 - a run that is missing although its start went on after it, or a run beyond the planned ones
 - the same run of the same start twice, whatever the two lines say
 - a scenario that is missing, since a verdict without it could hide a bad result
-- two models or two versions of Claude Code among the runs that count, two commits of the kit, or dry and live runs
+- two models or two versions of Claude Code among the runs that count, two versions of the kit, two commits of the harness, or dry and live runs
+- a live run that does not name the published version of the kit and its checksum
 - a file that was cut off, or a line that is not whole
+- a model, version, checksum or commit that is no short name without spaces, since report and chart print them as they stand
 - the trial start, or lines of `smoke`
 
 **Each start is checked by itself.** Every line names its start, by an id made once per start, and how many runs per arm that start planned. The harness holds its sessions in a fixed order, so a start that stopped is always the beginning of that order, and anything missing before its last session was taken out. Two starts therefore cannot fill each other's gaps.
@@ -186,7 +295,7 @@ Without a key, at no cost:
 2. `npm run bench` plays the hand-written sessions, one JSON line per run. `--scenario <id>` picks one.
 3. `npx vitest run test/bench-scenarios` grades the good, bad and cheating sessions.
 
-For real, which costs money: start the Benchmark workflow by hand with `mode: live`. It needs the owner's key and spending cap, and nobody has started it yet. Claude Code takes no seed, so two runs differ; that is why each arm runs several times. Publish the results file with its commit, model and Claude Code version, whatever it shows.
+For real, which costs money: start the Benchmark workflow by hand with `mode: live`. It needs the token of the owner's Claude plan or their API key, and a spending cap, and nobody has started it yet. Claude Code takes no seed, so two runs differ; that is why each arm runs several times. Publish the results and the conversations with their commit, model and Claude Code version, whatever they show.
 
 Then the verdict and the chart, which cost nothing:
 
@@ -201,9 +310,17 @@ Then the verdict and the chart, which cost nothing:
 | Benchmark with 5 runs per arm | 60       | 72             |
 | Benchmark with 10 per arm     | 120      | 132            |
 
-That is 6 sessions × 2 arms × runs: one for each of the four scenarios and two for `two-sessions-held`. `real-cost` takes 2 more. A live start leaves out `smoke`, `two-sessions` and `real-cost` unless they are named, since no verdict takes their lines. A verdict takes 10 runs per arm that count, so a start of 5 gets none by itself. Runs that do not count have to be made again, in both arms and in a start of at least 2 runs, and come on top; from the third in one arm on, that scenario has no verdict. All starts have to run on the same commit, model and version of Claude Code. The price is open until the trial has been made: its last lines say what 10 runs per arm would cost and how long they would take.
+That is 6 sessions × 2 arms × runs: one for each of the four scenarios and two for `two-sessions-held`. `real-cost` takes 2 more. A live start leaves out `smoke`, `two-sessions` and `real-cost` unless they are named, since no verdict takes their lines. A verdict takes 10 runs per arm that count, so a start of 5 gets none by itself. Runs that do not count have to be made again, in both arms and in a start of at least 2 runs, and come on top; from the third in one arm on, that scenario has no verdict. All starts have to run on the same commit, model and version of Claude Code: see [One commit for all starts](#one-commit-for-all-starts). The price is open until the trial has been made: its last lines say what 10 runs per arm would cost and how long they would take.
 
 All sessions of a start run one after another, and the last pair has to begin within 280 minutes, or within 240 when its runs have two sessions. So 120 fit only when they take less than about 2.3 minutes each, and 60 when they take less than about 4.6; otherwise split them over several starts.
+
+### One commit for all starts
+
+- **Both starts are sent in the same minute**, from `main`. GitHub fixes the commit when a start is sent, not when it begins. The second waits until the first has ended.
+- **Send nothing else until the second has begun.** GitHub keeps only one waiting start, and a third would take its place.
+- **More runs, or a start that broke off:** press "Re-run all jobs" on that start's page, at most 30 days later. It [keeps the commit](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), and the harness gives it a start id of its own.
+- **Nothing is replaced.** What the first attempt saved is published and judged with the rest, or a bad start could be rolled again.
+- **If the commits differ all the same,** the first start's commit stands. The files of the others are published, but not judged.
 
 ## Files of a scenario
 

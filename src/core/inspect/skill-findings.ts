@@ -1,6 +1,7 @@
 import { joined } from '../paths.js';
 import { lineAt } from '../token-places.js';
 import { type FrontmatterField, readFrontmatter } from './frontmatter.js';
+import { ALLOWED_TOOLS, isOwnFile, type KitFile, type KitSkills } from './kit-files.js';
 import { AGENT_KEYS, type KeyRule, type KnownKeys, SKILL_KEYS, UNKNOWN_KEY } from './known-frontmatter.js';
 import { MAX_LISTED, type Tally } from './listing.js';
 import { shownText } from '../shown.js';
@@ -81,11 +82,22 @@ function addInjected(tally: Sink, file: string, text: string): void {
   }
 }
 
-function addPrompt(view: InspectView, tally: Sink, file: string): void {
+function addPrompt(view: InspectView, tally: Sink, file: string, kit?: KitFile): void {
   const read = view.read(file);
   if (read.kind !== 'text') return;
-  addFrontmatter(tally, file, read.text, SKILL_KEYS);
+  const isKit = kit !== undefined && isOwnFile(view, file, kit);
+  addFrontmatter(isKit ? markedAsKit(tally) : tally, file, read.text, SKILL_KEYS);
   addInjected(tally, file, read.text);
+}
+
+// Only the tools it allows are marked, since that is all a skill of the kit is known to do.
+function markedAsKit({ add, skip }: Sink): Sink {
+  return {
+    add: (finding) => {
+      add({ ...finding, kit: finding.id === ALLOWED_TOOLS });
+    },
+    skip,
+  };
 }
 
 function addAgent(view: InspectView, tally: Sink, file: string): void {
@@ -136,14 +148,16 @@ function addWorkflow(tally: Sink, file: string): void {
 /**
  * Adds what the skills, commands, agents and saved workflows of every `.claude/` folder would run or allow.
  * It looks for skills deeper than the documentation says, so that one a newer Claude Code finds is not missed.
+ * A skill that is one of `kitSkills`, byte for byte and at its place, is marked as the kit's.
  */
-export function addSkillFindings(view: InspectView, tally: Sink): void {
+export function addSkillFindings(view: InspectView, tally: Sink, kitSkills?: KitSkills): void {
   for (const folder of view.folders) {
     const claude = joined(folder, '.claude');
     const skills = `${claude}/skills`;
     const below = view.below(skills);
     for (const skill of [skills, ...below.folders]) {
-      addPrompt(view, tally, `${skill}/SKILL.md`);
+      const placed = `.claude/skills${skill.slice(skills.length)}/SKILL.md`;
+      addPrompt(view, tally, `${skill}/SKILL.md`, kitSkills?.get(placed));
       addSkillPlugin(view, tally, skill);
     }
     skipLookalikes(view, tally, below.files);

@@ -14,16 +14,17 @@ import {
 } from './schema-parts.js';
 import { TOOLS } from './stack-profile.js';
 
-/** Hook events a module may register (ADR-0015). PreToolUse and PostToolUse are the tool events. */
+/** Hook events a module may register (ADR-0015). Those with ToolUse in their name are the tool events. */
 export const HOOK_EVENTS = [
   'SessionStart',
   'PreToolUse',
   'PostToolUse',
+  'PostToolUseFailure',
   'PreCompact',
   'PostCompact',
   'Stop',
 ] as const;
-const TOOL_EVENTS = ['PreToolUse', 'PostToolUse'] as const;
+const TOOL_EVENTS = ['PreToolUse', 'PostToolUseFailure'] as const;
 const MATCHED_EVENTS = ['SessionStart', 'PreCompact', 'PostCompact'] as const;
 
 /** The settings file the kit builds from hooks and permissions (ADR-0014). */
@@ -45,6 +46,10 @@ export function ignoreLineProblem(line: string): string | undefined {
 const when = z.strictObject({
   stack: z.optional(z.array(z.enum(STACKS)).check(z.minLength(1))),
   tools: z.optional(z.array(z.enum(TOOLS)).check(z.minLength(1))),
+  languageFormatters: described(
+    z.optional(z.literal(true)),
+    'A formatter from a language file, such as gofmt, counts as one of `tools` too.',
+  ),
   options: z.optional(z.record(optionName, z.union([z.boolean(), z.string()]))),
 });
 const whenField = described(
@@ -137,6 +142,15 @@ const hookFields = {
 const noIf = z.optional(z.never({ error: 'remove if: a hook with if never runs on a non-tool event' }));
 const hook = z.discriminatedUnion('event', [
   z.strictObject({ event: z.enum(TOOL_EVENTS), ...hookFields, if: z.optional(rule) }),
+  z.strictObject({
+    event: z.literal('PostToolUse'),
+    ...hookFields,
+    if: z.optional(rule),
+    async: described(
+      z.optional(z.literal(true)),
+      'Run in the background: Claude goes on at once. Only for a hook that stops nothing and tells Claude nothing.',
+    ),
+  }),
   z.strictObject({ event: z.enum(MATCHED_EVENTS), ...hookFields, if: noIf }),
   z.strictObject({
     event: z.literal('Stop'),
@@ -189,7 +203,10 @@ export const moduleManifestSchema = z
     requires: listOf(kebabId, 'Modules this one needs; resolution adds them.'),
     conflicts: listOf(kebabId, 'Modules that cannot be enabled together with this one.'),
     presets: listOf(kebabId, 'Presets that include this module; each preset contains the one before it.'),
-    when: whenField,
+    when: described(
+      z.optional(when),
+      'Add the module only when the project stack is one of `stack` or a source file that git lists is in one of those languages, detection found one of `tools` for the stacks in effect, and every listed option has its value.',
+    ),
     files: listOf(
       file,
       'Every file the module writes, with its ownership strategy and target (ADR-0014, ADR-0016).',

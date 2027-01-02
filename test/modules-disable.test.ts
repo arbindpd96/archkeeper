@@ -11,7 +11,9 @@ function comparable(files: Record<string, string>): Record<string, unknown> {
 
 // init removes nothing it installed earlier, so the config is compared with init run again, the files with a fresh one.
 describe('modules disable leaves the config of init with the same choice, and the files of a fresh one', () => {
-  it.each(CASES.filter(({ id }) => id !== 'base'))('$id on $preset', async ({ preset, id }) => {
+  const needed = ['base', 'turn'];
+
+  it.each(CASES.filter(({ id }) => !needed.includes(id)))('$id on $preset', async ({ preset, id }) => {
     const words = offWords(preset, id);
     const [dir, again, chosen] = [await project(preset), await project(preset), await project(preset, words)];
     const ran = await runModules(dir, ['disable', id, '--yes']);

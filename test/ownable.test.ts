@@ -19,6 +19,7 @@ import {
   textAt,
   treeOf,
 } from './plan-fixtures.js';
+import { OWN_STOP_HOOKS } from './update-helpers.js';
 
 const MANIFESTS = [...KIT.modules.values()].map((kit) => kit.manifest);
 const OWNERSHIP = catalogOwnership(MANIFESTS, TEST_BRAND);
@@ -83,8 +84,8 @@ describe('catalogOwnership (#40, ADR-0014)', () => {
 });
 
 describe('update with the catalog ownable', () => {
-  const full = renderedKit(['base', 'safety', 'feature-memory', 'stop-check']);
-  const withoutStopCheck = renderedKit(['base', 'safety', 'feature-memory']);
+  const full = renderedKit(['base', 'safety', 'feature-memory', 'stop-check'], OWN_STOP_HOOKS);
+  const withoutStopCheck = renderedKit(['base', 'safety', 'feature-memory'], OWN_STOP_HOOKS);
   const first = planInstall(full, snapshotOf(), undefined, CONTEXT);
   const installed = applied(snapshotOf(), first);
 

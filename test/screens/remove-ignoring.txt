@@ -1,0 +1,127 @@
+== 40 columns, plain
+   ‹name› remove  webshop
+
+   Gone    2 files of ‹name›
+           its lines in CLAUDE.md,
+           .claude/settings.json,
+           .gitignore and 1 file more
+           its records in
+           .‹name›/
+   Rules   No longer refused here:
+           Bash(rm -rf:*),
+           Read(**/id_rsa). The rules
+           leave
+           .claude/settings.json.
+   Rules   No longer needs your yes
+           here: Bash(git push:*).
+           The rule leaves
+           .claude/settings.json.
+   Kept    everything you wrote
+   Ours    our lines in .gitignore
+           stay. They ignore
+           .claude/settings.local.json,
+           which would show in git
+           status without them.
+           Delete them once you
+           ignore it elsewhere.
+   Backup  .‹name›/local/backup/
+   Team    gone for everybody once
+           you commit
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›Gone‹/›    2 files of ‹name›
+           its lines in CLAUDE.md,
+           .claude/settings.json,
+           .gitignore and 1 file more
+           its records in
+           .‹name›/
+   ‹bold red›Rules‹/›   No longer refused here:
+           Bash(rm -rf:*),
+           Read(**/id_rsa). The rules
+           leave
+           .claude/settings.json.
+   ‹bold red›Rules‹/›   No longer needs your yes
+           here: Bash(git push:*).
+           The rule leaves
+           .claude/settings.json.
+   ‹bold green›Kept‹/›    everything you wrote
+   ‹grey›Ours‹/›    our lines in .gitignore
+           stay. They ignore
+           .claude/settings.local.json,
+           which would show in git
+           status without them.
+           Delete them once you
+           ignore it elsewhere.
+   ‹grey›Backup‹/›  .‹name›/local/backup/
+   ‹grey›Team‹/›    gone for everybody once
+           you commit
+
+== 80 columns, plain
+   ‹name› remove  webshop
+
+   Gone    2 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
+           file more
+           its records in .‹name›/
+   Rules   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules
+           leave .claude/settings.json.
+   Rules   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   Kept    everything you wrote
+   Ours    our lines in .gitignore stay. They ignore
+           .claude/settings.local.json, which would show in git status
+           without them. Delete them once you ignore it elsewhere.
+   Backup  .‹name›/local/backup/
+   Team    gone for everybody once you commit
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›Gone‹/›    2 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
+           file more
+           its records in .‹name›/
+   ‹bold red›Rules‹/›   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules
+           leave .claude/settings.json.
+   ‹bold red›Rules‹/›   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   ‹bold green›Kept‹/›    everything you wrote
+   ‹grey›Ours‹/›    our lines in .gitignore stay. They ignore
+           .claude/settings.local.json, which would show in git status
+           without them. Delete them once you ignore it elsewhere.
+   ‹grey›Backup‹/›  .‹name›/local/backup/
+   ‹grey›Team‹/›    gone for everybody once you commit
+
+== 120 columns, plain
+   ‹name› remove  webshop
+
+   Gone    2 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
+           its records in .‹name›/
+   Rules   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules leave
+           .claude/settings.json.
+   Rules   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   Kept    everything you wrote
+   Ours    our lines in .gitignore stay. They ignore .claude/settings.local.json, which would
+           show in git status without them. Delete them once you ignore it elsewhere.
+   Backup  .‹name›/local/backup/
+   Team    gone for everybody once you commit
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›Gone‹/›    2 files of ‹name›
+           its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
+           its records in .‹name›/
+   ‹bold red›Rules‹/›   No longer refused here: Bash(rm -rf:*), Read(**/id_rsa). The rules leave
+           .claude/settings.json.
+   ‹bold red›Rules‹/›   No longer needs your yes here: Bash(git push:*). The rule leaves
+           .claude/settings.json.
+   ‹bold green›Kept‹/›    everything you wrote
+   ‹grey›Ours‹/›    our lines in .gitignore stay. They ignore .claude/settings.local.json, which would
+           show in git status without them. Delete them once you ignore it elsewhere.
+   ‹grey›Backup‹/›  .‹name›/local/backup/
+   ‹grey›Team‹/›    gone for everybody once you commit

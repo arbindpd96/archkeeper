@@ -19,6 +19,11 @@ const GIT_BUDGET_MS = 5_000;
 const GIT_MAX_BYTES = 32 * 1024 * 1024;
 // Windows takes 32,767 characters in a command line, macOS 1 MiB with the environment.
 const BATCH_CHARACTERS = process.platform === 'win32' ? 24_000 : 100_000;
+// check-ignore compares each path with every tracked file, so past this many a list of the tracked ones is faster.
+const MANY_PATHS = 100;
+// The index of a downloaded project can hold names of any length, and all their folders would fill the memory.
+const MOST_FOLDERS = 200_000;
+const LONGEST_NAME = 1000;
 const CHECK_IGNORE = '-c core.excludesFile= -c core.quotePath=false check-ignore --'.split(' ');
 const IN_SUBMODULE = /^fatal: Pathspec '\.\/([^]*)' is in submodule '([^]*)'\s*$/;
 const ESCAPED = /\\(?:([0-7]{3})|(.))/g;
@@ -141,6 +146,20 @@ function safeGit(rootReal: string, repository: string): Git | undefined {
   return readsOnlyRepository(git, rootReal, repository) ? git : undefined;
 }
 
+// The folders that hold a tracked file, which git never calls ignored. None when git gives no list. Git is asked about a
+// folder that the limits leave out.
+function trackedFolders(git: Git): Set<string> {
+  const listed = git(['ls-files', '-z']);
+  const all = new Set<string>();
+  for (const file of listed.status === 0 ? listed.stdout.split('\0') : []) {
+    if (all.size > MOST_FOLDERS || file.length > LONGEST_NAME) continue;
+    for (let one = path.posix.dirname(file); one !== '.' && !all.has(one); one = path.posix.dirname(one)) {
+      all.add(one);
+    }
+  }
+  return all;
+}
+
 /**
  * Asks git which paths of the project the repository's own ignore files ignore, without the user's global one.
  * Every path is unanswered where the repository's config is unsafe, and once git has used its 5 seconds for all calls.
@@ -149,9 +168,12 @@ function safeGit(rootReal: string, repository: string): Git | undefined {
 export function ignoreAsker(rootReal: string): AskIgnored {
   const repository = repositoryRoot(rootReal);
   const git = repository === undefined ? undefined : safeGit(rootReal, repository);
+  let tracked: ReadonlySet<string> | undefined;
+  const isOpen = (one: string): boolean => tracked?.has(one) !== true;
   return (paths) => {
     const answer: Answer = { ignored: new Set(), inSubmodule: new Set(), unanswered: new Set() };
-    if (git !== undefined) for (const batch of batches(paths)) askBatch(git, batch, answer);
+    if (git !== undefined && paths.length > MANY_PATHS) tracked ??= trackedFolders(git);
+    if (git !== undefined) for (const batch of batches(paths.filter(isOpen))) askBatch(git, batch, answer);
     else if (repository !== undefined) for (const one of paths) answer.unanswered.add(one);
     return answer;
   };

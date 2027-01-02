@@ -14,7 +14,7 @@ const HOOK_SOURCES = readdirSync(path.join(REPO_ROOT, 'src/hooks'))
 const POLICIES = Object.fromEntries(
   HOOK_SOURCES.map((hook) => {
     const source = readFileSync(path.join(REPO_ROOT, 'src/hooks', `${hook}.ts`), 'utf8');
-    const [, name = '', policy = ''] = /launch\(\s*'([\w-]+)',\s*'(\w+)'/.exec(source) ?? [];
+    const [, name = '', policy = ''] = /launch\(\s*'([\w-]+)',\s*(\w+)/.exec(source) ?? [];
     return [name, policy];
   }),
 );

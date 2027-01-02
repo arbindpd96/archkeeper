@@ -38,21 +38,50 @@ export function hashOf(text: string): number {
   return hash >>> 8;
 }
 
-/** Hashes a word of a function's name, apart from the same word in its code. */
-export function hashOfNameWord(word: string): number {
-  return hashOf(`name ${word}`);
-}
-
 const singular = (word: string): string => word.replace(/(?<=\w{3}[^s])s$/, '');
 // A word's first five letters without a plural's s, so memo and memoize, or config and configuration, are nearly one.
 const stem = (word: string): string => singular(word).slice(0, 5);
 
-// Words that say the same thing in a function's name; each stands for the first of its group. The ones alone would
-// otherwise count for a group by their first five letters, such as country for count.
+// Words that would otherwise count for a group below by their first five letters, such as country for count.
+const ALONE = 'country extra confirm transaction transfer changelog optional';
+// Words that say the same thing in a function's name; each stands for the first of its group.
+const SAME_MEANING = [
+  'get fetch load read retrieve find lookup obtain query',
+  'make create build generate new construct',
+  'remove delete drop strip clear erase',
+  'is has check validate ensure verify assert test can should',
+  'to as convert into transform from',
+  'format fmt render stringify normalize clean sanitize',
+  'parse decode extract',
+  'calculate compute',
+  'str string text',
+  'num number count',
+  'arr array list items collection',
+  'avg mean',
+  'sum total',
+  'dir folder',
+  'file path',
+  'msg notification',
+  'err exception',
+  'uniq dedupe distinct duplicate',
+  'truncate shorten ellipsize',
+  'merge combine join concat',
+  'sleep delay wait pause',
+  'run execute invoke call',
+  'send notify post emit mail',
+  'setup init',
+  'save write store persist dump',
+  'update set change modify',
+  'walk traverse visit',
+  'copy clone',
+  'hash checksum digest',
+  'config settings options',
+  'auth login',
+];
 const SYNONYMS = new Map(
-  'country|extra|confirm|transaction|transfer|changelog|optional|get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login'
-    .split('|')
-    .flatMap((group) => group.split(' ').map((word, _index, [first = word]) => [word, first] as const)),
+  [...ALONE.split(' '), ...SAME_MEANING].flatMap((group) =>
+    group.split(' ').map((word, _index, [first = word]) => [word, first] as const),
+  ),
 );
 // The same by stem, for other forms of a word. Listed words can share one, such as check and checksum: the last has it.
 const STEMS = new Map([...SYNONYMS].map(([word, first]) => [stem(word), first]));
@@ -67,6 +96,11 @@ function nameWords(name: string): string[] {
   return [
     ...new Set(words?.map((word) => SYNONYMS.get(singular(word)) ?? STEMS.get(stem(word)) ?? stem(word))),
   ];
+}
+
+/** Hashes the words of a function's name, or words as they stand in names, apart from the same words in its code. */
+export function nameKeysOf(name: string): number[] {
+  return nameWords(name).map((word) => hashOf(`name ${word}`));
 }
 
 type Tokens = readonly Token[];
@@ -158,7 +192,7 @@ export function profileOf({ name, params, body }: FunctionCode, language: Langua
   const read = body.flatMap((token, index) => readToken(token, isOneOf(body[index - 1], MEMBER), locals));
   const uses = read.flatMap(([, use]) => (use === undefined ? [] : hashOf(use)));
   return {
-    nameKeys: nameWords(name).map(hashOfNameWord),
+    nameKeys: nameKeysOf(name),
     shape: read.map(([shape], index) => hashOf(`${shape} ${read[index + 1]?.[0] ?? ''}`)),
     uses,
     useKeys: [...new Set(uses)],

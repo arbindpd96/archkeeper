@@ -1,11 +1,11 @@
-import { lstatSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { BRAND, type Brand } from '../../../core/brand.js';
 import { exactHash } from '../../../core/hash.js';
 import { isRecord, withoutBom } from '../../../core/text.js';
 import { type ProjectRead, readProjectFile, realOrUndefined } from '../../../system/project.js';
-import { prepareLocalState, readState, type StateWrite, writeState } from '../state.js';
+import { placeOf, prepareLocalState, readState, type StateWrite, writeState } from '../state.js';
 
 const STATE = 'stop-agreed';
 const MAX_BYTES = 1_000_000;
@@ -20,7 +20,8 @@ export type CommandMeaning =
   | { readonly id: string; readonly script?: string; readonly settings?: readonly ProjectRead[] }
   | { readonly problem: string };
 
-function scriptsOf(text: string): Readonly<Record<string, unknown>> {
+/** The scripts of a package.json, by name. Throws for a text that is no JSON. */
+export function scriptsOf(text: string): Readonly<Record<string, unknown>> {
   const manifest: unknown = JSON.parse(withoutBom(text));
   return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
 }
@@ -59,9 +60,7 @@ export function commandMeaning(projectDir: string, command: readonly string[]): 
 // Bound to this folder on this disk by its path and inode. An agreement that arrives with the project's files, in a
 // commit or an archive, therefore does not count.
 function sealed(projectDir: string, meaning: string, brand: Brand): string {
-  const local = path.join(projectDir, brand.stateDir, 'local');
-  const place = `${realpathSync.native(projectDir)}\0${String(lstatSync(local, { bigint: true }).ino)}`;
-  return exactHash(`${place}\0${meaning}`);
+  return exactHash(`${placeOf(realpathSync.native(projectDir), brand)}\0${meaning}`);
 }
 
 /** Whether the user agreed, in this folder on this computer, to exactly what the command now means. */

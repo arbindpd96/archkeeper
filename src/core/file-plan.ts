@@ -1,5 +1,6 @@
 import type { Brand } from './brand.js';
 import { contentHash } from './hash.js';
+import { HELD } from './held-cause.js';
 import { type FileEntry, withPending } from './lock.js';
 import { mergeStep, type PathMerge, USER_CHANGED } from './merge3/merge-step.js';
 import { mergeOwnedText } from './merge3/merge-text.js';
@@ -39,6 +40,7 @@ interface KitFile {
   readonly pending: string | undefined;
 }
 
+const NEVER_WROTE = 'the kit never wrote it, so it stays';
 const OWN = "less than half of the kit's text is left in it, so it counts as the user's own";
 
 type Change = Omit<PathOutcome, 'ops' | 'removed'>;
@@ -65,7 +67,7 @@ function kitFile(job: FileJob, entry: RenderedFile): KitFile {
 }
 
 function userDeleted(job: FileJob): PathOutcome {
-  const reason = 'the user deleted it; recorded in removed[] so the kit never recreates it';
+  const reason = `${HELD.deleted} it; recorded in removed[] so the kit never recreates it`;
   return { ops: [{ kind: 'respectRemoval', path: job.path, reason }], removed: [{ path: job.path }] };
 }
 
@@ -171,13 +173,26 @@ function settledEntry({ state, sidecar }: FileJob, lock: FileEntry): FileEntry {
   return { module, strategy, base: base !== null || holds(state, pending) ? pending : null };
 }
 
-// A sidecar that still holds the pending kit version goes with its file, since nothing records it afterwards.
-function deletedOutcome(job: FileJob, { pending }: FileEntry, reason: string): PathOutcome {
-  const deleted = outcome(job, 'delete', reason, { content: null });
-  if (pending === undefined || !holds(job.sidecar, pending)) return deleted;
+// A sidecar that still holds the pending kit version goes once the kit stops writing its file, since it offers
+// nothing any more.
+function withoutSidecar(job: FileJob, { pending }: FileEntry, planned: PathOutcome): PathOutcome {
+  if (pending === undefined || !holds(job.sidecar, pending)) return planned;
   const path = sidecarPath(job.path, job.brand);
-  const beside = { kind: 'delete', path, reason: 'its file goes, and it is as the kit wrote it' } as const;
-  return { ...deleted, ops: [...deleted.ops, beside], sidecar: null };
+  const reason = 'the kit no longer writes its file, and it is as the kit wrote it';
+  return { ...planned, ops: [...planned.ops, { kind: 'delete', path, reason }], sidecar: null };
+}
+
+// A file the kit never wrote leaves the lock, unless its sidecar holds edits and so still waits.
+function keptOutcome(job: FileJob, settled: FileEntry): PathOutcome {
+  const { module, strategy, base, pending } = settled;
+  const isOffered = pending !== undefined && holds(job.sidecar, pending);
+  const reason = base === null ? NEVER_WROTE : `${HELD.dropped} it is not as the kit wrote it; kept`;
+  if (!isOffered && (base !== null || pending !== undefined)) {
+    return outcome(job, 'skip', reason, { file: settled });
+  }
+  const ops = [{ kind: 'skip', path: job.path, reason } as const];
+  const file = base === null ? {} : { file: { module, strategy, base } };
+  return withoutSidecar(job, settled, { ops, removed: [], ...file });
 }
 
 function isAsWritten(state: PathState, { base }: FileEntry): boolean {
@@ -196,16 +211,14 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
     return outcome(job, 'skip', 'create-only files stay after the kit stops writing them', keep);
   }
   if (job.held !== undefined) {
-    return outcome(job, 'skip', `the kit no longer writes it, but ${job.held}; kept`, keep);
+    return outcome(job, 'skip', `${HELD.dropped} ${job.held}; kept`, keep);
   }
   if (state === undefined) {
     return outcome(job, 'delete', 'the kit no longer writes it, and it is already gone');
   }
-  if (!isAsWritten(state, settled)) {
-    return outcome(job, 'skip', 'the kit no longer writes it, but it is not as the kit wrote it; kept', keep);
-  }
+  if (!isAsWritten(state, settled)) return keptOutcome(job, settled);
   const reason = 'the kit no longer writes it, and it is unchanged since the kit wrote it';
-  return deletedOutcome(job, settled, reason);
+  return withoutSidecar(job, settled, outcome(job, 'delete', reason, { content: null }));
 }
 
 /**
@@ -218,7 +231,7 @@ export function planFile(job: FileJob): PathOutcome {
   if (job.removed) {
     // Only a lock entry left beside the removal, as a rebuilt lock can hold, still changes the lock.
     const kind = lock === undefined ? 'skip' : 'respectRemoval';
-    const reason = 'the user deleted it earlier; the kit never recreates it';
+    const reason = `${HELD.deleted} it earlier; the kit never recreates it`;
     return { ops: [{ kind, path: job.path, reason }], removed: [] };
   }
   const file = kitFile(job, entry);

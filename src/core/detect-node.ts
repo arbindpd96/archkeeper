@@ -1,6 +1,7 @@
 import { AGENTS, LOCKS } from 'package-manager-detector/constants';
 import type { ProblemReport } from './errors.js';
 import { parseJson } from './json.js';
+import { openView } from './open-view.js';
 import { DEPENDENCY_FIELDS, PACKAGE_JSON, packageManifest } from './project-manifests.js';
 import {
   type CommandPurpose,
@@ -13,6 +14,7 @@ import {
   type StackSignals,
   type Tool,
 } from './stack-profile.js';
+import { packageFiles } from './workspace-packages.js';
 
 export { DEPENDENCY_FIELDS, PACKAGE_JSON } from './project-manifests.js';
 
@@ -31,6 +33,9 @@ const NPM_PLACEHOLDER = 'no test specified';
 // A runner in watch mode never exits on its own. `react-scripts test` and `ng test` watch unless told not to.
 const WATCHES = /\b(?:react-scripts|ng) test\b|--watch(?:All)?(?:=true)?(?![\w=-])/;
 const WATCH_OFF = /--(?:no-watch|watch(?:All)?=false)(?![\w-])/;
+const ENDING_TESTS = ['test:ci', 'test:run', 'test:once', 'test:unit'];
+// Such a script watches as `test` does.
+const STARTS_TEST = /\b(?:npm|pnpm|yarn|bun) (?:run )?test(?![\w:-])/;
 /** The files that make a root a workspace, besides the `workspaces` of its package.json. */
 export const WORKSPACE_FILES = ['pnpm-workspace.yaml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json'];
 const PNP_LOADERS = ['.pnp.cjs', '.pnp.js'];
@@ -77,8 +82,8 @@ export function scriptNames(value: unknown): Set<string> {
   );
 }
 
-// The script's text only marks a script that watches; it never reaches a template either.
-function watchingScripts(value: unknown): Set<string> {
+/** The scripts that watch. Their text only marks them; it never reaches a template either. */
+export function watchingScripts(value: unknown): Set<string> {
   const scripts = recordOf(value) ?? {};
   return new Set(
     stringKeys(scripts).filter((name) => {
@@ -86,6 +91,19 @@ function watchingScripts(value: unknown): Set<string> {
       return typeof text === 'string' && WATCHES.test(text) && !WATCH_OFF.test(text);
     }),
   );
+}
+
+/** The script that runs the tests and ends, beside a `test` that watches; undefined where `test` ends too. */
+export function endingTest(value: unknown): string | undefined {
+  const scripts = recordOf(value) ?? {};
+  const watching = watchingScripts(scripts);
+  if (!watching.has('test')) return undefined;
+  const names = scriptNames(scripts);
+  return ENDING_TESTS.find((name) => {
+    if (!names.has(name) || watching.has(name)) return false;
+    const text = String(scripts[name]);
+    return !STARTS_TEST.test(text) || WATCH_OFF.test(text);
+  });
 }
 
 // The packageManager field reads `pnpm@9.1.0+sha512...`; devEngines names the manager on its own.
@@ -96,14 +114,14 @@ function declaredManager(manifest: Readonly<Record<string, unknown>>): string | 
   return typeof named === 'string' && (AGENTS as readonly string[]).includes(named) ? named : undefined;
 }
 
-function packageFacts(text: string, warnings: ProblemReport[]): PackageFacts {
+function packageFacts(text: string, warnings: ProblemReport[], file = PACKAGE_JSON): PackageFacts {
   const parsed = parseJson(text);
   const manifest = parsed.ok ? recordOf(parsed.value) : undefined;
   if (manifest === undefined) {
     const finding = parsed.ok
-      ? { location: '', problem: 'is not a JSON object', hint: 'fix package.json' }
+      ? { location: '', problem: 'is not a JSON object', hint: `fix ${file}` }
       : parsed.finding;
-    warnings.push({ file: PACKAGE_JSON, ...finding, problem: `${finding.problem}, so it was skipped` });
+    warnings.push({ file, ...finding, problem: `${finding.problem}, so it was skipped` });
     return NO_FACTS;
   }
   return {
@@ -123,10 +141,11 @@ function managerIn(names: readonly string[], declared: string | undefined): stri
   return lock === undefined ? undefined : LOCKS[lock];
 }
 
-function declaredAbove(folder: ProjectView, names: readonly string[]): string | undefined {
+/** The package manager that a folder's package.json or lockfile names. */
+export function declaredOrLocked(folder: ProjectView, names: readonly string[]): string | undefined {
   const text = names.includes(PACKAGE_JSON) ? folder.read(PACKAGE_JSON) : undefined;
   const manifest = text === undefined ? undefined : packageManifest(text);
-  return manifest === undefined ? undefined : declaredManager(manifest);
+  return managerIn(names, manifest === undefined ? undefined : declaredManager(manifest));
 }
 
 // A workspace package with no lockfile of its own uses the manager of the workspace root.
@@ -134,8 +153,7 @@ function packageManager(view: ProjectView, names: readonly string[], facts: Pack
   const own = managerIn(names, facts.manager);
   if (own !== undefined) return own;
   for (const folder of view.above?.() ?? []) {
-    const folderNames = folder.list('');
-    const found = managerIn(folderNames, declaredAbove(folder, folderNames));
+    const found = declaredOrLocked(folder, folder.list(''));
     if (found !== undefined) return found;
   }
   return 'npm';
@@ -160,6 +178,15 @@ function scriptCommands(facts: PackageFacts, manager: string): DetectedCommand[]
   });
 }
 
+// A framework that only a package of the workspace uses counts. Its tools do not: what runs them looks in the root.
+function packagesBelow(view: ProjectView, names: readonly string[], warnings: ProblemReport[]): string[] {
+  const open = openView(view, warnings);
+  return packageFiles(open, names).flatMap((file) => {
+    const text = open.read(file);
+    return text === undefined ? [] : [...packageFacts(text, warnings, file).packages];
+  });
+}
+
 function language(names: readonly string[], packages: ReadonlySet<string>): Language {
   return names.includes('tsconfig.json') || packages.has('typescript') ? 'typescript' : 'javascript';
 }
@@ -177,12 +204,13 @@ export function nodeSignals(
   const tools = TOOLS.filter(
     ([, pkg, config]) => facts.packages.has(pkg) || names.some((name) => config.test(name)),
   );
+  const all = new Set([...facts.packages, ...packagesBelow(view, names, warnings)]);
   return {
     languages: [language(names, facts.packages)],
     packageManager: manager,
     pnp: names.some((name) => PNP_LOADERS.includes(name)),
     tools: tools.map(([tool]) => tool),
-    frameworks: NODE_FRAMEWORKS.filter((framework) => facts.packages.has(framework)),
+    frameworks: NODE_FRAMEWORKS.filter((framework) => all.has(framework)),
     monorepo: facts.workspaces || WORKSPACE_FILES.some((file) => names.includes(file)),
     commands: scriptCommands(facts, manager),
     warnings,

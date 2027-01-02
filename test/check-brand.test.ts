@@ -62,6 +62,15 @@ describe('check-brand', () => {
     expect(result.stderr).toContain('src/cli/main.ts:2');
   });
 
+  it.each([
+    ['src/cli/main.ts', 'use BRAND'],
+    ['.github/PULL_REQUEST_TEMPLATE.md', 'leave the name out'],
+    ['modules/memory/files/CLAUDE.md', 'write {{brand.displayName}}'],
+  ])('says for %s: %s', (file, advice) => {
+    expect(checkBrand({ [file]: `${SLUG}\n` }).stderr).toContain(`${file}:1  "${SLUG}"`);
+    expect(checkBrand({ [file]: `${SLUG}\n` }).stderr).toContain(`; ${advice}`);
+  });
+
   it('checks untracked files, so a leak is caught before it is committed', () => {
     const result = checkBrand({}, { 'modules/memory/files/CLAUDE.md': `<!-- ${SLUG}:begin memory -->\n` });
     expect(result.status).toBe(1);

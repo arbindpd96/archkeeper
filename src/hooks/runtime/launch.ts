@@ -4,6 +4,7 @@ import path from 'node:path';
 import { BRAND } from '../../core/brand.js';
 import {
   type Answer,
+  type Done,
   type HookInput,
   type HookStreams,
   noAnswer,
@@ -12,16 +13,28 @@ import {
   readInput,
   respond,
 } from './io.js';
+import type { Look } from './proof/work-change.js';
 import { isRecord } from '../../core/text.js';
 import { projectDirOf, slashed } from '../../system/project.js';
 
-/** What a hook does when it cannot do its job (ADR-0015): `ask` the user, or `open`, which lets the action go on. */
-export type FailurePolicy = 'ask' | 'open';
+/** What the hook of this name answers when it cannot do its job (ADR-0015). */
+export type FailurePolicy = (name: string) => Done;
+
+/** Lets the action go on. */
+export const open: FailurePolicy = () => noAnswer();
+
+/** Asks the user. */
+export const ask: FailurePolicy = (name) =>
+  permission('ask', `${name} could not check this call, so it asks. Confirm with the user.`);
 
 /** Where a hook runs: the project folder Claude Code names and the user's home folder. */
 export interface HookContext {
   readonly projectDir: string;
   readonly home: string;
+  /** When the hook's process started, in milliseconds. */
+  readonly startedAt?: number;
+  /** What the parts of a stop ask git, so that each question is asked once. */
+  readonly look?: Look;
 }
 
 /**
@@ -46,22 +59,16 @@ export interface HookModule {
   readonly samples: readonly Sample[];
 }
 
-/** Where one `--self-test` sample runs, and how to remove that folder once the hook has answered. */
-export interface SampleRun {
-  readonly context: HookContext;
-  readonly remove: () => void;
-}
-
 /** What a launch reads and writes, so tests run a hook in-process. */
 export interface LaunchIo {
   readonly argv: readonly string[];
   readonly input: () => HookInput;
   readonly context: () => HookContext;
   /**
-   * A fresh temp folder that is the project of one `--self-test` sample.
+   * Runs one `--self-test` sample in a fresh temp folder that is its project, and removes the folder.
    * In the real project its config would change the answer, and the sample would leave its state there.
    */
-  readonly sampleRun: () => SampleRun;
+  readonly inTempProject: (sample: (context: HookContext) => Outcome) => Outcome;
   readonly streams: HookStreams;
 }
 
@@ -74,16 +81,17 @@ function homeFolder(): string {
 }
 
 // A folder left behind in the temp folder costs nothing, so failing to remove it is noted, not a failed sample.
-function tempProject(): SampleRun {
+function inTempProject(sample: (context: HookContext) => Outcome): Outcome {
   const projectDir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-self-test-`));
-  const remove = (): void => {
+  try {
+    return sample({ projectDir, home: homeFolder() });
+  } finally {
     try {
       rmSync(projectDir, { recursive: true, force: true });
     } catch {
       process.stderr.write(`could not remove the self-test folder ${slashed(projectDir)}\n`);
     }
-  };
-  return { context: { projectDir, home: homeFolder() }, remove };
+  }
 }
 
 /** The launch IO of a hook process: its arguments, stdin, environment and standard streams. */
@@ -91,8 +99,12 @@ export function processIo(): LaunchIo {
   return {
     argv: process.argv.slice(2),
     input: readInput,
-    context: () => ({ projectDir: projectDirOf(process.env, process.cwd()), home: homeFolder() }),
-    sampleRun: tempProject,
+    context: () => ({
+      projectDir: projectDirOf(process.env, process.cwd()),
+      home: homeFolder(),
+      startedAt: Math.floor(performance.timeOrigin),
+    }),
+    inTempProject,
     streams: {
       stdout: (text) => process.stdout.write(text),
       stderr: (text) => process.stderr.write(text),
@@ -121,19 +133,12 @@ function writeSampleFiles(projectDir: string, files: Readonly<Record<string, str
   }
 }
 
-function sampleOutcome(hook: HookModule, sample: Sample, io: LaunchIo): Outcome {
-  const run = io.sampleRun();
-  try {
-    writeSampleFiles(run.context.projectDir, sample.files ?? {});
-    return outcomeOf(hook.answer({ payload: sample.payload }, run.context));
-  } finally {
-    run.remove();
-  }
-}
-
 function selfTest(name: string, hook: HookModule, io: LaunchIo): number {
   const failures = hook.samples.flatMap((sample) => {
-    const got = sampleOutcome(hook, sample, io);
+    const got = io.inTempProject((context) => {
+      writeSampleFiles(context.projectDir, sample.files ?? {});
+      return outcomeOf(hook.answer({ payload: sample.payload }, context));
+    });
     return got === sample.expect ? [] : [`${name}: ${sample.name}: expected ${sample.expect}, got ${got}`];
   });
   for (const failure of failures) io.streams.stdout(`FAIL ${failure}\n`);
@@ -144,10 +149,7 @@ function selfTest(name: string, hook: HookModule, io: LaunchIo): number {
 
 function failure(name: string, policy: FailurePolicy, error: unknown): Answer {
   const kind = error instanceof Error ? error.name : typeof error;
-  const note = `${name}: could not do its job (${kind})`;
-  if (policy === 'open') return noAnswer(note);
-  const asks = permission('ask', `${name} could not check this call, so it asks. Confirm with the user.`);
-  return { ...asks, note };
+  return { ...policy(name), note: `${name}: could not do its job (${kind})` };
 }
 
 /**

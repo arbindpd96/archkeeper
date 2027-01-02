@@ -1,7 +1,7 @@
 == 40 columns, plain
    ! format-on-edit stays off for
    now: it needs a formatter.
-   The files as they were:
+   Backup:
    .‹name›/local/backup/2027-01-02
 
    Your choice is saved: once the
@@ -15,7 +15,7 @@
 == 40 columns, colour
    ‹bold amber›! format-on-edit stays off for‹/›
    ‹bold amber›now: it needs a formatter.‹/›
-   The files as they were:
+   Backup:
    ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    Your choice is saved: once the
@@ -28,7 +28,7 @@
 
 == 80 columns, plain
    ! format-on-edit stays off for now: it needs a formatter.
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    Your choice is saved: once the project has that, the next update turns it
    on. To keep it off, run:
@@ -38,7 +38,7 @@
 
 == 80 columns, colour
    ‹bold amber›! format-on-edit stays off for now: it needs a formatter.‹/›
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    Your choice is saved: once the project has that, the next update turns it
    on. To keep it off, run:
@@ -48,7 +48,7 @@
 
 == 120 columns, plain
    ! format-on-edit stays off for now: it needs a formatter.
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    Your choice is saved: once the project has that, the next update turns it on. To keep it off,
    run:
@@ -58,7 +58,7 @@
 
 == 120 columns, colour
    ‹bold amber›! format-on-edit stays off for now: it needs a formatter.‹/›
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    Your choice is saved: once the project has that, the next update turns it on. To keep it off,
    run:

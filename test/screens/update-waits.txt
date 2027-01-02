@@ -1,7 +1,7 @@
 == 40 columns, plain
    ! Updated. 5 files wait for your
    decision.
-   The files as they were:
+   Backup:
    .‹name›/local/backup/2027-01-02
 
    CLAUDE.md
@@ -44,7 +44,7 @@
 == 40 columns, colour
    ‹bold amber›! Updated. 5 files wait for your‹/›
    ‹bold amber›decision.‹/›
-   The files as they were:
+   Backup:
    ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›CLAUDE.md‹/›
@@ -86,7 +86,7 @@
 
 == 80 columns, plain
    ! Updated. 5 files wait for your decision.
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    CLAUDE.md
    Git left a conflict here. Keep what you want of each side, and delete the
@@ -117,7 +117,7 @@
 
 == 80 columns, colour
    ‹bold amber›! Updated. 5 files wait for your decision.‹/›
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›CLAUDE.md‹/›
    Git left a conflict here. Keep what you want of each side, and delete the
@@ -148,7 +148,7 @@
 
 == 120 columns, plain
    ! Updated. 5 files wait for your decision.
-   The files as they were: .‹name›/local/backup/2027-01-02
+   Backup: .‹name›/local/backup/2027-01-02
 
    CLAUDE.md
    Git left a conflict here. Keep what you want of each side, and delete the lines that mark
@@ -175,7 +175,7 @@
 
 == 120 columns, colour
    ‹bold amber›! Updated. 5 files wait for your decision.‹/›
-   The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+   Backup: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›CLAUDE.md‹/›
    Git left a conflict here. Keep what you want of each side, and delete the lines that mark

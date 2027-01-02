@@ -25,9 +25,13 @@ import {
 } from './fix-review.js';
 import { keptDrafts, removeDraft } from './fix-store.js';
 import { runFixUndo } from './fix-undo.js';
+import { mark } from './look/banner.js';
+import { badge } from './look/blocks.js';
+import { fold, page } from './look/lines.js';
 import { reporterFor, type Reporter } from './reporter.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
+import { shortFolder, tell } from './screen.js';
 import { reasonOf } from './thrown.js';
 import { uninterrupted } from './uninterrupted.js';
 
@@ -185,9 +189,16 @@ async function runFix(session: Session): Promise<number> {
   const report = reporterFor(context);
   const drafts = waitingDrafts(context, rootReal, report);
   if (drafts.length === 0) {
-    report.say(
-      `No draft waits. In Claude Code, ${skillWords(rootReal, context)} drafts fixes for what ${WORDS.check} finds.`,
-    );
+    const none = 'No draft waits.';
+    const how = `In Claude Code, ${skillWords(rootReal, context)} drafts fixes for what ${WORDS.check} finds.`;
+    tell(session, {
+      lines: [`${none} ${how}`],
+      page: (theme) =>
+        page(mark(theme, COMMAND, shortFolder(theme, path.basename(rootReal)), context.brand), [
+          ...fold(theme, badge(theme, 'done', none)),
+          ...fold(theme, how),
+        ]),
+    });
     return 0;
   }
   const run: FixRun = { context, rootReal, report, drafts };

@@ -37,11 +37,11 @@ function textsOf(dir: string): Map<string, string> {
 }
 
 describe('build-plugin', () => {
-  it('writes the manifests, the README, the setup skill and the five agents, and no command of the project', () => {
+  it('writes the manifests, the README, the icon, the setup skill and the five agents, and nothing else', () => {
     const texts = textsOf(built());
     const agents = AGENTS.map((name) => `plugin/agents/${name}.md`);
     expect([...texts.keys()].sort()).toEqual(
-      [MARKETPLACE_FILE, PLUGIN_FILE, README_FILE, SETUP, ...agents].sort(),
+      [MARKETPLACE_FILE, PLUGIN_FILE, README_FILE, ICON_FILE, SETUP, ...agents].sort(),
     );
     for (const name of AGENTS) {
       const source = readFileSync(path.join(REPO_ROOT, `scripts/plugin/agents/${name}.md`), 'utf8');
@@ -69,7 +69,22 @@ describe('build-plugin', () => {
     expect(textsOf(second)).toEqual(texts);
     expect(build(first).status).toBe(0);
     expect(textsOf(first)).toEqual(texts);
+    texts.delete(ICON_FILE);
     expect([...texts.values()].filter((text) => text.includes('\r') || !text.endsWith('\n'))).toEqual([]);
+  });
+
+  it('names its icon in the manifest, a square PNG of 512 to 2048 pixels, copied byte for byte', () => {
+    const dir = built();
+    const { icon } = JSON.parse(readFileSync(path.join(dir, PLUGIN_FILE), 'utf8')) as { icon: string };
+    const png = readFileSync(path.join(dir, 'plugin', icon));
+    expect(icon).toBe('./.claude-plugin/icon.png');
+    expect(png.equals(readFileSync(path.join(REPO_ROOT, 'scripts/plugin/icon.png')))).toBe(true);
+    expect(png.subarray(0, 8).toString('latin1')).toBe('\x89PNG\r\n\x1a\n');
+    const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    expect(height).toBe(width);
+    expect(width).toBeGreaterThanOrEqual(512);
+    expect(width).toBeLessThanOrEqual(2048);
+    expect(png.length).toBeLessThan(100_000);
   });
 
   it('names the plugin and the marketplace after the brand, with the version of the package', () => {
@@ -192,9 +207,14 @@ describe('the built plugin (ADR-0016)', () => {
     );
   });
 
-  it('may have its icon, in the one place the directory looks for it', () => {
-    expect(pluginProblems(textsOf(built()).set(ICON_FILE, 'png'))).toEqual([]);
+  it('would fail without its icon, with one in another place and with a manifest that names another file', () => {
+    const without = textsOf(built());
+    without.delete(ICON_FILE);
+    expect(pluginProblems(without)).toEqual([`${ICON_FILE} is missing`]);
     expect(pluginProblems(textsOf(built()).set('plugin/icon.png', 'png'))).toHaveLength(1);
+    const renamed = textsOf(built());
+    renamed.set(PLUGIN_FILE, (renamed.get(PLUGIN_FILE) ?? '').replace('/icon.png', '/other.png'));
+    expect(pluginProblems(renamed).join('\n')).toContain(`${PLUGIN_FILE} icon: `);
   });
 
   it.each(['hooks', 'mcpServers', 'lspServers', 'settings', 'userConfig'])(
