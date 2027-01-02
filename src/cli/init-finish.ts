@@ -152,9 +152,9 @@ async function written(run: InitRun, planned: Planned, waiting: number): Promise
 }
 
 // Where the backup is matters to somebody whose own file changed; a new file has none.
-function backupLines({ plan }: Planned, { backup }: ApplyResult): string[] {
+function backupOfYours({ plan }: Planned, { backup }: ApplyResult): string | undefined {
   const hadOne = [...plan.writes.keys()].some((file) => typeof plan.expected.get(file) === 'string');
-  return backup === undefined || !hadOne ? [] : [`A backup of what changed is in ${backup}.`];
+  return hadOne ? backup : undefined;
 }
 
 function sayDone(run: InitRun, planned: Planned, applied: ApplyResult, before: GitState): void {
@@ -164,8 +164,8 @@ function sayDone(run: InitRun, planned: Planned, applied: ApplyResult, before: G
     return;
   }
   const ignored = teamAdvice(run) === 'ignored' ? [IGNORED_STEP] : [];
-  const more = [...ignored, ...moreSteps(run, planned), ...backupLines(planned, applied)];
-  showReady(run, planned, { before, sidecars, more });
+  const more = [...ignored, ...moreSteps(run, planned)];
+  showReady(run, planned, { before, sidecars, more, backup: backupOfYours(planned, applied) });
 }
 
 /**

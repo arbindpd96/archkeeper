@@ -2,7 +2,8 @@
    /^\  ‹name›
    setup
 
-   + Ready. 28 files in place.
+   + webshop is ready. 28 files in
+   place.
    3 files wait for your decision,
    see below
 
@@ -13,7 +14,8 @@
       again if it is open
       claude
 
-   3  Type in Claude Code
+   3  Build your first feature: type
+      in Claude Code
       /start
 
    docs/architecture.md
@@ -28,20 +30,20 @@
    delete it, then run:
    npx ‹name› update
 
-   .claude/settings.json.‹name›-new
-   The kit adds JSON entries only to
-   a regular UTF-8 text file, never
-   to a symlink or a folder.
-   Replace yours with such a file,
-   delete the sidecar, then run npx
-   ‹name› update and commit
-   the change together with
-   .‹name›/lock.json; or keep the
-   sidecar and commit it as it is.
+   .claude/settings.json
+   We could not add our lines: it is
+   a link, a folder or not plain
+   text. Ours is next to it and ends
+   in .‹name›-new.
 
-   - A backup of what changed is in
-     .‹name›/local/backup/
-     20270102T052534710Z-0d834caa.
+   You can keep both. To let us add
+   them, make yours a plain file,
+   delete ours, then run:
+   npx ‹name› update
+
+   - Install what the new
+     eslint.config.mjs needs: npm
+     install --save-dev eslint
 
    - Add Superpowers:
      claude plugin install superpowers@claude-plugins-official --scope project
@@ -54,11 +56,16 @@
      specify init --help before
      --force.
 
+   The files as they were:
+   .‹name›/local/backup/
+   20270102T052534710Z-0d834caa
+
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
    ‹grey›setup‹/›
 
-   ‹bold green›✓ Ready.‹/› 28 files in place.
+   ‹bold green›✓ webshop is ready.‹/› 28 files in
+   place.
    ‹bold amber›3 files wait for your decision,‹/›
    ‹bold amber›see below‹/›
 
@@ -69,7 +76,8 @@
       again if it is open
       ‹bold teal›claude‹/›
 
-   ‹grey›3‹/›  Type in Claude Code
+   ‹grey›3‹/›  Build your first feature: type
+      in Claude Code
       ‹bold teal›/start‹/›
 
    ‹bold amber›docs/architecture.md‹/›
@@ -84,20 +92,20 @@
    delete it, then run:
    ‹bold teal›npx ‹name› update‹/›
 
-   .claude/settings.json.‹name›-new
-   The kit adds JSON entries only to
-   a regular UTF-8 text file, never
-   to a symlink or a folder.
-   Replace yours with such a file,
-   delete the sidecar, then run npx
-   ‹name› update and commit
-   the change together with
-   .‹name›/lock.json; or keep the
-   sidecar and commit it as it is.
+   ‹bold amber›.claude/settings.json‹/›
+   We could not add our lines: it is
+   a link, a folder or not plain
+   text. Ours is next to it and ends
+   in .‹name›-new.
 
-   · A backup of what changed is in
-     .‹name›/local/backup/
-     20270102T052534710Z-0d834caa.
+   You can keep both. To let us add
+   them, make yours a plain file,
+   delete ours, then run:
+   ‹bold teal›npx ‹name› update‹/›
+
+   · Install what the new
+     eslint.config.mjs needs: npm
+     install --save-dev eslint
 
    · Add Superpowers:
      ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
@@ -109,6 +117,10 @@
      --here may replace files. Read
      specify init --help before
      --force.
+
+   The files as they were:
+   ‹bold›.‹name›/local/backup/‹/›
+   ‹bold›20270102T052534710Z-0d834caa‹/›
 
 == 80 columns, plain
 
@@ -121,7 +133,7 @@
    ####### #######           a r c h k e e p e r            ####### #######
    #######                          setup                           #######
    #####                                                              #####
-   #####   + Ready. 28 files in place.                                #####
+   #####   + webshop is ready. 28 files in place.                     #####
    #####   3 files wait for your decision, see below                  #####
    ########################################################################
 
@@ -131,7 +143,7 @@
    2  Start Claude Code, or start it again if it is open
       claude
 
-   3  Type in Claude Code
+   3  Build your first feature: type in Claude Code
       /start
 
    docs/architecture.md
@@ -143,16 +155,16 @@
    Take what you want from ours, delete it, then run:
    npx ‹name› update
 
-   .claude/settings.json.‹name›-new
-   The kit adds JSON entries only to a regular UTF-8 text file, never to a
-   symlink or a folder.
-   Replace yours with such a file, delete the sidecar, then run npx
-   ‹name› update and commit
-   the change together with .‹name›/lock.json; or keep the sidecar and
-   commit it as it is.
+   .claude/settings.json
+   We could not add our lines: it is a link, a folder or not plain text. Ours
+   is next to it and ends in .‹name›-new.
 
-   - A backup of what changed is in
-     .‹name›/local/backup/20270102T052534710Z-0d834caa.
+   You can keep both. To let us add them, make yours a plain file, delete
+   ours, then run:
+   npx ‹name› update
+
+   - Install what the new eslint.config.mjs needs: npm install --save-dev
+     eslint
 
    - Add Superpowers:
      claude plugin install superpowers@claude-plugins-official --scope project
@@ -162,6 +174,9 @@
      specify init --here --integration claude
      Commit first: specify init --here may replace files. Read specify init
      --help before --force.
+
+   The files as they were:
+   .‹name›/local/backup/20270102T052534710Z-0d834caa
 
 == 80 columns, colour
 
@@ -174,7 +189,7 @@
    ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
    ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
    ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 28 files in place.                                ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ webshop is ready.‹/› 28 files in place.                     ‹teal›█████‹/›
    ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
@@ -184,7 +199,7 @@
    ‹grey›2‹/›  Start Claude Code, or start it again if it is open
       ‹bold teal›claude‹/›
 
-   ‹grey›3‹/›  Type in Claude Code
+   ‹grey›3‹/›  Build your first feature: type in Claude Code
       ‹bold teal›/start‹/›
 
    ‹bold amber›docs/architecture.md‹/›
@@ -196,16 +211,16 @@
    Take what you want from ours, delete it, then run:
    ‹bold teal›npx ‹name› update‹/›
 
-   .claude/settings.json.‹name›-new
-   The kit adds JSON entries only to a regular UTF-8 text file, never to a
-   symlink or a folder.
-   Replace yours with such a file, delete the sidecar, then run npx
-   ‹name› update and commit
-   the change together with .‹name›/lock.json; or keep the sidecar and
-   commit it as it is.
+   ‹bold amber›.claude/settings.json‹/›
+   We could not add our lines: it is a link, a folder or not plain text. Ours
+   is next to it and ends in .‹name›-new.
 
-   · A backup of what changed is in
-     .‹name›/local/backup/20270102T052534710Z-0d834caa.
+   You can keep both. To let us add them, make yours a plain file, delete
+   ours, then run:
+   ‹bold teal›npx ‹name› update‹/›
+
+   · Install what the new eslint.config.mjs needs: npm install --save-dev
+     eslint
 
    · Add Superpowers:
      ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
@@ -215,6 +230,9 @@
      ‹bold teal›specify init --here --integration claude‹/›
      Commit first: specify init --here may replace files. Read specify init
      --help before --force.
+
+   The files as they were:
+   ‹bold›.‹name›/local/backup/20270102T052534710Z-0d834caa‹/›
 
 == 120 columns, plain
 
@@ -227,7 +245,7 @@
    ####### #######           a r c h k e e p e r            ####### #######
    #######                          setup                           #######
    #####                                                              #####
-   #####   + Ready. 28 files in place.                                #####
+   #####   + webshop is ready. 28 files in place.                     #####
    #####   3 files wait for your decision, see below                  #####
    ########################################################################
 
@@ -237,7 +255,7 @@
    2  Start Claude Code, or start it again if it is open
       claude
 
-   3  Type in Claude Code
+   3  Build your first feature: type in Claude Code
       /start
 
    docs/architecture.md
@@ -249,12 +267,14 @@
    Take what you want from ours, delete it, then run:
    npx ‹name› update
 
-   .claude/settings.json.‹name›-new
-   The kit adds JSON entries only to a regular UTF-8 text file, never to a symlink or a folder.
-   Replace yours with such a file, delete the sidecar, then run npx ‹name› update and commit
-   the change together with .‹name›/lock.json; or keep the sidecar and commit it as it is.
+   .claude/settings.json
+   We could not add our lines: it is a link, a folder or not plain text. Ours is next to it and
+   ends in .‹name›-new.
 
-   - A backup of what changed is in .‹name›/local/backup/20270102T052534710Z-0d834caa.
+   You can keep both. To let us add them, make yours a plain file, delete ours, then run:
+   npx ‹name› update
+
+   - Install what the new eslint.config.mjs needs: npm install --save-dev eslint
 
    - Add Superpowers:
      claude plugin install superpowers@claude-plugins-official --scope project
@@ -264,6 +284,8 @@
      specify init --here --integration claude
      Commit first: specify init --here may replace files. Read specify init --help before
      --force.
+
+   The files as they were: .‹name›/local/backup/20270102T052534710Z-0d834caa
 
 == 120 columns, colour
 
@@ -276,7 +298,7 @@
    ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
    ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
    ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 28 files in place.                                ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ webshop is ready.‹/› 28 files in place.                     ‹teal›█████‹/›
    ‹teal›█████‹/›   ‹bold amber›3 files wait for your decision, see below‹/›                  ‹teal›█████‹/›
    ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
 
@@ -286,7 +308,7 @@
    ‹grey›2‹/›  Start Claude Code, or start it again if it is open
       ‹bold teal›claude‹/›
 
-   ‹grey›3‹/›  Type in Claude Code
+   ‹grey›3‹/›  Build your first feature: type in Claude Code
       ‹bold teal›/start‹/›
 
    ‹bold amber›docs/architecture.md‹/›
@@ -298,12 +320,14 @@
    Take what you want from ours, delete it, then run:
    ‹bold teal›npx ‹name› update‹/›
 
-   .claude/settings.json.‹name›-new
-   The kit adds JSON entries only to a regular UTF-8 text file, never to a symlink or a folder.
-   Replace yours with such a file, delete the sidecar, then run npx ‹name› update and commit
-   the change together with .‹name›/lock.json; or keep the sidecar and commit it as it is.
+   ‹bold amber›.claude/settings.json‹/›
+   We could not add our lines: it is a link, a folder or not plain text. Ours is next to it and
+   ends in .‹name›-new.
 
-   · A backup of what changed is in .‹name›/local/backup/20270102T052534710Z-0d834caa.
+   You can keep both. To let us add them, make yours a plain file, delete ours, then run:
+   ‹bold teal›npx ‹name› update‹/›
+
+   · Install what the new eslint.config.mjs needs: npm install --save-dev eslint
 
    · Add Superpowers:
      ‹bold teal›claude plugin install superpowers@claude-plugins-official --scope project‹/›
@@ -313,3 +337,5 @@
      ‹bold teal›specify init --here --integration claude‹/›
      Commit first: specify init --here may replace files. Read specify init --help before
      --force.
+
+   The files as they were: ‹bold›.‹name›/local/backup/20270102T052534710Z-0d834caa‹/›

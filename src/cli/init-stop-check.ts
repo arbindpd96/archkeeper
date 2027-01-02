@@ -16,7 +16,7 @@ import type { ConfigAnswers } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import { fold, toned } from './look/lines.js';
-import { npmSettingsSaid } from './npm-settings.js';
+import { npmRunsSaid, npmSettingsSaid } from './npm-settings.js';
 import { hookRuns, isSelected, type Planned } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 import { scriptLines, showBeforeAsking } from './unasked-commands.js';
@@ -110,7 +110,7 @@ function flagged(run: InitRun, settled: Settled, profile: StackProfile): ConfigA
 }
 
 // A warning and no refusal, since the folder may become a repository later.
-function warnWithoutGit(run: InitRun): void {
+function warnOfUnlisted(run: InitRun): void {
   const state = run.session.context.gitState(run.rootReal);
   if (state === 'clean' || state === 'dirty') return;
   run.asking.report.warn(
@@ -135,17 +135,29 @@ async function askStopCheck(run: InitRun, command: string[]): Promise<StopChoice
   showBeforeAsking(run.asking.report, 1, [
     [
       ...fold(theme, toned('look', text)),
-      ...scriptLines(theme, script, npmSettingsSaid(settings)),
-      ...fold(theme, 'It runs without asking, and so does any code Claude wrote for it.'),
+      ...scriptLines(theme, npmRunsSaid(run.rootReal, command, script), npmSettingsSaid(settings)),
+      ...fold(theme, 'It runs without asking, with any code in this project. Say yes only if you trust it.'),
     ],
   ]);
   const question = `Run ${text} each time Claude wants to stop?`;
   const yes = await chosen(run.asking, question, { no: 'No', yes: 'Yes' });
   if (yes === undefined) return CANCELLED;
   if (!yes) return { options: { [STOP_CHECK]: { [STOP_OPTION]: [] } } };
-  warnWithoutGit(run);
+  warnOfUnlisted(run);
   const options = { [STOP_CHECK]: { [STOP_OPTION]: command } };
   return 'id' in meaning ? { options, seen: meaning.id } : { options };
+}
+
+// A guided answer only turns the check on: whoever gave it has not seen yet what the command runs, so the question comes.
+async function turnedOn(
+  run: InitRun,
+  options: ConfigAnswers['options'],
+  proposed: string[] | undefined,
+): Promise<StopChoice | Cancelled> {
+  const isAnswer = run.asking.interactive && !run.agreesByFlag;
+  if (isAnswer && options !== undefined && proposed !== undefined) return askStopCheck(run, proposed);
+  warnOfUnlisted(run);
+  return options === undefined ? {} : { options };
 }
 
 /**
@@ -157,12 +169,8 @@ export async function chooseStopCheck(
   settled: Settled,
   profile: StackProfile,
 ): Promise<StopChoice | Cancelled> {
-  if (run.flags.stopCheck === true) {
-    const options = flagged(run, settled, profile);
-    warnWithoutGit(run);
-    return options === undefined ? {} : { options };
-  }
   const proposed = proposedStopCommand(profile, settled);
+  if (run.flags.stopCheck === true) return turnedOn(run, flagged(run, settled, profile), proposed);
   if (
     !run.asking.interactive ||
     run.flags.guided === true ||

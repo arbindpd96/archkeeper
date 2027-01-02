@@ -3,9 +3,15 @@ import { BUILT, UNBUILT } from '../src/cli/look/banner.js';
 import { page } from '../src/cli/look/lines.js';
 import type { Theme } from '../src/cli/look/theme.js';
 import { type Ready, readyBlocks } from '../src/cli/setup-ready.js';
-import { planGate, sizeGate, type Written, writingGate } from '../src/cli/setup-screens.js';
+import {
+  everyFile,
+  planPage,
+  type PlanWords,
+  sizeGate,
+  type Written,
+  writingGate,
+} from '../src/cli/setup-screens.js';
 import { BRAND } from '../src/core/brand.js';
-import { CODE_INTELLIGENCE } from '../src/core/code-intelligence.js';
 import type { PathSummary } from '../src/core/plan-summary.js';
 import { KIT } from './init-helpers.js';
 import { plainTheme } from './look-helpers.js';
@@ -24,21 +30,24 @@ const removed = (path: string): PathSummary => ({
 const FRESH = inGroup('create', [
   'CLAUDE.md',
   'AGENTS.md',
-  ...numbered('.claude', 17),
+  '.gitignore',
+  '.claude/hooks/guard-bash.mjs',
+  ...numbered('.claude/skills', 16),
   ...numbered('docs', 6),
 ]);
 const MIXED = [
   ...FRESH,
-  ...inGroup('modify', ['CLAUDE.md', '.gitignore']),
+  ...inGroup('modify', ['README.md', '.gitattributes']),
   ...inGroup('conflict', ['docs/architecture.md']),
   ...inGroup('skip', ['docs/glossary.md']),
   removed('.claude/rules/old.md'),
 ];
 
 const plan =
-  (files: readonly PathSummary[]) =>
+  (files: readonly PathSummary[], words: PlanWords = { isNamed: false }) =>
   (theme: Theme): string =>
-    page(planGate(theme, files, BRAND));
+    page(...planPage(theme, files, words, BRAND));
+const NO_GIT = 'not used here yet; the first step afterwards shows how';
 const ended =
   (written: Written, ready: Ready) =>
   (theme: Theme): string =>
@@ -51,15 +60,14 @@ const READY: Ready = {
   steps: [
     { label: 'Commit', command: 'git add -A && git commit -m "Add it"' },
     { label: 'Start Claude Code, or start it again if it is open', command: 'claude' },
-    { label: 'Type in Claude Code', command: '/start' },
+    { label: 'Build your first feature: type in Claude Code', command: '/start' },
   ],
   waiting: [],
   waitingJson: [],
   more: [],
   tools: [],
-  languages: CODE_INTELLIGENCE.filter(({ language }) => language.startsWith('TypeScript')),
-  offersSandbox: true,
-  offersTools: true,
+  backup: undefined,
+  namesExtras: true,
 };
 const WAITING: Ready = {
   ...READY,
@@ -67,36 +75,56 @@ const WAITING: Ready = {
     { file: 'docs/architecture.md', isChanged: false },
     { file: 'CLAUDE.md', isChanged: true },
   ],
-  waitingJson: [`.claude/settings.json${BRAND.sidecarSuffix}`],
-  more: [`A backup of what changed is in ${BRAND.stateDir}/local/backup/20270102T052534710Z-0d834caa.`],
+  waitingJson: ['.claude/settings.json'],
+  more: ['Install what the new eslint.config.mjs needs: npm install --save-dev eslint'],
   tools: [KIT.compose.superpowers, KIT.compose.specKit],
-  languages: [],
-  offersSandbox: false,
-  offersTools: false,
+  backup: `${BRAND.stateDir}/local/backup/20270102T052534710Z-0d834caa`,
+  namesExtras: false,
 };
 
 checkScreens({
-  'setup-size': (theme) => page(sizeGate(theme, BRAND)),
+  'setup-size': (theme) => page(sizeGate(theme, 'webshop', BRAND)),
   'setup-plan': plan(FRESH),
+  'setup-plan-no-git': plan(FRESH, { isNamed: true, git: NO_GIT }),
   'setup-plan-mixed': plan(MIXED),
+  'setup-every-file': (theme) =>
+    page(everyFile(theme, MIXED, [{ label: 'Kept', text: 'eslint.config.js stays as it is' }])),
   'setup-writing': (theme) =>
     page(
       writingGate(
         theme,
         { building: UNBUILT, done: 3, label: '.claude/settings.json' },
-        { files: 28, replaced: 2, waiting: 0 },
+        { folder: 'webshop', files: 28, replaced: 2, waiting: 0 },
         BRAND,
       ),
     ),
-  'setup-ready': ended({ files: 28, replaced: 0, waiting: 0 }, READY),
-  'setup-ready-waiting': ended({ files: 28, replaced: 2, waiting: 3 }, WAITING),
+  'setup-ready': ended({ folder: 'webshop', files: 28, replaced: 0, waiting: 0 }, READY),
+  'setup-ready-waiting': ended({ folder: 'webshop', files: 28, replaced: 2, waiting: 3 }, WAITING),
+});
+
+describe('the height of the screens', () => {
+  const heightOf = (text: string): number => text.split('\n').length;
+  const QUESTION = 7;
+
+  it('lets the longest plan and its question fit a window of 24 rows and 80 columns', () => {
+    const many = [...MIXED, ...inGroup('modify', numbered('src', 30))];
+    const height = heightOf(plan(many, { isNamed: false, git: NO_GIT })(plainTheme(80)));
+    expect(height + QUESTION).toBeLessThanOrEqual(24);
+  });
+
+  it('keeps the word that it is ready and every step in such a window', () => {
+    const screen = ended({ folder: 'webshop', files: 28, replaced: 0, waiting: 0 }, READY)(plainTheme(80));
+    const last = screen.split('\n').slice(-23).join('\n');
+    expect(last).toContain('webshop is ready.');
+  });
 });
 
 describe('the plan', () => {
   const rowsOf = (files: readonly PathSummary[]): string[] =>
     plan(files)(plainTheme(80))
       .split('\n')
-      .filter((line) => /^ +#{5} +[^ #]/.test(line));
+      .slice(2)
+      .filter((line) => line !== '');
 
   it('never takes more than ten rows, and counts every file it leaves out', () => {
     const yours = inGroup('modify', numbered('src', 30));
@@ -108,26 +136,35 @@ describe('the plan', () => {
   it('shows what touches the files of the user before more of its own new ones', () => {
     const own = ['a', 'b', 'c', 'd', 'e'].flatMap((folder) => numbered(folder, 2));
     const shown = rowsOf([...inGroup('create', own), removed('mine.md'), ...inGroup('conflict', ['x.md'])]);
-    expect(shown.join('\n')).toMatch(/removes +mine\.md/);
-    expect(shown.join('\n')).toMatch(/beside +x\.md, yours stays/);
+    expect(shown.join('\n')).toMatch(/Gone +mine\.md/);
+    expect(shown.join('\n')).toMatch(/Kept +x\.md: yours stays, ours is next to it/);
+  });
+
+  it('promises guards and skills only where it brings them', () => {
+    const shown = rowsOf(inGroup('create', numbered('.claude', 3))).join('\n');
+    expect(shown).toMatch(/3 files in \.claude\/$/m);
+    expect(rowsOf(FRESH).join('\n')).toContain('17 files in .claude/: guards and skills');
   });
 });
 
 const IN_EACH_GROUP = (['create', 'modify', 'conflict'] as const).flatMap((group) => inGroup(group, [NASTY]));
+const HOSTILE = [...IN_EACH_GROUP, removed(NASTY)];
 
 checkHostile({
-  'setup-plan': plan([...IN_EACH_GROUP, removed(NASTY)]),
+  'setup-size': (theme) => page(sizeGate(theme, NASTY, BRAND)),
+  'setup-plan': plan(HOSTILE),
+  'setup-every-file': (theme) => page(everyFile(theme, HOSTILE, [])),
   'setup-writing': (theme) =>
     page(
       writingGate(
         theme,
         { building: UNBUILT, done: 1, label: NASTY },
-        { files: 2, replaced: 1, waiting: 0 },
+        { folder: NASTY, files: 2, replaced: 1, waiting: 0 },
         BRAND,
       ),
     ),
   'setup-ready': ended(
-    { files: 1, replaced: 1, waiting: 1 },
+    { folder: NASTY, files: 1, replaced: 1, waiting: 1 },
     { ...WAITING, waiting: [{ file: NASTY, isChanged: true }] },
   ),
 });

@@ -27,7 +27,6 @@ import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun, sayInPlace } from './init-finish.js';
 import { guidedRun } from './init-guided.js';
 import { detectedLines } from './init-report.js';
-import { mark } from './look/banner.js';
 import { warnProblems } from './reporter.js';
 import { permissionOptions } from './init-permissions.js';
 import { withoutKitLint } from './init-lint.js';
@@ -40,8 +39,10 @@ import { planProject, previousLock } from './install.js';
 import { projectView } from './project-view.js';
 import { goOnWithChecks } from './relaxed-checks.js';
 import { renderProject } from './render-project.js';
-import { sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
-import { sizeGate } from './setup-screens.js';
+import { asksForSize, sayPlan, showPlan, warnOfPlan } from './setup-plan.js';
+import { extrasHelp } from './setup-ready.js';
+import { setupMark, sizeGate } from './setup-screens.js';
+import { screenFor } from './screen.js';
 import { askSize, goAheadInPerson, sayStopped } from './setup-talk.js';
 import { agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { type Halt, type Unasked, unaskedCommands } from './unasked-commands.js';
@@ -61,8 +62,8 @@ function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
   const flags = withParts(given);
   checkInitFlags(flags, session.catalog);
   const run = startRun(session, WORDS.setup);
-  const inPerson = run.asking.interactive;
-  const asks = inPerson && (flags.dryRun !== true || flags.guided === true);
+  const inPerson = screenFor(session) !== undefined;
+  const asks = run.asking.interactive && (flags.dryRun !== true || flags.guided === true);
   const asking = { ...run.asking, interactive: asks };
   return { ...run, asking, flags, inPerson, agreesByFlag: flags.stopCheck === true };
 }
@@ -164,7 +165,7 @@ async function choosePreset(run: InitRun, existing: ExistingConfig | undefined):
   const { asking, session, brand } = run;
   const known = run.flags.preset ?? existing?.config.preset;
   if (known !== undefined || !asking.interactive) return known ?? session.catalog.defaultPreset;
-  asking.report.show(sizeGate(asking.report.theme, brand));
+  asking.report.show(sizeGate(asking.report.theme, path.basename(run.root), brand));
   return askSize(asking, session.catalog);
 }
 
@@ -174,7 +175,7 @@ async function goAhead(
   planned: InitPlanned,
   given: { readonly unasked: Unasked | undefined; readonly git: GitState },
 ): Promise<Halt | undefined> {
-  if (run.inPerson) return goAheadInPerson(run, planned, given);
+  if (run.asking.interactive) return goAheadInPerson(run, planned, given);
   await goOnWithChecks(run, planned, run.flags.permissions === RELAXED);
   warnWithoutGit(run.asking, given.git, run.root);
   await confirmApply(run.asking);
@@ -182,11 +183,11 @@ async function goAhead(
 }
 
 // Whoever is not asked for the size sees at least which command runs, and where.
-function showWhere({ asking, flags, root, brand }: InitRun, existing: ExistingConfig | undefined): void {
-  const asksSize = asking.interactive && flags.preset === undefined && existing === undefined;
-  if (asksSize && flags.guided !== true) return;
+function showWhere(run: InitRun, existing: ExistingConfig | undefined): void {
+  if (asksForSize(run, existing)) return;
+  const { asking, root, brand } = run;
   const { theme, show } = asking.report;
-  show(mark(theme, WORDS.setup, path.basename(root), brand));
+  show(setupMark(theme, path.basename(root), brand));
 }
 
 async function runInit(started: InitRun): Promise<number> {
@@ -206,7 +207,7 @@ async function runInit(started: InitRun): Promise<number> {
     });
   }
   // A person first answers what is open, then sees the plan.
-  if (run.inPerson) warnOfPlan(run, planned, agreement);
+  if (run.asking.interactive) warnOfPlan(run, planned, agreement);
   else printPlan(run, planned, agreement);
   return askAndApply(run, planned, agreement);
 }
@@ -254,6 +255,7 @@ export const setupInit: CommandSetup = (command, session) => {
       'strict asks before a push, publish or release, normal (default) does not; relaxed lets your checks run unasked',
     )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
+    .addHelpText('after', extrasHelp)
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startInit(session, flags)));
     });

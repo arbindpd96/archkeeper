@@ -74,8 +74,8 @@ function needsFirstTask(run: InitRun, { add, remove }: ReturnType<typeof moduleC
   return !files.some((file) => FEATURE_MEMORY.test(file));
 }
 
-// The third choice names its command, as the stop check's own question does, since picking it is the yes to running
-// it (ADR-0015).
+// The third choice names its command. What that runs, the stop check's own question shows next, and only a yes to that
+// counts (ADR-0015).
 function trackingChoices(testCommand: readonly string[] | undefined): Choice<Tracking>[] {
   const choices: Choice<Tracking>[] = [
     { value: 'basics', label: 'The basics: safety checks, and notes on what you are working on' },

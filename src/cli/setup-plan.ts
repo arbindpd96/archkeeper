@@ -25,10 +25,12 @@ import {
 } from './plan-lines.js';
 import { foreignWarnings } from './plugin-offer.js';
 import { newCheckWarnings } from './relaxed-checks.js';
-import { planGate } from './setup-screens.js';
+import type { ExistingConfig } from './project-config.js';
+import { everyFile, planPage } from './setup-screens.js';
 import { clashWarnings } from './slash-clashes.js';
 import { agreementWarnings, type StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
+import { stopLines } from './unasked-commands.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -45,20 +47,27 @@ function planListing(run: InitRun, planned: InitPlanned): string[] {
 }
 
 // --stop-check is a yes too, to the command init detects.
+const isByFlag = (run: InitRun, agreement: StopAgreement | undefined): boolean =>
+  run.agreesByFlag && agreement?.detected === true;
+
+// The flag's yes has no question, so a person gets the block of one to read.
+function flaggedStop(run: InitRun, agreement: StopAgreement | undefined): StopAgreement | undefined {
+  const isOpen = agreement?.id !== undefined && !agreement.agreed;
+  return run.inPerson && isOpen && isByFlag(run, agreement) ? agreement : undefined;
+}
+
 function hookWarnings(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): string[] {
-  const byFlag = run.agreesByFlag && agreement?.detected === true;
   const { interactive } = run.asking;
-  const asks = (interactive || byFlag) && run.flags.dryRun !== true;
+  const asks = (interactive || isByFlag(run, agreement)) && run.flags.dryRun !== true;
   const writes = planned.written.length > 0;
-  // With the flag and nothing to write no question comes, so the warning is all that names the command.
-  const isShown = interactive && !(byFlag && !writes);
+  const chance = { asks, interactive, seen: planned.stopSeen, brand: run.brand };
   return [
     ...presetWarnings(run, planned),
     ...rulesKeptWarnings(run, planned),
     ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
     ...ownHooksWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement, interactive && asks && writes),
-    ...agreementWarnings(agreement, { asks, interactive: isShown, seen: planned.stopSeen, brand: run.brand }),
+    ...(flaggedStop(run, agreement) === undefined ? agreementWarnings(agreement, chance) : []),
   ];
 }
 
@@ -100,7 +109,10 @@ export function warnOfPlan(run: InitRun, planned: InitPlanned, agreement: StopAg
     ...agentNoteWarnings(run, planned),
     ...tableWarnings(run, planned),
   ];
-  for (const warning of warnings) run.asking.report.warn(warning);
+  const { warn, show, theme } = run.asking.report;
+  for (const warning of warnings) warn(warning);
+  const flagged = flaggedStop(run, agreement);
+  if (flagged !== undefined) show(...stopLines(theme, flagged, run.brand));
 }
 
 /** Prints the plan as a script and a pipe get it: the settings in effect, then the files by what happens to them. */
@@ -116,25 +128,35 @@ export function sayPlan(run: InitRun, planned: InitPlanned): void {
   if (run.flags.installSuperpowers === true) say(installPlanLine(run.session.catalog.compose.superpowers));
 }
 
-/** Prints every file of the plan, one to a line, with the parts that were left out and why. */
-export function sayEveryFile(run: InitRun, planned: InitPlanned): void {
-  const { say } = run.asking.report;
-  const every = { ...run, flags: { ...run.flags, verbose: true } };
-  say();
-  for (const line of [...planListing(every, planned), ...droppedLines(planned.dropped)]) say(line);
+/** Every file of the plan for a person, one to a row, with the parts that were left out and why. */
+export function everyFileLines(run: InitRun, planned: InitPlanned): string[] {
+  const state = stateLines(planned.written, run.brand).map((line) => line.trim().replace(/^and /, ''));
+  return everyFile(run.asking.report.theme, summarizePlan(planned.plan), [
+    ...planned.lintLeft.map(({ file }) => ({ label: 'Kept', text: `${file} stays as it is` })),
+    ...state.map((text) => ({ label: 'Also', text })),
+    ...planned.dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })),
+  ]);
 }
 
-/** Shows the plan to a person: the gate with at most ten rows, and every file as well with `--verbose`. */
-export function showPlan(run: InitRun, planned: InitPlanned): void {
-  const { theme, show } = run.asking.report;
+/** Whether setup begins with the gate and the question about the size, which a given size or a config answers. */
+export function asksForSize({ asking, flags }: InitRun, existing: ExistingConfig | undefined): boolean {
+  return asking.interactive && flags.guided !== true && flags.preset === undefined && existing === undefined;
+}
+
+/** Shows the plan to a person in a few rows, and every file with what stays out and why as well with `--verbose`. */
+export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void {
+  const { theme, show, say } = run.asking.report;
   const installs = run.flags.installSuperpowers === true;
   const notes = [
     ...formatLines(planned, run.brand),
     ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
   ];
+  const words = { isNamed: !asksForSize(run, planned.existing), git };
   show(
-    planGate(theme, summarizePlan(planned.plan), run.brand),
+    ...planPage(theme, summarizePlan(planned.plan), words, run.brand),
     notes.flatMap((note) => fold(theme, note.trim())),
   );
-  if (run.flags.verbose === true) sayEveryFile(run, planned);
+  if (run.flags.verbose !== true) return;
+  show(everyFileLines(run, planned));
+  for (const line of lintLines(run, planned.lintLeft)) say(line);
 }

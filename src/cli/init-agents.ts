@@ -85,8 +85,8 @@ function agentNames(agents: readonly Agent[]): string {
 }
 
 /**
- * The agents this run sets up besides Claude Code, from `--agents` or, in a project without a config that holds files of
- * some, from one question about these.
+ * The agents this run sets up besides Claude Code, from `--agents` or a question. The question comes in a project
+ * without a config that holds files of some.
  * Undefined leaves the config's choice as it is, so a scripted run without the flag writes no agent file.
  */
 export async function chooseAgents(

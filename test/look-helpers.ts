@@ -68,8 +68,8 @@ export function shownLines(text: string): string[] {
   return stripVTControlCharacters(text).replace(/\n$/, '').split('\n');
 }
 
-/** A line that ends in a single name from a path, which stays in one piece up to 40 columns. */
-const ONLY_NAME = /^(?:.* {2,})?(?=\S*[./])[\w@./":;,-]{1,43}$/;
+/** A line that ends in a single name from a path, such as a backup's, which stays in one piece up to 40 columns. */
+const ONLY_NAME = /^(?:.* {2,})?(?=\S*[./]|\d{8}T)[\w@./":;,-]{1,43}$/;
 
 /** A line with a command or an address. */
 const COMMAND = / (?:git|npx|claude plugin|uv|specify|\/plugin|https:\S+)(?: |$)/;
