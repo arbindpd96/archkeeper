@@ -211,7 +211,7 @@ describe('init --guided without questions', () => {
     expect(configOf(dir)).toMatchObject({ preset: 'medium', modules: { add: ['first-task'] } });
     expect(configOf(dir).options?.['first-task']).toBeUndefined();
     expect(textOf(dir, FIRST_TASK_FILE)).toContain('What the person is building: not said yet\n');
-    expect(ran.stdout.endsWith(PLAIN_CLOSING)).toBe(true);
+    expect(ran.stdout.endsWith(interactive ? CLOSING : PLAIN_CLOSING)).toBe(true);
   });
 
   it('without a terminal or --yes, asks nothing and needs the flag, as plain init does', async () => {

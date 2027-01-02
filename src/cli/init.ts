@@ -63,8 +63,7 @@ function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
   const flags = withParts(given);
   checkInitFlags(flags, session.catalog);
   const run = startRun(session, WORDS.setup);
-  // The recordings of setup still wait for the plain words that it prints with --yes.
-  const inPerson = screenFor(session) !== undefined && !run.asking.yes;
+  const inPerson = screenFor(session) !== undefined;
   const asks = run.asking.interactive && (flags.dryRun !== true || flags.guided === true);
   const asking = { ...run.asking, interactive: asks };
   return { ...run, asking, flags, inPerson, agreesByFlag: flags.stopCheck === true };
@@ -171,13 +170,18 @@ async function choosePreset(run: InitRun, existing: ExistingConfig | undefined):
   return askSize(asking, session.catalog);
 }
 
+// A dumb terminal shows no screen and can still answer; with --yes nobody is asked and the screen is there.
+function isWithPerson({ inPerson, asking }: InitRun): boolean {
+  return inPerson || asking.interactive;
+}
+
 // Only a plan that writes asks anything; a run without a person either has its yes in a flag or stops here.
 async function goAhead(
   run: InitRun,
   planned: InitPlanned,
   given: { readonly unasked: Unasked | undefined; readonly git: GitState },
 ): Promise<Halt | undefined> {
-  if (run.asking.interactive) return goAheadInPerson(run, planned, given);
+  if (isWithPerson(run)) return goAheadInPerson(run, planned, given);
   await goOnWithChecks(run, planned, run.flags.permissions === RELAXED);
   warnWithoutGit(run.asking, given.git, run.root);
   await confirmApply(run.asking);
@@ -209,7 +213,7 @@ async function runInit(started: InitRun): Promise<number> {
     });
   }
   // A person first answers what is open, then sees the plan.
-  if (run.asking.interactive) warnOfPlan(run, planned, agreement);
+  if (isWithPerson(run)) warnOfPlan(run, planned, agreement);
   else printPlan(run, planned, agreement);
   return askAndApply(run, planned, agreement);
 }

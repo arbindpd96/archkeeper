@@ -18,7 +18,6 @@ import { SLASH } from '../core/slash-names.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { skillCommand } from '../hooks/runtime/skill-command.js';
 import { repositoryRoot } from '../system/git.js';
-import { askingOf } from './asking.js';
 import { baseFolder } from './blob-store.js';
 import { type CheckFacts, checkPage } from './check-screen.js';
 import type { CommandSetup, Session } from './context.js';
@@ -30,6 +29,7 @@ import { reporterFor } from './reporter.js';
 import { jsonLine } from './output.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
+import { screenFor } from './screen.js';
 
 const EXIT_HELP = `
 In a project that was never set up, ${WORDS.check} audits the memory files Claude Code loads there: CLAUDE.md, AGENTS.md, the
@@ -206,11 +206,11 @@ function factsOf(checked: Checked, brand: Brand, isVerbose: boolean): CheckFacts
 }
 
 function runDoctor(session: Session, strict: boolean, isVerbose: boolean): number {
-  const { interactive, report } = askingOf(session);
+  const theme = screenFor(session);
   const { output, brand } = session.context;
   const checked = checkedProject(session);
-  if (!interactive) return reportDoctor(session, strict, checked);
-  output.stdout(checkPage(report.theme, factsOf(checked, brand, isVerbose), brand));
+  if (theme === undefined) return reportDoctor(session, strict, checked);
+  output.stdout(checkPage(theme, factsOf(checked, brand, isVerbose), brand));
   return doctorExitCode(checked.findings, strict);
 }
 
