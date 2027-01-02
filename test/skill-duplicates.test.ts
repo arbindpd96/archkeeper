@@ -1,4 +1,4 @@
-import { renameSync, symlinkSync } from 'node:fs';
+import { realpathSync, renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { claudePlugins } from '../src/cli/compose-install.js';
@@ -6,6 +6,7 @@ import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { contentHash } from '../src/core/hash.js';
 import { skillsPluginId } from '../src/core/skill-delivery.js';
+import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import {
   CONFIG,
   editLock,
@@ -22,8 +23,8 @@ const ID = skillsPluginId(BRAND);
 type Plugin = NonNullable<InstallSetup['plugin']>;
 const pluginAt =
   (version?: string, scope = 'user', only = ID): Plugin =>
-  (id) =>
-    id === only ? { scope, version } : undefined;
+  (id, counts = () => true) =>
+    id === only && counts(scope) ? { scope, version } : undefined;
 
 function oldPlugin(dir: string, plugin: Plugin): DoctorFinding[] {
   return installAt(dir, { plugin }).findings.filter(({ id }) => id === 'INS-16');
@@ -33,6 +34,24 @@ function enablePlugin(dir: string): void {
   edit(dir, SETTINGS, (text) =>
     JSON.stringify({ ...(JSON.parse(text) as object), enabledPlugins: { [ID]: true } }),
   );
+}
+
+const enableForOne = (dir: string): void => {
+  writeFiles(dir, { [LOCAL_SETTINGS_FILE]: JSON.stringify({ enabledPlugins: { [ID]: true } }) });
+};
+
+const RECORD = 'plugins/installed_plugins.json';
+const recorded = (installs: unknown): string => JSON.stringify({ version: 2, plugins: { [ID]: installs } });
+
+/** Claude Code's record of the plugin for a project: one install for each scope and version. */
+function installedAs(
+  dir: string,
+  ...installs: readonly (readonly [scope: string, version: string])[]
+): Plugin {
+  const installsHere = installs.map(([scope, version]) => ({ scope, version, projectPath: dir }));
+  stubEnv('CLAUDE_CODE_PLUGIN_CACHE_DIR', '');
+  stubEnv('CLAUDE_CONFIG_DIR', realTemp({ [RECORD]: recorded(installsHere) }));
+  return claudePlugins(realpathSync.native(dir), tempDir()).installed;
 }
 
 describe('INS-16: a plugin that still brings the commands', () => {
@@ -53,6 +72,33 @@ describe('INS-16: a plugin that still brings the commands', () => {
 
   it('is silent for a plugin of the project that its settings no longer name, since it is off', async () => {
     expect(oldPlugin(await installed(), pluginAt('0.3.2', 'project'))).toEqual([]);
+  });
+
+  it('names the scope that is on, after the plugin left the team’s settings and came back for one person', async () => {
+    const dir = await installed();
+    enableForOne(dir);
+    const [only] = oldPlugin(dir, installedAs(dir, ['project', '0.3.2'], ['local', '0.3.2']));
+    expect(only?.fix).toContain(`claude plugin update ${ID} --scope local`);
+  });
+
+  it('still finds the old install that is on beside a newer one that is off', async () => {
+    const dir = await installed();
+    enableForOne(dir);
+    const [only] = oldPlugin(dir, installedAs(dir, ['project', '0.4.0'], ['local', '0.3.2']));
+    expect(only?.fix).toContain(`claude plugin update ${ID} --scope local`);
+  });
+
+  it('is silent where only an install that is off is old', async () => {
+    const dir = await installed();
+    enableForOne(dir);
+    expect(oldPlugin(dir, installedAs(dir, ['project', '0.3.2'], ['local', '0.4.0']))).toEqual([]);
+  });
+
+  it('counts an install for the team that one person switched on for themselves', async () => {
+    const dir = await installed();
+    enableForOne(dir);
+    const [only] = oldPlugin(dir, installedAs(dir, ['project', '0.3.2']));
+    expect(only?.fix).toContain(`claude plugin update ${ID} --scope project`);
   });
 
   it('asks to update the other projects first where the plugin serves them too', async () => {
@@ -103,9 +149,6 @@ describe('INS-16: a plugin that still brings the commands', () => {
 });
 
 describe('whether the plugin is installed', () => {
-  const RECORD = 'plugins/installed_plugins.json';
-  const recorded = (installs: unknown): string => JSON.stringify({ version: 2, plugins: { [ID]: installs } });
-
   // The machine's own settings would point the lookup at a real folder.
   beforeEach(() => {
     stubEnv('CLAUDE_CODE_PLUGIN_CACHE_DIR', '');
