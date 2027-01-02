@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown';
-import { noSchemaDescriptions, onlyMarkedLexer } from './scripts/trim-bundle.mjs';
+import { noSchemaDescriptions, onlyMarkedLexer, onlyReadBrandFields } from './scripts/trim-bundle.mjs';
 
 const ROOT = import.meta.dirname;
 const HOOK_SOURCES = path.join(ROOT, 'src/hooks');
@@ -67,6 +67,7 @@ export const hookBuilds: UserConfig[] = hookFiles().map((file): UserConfig => ({
   ...shared,
   entry: { [`hooks/${path.basename(file, '.ts')}`]: `src/hooks/${file}` },
   deps: { onlyBundle: [], onlyImport: [] },
+  plugins: [...shared.plugins, onlyReadBrandFields()],
   banner: LINT_OFF,
 }));
 
