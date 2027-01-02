@@ -37,6 +37,7 @@ Git cannot bring this data back, so guard-bash asks before these commands. It ne
 | `rails`, `rake`, `artisan`, `manage.py` | `db:drop`, `db:reset`, `migrate:fresh`, `db:wipe`, `flush`                                                                                                        |
 | `aws`, `gcloud`, `az`                   | An action that starts with `delete`, `destroy`, `purge` or `terminate`; `aws s3 rb`, `aws s3 rm --recursive`, `gcloud storage rm -r`, `gsutil rb`, `gsutil rm -r` |
 | `heroku`                                | `apps:destroy`, `pg:reset`                                                                                                                                        |
+| `cmd`, `powershell`, `pwsh`             | A command in quotes that deletes a folder with all it holds, such as `cmd /c "rmdir /s /q old"`                                                                   |
 
 - The same words count behind `npx`, `pnpm exec`, `bunx`, `bundle exec`, `php` and `python`.
 - Commands that look, build or start pass: `terraform plan`, `kubectl get`, `kubectl delete pod`, `docker compose down`, `aws s3 ls`, a `select`. So does any of them with `--help`.
