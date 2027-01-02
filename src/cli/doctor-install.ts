@@ -28,8 +28,8 @@ import {
   safetyFindings,
   sidecarFindings,
 } from './doctor-install-checks.js';
-import { claudeFindings, nodeFindings } from './doctor-programs.js';
-import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
+import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
+import { oldPluginCheck, type SkillPlace } from './doctor-skills.js';
 import { stopCheckFindings } from './doctor-stop-check.js';
 import { readProjectLock } from './install.js';
 import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
@@ -53,7 +53,8 @@ export interface InstallReport {
 }
 
 /** The project the install checks look at, and the programs they may start. */
-export interface InstallPlace extends SkillPlace {
+export interface InstallPlace extends Omit<SkillPlace, 'foreign'> {
+  readonly programs: Programs;
   readonly root: string;
   readonly rootReal: string;
   readonly view: MemoryView;
@@ -135,7 +136,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...hookFindings(install, hooks),
     ...skills,
     ...overlapFindings(install, planned, run.session.catalog.compose),
-    ...skillSourceFindings(planned.next.config.skills, install, skillPlace, brand),
+    ...oldPluginCheck(install, skillPlace, brand),
     ...offerFindings(run, planned.next.config),
     ...safetyFindings(planned, install, run),
     ...presetFindings(run, planned),
