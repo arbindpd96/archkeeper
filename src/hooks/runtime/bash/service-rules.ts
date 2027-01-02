@@ -10,8 +10,8 @@ const DELETES_TABLE = String.raw`
 (pulumi|(aws-)?cdk)~destroy
 kubectl~delete (.*[ ,])?((ns|namespaces?|pvc?|persistentvolume(claim)?s?)([,/].*)?|--all(=true)?)
 helm~(uninstall|un|del|delete)
-docker~((system|volume) prune|volume (rm|remove))
-docker(-| )compose~down (.* )?(-(?=\w*v)\w+|--volumes(=true)?)
+(docker|podman)~((system|volume) prune|volume (rm|remove))
+(docker|podman)(-| )compose~down (.* )?(-(?=\w*v)\w+|--volumes(=true)?)
 dropdb
 mysqladmin~drop
 (psql|mysql|mariadb|sqlite3)(\.exe)? [^]*\b(drop\s+(database|schema|table)|truncate\s+["\w\x60])[^]*
