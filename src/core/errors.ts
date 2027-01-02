@@ -10,7 +10,12 @@ export interface ProblemReport extends Finding {
   readonly file: string;
 }
 
-/** Base of every error the kit raises on purpose; the CLI prints its message, which ends with a `Try:` line. */
+/** What is wrong and where, in one line. */
+export function problemLine({ file, location, problem }: Omit<ProblemReport, 'hint'>): string {
+  return `${location === '' ? file : `${file}: ${location}`}: ${problem}`;
+}
+
+/** Base of every error the kit raises on purpose: its message is the {@link problemLine} and a `Try:` line. */
 export class ArchkeeperError extends Error {
   override readonly name: string = 'ArchkeeperError';
   readonly file: string;
@@ -19,8 +24,7 @@ export class ArchkeeperError extends Error {
   readonly hint: string;
 
   constructor({ file, location, problem, hint }: ProblemReport) {
-    const where = location === '' ? file : `${file}: ${location}`;
-    super(`${where}: ${problem}\nTry: ${hint}`);
+    super(`${problemLine({ file, location, problem })}\nTry: ${hint}`);
     this.file = file;
     this.location = location;
     this.problem = problem;

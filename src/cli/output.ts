@@ -1,5 +1,5 @@
 import { styleText } from 'node:util';
-import { ArchkeeperError } from '../core/errors.js';
+import { ArchkeeperError, problemLine } from '../core/errors.js';
 import { escapeUnprintable, UNPRINTABLE } from '../core/text.js';
 import { reasonOf } from './thrown.js';
 
@@ -100,12 +100,6 @@ export function styled(
   return output.style === undefined ? text : output.style(format, text, stream);
 }
 
-function problemAndHint(error: ArchkeeperError): [string, string] {
-  const split = error.message.indexOf('\nTry: ');
-  if (split === -1) return [error.message, error.hint];
-  return [error.message.slice(0, split), error.message.slice(split + '\nTry: '.length)];
-}
-
 function unexpected(error: unknown): [string, string] {
   return [`unexpected error: ${reasonOf(error)}`, 'run again with --debug to see where it failed'];
 }
@@ -115,7 +109,8 @@ function unexpected(error: unknown): [string, string] {
  * Every line is escaped, since a message can echo a path or key read from a file.
  */
 export function printError(output: CliOutput, error: unknown, debug: boolean): void {
-  const [problem, hint] = error instanceof ArchkeeperError ? problemAndHint(error) : unexpected(error);
+  const [problem, hint] =
+    error instanceof ArchkeeperError ? [problemLine(error), error.hint] : unexpected(error);
   const label = styled(output, ['bold', 'red'], 'Error:', 'stderr');
   output.stderr(`${label} ${escapeUnprintable(problem)}\nTry: ${escapeUnprintable(hint)}\n`);
   if (debug && error instanceof Error && error.stack !== undefined) {
