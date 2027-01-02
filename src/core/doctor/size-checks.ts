@@ -18,7 +18,7 @@ const BIG_CHARS = 16_000;
 const SHOWN_CHARS = 100_000;
 const NOTES = ['docs/architecture.md', 'docs/decisions.md', 'docs/glossary.md', 'docs/mistakes.md'];
 const FEATURES = 'docs/features';
-/** The start of a feature's name, which the template's folder `_template` does not have. */
+/** Leaves out the template's folder `_template`; looser than the start hook's rule, since the status decides. */
 const FEATURE_START = /^[a-z0-9]/;
 const MAX_FEATURES = 200;
 /** How the start hook finds a feature in progress, and how far into its memory it looks. */
@@ -118,7 +118,7 @@ function noteDraft(file: string, chars: number): Draft {
     line: null,
     problem: `this file is ${size}; Claude Code shows about ${tokens(SHOWN_CHARS)} tokens of a file at once, so a plain read never gives Claude all of it.`,
     why: 'what stands after the first part is read only when Claude asks for it by line.',
-    fix: 'keep the overview and the folder table here and move long tables to files of their own.',
+    fix: 'keep a short overview here and move the rest, by topic, to files of their own.',
   };
 }
 

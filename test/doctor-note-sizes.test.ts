@@ -65,7 +65,7 @@ describe('MEM-38 and MEM-39, notes that are too big', () => {
         problem:
           'this file is 318,740 characters, about 79,685 tokens; Claude Code shows about 25,000 tokens of a file at once, so a plain read never gives Claude all of it.',
         why: 'what stands after the first part is read only when Claude asks for it by line.',
-        fix: 'keep the overview and the folder table here and move long tables to files of their own.',
+        fix: 'keep a short overview here and move the rest, by topic, to files of their own.',
       },
       {
         problem:
