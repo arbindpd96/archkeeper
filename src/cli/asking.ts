@@ -4,6 +4,7 @@ import { UsageError } from '../core/errors.js';
 import { GUARDS } from '../core/relaxed-rules.js';
 import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
+import { GIT_WORDS } from './git-words.js';
 import type { Prompter } from './prompts.js';
 import { type Reporter, reporterFor } from './reporter.js';
 
@@ -47,39 +48,6 @@ export async function chosen(
   return answer === undefined ? undefined : answer === 'yes';
 }
 
-const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [problem: string, fix: string]>> = {
-  dirty: [
-    `has uncommitted changes, so git cannot tell them apart from what ${WORDS.setup} changes`,
-    'commit or stash your changes first',
-  ],
-  'not-a-repo': [
-    `is not a git repository, so git cannot show or undo what ${WORDS.setup} changes`,
-    'run git init and commit first',
-  ],
-  ignored: [
-    `is ignored by its git repository, so git cannot show or undo what ${WORDS.setup} changes`,
-    'stop ignoring it and commit it first',
-  ],
-  unknown: [
-    `could not be checked with git, so ${WORDS.setup} cannot tell whether git can undo its changes`,
-    'check that git is installed and works here',
-  ],
-  filters: [
-    `has a repository whose own config sets a filter program or a partial clone's promisor remote, which git status could run or fetch from, so ${WORDS.setup} did not ask git`,
-    'check the filter and remote entries in its .git/config',
-  ],
-};
-
-/** What is wrong with a git state other than clean, as it follows the project's path in a warning. */
-export function gitProblem(state: Exclude<GitState, 'clean'>): string {
-  return GIT_PROBLEMS[state][0];
-}
-
-/** What to do about a git state other than clean, as setup's git warning says, such as `run git init and commit first`. */
-export function gitFix(state: Exclude<GitState, 'clean'>): string {
-  return GIT_PROBLEMS[state][1];
-}
-
 /** What a newcomer's `--guided` run adds where there is no git. */
 export const GIT_FOR_BEGINNERS =
   'To be able to undo any change, answer No, run git init here, commit any files you have, and start again.';
@@ -90,7 +58,7 @@ export const GIT_FOR_BEGINNERS =
  */
 export function warnWithoutGit(asking: Asking, state: GitState, root: string): void {
   if (state === 'clean') return;
-  const [problem, fix] = GIT_PROBLEMS[state];
+  const { problem, fix } = GIT_WORDS[state];
   if (!asking.yes) {
     throw new UsageError({
       file: root,

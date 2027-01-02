@@ -1,7 +1,7 @@
 import type { ComposeTool } from '../core/compose-schema.js';
 import type { InstallOutcome } from './compose-program.js';
 import type { GitState } from './git-state.js';
-import { gitProblem } from './asking.js';
+import { GIT_WORDS } from './git-words.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { ExistingConfig, NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
@@ -60,7 +60,9 @@ function forceQuestion({ name, commands }: ComposeTool): string {
 function warnOfGit(run: InitRun, { name }: ComposeTool): GitState {
   const state = run.session.context.gitState(run.rootReal);
   if (state !== 'clean') {
-    run.asking.report.warn(`Commit first: ${name} may replace files, and ${run.root} ${gitProblem(state)}.`);
+    run.asking.report.warn(
+      `Commit first: ${name} may replace files, and ${run.root} ${GIT_WORDS[state].problem}.`,
+    );
   }
   return state;
 }
