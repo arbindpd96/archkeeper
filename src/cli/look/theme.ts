@@ -3,8 +3,8 @@ import { inCi, type Terminal } from './terminal.js';
 type Background = 'dark' | 'light' | 'unknown';
 
 /**
- * One colour, or two that a surface fades between from top to bottom. Where a terminal has only 256 colours a fade would
- * jump between a few of them, so such a surface names the one it has there.
+ * One colour, or two that a surface fades between from top to bottom.
+ * With only 256 colours a fade would jump between a few of them, so the surface names the one it has there.
  */
 type Shade = readonly [only: string] | readonly [from: string, to: string, of256: number];
 

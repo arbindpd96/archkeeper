@@ -212,8 +212,8 @@ function scriptedPrompter(
 }
 
 /**
- * Runs `<command> --cwd <dir> ...args` in-process with the test brand, or the setup's, as a terminal or as CI; without a
- * command it is the start screen that runs.
+ * Runs `<command> --cwd <dir> ...args` in-process with the test brand, or the setup's, as a terminal or as CI.
+ * Without a command the start screen runs.
  */
 export async function runCommand(
   command: string | undefined,

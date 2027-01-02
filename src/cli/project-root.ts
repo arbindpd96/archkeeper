@@ -20,8 +20,9 @@ function realFolder(folder: string): string | undefined {
 }
 
 /**
- * Why a folder is no project of its own, or undefined when it can be one. A CLAUDE.md in the home folder or a file system
- * root loads in every project below it, and the kit's settings would merge into the user's own ~/.claude/settings.json.
+ * Why a folder is no project of its own, or undefined when it can be one.
+ * A CLAUDE.md in the home folder or a file system root loads in every project below it.
+ * In the home folder, the kit's settings would also merge into the user's own ~/.claude/settings.json.
  */
 export function sharedRootProblem(rootReal: string, home: string): string | undefined {
   if (rootReal === path.parse(rootReal).root) return 'is a file system root, above every project';

@@ -26,8 +26,8 @@ const FEWEST_ANSWERS = 3;
 const SIGN_COLUMN = 2;
 
 /**
- * Asks on a terminal in the colours of the theme (#27); `@clack/core` reads the keys and keeps the cursor in place. Only
- * ever called when stdin is a TTY: with another stdin a question never resolves and Node.js exits with code 13
+ * Asks on a terminal in the colours of the theme; `@clack/core` reads the keys and keeps the cursor in place.
+ * Call it only when stdin is a TTY: with another stdin a question never resolves and Node.js exits with code 13
  * (reference §7.1).
  */
 export function questionsIn(
