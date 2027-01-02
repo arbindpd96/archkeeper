@@ -29,7 +29,7 @@ describe('inline-code allowlist', () => {
     const started = processorTime();
     const kinds = inputs.map(([language = '', text = '']) => classifyCode(language, text, false));
     expect(processorTime() - started).toBeLessThan(timeLimit(100));
-    expect(kinds).toEqual(['opaque', 'opaque', 'opaque', 'opaque', 'opaque']);
+    expect(kinds).toEqual(['safe', 'safe', 'opaque', 'opaque', 'opaque']);
   });
 });
 
@@ -80,7 +80,7 @@ describe('guard-bash review cases', () => {
     [`${GET} | xargs -I{} bash -c '{}'`, 'deny'],
     [`${GET} | while read -r l; do python3 -c "$l"; done`, 'deny'],
     [`${GET} | while read -r l; do sh -c "$l"; done`, 'deny'],
-    [`${FETCH} | python3 -c 'import sys; print(len(sys.stdin.read()))'`, 'ask'],
+    [`${FETCH} | python3 -c 'import sys; print(len(sys.stdin.read()))'`, 'allow'],
     [`${FETCH} | node -e 'process.stdin.pipe(process.stdout)'`, 'ask'],
     [`${FETCH} | python3 -m pip install -r /dev/stdin`, 'ask'],
     [`${FETCH} | awk -F, '/a|b/'`, 'ask'],

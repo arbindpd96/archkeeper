@@ -77,7 +77,8 @@ function ownInputVerdict(command: Command, run: InterpreterRun, judgeScript: Jud
   const fromSubstitution = feed !== null && command.redirects.some((target) => target.startsWith('<('));
   if (run.substitutedScript || fromSubstitution) return PIPED_SCRIPT;
   if (feed === 'shell') return strictest(command.heredocs.map(judgeScript));
-  return feed === 'code' && command.heredocs.length > 0 && command.subs.length > 0 ? PIPED_SCRIPT : null;
+  const built = command.subs.length > 0 && command.heredocs.some((text) => /\$\(|`/.test(text));
+  return feed === 'code' && built ? PIPED_SCRIPT : null;
 }
 
 function readerVerdict(

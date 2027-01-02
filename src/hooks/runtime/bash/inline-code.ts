@@ -40,6 +40,19 @@ const SAFE_CODE: ReadonlyMap<string, RegExp> = new Map([
   ['ruby', whole(String.raw`(?:puts|print)(?:\s+\$_)?(?:\s+(?:if|unless)\s+/${RUBY_REGEX}/[imx]*)?`)],
 ]);
 
+const DATA_MODULES = '(?:json|sys|re|collections)';
+// Python only computes and prints if it imports only these modules and names nothing that opens, looks up or runs
+// something. Only plain ASCII code is read.
+const REACHES_OUT = new RegExp(
+  String.raw`\bimport\b(?!\s+${DATA_MODULES}(?:\s*,\s*${DATA_MODULES})*\s*(?:[;\n]|$))|\b_|[^\x00-\x7f]|(?<!['"])\b(?:from|open|getattr|globals|locals|vars|builtins|modules|breakpoint\w*|input|codecs|help|type|object|path|(?:f|tb|gi|cr|ag)_\w+)\b`,
+);
+// Of `sys`, only its streams, arguments, exit and version are known.
+const IMPORTS = /\bimport\b[\w\t ,]*/g;
+const OTHER_SYS = /\bsys\b(?!\s*\.\s*(?:std(?:in|out|err)|argv|exit|maxsize|version\w*)\b)/;
+
+const onlyPrints = (text: string): boolean =>
+  !REACHES_OUT.test(text) && !OTHER_SYS.test(text.replace(IMPORTS, ''));
+
 // awk runs commands only through system(), getline from a command, or print into a pipe.
 function awkKind(text: string): CodeKind {
   if (/\bsystem\b/.test(text)) return 'runs';
@@ -52,7 +65,8 @@ export function classifyCode(language: string, text: string, expands: boolean): 
   if (language === 'shell') return 'safe';
   if (language === 'awk') return awkKind(text);
   if (SAFE_CODE.get(language)?.test(text) === true) return 'safe';
-  return RUNS_INPUT.test(text) ? 'runs' : 'opaque';
+  if (RUNS_INPUT.test(text)) return 'runs';
+  return language === 'python' && onlyPrints(text) ? 'safe' : 'opaque';
 }
 
 /** Classifies a module run with `python -m` the same way as inline code; `code` reads statements from stdin. */
