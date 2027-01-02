@@ -175,6 +175,15 @@ describe('session-start after compaction (#35)', () => {
     expect(contextOf(dir, { source: 'resume' })).not.toContain('Before compaction');
   });
 
+  it('gives a subagent nothing after its own compaction, and the main conversation its next step', () => {
+    const dir = tempDir();
+    writeFiles(dir, { [LOGIN]: memoryText(), [SNAPSHOT_FILE]: snapshotJson(['?? a.ts']) });
+    const payload = { source: 'compact', agent_id: 'a1', agent_type: 'Explore' };
+    const answer = sessionStart.answer({ payload }, { projectDir: dir, home: tempDir() });
+    expect(answer).toEqual({ kind: 'done', note: undefined });
+    expect(contextOf(dir, { source: 'compact' })).toContain('## Next step\n');
+  });
+
   it('shows at most 20 lines of the snapshot, saying how many more there are', () => {
     const dir = tempDir();
     const status = Array.from({ length: 50 }, (_, index) => `?? f${String(index)}.ts`);
