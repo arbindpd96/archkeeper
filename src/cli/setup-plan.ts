@@ -2,7 +2,7 @@ import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { RELAXED } from '../core/relaxed-rules.js';
-import { STACK_NAMES } from '../core/schema-parts.js';
+import { stackNames } from '../core/schema-parts.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { guardsLeftOut } from './asking.js';
 import { commandsMovedWarnings, offerKeptWarnings } from './commands-moved.js';
@@ -154,8 +154,7 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
   ];
   const { stack, dropped, written, next } = planned;
-  const found =
-    stack.map((name) => STACK_NAMES[name].replace('/', ' and ')).join(', ') || 'no language we know';
+  const found = stackNames(stack) || 'no language we know';
   const without = dropped.length === 0 ? '' : `, without ${dropped.map(({ id }) => id).join(', ')}`;
   const { stateDir } = run.brand;
   const words = {
