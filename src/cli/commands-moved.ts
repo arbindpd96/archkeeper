@@ -3,19 +3,33 @@ import { configPath } from '../core/config.js';
 import { offerKeys, PLUGINS } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pluginCommands, projectSkillName, skillsPluginId } from '../core/skill-delivery.js';
+import { textAfter } from './init-agents.js';
 import { hasForeignMarketplace } from './plugin-offer.js';
 import type { Planned, Run } from './run.js';
 
 type MovedPlan = Pick<Planned, 'existing' | 'plan' | 'tree' | 'written'>;
 type Place = Pick<Run, 'rootReal' | 'brand'>;
 
+// The kit leaves these files to the user, so a command the plugin no longer has would stand there unnoticed.
+function oldNameWarnings(planned: MovedPlan, place: Place, names: readonly string[]): string[] {
+  const prefix = `${place.brand.pluginName}:`;
+  const files = [...planned.tree.keys()].filter((file) => {
+    const text = file.endsWith('.md') ? textAfter(place, planned, file) : undefined;
+    return names.some((name) => text?.includes(`/${prefix}${name}`));
+  });
+  if (files.length === 0) return [];
+  return [`take "${prefix}" out of the command names in ${files.join(', ')}; the kit does not change them`];
+}
+
 // The config loses its key in the same run, so nobody reads this twice.
-function movedWarnings({ existing, tree, written }: MovedPlan, { brand }: Place): string[] {
-  if (existing?.fromPlugin !== true || !written.includes(configPath(brand))) return [];
-  const [name] = [...tree.keys()].flatMap((file) => projectSkillName(file) ?? []);
-  const example = name === undefined ? '' : `, such as /${name}`;
+function movedWarnings(planned: MovedPlan, place: Place): string[] {
+  const { existing, tree, written } = planned;
+  if (existing?.fromPlugin !== true || !written.includes(configPath(place.brand))) return [];
+  const names = [...tree.keys()].flatMap((file) => projectSkillName(file) ?? []);
+  const example = names[0] === undefined ? '' : `, such as /${names[0]}`;
   return [
-    `the commands now live in this project, without "${brand.pluginName}:" in front of their names${example}`,
+    `the commands now live in this project, without "${place.brand.pluginName}:" in front of their names${example}`,
+    ...oldNameWarnings(planned, place, names),
   ];
 }
 
@@ -40,8 +54,9 @@ function offerGoneWarnings({ plan }: MovedPlan, place: Place): string[] {
   ];
 }
 
-/** The entries of the kit's offer that stay in the settings, since the user changed them. */
-export function offerKeptWarnings({ plan }: Pick<Planned, 'plan'>, brand: Brand): string[] {
+/** The entries of the kit's offer that stay in the settings, since the user changed them; named only once. */
+export function offerKeptWarnings({ existing, plan }: MovedPlan, brand: Brand): string[] {
+  if (existing?.fromPlugin !== true) return [];
   return plan.ops
     .filter(({ entry = '', reason }) => offerKeys(brand).includes(entry) && reason.endsWith('kept'))
     .map(({ path, entry = '', reason }) => `${path} ${entry}: ${reason}`);
