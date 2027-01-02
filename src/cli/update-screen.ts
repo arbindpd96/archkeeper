@@ -80,10 +80,11 @@ function screenRows({ plan }: UpdatePlanned, notices: readonly Notice[]): Row[] 
   return [...noticeRows(notices.filter(([label]) => label !== 'removes')), ...ruleRows(plan.ops)];
 }
 
-// Without git nothing reaches anybody else.
+// Without git, or in a folder it ignores, no commit reaches anybody else.
 function teamRows(run: UpdateRun): Row[] {
-  const isShared = (): boolean => run.session.context.gitState(run.rootReal) !== 'not-a-repo';
-  if (!turnsGuardsOff(run) || !isShared()) return [];
+  if (!turnsGuardsOff(run)) return [];
+  const git = run.session.context.gitState(run.rootReal);
+  if (git === 'not-a-repo' || git === 'ignored') return [];
   return [{ label: 'Team', role: 'look', text: 'off for everybody once you commit' }];
 }
 

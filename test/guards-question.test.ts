@@ -70,8 +70,10 @@ it('parts off safety says on a screen that it is for everybody, where there is g
   expect(ran.stdout).toContain(TEAM);
   expect(ran.asked).toEqual(['Turn safety off?']);
   expect(ran.stderr).toBe('');
-  const alone = await runModules(dir, ['off', 'safety'], { ...person('no'), git: 'not-a-repo' });
-  expect(alone.stdout).not.toContain(TEAM);
+  for (const git of ['not-a-repo', 'ignored'] as const) {
+    const alone = await runModules(dir, ['off', 'safety'], { ...person('no'), git });
+    expect(alone.stdout, git).not.toContain(TEAM);
+  }
 });
 
 it('parts off safety warns a script in words that name no file it never saw', async () => {
