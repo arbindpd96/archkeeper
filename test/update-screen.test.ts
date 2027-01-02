@@ -6,6 +6,7 @@ import type { UpdatePlanned, UpdateRun } from '../src/cli/update-run.js';
 import { updatePage } from '../src/cli/update-screen.js';
 import { type UpdatedFacts, updatedPage } from '../src/cli/updated-screen.js';
 import { BRAND } from '../src/core/brand.js';
+import { HELD } from '../src/core/held-cause.js';
 import type { PlanOp } from '../src/core/plan-types.js';
 import { RESTART_STEP } from '../src/cli/plan-lines.js';
 import { fixtureCopy } from './helpers.js';
@@ -103,6 +104,9 @@ const draw =
   (theme: Theme): string =>
     updatePage(theme, runWith(flags), plannedWith(parts));
 
+const everyKept = (reason: string) =>
+  draw({ ops: [op('skip', SETTINGS, reason, 'hooks.Stop a.mjs')] }, { verbose: true });
+
 const NOTHING_WAITS: Waiting = { sidecars: [], conflicts: [], gitConflicts: [], resolveCommand: '/resolve' };
 const DONE: UpdatedFacts = {
   changed: true,
@@ -126,6 +130,8 @@ const end =
 checkScreens({
   'update-plan': draw(EVERYDAY),
   'update-every': draw(EVERYDAY, { verbose: true }),
+  'update-kept-several': everyKept(HELD.ambiguous),
+  'update-kept-comment': everyKept(HELD.commented),
   'update-nothing': draw({ from: '0.4.0' }),
   'update-done': end({}),
   'update-same': end({ changed: false, backup: undefined, steps: [] }),

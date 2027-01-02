@@ -26,8 +26,8 @@ import { jsonLine, type Printed, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
-/** A row under update's or uninstall's plan: its label, the colour of the label, and what it says. */
-export type Notice = readonly [label: string, style: StyleFormat, text: string];
+/** A row under update's or uninstall's plan: its label and the colour of it, what it says, and the operation it is of. */
+export type Notice = readonly [label: string, style: StyleFormat, text: string, op?: PlanOp];
 
 // A sidecar the user edited, or a file of theirs at its path, keeps a kit version out.
 const WITHHELD: ReadonlySet<HeldCause | undefined> = new Set(['sidecarEdited', 'sidecarUnsure']);
@@ -41,14 +41,19 @@ export function noticeLine([label, style, text]: Notice, paint: Reporter['paint'
   return `  ${paint(style, label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 
+/** What an operation is about, by name: a file, or a block or an entry in it. */
+export function named({ path, entry }: Pick<PlanOp, 'path' | 'entry'>): string {
+  return entry === undefined ? path : `${path} ${entry}`;
+}
+
 function opNotice(op: PlanOp): Notice[] {
-  const named = `${op.entry === undefined ? op.path : `${op.path} ${op.entry}`}: ${op.reason}`;
+  const text = `${named(op)}: ${op.reason}`;
   if (op.kind === 'delete' && op.path === SETTINGS_FILE && DENY_OR_ASK_RULE.test(op.entry ?? '')) {
-    return [['removes', 'red', named]];
+    return [['removes', 'red', text, op]];
   }
   const cause = heldCause(op);
   if (op.kind !== 'skip' || NO_KEPT_ROW.has(cause)) return [];
-  return [[cause === 'unownable' ? 'left' : 'kept', 'yellow', named]];
+  return [[cause === 'unownable' ? 'left' : 'kept', 'yellow', text, op]];
 }
 
 function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {

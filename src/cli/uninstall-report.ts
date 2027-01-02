@@ -8,7 +8,7 @@ import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { compareText, counted } from '../core/text.js';
 import { jsonLine, type Printed } from './output.js';
-import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
+import { UNINSTALL_REASONS } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
 import { backupsFolder } from './backup.js';
@@ -16,11 +16,7 @@ import type { Row } from './look/blocks.js';
 import { doneLine, verboseHintLines } from './plan-lines.js';
 import { noticeRows, ruleLists, ruleRows } from './plan-rows.js';
 import type { UninstallRun } from './uninstall-state.js';
-import { type Notice, noticeLine } from './update-report.js';
-
-function named({ path, entry }: Pick<Kept, 'path' | 'entry'>): string {
-  return entry === undefined ? path : `${path} ${entry}`;
-}
+import { named, type Notice, noticeLine } from './update-report.js';
 
 function isForced(op: PlanOp): boolean {
   return op.kind === 'delete' && op.reason === UNINSTALL_REASONS.forced;
@@ -117,8 +113,10 @@ export function uninstallPlanLines(
   forcible: number,
 ): string[] {
   const { paint } = run.asking.report;
-  const notices = uninstallNotices(run, plan, lock);
-  const hints = hintLines(deletedRows(run, plan), forcible);
+  const deleted = deletedRows(run, plan);
+  const byName = [...ruleNotices(plan), ...forcedNotices(plan)];
+  const notices = uninstallNotices(run, plan, lock, { deleted, byName });
+  const hints = hintLines(deleted, forcible);
   return [...notices.map((notice) => noticeLine(notice, paint)), ...hints];
 }
 
@@ -126,10 +124,10 @@ function uninstallNotices(
   run: UninstallRun,
   plan: UninstallPlan,
   lock: Lock,
-  byName = [...ruleNotices(plan), ...forcedNotices(plan)],
+  { deleted, byName }: { readonly deleted: readonly PlanRow[]; readonly byName: readonly Notice[] },
 ): Notice[] {
   return [
-    ...deletedRows(run, plan).map((row): Notice => ['removes', 'red', deletedText(row, plan, run.brand)]),
+    ...deleted.map((row): Notice => ['removes', 'red', deletedText(row, plan, run.brand)]),
     ...modifiedNotices(run, plan, lock),
     ...byName,
     ...keptNotices(plan),
@@ -153,11 +151,9 @@ export function namedRemovals(plan: UninstallPlan): Row[] {
 export function everyRemoval(run: UninstallRun, plan: UninstallPlan, lock: Lock): Row[] {
   const verbose = { ...run, flags: { ...run.flags, verbose: true } };
   const own = `${run.brand.stateDir}/`;
-  const notices = uninstallNotices(verbose, plan, lock, []).filter(
-    ([label, , text]) => label !== 'removes' || !text.startsWith(own),
-  );
+  const deleted = deletedRows(verbose, plan).filter((row) => !rowText(row).startsWith(own));
   return [
-    ...noticeRows(notices),
+    ...noticeRows(uninstallNotices(verbose, plan, lock, { deleted, byName: [] })),
     { label: 'Gone', role: 'danger', text: `what ${run.brand.displayName} wrote down, in ${own}` },
     ...namedRemovals(plan),
   ];

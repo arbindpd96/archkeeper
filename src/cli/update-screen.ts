@@ -64,7 +64,7 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
   );
   const files = (fate: Fate): string[] => fates.flatMap(([file, one]) => (one === fate ? [file] : []));
   const notices = updateNotices(run, planned);
-  const kept = planned.plan.ops.filter((op) => isKept(notices, op.path, op.entry)).map((op) => op.path);
+  const kept = notices.flatMap(([label, , , op]) => (label === 'kept' && op !== undefined ? [op.path] : []));
   const yours = [...new Set([...files('Kept'), ...kept])];
   const counted = (fate: Fate, paths: readonly string[], words: string, names = false): Row[] =>
     paths.length === 0
@@ -90,11 +90,6 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ];
-}
-
-function isKept(notices: readonly Notice[], path: string, entry: string | undefined): boolean {
-  const lead = `${entry === undefined ? path : `${path} ${entry}`}: `;
-  return notices.some(([label, , text]) => label === 'kept' && text.startsWith(lead));
 }
 
 // A script gets each rule that goes as a row that `removes`; a screen says what that means.

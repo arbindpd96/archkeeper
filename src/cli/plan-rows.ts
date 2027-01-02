@@ -1,3 +1,4 @@
+import { type HeldCause, heldCause } from '../core/held-cause.js';
 import type { PlanOp } from '../core/plan-types.js';
 import { counted } from '../core/text.js';
 import { UNINSTALL_REASONS } from '../core/uninstall-outcome.js';
@@ -5,7 +6,7 @@ import type { Row } from './look/blocks.js';
 import { shortened } from './look/lines.js';
 import type { Role, Theme } from './look/theme.js';
 import type { StyleFormat } from './output.js';
-import { DENY_OR_ASK_RULE, type Notice } from './update-report.js';
+import { DENY_OR_ASK_RULE, named, type Notice } from './update-report.js';
 
 /** A number of files in words, with a word such as `new ` before "files" where one is given. */
 export function countOf(files: number, kind = ''): string {
@@ -38,14 +39,35 @@ const LABELS: Readonly<Record<string, string>> = {
   stays: 'Kept',
   'left out': 'Left out',
 };
-const DIVERGED = /: diverged: the user changed it, so it is kept as it is$/;
+
+// Why something stays, in words for a person. Each cause has a line, so that a new one is not forgotten here.
+// Where there are no words yet, a person reads the reason that a script gets.
+const WHY_KEPT: Readonly<Record<HeldCause, string | undefined>> = {
+  changed: 'you changed it, so it stays',
+  ambiguous: 'several hooks run this file and none is as we wrote it, so each stays',
+  commented: 'you wrote a comment in it, so it stays. To get our new version, delete the comment',
+  scriptGone: undefined,
+  scriptEdited: undefined,
+  dropped: undefined,
+  deleted: undefined,
+  git: undefined,
+  unownable: undefined,
+  sidecarEdited: undefined,
+  sidecarUnsure: undefined,
+};
+
+function wordsOf(text: string, op: PlanOp | undefined): string {
+  const cause = op && heldCause(op);
+  const why = cause && WHY_KEPT[cause];
+  return op === undefined || why === undefined ? text : `${named(op)}: ${why}`;
+}
 
 /** The rows a script gets under a plan, for a screen; the blocks escape and fold them. */
 export function noticeRows(notices: readonly Notice[]): Row[] {
-  return notices.map(([label, style, text]) => ({
+  return notices.map(([label, style, text, op]) => ({
     label: LABELS[label] ?? label,
     role: roleOf(style),
-    text: text.replace(DIVERGED, ': you changed it, so it stays'),
+    text: wordsOf(text, op),
   }));
 }
 
