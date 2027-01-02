@@ -61,7 +61,7 @@
     "checkCommands": {
       "type": "string-list",
       "default": [],
-      "description": "The check commands the relaxed permission preset lets run without asking, as init --permissions relaxed records them after your yes; guard-bash asks about one outside the project folder and checkFolders."
+      "description": "The check commands the relaxed permission preset lets run without asking, as setup --permissions relaxed records them after your yes; guard-bash asks about one outside the project folder and checkFolders."
     },
     "checkFolders": {
       "type": "string-list",
