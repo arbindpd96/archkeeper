@@ -80,6 +80,8 @@ describe('macos-mode', () => {
     'scripts/previous-release.mjs',
     'scripts/pull-request.mjs',
     'scripts/tight-tarball.mjs',
+    'test/parts-by-time.ts',
+    'vitest.config.ts',
   ])('requires macOS for a change to %s', (file) => {
     expect(modeOf({ [file]: 'changed\n' })).toBe('mode=required\n');
   });
