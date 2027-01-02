@@ -12,6 +12,8 @@ const MAX_ARGV = 4096;
 const MAX_SCRIPT_TEXT = 64_000;
 const MAX_BRACE_WORK = 1_000_000;
 const MAX_ALIAS_ROUNDS = 4;
+// A folder from an expansion, then a written-out path: its last part says which program runs.
+const PROGRAM_IN_FOLDER = /^\$(?:\w+|\{\w+\})(?:\/[\w.@%+-]+)+$/;
 
 /** One simple command as the guard judges it, with wrappers unwrapped and braces expanded. */
 export interface Command {
@@ -22,7 +24,7 @@ export interface Command {
   readonly wrappers: string[];
   readonly script: string | null;
   readonly xargsReplace: string | null;
-  /** The program word holds an expansion, so it may be any program. */
+  /** The program's name comes from an expansion, so it may be any program. */
   readonly dynamicProgram: boolean;
   /** The program word comes from an unquoted expansion. */
   readonly splitProgram: boolean;
@@ -111,11 +113,12 @@ function normalize(raw: RawCommand, outer: Outer, charge: Charge, specs?: typeof
   const argv = words.map(({ text }) => text);
   const { programIndex, argsIndex, ...command } = unwrap(argv, specs);
   const args = words.slice(argsIndex);
+  const name = argv[programIndex] ?? '';
   return {
     ...command,
     assignments: [...outer.assignments, ...command.assignments],
     wrappers: [...outer.wrappers, ...command.wrappers],
-    dynamicProgram: hasExpansion(argv[programIndex] ?? ''),
+    dynamicProgram: hasExpansion(name) && !PROGRAM_IN_FOLDER.test(name),
     splitProgram: words[programIndex]?.splits ?? false,
     arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
     splitArgs: args.some(({ splits }) => splits),
