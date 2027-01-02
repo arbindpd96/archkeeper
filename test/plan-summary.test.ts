@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { planInstall } from '../src/core/plan.js';
-import { condensePlan, type PathSummary, type PlanGroup, summarizePlan } from '../src/core/plan-summary.js';
+import {
+  condensePlan,
+  type Fate,
+  fateOf,
+  type PathSummary,
+  type PlanGroup,
+  summarizePlan,
+} from '../src/core/plan-summary.js';
 import type { PlanOp } from '../src/core/plan-types.js';
 import {
   blockEntry,
@@ -24,6 +31,25 @@ const TREE = treeOf(
 function summary(path: string, group: PlanGroup, ops: readonly PlanOp[] = []): PathSummary {
   return { path, group, ops };
 }
+
+describe('the fate of a path', () => {
+  const op = (kind: PlanOp['kind'], entry?: string): PlanOp => ({
+    ...{ kind, path: 'a', reason: '' },
+    ...(entry === undefined ? {} : { entry }),
+  });
+
+  it.each<readonly [Fate, PlanGroup, readonly PlanOp[]]>([
+    ['new', 'create', [op('create')]],
+    ['changed', 'modify', [op('replaceBlock', 'rules'), op('delete', 'old')]],
+    ['both', 'modify', [op('merge')]],
+    ['gone', 'modify', [op('delete', 'rules'), op('delete')]],
+    ['conflict', 'conflict', [op('conflict', 'rules'), op('sidecar', 'why')]],
+    ['beside', 'conflict', [op('sidecar')]],
+    ['same', 'skip', [op('delete')]],
+  ])('is %s in the group %s', (fate, group, ops) => {
+    expect(fateOf(summary('a', group, ops))).toBe(fate);
+  });
+});
 
 describe('condensePlan', () => {
   it("names a fresh plan's root files on one row and counts the files of each folder", () => {

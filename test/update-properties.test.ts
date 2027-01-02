@@ -3,7 +3,8 @@ import { findNodeAtLocation, type Node, parseTree } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { readLock } from '../src/core/lock.js';
 import { MCP_FILE, SETTINGS_FILE } from '../src/core/manifest-schema.js';
-import { planInstall } from '../src/core/plan.js';
+import { type Plan, planInstall } from '../src/core/plan.js';
+import { fateOf, summarizePlan } from '../src/core/plan-summary.js';
 import type { PathState } from '../src/core/plan-types.js';
 import { planUpdate } from '../src/core/update-plan.js';
 import { applied, CONTEXT, TEST_BRAND, TEST_KIT, textAt } from './plan-fixtures.js';
@@ -77,7 +78,7 @@ function updated(
   change: KitChange,
   edits: UserEdits,
   commented: boolean,
-): Run & { readonly lockText: string } {
+): Run & { readonly lockText: string; readonly plan: Plan } {
   const first = planInstall(kitTree(change, 1), project({}), undefined, CONTEXT);
   const installed = applied(project({}), first);
   const before = edited(installed, edits);
@@ -91,7 +92,14 @@ function updated(
   const plan = planUpdate(input, CONTEXT);
   const deleted = edits.deleteRule ? denyOf(installed)[0] : undefined;
   const after = applied(before, plan);
-  return { change, edits, commented, deleted, before, after, lockText: plan.lockText };
+  return { change, edits, commented, deleted, before, after, lockText: plan.lockText, plan };
+}
+
+// Every report reads from the operations which files go, and apply reads it from the writes.
+function expectDeletionsSaid(plan: Plan): void {
+  const gone = summarizePlan(plan).filter((summary) => fateOf(summary) === 'gone');
+  const deleted = [...plan.writes].filter(([, content]) => content === null);
+  expect(gone.map(({ path }) => path).sort()).toEqual(deleted.map(([path]) => path).sort());
 }
 
 const blank = (lines: readonly string[]): number => lines.filter((line) => line === '').length;
@@ -227,6 +235,7 @@ describe('update through a kit change (#40, ADR-0014)', () => {
         expectKitGroup(run);
         expectNoEmptiedContainer(run);
         expectSidecars(run);
+        expectDeletionsSaid(run.plan);
       }),
       { numRuns: 1000 },
     );

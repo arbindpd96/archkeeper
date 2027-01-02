@@ -1,6 +1,6 @@
 import { BRAND, type Brand } from './brand.js';
 import type { Plan } from './plan.js';
-import type { PlanOp } from './plan-types.js';
+import type { OpKind, PlanOp } from './plan-types.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText } from './text.js';
 
@@ -24,6 +24,19 @@ function groupOf(plan: Summarized, path: string, ops: readonly PlanOp[]): PlanGr
   if (ops.some((op) => op.kind === 'sidecar' || op.kind === 'conflict')) return 'conflict';
   if (!plan.writes.has(path)) return 'skip';
   return plan.expected.get(path) === null ? 'create' : 'modify';
+}
+
+/** What a plan does to one path: `both` holds the user's changes and the kit's, `beside` gets a sidecar. */
+export type Fate = 'new' | 'changed' | 'both' | 'gone' | 'conflict' | 'beside' | 'same';
+
+/** The fate of a path, which each reader has words for. A planner that deletes a file says so without an entry. */
+export function fateOf({ group, ops }: PathSummary): Fate {
+  const has = (kind: OpKind): boolean => ops.some((op) => op.kind === kind);
+  if (group === 'conflict') return has('conflict') ? 'conflict' : 'beside';
+  if (group === 'skip') return 'same';
+  if (group === 'create') return 'new';
+  if (ops.some((op) => op.kind === 'delete' && op.entry === undefined)) return 'gone';
+  return has('merge') ? 'both' : 'changed';
 }
 
 /** The sidecars a plan leaves waiting for review, sorted; those of earlier runs count too (ADR-0014). */
