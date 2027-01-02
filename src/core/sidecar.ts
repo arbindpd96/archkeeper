@@ -1,4 +1,5 @@
 import type { Brand } from './brand.js';
+import { HELD } from './held-cause.js';
 import type { BlockEntry, FileEntry } from './lock.js';
 import type { OpKind, PathState } from './plan-types.js';
 import { toLf } from './text.js';
@@ -29,7 +30,7 @@ export function sidecarAction(
 
 /** The reason a sidecar was not written, for the plan. */
 export function keptSidecarReason(path: string, brand: Pick<Brand, 'sidecarSuffix'>): string {
-  return `${sidecarPath(path, brand)} was edited or is not the kit's, so it is left alone and the kit version is not offered; delete it once reviewed, and the next run offers the newest one`;
+  return `${sidecarPath(path, brand)} ${HELD.sidecarEdited}; delete it once reviewed, and the next run offers the newest one`;
 }
 
 /** The reason a blocks file gets a sidecar, for the plan; `updated` when the kit's other changes go into the file. */

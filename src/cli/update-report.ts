@@ -1,10 +1,10 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import { type HeldCause, heldCause } from '../core/held-cause.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
-import { CONFLICT_LEFT } from '../core/merge3/marked-conflict.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { condensePlan, type PathSummary, type PlanRow, summarizePlan } from '../core/plan-summary.js';
-import { type PlanOp, UNOWNABLE } from '../core/plan-types.js';
+import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { sidecarPath } from '../core/sidecar.js';
@@ -29,18 +29,10 @@ import type { UpdatePlanned, UpdateRun } from './update-run.js';
 /** A row under update's or uninstall's plan: its label, the colour of the label, and what it says. */
 export type Notice = readonly [label: string, style: StyleFormat, text: string];
 
-// What the planners say when a sidecar the user edited, or a file of theirs at its path, keeps a kit version out.
-const WITHHELD: readonly RegExp[] = [
-  / was edited or is not the kit's, so it is left alone and the kit version is not offered/,
-  / so the kit cannot tell it from one the user edited and leaves it alone; /,
-];
-// What the planners say of a kit entry they keep, each listed on a row of its own (ADR-0014).
-const KEPT: readonly RegExp[] = [
-  /^diverged: /,
-  /^its script is (?:gone, but |not the kit version, so the registration)/,
-  /^the kit no longer writes it, but /,
-  ...WITHHELD,
-];
+// A sidecar the user edited, or a file of theirs at its path, keeps a kit version out.
+const WITHHELD: ReadonlySet<HeldCause | undefined> = new Set(['sidecarEdited', 'sidecarUnsure']);
+// What is held for any other cause has a row that says `kept` (ADR-0014).
+const NO_KEPT_ROW: ReadonlySet<HeldCause | undefined> = new Set([undefined, 'deleted', 'git']);
 /** The owned key of a deny or ask rule, which ADR-0014 has every command list by name when it takes one out. */
 export const DENY_OR_ASK_RULE = /^permissions\.(?:ask|deny) /;
 
@@ -54,9 +46,9 @@ function opNotice(op: PlanOp): Notice[] {
   if (op.kind === 'delete' && op.path === SETTINGS_FILE && DENY_OR_ASK_RULE.test(op.entry ?? '')) {
     return [['removes', 'red', named]];
   }
-  if (op.kind !== 'skip') return [];
-  if (op.reason === UNOWNABLE) return [['left', 'yellow', named]];
-  return KEPT.some((reason) => reason.test(op.reason)) ? [['kept', 'yellow', named]] : [];
+  const cause = heldCause(op);
+  if (op.kind !== 'skip' || NO_KEPT_ROW.has(cause)) return [];
+  return [[cause === 'unownable' ? 'left' : 'kept', 'yellow', named]];
 }
 
 function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {
@@ -67,16 +59,17 @@ function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {
 // A sidecar written now has its conflict row, and one the user edited has a kept row that says the kit holds back.
 function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
   const { ops } = planned.plan;
-  const withheld = (op: PlanOp): boolean => WITHHELD.some((reason) => reason.test(op.reason));
   const shown = new Set(
-    ops.filter((op) => op.kind === 'sidecar' || withheld(op)).map((op) => sidecarPath(op.path, brand)),
+    ops
+      .filter((op) => op.kind === 'sidecar' || WITHHELD.has(heldCause(op)))
+      .map((op) => sidecarPath(op.path, brand)),
   );
   const { sidecars, conflicts } = waitingAfter(planned, brand);
   const now = new Set(
     ops.filter((op) => op.kind === 'conflict').flatMap(({ path }) => [path, rejectPath(path)]),
   );
   const fromGit = new Map(
-    ops.filter((op) => op.reason.startsWith(CONFLICT_LEFT)).map(({ path, reason }) => [path, reason]),
+    ops.filter((op) => heldCause(op) === 'git').map(({ path, reason }) => [path, reason]),
   );
   const why = (file: string): string =>
     fromGit.get(file) ?? `${isReject(file) ? 'kit changes' : 'a conflict'} from before, to resolve`;
@@ -100,7 +93,7 @@ function leftOutNotices({ plan, tree }: UpdatePlanned, ids: readonly string[]): 
       ) === true;
   const files = new Map<string, string[]>();
   for (const op of plan.ops) {
-    if (!op.reason.startsWith('the user deleted ') || !isTheirs(op)) continue;
+    if (heldCause(op) !== 'deleted' || !isTheirs(op)) continue;
     files.set(op.path, [...(files.get(op.path) ?? []), ...(op.entry === undefined ? [] : [op.entry])]);
   }
   return [...files].map(([path, entries]) => {
