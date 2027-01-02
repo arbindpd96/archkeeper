@@ -42,6 +42,13 @@ export class Project {
     return this.runner.node(kit.bin, args, this.options(this.stdin));
   }
 
+  /** Runs a Python script that starts the kit by itself, and `env` beside the project's own. */
+  python(kit: InstalledKit, script: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<Ran> {
+    this.scripts.push(kit.bin);
+    const options = this.options(undefined);
+    return this.runner.program('python3', [script, ...args], { ...options, env: { ...options.env, ...env } });
+  }
+
   hook(script: string, args: readonly string[], payload?: object): Promise<Ran> {
     this.scripts.push(script);
     const stdin = payload === undefined ? '' : JSON.stringify(payload);
