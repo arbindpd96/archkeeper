@@ -8,6 +8,7 @@ import { WORDS } from '../src/core/command-words.js';
 import { fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { type InitRan, runCommand, runInit } from './init-helpers.js';
 import { runInspect } from './inspect-run.js';
+import { TEST_BRAND } from './kit-fixtures.js';
 
 const TOKENS = { a: { $type: 'number', $value: 1 } };
 /** Each old way to write a command, the new one, and whether it runs where the kit is set up. */
@@ -20,6 +21,9 @@ const PAIRS: readonly (readonly [old: string, now: string, isSetUp: boolean])[] 
     'setup --dry-run --modules +proof --parts -knowledge',
     false,
   ],
+  ['init --dry-run --modules +proof,-proof', 'setup --dry-run --modules +proof --parts -proof', false],
+  ['init --dry-run --modules +proof,-proof', 'setup --dry-run --parts -proof --modules +proof', false],
+  ['init --modules nope', 'setup --parts nope', false],
   ['doctor', 'check', false],
   ['doctor --strict', 'check --strict', true],
   ['doctor --badge', 'check --badge', true],
@@ -85,6 +89,38 @@ describe('an old name of a command', () => {
     expect(design).toMatch(/^ {2}check /mu);
     expect(design).not.toContain('validate');
     expect((await runCommand('parts', dir, ['--help'], {})).stdout).not.toMatch(/\b(?:enable|disable)\b/u);
+    const setup = (await runCommand('setup', dir, ['--help'], {})).stdout;
+    expect(setup).toContain('--parts <list>');
+    expect(setup).not.toContain('--modules');
+  });
+});
+
+describe('a typing mistake', () => {
+  const TRY = `\nTry: ${TEST_BRAND.binName} --help\n`;
+
+  it.each([
+    ['inti', "error: unknown command 'inti'\n(Did you mean setup?)"],
+    ['doctr', "error: unknown command 'doctr'\n(Did you mean check?)"],
+    ['uninstal', "error: unknown command 'uninstal'\n(Did you mean remove?)"],
+    ['inspct', "error: unknown command 'inspct'\n(Did you mean scan?)"],
+    ['module', "error: unknown command 'module'\n(Did you mean parts?)"],
+    ['token', "error: unknown command 'token'\n(Did you mean design?)"],
+    ['design validat', "error: unknown command 'validat'\n(Did you mean check?)"],
+    ['setup --part x', "error: unknown option '--part'\n(Did you mean --parts?)"],
+    ['setup --module x', "error: unknown option '--module'"],
+    ['zzzzzz', "error: unknown command 'zzzzzz'"],
+  ])('%s is answered with no old word, on a line of its own', async (line, message) => {
+    const { dir } = fixtureCopy('ts-app');
+    expect(await outcome(dir, line, [])).toMatchObject({ code: 1, stdout: '', stderr: `${message}${TRY}` });
+  });
+
+  it('cannot pass for the suggestion', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    for (const word of ['zzzzzz\n(Did you mean init?)', 'inti\n(Did you mean \u001b[31mx?)']) {
+      const { stderr } = await runCommand(word, dir, [], {});
+      expect(stderr).toContain('\\u000a(Did you mean');
+      expect(stderr).not.toContain('\u001b');
+    }
   });
 });
 
@@ -98,12 +134,12 @@ describe('the registry', () => {
 });
 
 const OLD_WORD =
-  /(?<![\w/.-])(?:init|doctor|uninstall|inspect)(?![\w/-])|\b(?:modules (?:enable|disable)|tokens (?:validate|import))\b/u;
+  /(?<![\w/.-])(?:init|doctor|uninstall|inspect)(?![\w/-])|\b(?:modules (?:enable|disable)|tokens (?:validate|import))\b|--modules\b/u;
 /** Texts that hold such a word for another program, or for the git command. */
 const OTHER_PROGRAMS = /git init|specify init|specify program|plugin uninstall|too large to/u;
-/** The type tags of the reports, and where the registry lists the old names. */
+/** The type tags of the reports, where the registry lists the old names, and the option that no help shows. */
 const WITH_TAGS = new Set(['report-schema.ts', 'commands.ts', 'spec-kit.ts']);
-const TAGS = ['tokens validate', 'tokens import'];
+const TAGS = ['tokens validate', 'tokens import', '--modules <list>'];
 
 /** Every string and template of a source file, each template with `…` for what it fills in. */
 function textsOf(file: string): string[] {

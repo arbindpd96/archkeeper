@@ -70,7 +70,7 @@ interface PartsFlag {
   readonly parts?: string;
 }
 
-// `--modules` was the first name of `--parts` and works for good; a run with both takes both lists.
+// `--modules` was the first name of `--parts` and works for good. A run with both takes both lists, `--parts` last.
 function withParts({ parts, ...flags }: InitFlags & PartsFlag): InitFlags {
   if (parts === undefined) return flags;
   return { ...flags, modules: flags.modules === undefined ? parts : `${flags.modules},${parts}` };
@@ -279,7 +279,7 @@ export const setupInit: CommandSetup = (command, session) => {
   command
     .option('--preset <name>', `The preset: ${presets} (default ${catalog.defaultPreset})`)
     .option('--parts <list>', 'Modules to add or leave out, such as +knowledge,-format-on-edit')
-    .option('--modules <list>', 'The same as --parts')
+    .addOption(command.createOption('--modules <list>').hideHelp())
     .option('--stack <list>', 'The stack, kept in the config: ts, python, ts,python or none')
     .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
     .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')

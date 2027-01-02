@@ -182,7 +182,7 @@ describe('a value that is no preset', () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runInit(dir, [...STRICT, '--modules', '-permissions']);
     expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain('add it with --modules +permissions');
+    expect(result.stderr).toContain('add it with --parts +permissions');
   });
 });
 
