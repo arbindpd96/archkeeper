@@ -59,7 +59,7 @@ const samePair = (one: Slot<string>, other: Slot<string>): boolean =>
 function wentOnAfterLimit({ id, lines, order, last }: StartLines): string[] {
   const end = order[last];
   return lines
-    .filter((line) => line.ended === ACCOUNT_LIMIT && end !== undefined && !samePair(line, end))
+    .filter((line) => line.ended === ACCOUNT_LIMIT && end !== undefined && keyOf(line) !== keyOf(end))
     .map(
       (line) =>
         `start ${id}: the account's limit ended run ${String(line.run)} of ${line.scenario} ${line.arm} the kit, though the start went on after that`,
