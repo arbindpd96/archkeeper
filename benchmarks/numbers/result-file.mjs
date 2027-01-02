@@ -5,30 +5,31 @@ import { format, resolveConfig } from 'prettier';
 import { isolatedGitEnv } from '../../scripts/lib.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-// What is shipped or decides what is; a change elsewhere, as in this file, moves no number.
-const MEASURED = [
-  'src',
-  'modules',
-  'packs',
-  'schema',
-  'package.json',
-  'package-lock.json',
-  'tsdown.config.mts',
-];
+// What the kit is built from; a change elsewhere, as in this file, moves no number.
+const BUILT_FROM = ['src', 'modules', 'packs', 'schema', 'package-lock.json', 'tsdown.config.mts'];
 const SYSTEMS = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' };
 
-function git(...args) {
-  const run = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', env: isolatedGitEnv() });
+function git(root, ...args) {
+  const run = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: isolatedGitEnv() });
   if (run.status !== 0) {
-    throw new Error(`git ${args[0]} failed in ${ROOT}: ${run.error?.message ?? run.stderr.trim()}`);
+    throw new Error(`git ${args[0]} failed in ${root}: ${run.error?.message ?? run.stderr.trim()}`);
   }
   return run.stdout.trim();
 }
 
-/** The commit that is measured, with a remark when the kit's files differ from it. */
-function commit() {
-  const changed = git('status', '--porcelain', '--', ...MEASURED) !== '';
-  return `${git('rev-parse', 'HEAD')}${changed ? ' with changes' : ''}`;
+/**
+ * The commit that is measured, with a remark when the kit's files differ from it. While they are those of the
+ * version's release it is the release's commit, which everybody can find; one on a branch may never be published.
+ */
+export function measuredCommit(version, root = ROOT) {
+  const head = git(root, 'rev-parse', 'HEAD');
+  if (git(root, 'status', '--porcelain', '--', ...BUILT_FROM, 'package.json') !== '') {
+    return `${head} with changes`;
+  }
+  const release = git(root, 'tag', '--list', `v${version}`);
+  const same =
+    release !== '' && git(root, 'diff', '--name-only', release, 'HEAD', '--', ...BUILT_FROM) === '';
+  return same ? git(root, 'rev-parse', `${release}^{commit}`) : head;
 }
 
 /** The machine in words, without its name: the system, or GitHub's with the number of its run. */
@@ -43,7 +44,7 @@ export function machine(env = process.env) {
 export function resultOf(rows, differences) {
   const { version } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const date = new Date().toISOString().slice(0, 10);
-  return { kit: version, commit: commit(), date, where: machine(), rows, differences };
+  return { kit: version, commit: measuredCommit(version), date, where: machine(), rows, differences };
 }
 
 /** Writes the result as JSON in this repository's format, which puts each number on a line of its own. */

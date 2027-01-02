@@ -113,7 +113,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 | Wait before each command Claude runs | **48 ms** | A second has 1,000. Node.js alone needs 38 of them to start. Timed on a computer with macOS (arm64), Node.js 26.5.1. |
 | Download | **346 kB** | No other package comes with it. It adds 57 files to a small project; 29 are its own records, for updates and removal. |
 
-**Does Claude work better with it?** Not measured yet. [The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all tasks but one. That one is kept from those who write the code here, so that nobody can build for it. We will publish the result, whatever it shows.
+**Does Claude work better with it?** Not measured yet. [The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all tasks but one. That one is kept from those who change the kit, so that nobody can build for it. We will publish the result, whatever it shows.
 
 <!-- prettier-ignore-end -->
 <!-- measured:end -->

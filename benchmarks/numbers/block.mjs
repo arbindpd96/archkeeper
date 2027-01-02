@@ -22,14 +22,14 @@ function accidents({ has, value }) {
   const ids = ['total', 'refused', 'asks', 'passes', 'first'].map((name) => `accidents.${name}`);
   // Left out, not shown empty, until the list is public.
   if (!has(...ids)) return undefined;
-  const [total, refused, asks, , first] = ids.map(value);
+  const [total, refused, asks, passes, first] = ids.map(value);
   return {
-    what: 'Commands behind real accidents, stopped',
+    what: 'Commands from public reports of accidents, stopped',
     measured: `${number(refused + asks)} of ${number(total)}`,
     means: sentences(
-      'Each of them cost somebody their work, and was reported in public. The list is not ours.',
-      `${number(refused)} are blocked, and before ${number(asks)} you are asked.`,
-      `On our first count it was ${number(first)}.`,
+      'Other people reported them, after they lost work or nearly did. We chose which ones to count.',
+      `${number(refused)} are blocked, before ${number(asks)} you are asked, and ${number(passes)} pass.`,
+      `On our first count ${number(first)} were stopped.`,
     ),
   };
 }
@@ -171,7 +171,7 @@ export function readmeBlock(result) {
     '',
     '**Does Claude work better with it?** Not measured yet. ' +
       '[The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all ' +
-      'tasks but one. That one is kept from those who write the code here, so that nobody can build for it. ' +
+      'tasks but one. That one is kept from those who change the kit, so that nobody can build for it. ' +
       'We will publish the result, whatever it shows.',
     '',
     '<!-- prettier-ignore-end -->',
