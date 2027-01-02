@@ -9,14 +9,14 @@
 # which path was meant, and check two texts: Claude Code's prompt, and the question fix asks.
 # It answers a prompt with keypresses, which stalled on the CI renderer (docs/mistakes.md, 2026-10-10), so it is only
 # ever recorded by a person.
-# The frame is taller than the shared one, since setup adds a 4-row warning where ~/.claude/settings.json turns the
-# sandbox on.
+# The frame is taller than the shared one, so that setup's plan and its end fit it, with the 4-row warning where
+# ~/.claude/settings.json turns the sandbox on.
 # fixture: ts-app
-Set Height 700
+Set Height 960
 Set TypingSpeed 20ms
 Type "{{brand.binName}} setup --yes"
 Enter
-Wait+Screen /start your first feature/
+Wait+Screen /Extras for later/
 Type "echo 'Use named exports.' > docs/style.md && echo '@docs/styel.md' >> CLAUDE.md"
 Enter
 Type "clear && claude"
@@ -38,5 +38,5 @@ Wait+Screen /takes this back/
 Sleep 2s
 Type "clear && {{brand.binName}} check"
 Enter
-Wait+Screen /score 100 of 100/
+Wait+Screen /All good/
 Sleep 2s

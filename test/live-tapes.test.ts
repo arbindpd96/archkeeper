@@ -24,7 +24,7 @@ describe('live tapes, recorded in the maintainer’s own home folder', () => {
     const { screens } = await playTape(tape, [[SILENT, (_dir, [command]) => ranOf(command)]], { home });
     const [screen = []] = screens;
     const shown = screen.map((row) => row.text).join('\n');
-    expect(shown).toContain('Next steps:');
+    expect(shown).toContain('Extras for later');
     // One more row, since the copy's path under macOS's temp folder wraps init's first line.
     expect(rowsOf(screen) + 1, shown).toBeLessThanOrEqual(rowLimit(tape));
   });

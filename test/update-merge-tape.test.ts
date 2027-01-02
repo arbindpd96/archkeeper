@@ -8,6 +8,7 @@ import {
   PROMPT,
   type Ran,
   ranOf,
+  rowLimit,
   rowsOf,
   SCREEN,
   typedAndSlept,
@@ -68,11 +69,12 @@ async function ran(start: string): Promise<Ran> {
 }
 
 describe('update-merge.tape shows a merge and a conflict resolved, within its frame', () => {
-  it('holds each screen, from one clear to the next, to 22 rows, long lines wrapped', async () => {
+  it('holds each screen, from one clear to the next, to the rows of its frame, long lines wrapped', async () => {
     const { screens, typed } = await played();
     expect(screens).toHaveLength(4);
     for (const screen of screens) {
-      expect(rowsOf(screen), screen.map((row) => row.text).join('\n')).toBeLessThanOrEqual(SCREEN.rows);
+      const shown = screen.map((row) => row.text).join('\n');
+      expect(rowsOf(screen), shown).toBeLessThanOrEqual(rowLimit('update-merge'));
     }
     expect(typed.filter((line) => `${PROMPT}${line}`.length > SCREEN.columns)).toEqual([]);
   });

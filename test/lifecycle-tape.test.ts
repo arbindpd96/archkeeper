@@ -84,7 +84,7 @@ describe('lifecycle.tape shows update and remove within its frame (#40, #41)', (
       const matching = screen.filter((line) => pattern.test(line));
       expect(matching, wait.pattern).toHaveLength(1);
       // At or after the line that says how it ended, so the Sleep that follows the wait shows all that was printed.
-      const done = after.findIndex((line) => /^(?:Done\.| +[+!] (?:Updated|Removed))/u.test(line));
+      const done = after.findIndex((line) => / [+!] (?:Updated|Removed|\S+ is ready)/u.test(line));
       expect(done, `${wait.pattern}: its command never says how it ended`).toBeGreaterThanOrEqual(0);
       expect(after.indexOf(matching[0] ?? ''), wait.pattern).toBeGreaterThanOrEqual(done);
       expect(matching[0]?.length).toBeLessThanOrEqual(SCREEN.columns);

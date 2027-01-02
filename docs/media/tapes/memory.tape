@@ -7,11 +7,12 @@
 # memory-stop have git to read. The tape starts the feature's branch before Claude Code, since /start offers
 # one on the default branch and the tape would stop at that question; acceptEdits lets /start write its two
 # files without a prompt. The GIF may run 30 s, so the tape waits on Claude Code's screen instead of sleeping; check
-# each pattern when recording.
+# each pattern when recording. The frame is taller than the shared one, so that setup's plan and its end fit it.
 # fixture: ts-app
+Set Height 860
 Type "{{brand.binName}} setup --yes --preset small"
 Enter
-Wait+Screen /Next steps/
+Wait+Screen /Extras for later/
 Sleep 1s
 Type "clear && git switch -c greet-shout && claude --permission-mode acceptEdits"
 Enter

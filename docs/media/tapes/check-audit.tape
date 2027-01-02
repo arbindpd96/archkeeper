@@ -8,12 +8,12 @@ Set TypingSpeed 20ms
 Type "echo '@docs/adr' > CLAUDE.md && {{brand.binName}} check"
 Sleep 400ms
 Enter
-Wait+Screen /Found 0 errors, 1 warning/
+Wait+Screen /95 of 100/
 Sleep 7500ms
 Type "echo '@docs/adr/0001-run-tests-with-vitest.md' > CLAUDE.md && clear && {{brand.binName}} check"
 Sleep 400ms
 Enter
-Wait+Screen /Found 0 errors, 0 warnings/
+Wait+Screen /No errors or warnings/
 Sleep 3s
 Type "git status --short"
 Sleep 400ms

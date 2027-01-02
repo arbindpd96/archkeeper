@@ -10,7 +10,7 @@ Set Height 860
 Set TypingSpeed 20ms
 Type "{{brand.binName}} setup --yes"
 Enter
-Wait+Screen /start your first feature/
+Wait+Screen /Extras for later/
 Sleep 500ms
 Type "clear && {{brand.binName}} parts"
 Sleep 400ms
