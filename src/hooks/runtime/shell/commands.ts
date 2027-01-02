@@ -106,10 +106,10 @@ function expandWords(words: readonly Word[], charge: Charge): Word[] {
   return expanded;
 }
 
-function normalize(raw: RawCommand, outer: Outer, charge: Charge, wrappers?: typeof WRAPPERS): Command {
+function normalize(raw: RawCommand, outer: Outer, charge: Charge, specs?: typeof WRAPPERS): Command {
   const words = expandWords(raw.words, charge);
   const argv = words.map(({ text }) => text);
-  const { programIndex, argsIndex, ...command } = unwrap(argv, wrappers);
+  const { programIndex, argsIndex, ...command } = unwrap(argv, specs);
   const args = words.slice(argsIndex);
   return {
     ...command,
