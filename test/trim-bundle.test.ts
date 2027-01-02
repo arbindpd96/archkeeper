@@ -214,12 +214,19 @@ describe('the commander that the CLI bundles', () => {
     expect(readFileSync(small.file, 'utf8')).not.toContain('incrementNodeInspectorPort');
   });
 
-  it('fails the build when commander is laid out differently', async () => {
+  it.each([
+    ['command.js', '  hook(event, listener) {', 'inside a cut'],
+    ['command.js', '  parseOptions(args) {', 'outside every cut'],
+    ['help.js', '  visibleCommands(cmd) {', 'where nothing is cut'],
+  ])('fails the build when %s has a line more below "%s", %s', async (name, line) => {
     const folder = path.join(tempDir(), 'node_modules/commander/lib');
-    const entry = path.join(folder, 'command.js');
+    const read = readFileSync(path.join(REPO_ROOT, 'node_modules/commander/lib', name), 'utf8');
+    const changed = read.replace(`\n${line}\n`, `\n${line}\n    this.added = true;\n`);
+    expect(changed).not.toBe(read);
     mkdirSync(folder, { recursive: true });
-    writeFileSync(entry, 'export class Command {}\n');
-    await expect(bundled(entry, onlyReachedCommander())).rejects.toThrow('laid out differently');
+    writeFileSync(path.join(folder, name), changed);
+    const build = bundled(path.join(folder, name), onlyReachedCommander());
+    await expect(build).rejects.toThrow(`lib/${name} has changed: read it again`);
   });
 });
 
