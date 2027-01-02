@@ -12,10 +12,10 @@ import {
 import { type ConfigEntry, configEntry, configVerdict } from './git-config.js';
 import { branchDiscards, checkoutDiscards, restoreDiscards, switchDiscards } from './git-worktree-rules.js';
 import type { JudgeContext } from './judge-context.js';
-import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
+import { DISCARDS_WORK, UNCHECKED, ask, deny, skipsGates, type Verdict } from './verdicts.js';
 
-const NO_VERIFY = deny('--no-verify skips the quality gates. Fix the failing check instead.');
-const HUSKY_OFF = deny('HUSKY=0 skips the quality gates. Fix the failing check instead.');
+const NO_VERIFY = skipsGates('--no-verify');
+const HUSKY_OFF = skipsGates('HUSKY=0');
 const FORCE_PUSH = deny('Plain force-push is blocked. Use --force-with-lease on a feature branch.');
 const FORCE_MAIN = deny('Force-pushing main/master is blocked.');
 const LEASE_UNNAMED = ask(
@@ -23,7 +23,6 @@ const LEASE_UNNAMED = ask(
 );
 const REMOTE_DELETE = deny('Deleting or mirroring remote branches is blocked.');
 const OUTSIDE_REPO = ask('This git command can write files or read outside the repo.');
-const RUNS_PAGER = ask('git grep -O runs the program it names on the matches.');
 const RUNS_ARGUMENT = ask('This git command runs a program its arguments name.');
 
 const GLOBAL_VALUE_OPTIONS: ReadonlySet<string> = wordSet(
@@ -110,7 +109,7 @@ function judgePush(options: ParsedOptions): Verdict | null {
   const forced = forces(options);
   if (forced || refspecs.some((refspec) => refspec.startsWith('+'))) return FORCE_PUSH;
   if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
-  return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED_GIT : null);
+  return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED : null);
 }
 
 // `git send-pack` is the plumbing under push: `--force` or a `+` refspec force-pushes the same way.
@@ -119,15 +118,15 @@ function judgeSendPack({ long, operands }: ParsedOptions): Verdict | null {
   return forced ? FORCE_PUSH : null;
 }
 
-/** Denies a setting that turns husky off, and gives `unchecked` for one whose value an expansion decides. */
-export function huskyVerdict(settings: readonly string[], unchecked: Verdict): Verdict | null {
+/** Denies a setting that turns husky off, and asks about one whose value an expansion decides. */
+export function huskyVerdict(settings: readonly string[]): Verdict | null {
   if (settings.includes('HUSKY=0')) return HUSKY_OFF;
-  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? unchecked : null;
+  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? UNCHECKED : null;
 }
 
 function judgeCommit({ short }: ParsedOptions, command: Command, { options }: JudgeContext): Verdict | null {
   if (!options.blockNoVerify) return null;
-  return short.has('n') ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
+  return short.has('n') ? NO_VERIFY : huskyVerdict(command.assignments);
 }
 
 // `git config <key> <value>`, `git config set <key> <value>` and `--add` set a key; a read names only a key.
@@ -145,7 +144,7 @@ function judgeConfig({ operands }: ParsedOptions, _command: Command, context: Ju
 const judgeOutput: GitJudge = ({ long }) =>
   long.has('--output') || long.has('--no-index') ? OUTSIDE_REPO : null;
 const judgeGrep: GitJudge = (options) =>
-  isSet(options, 'O', '--open-files-in-pager', 4) ? RUNS_PAGER : null;
+  isSet(options, 'O', '--open-files-in-pager', 4) ? RUNS_ARGUMENT : null;
 
 function discardsIf(discards: (...given: Parameters<GitJudge>) => boolean): GitJudge {
   return (...given) => (discards(...given) ? DISCARDS_WORK : null);

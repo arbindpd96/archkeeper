@@ -9,11 +9,10 @@ import { globMatches, isGlob } from './glob-match.js';
 import { huskyVerdict } from './git-rules.js';
 import type { JudgeContext, Rule } from './judge-context.js';
 import { isSearchPattern } from './search-pattern.js';
-import { ask, deny, type Verdict } from './verdicts.js';
+import { ask, deny, UNCHECKED, type Verdict } from './verdicts.js';
 
 const UNKNOWN_PROGRAM = ask('The command name comes from an unquoted expansion.');
 const ARRAY_PROGRAM = ask('An array or "$@" decides which command runs.');
-const UNCHECKED = ask('A variable or command output decides what this command does.');
 const GITHUB_DELETE = deny('Deleting repositories, releases or other GitHub resources is blocked.');
 const WORLD_WRITABLE = deny('World-writable permissions are blocked.');
 const SECRETS_FILE = ask('This command touches a secrets file (.env).');
@@ -67,7 +66,7 @@ export function publishRule({ args }: Command): Verdict | null {
 
 /** Judges variable assignments: with `blockNoVerify`, turning husky off is denied. */
 export function environmentRule({ args, assignments }: Command, { options }: JudgeContext): Verdict | null {
-  return options.blockNoVerify ? huskyVerdict([...args, ...assignments], UNCHECKED) : null;
+  return options.blockNoVerify ? huskyVerdict([...args, ...assignments]) : null;
 }
 
 function envGlobMatches(name: string): boolean {

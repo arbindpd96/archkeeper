@@ -1,10 +1,10 @@
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, splitAtEquals, wordList, wordSet } from '../shell/syntax.js';
 import type { JudgeContext } from './judge-context.js';
-import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
+import { DISCARDS_WORK, UNCHECKED, ask, skipsGates, type Verdict } from './verdicts.js';
 
 /** Verdict for pointing `core.hooksPath` elsewhere, which skips every git hook. */
-const HOOKS_PATH = deny('Overriding core.hooksPath skips hooks. Fix the failing check instead.');
+const HOOKS_PATH = skipsGates('Overriding core.hooksPath');
 const RUNS_PROGRAM = ask(
   'git can run a program this config or environment names, such as a pager, editor, diff tool or ssh command.',
 );
@@ -68,7 +68,7 @@ export function configVerdict(
   const keys = entries.map(({ key }) => key);
   if (context.options.blockNoVerify && keys.some((key) => HOOKS_PATH_KEY.test(key))) return HOOKS_PATH;
   if (keys.some((key) => ALIAS_KEY.test(key))) return GIT_ALIAS;
-  if (keys.some(hasExpansion)) return UNCHECKED_GIT;
+  if (keys.some(hasExpansion)) return UNCHECKED;
   const cleaning = subcommand === 'clean' || subcommand === 'config';
   if (cleaning && keys.some((key) => CLEAN_UNGUARDED.test(key))) return DISCARDS_WORK;
   return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
