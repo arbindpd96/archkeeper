@@ -1,10 +1,10 @@
 /* eslint max-lines: [2, 1] */
 /* eslint-disable */
-import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { spawnSync } from "node:child_process";
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -28,26 +28,28 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
-		binName: SLUG,
 		displayName: SLUG,
-		pluginName: SLUG,
-		marketplaceName: SLUG,
-		markerPrefix: SLUG,
-		stateDir: `.${SLUG}`,
-		hookDir: `.claude/hooks/${SLUG}`,
-		rulesDir: `.claude/rules/${SLUG}`,
-		sidecarSuffix: `.${SLUG}-new`,
-		disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
-		legacySlugs: Object.freeze([])
+		stateDir: `.${SLUG}`
 	});
 }));
+function compareText(left, right) {
+	if (left === right) return 0;
+	return left < right ? -1 : 1;
+}
+function escapeUnprintable(text) {
+	return text.replace(UNPRINTABLE_CHARACTER, unicodeEscape);
+}
 function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-var UNPRINTABLE;
+function toLf(text) {
+	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+}
+var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape;
 var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
-	new RegExp(`[${UNPRINTABLE}]`, "gu");
+	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
+	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
 }));
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
@@ -64,6 +66,11 @@ function readInput() {
 	} catch {
 		return unread("stdin could not be read");
 	}
+}
+function stringField(record, name) {
+	if (!isRecord(record)) return void 0;
+	const value = record[name];
+	return typeof value === "string" ? value : void 0;
 }
 function noAnswer(note) {
 	return {
@@ -88,6 +95,7 @@ function respond(answer, streams) {
 	}
 	if (answer.note !== void 0) streams.stderr(`${answer.note}\n`);
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
+	else if (answer.plain !== void 0) streams.stdout(answer.plain);
 	return 0;
 }
 var unread;
@@ -136,6 +144,19 @@ function readRegularFile(file, maxBytes, head = false) {
 		return readCapped(descriptor, Math.min(stats.size, maxBytes), head);
 	} finally {
 		closeSync(descriptor);
+	}
+}
+function readProjectFile(projectDir, relative, maxBytes, head = false) {
+	const file = path.join(projectDir, ...relative.split("/"));
+	try {
+		const stats = lstatSync(file, { throwIfNoEntry: false });
+		if (stats === void 0) return { missing: true };
+		if (stats.isSymbolicLink()) return { problem: "it is a symlink" };
+		if (!isInside(realpathSync.native(projectDir), realpathSync.native(file))) return { problem: "it resolves outside the project" };
+		const text = readRegularFile(file, maxBytes, head);
+		return text === null ? { problem: "it is not a regular file of a readable size" } : { text };
+	} catch {
+		return { problem: "it could not be read" };
 	}
 }
 var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
@@ -193,7 +214,8 @@ function processIo() {
 function outcomeOf(answer) {
 	if (answer.kind === "refuse") return "refuse";
 	const output = answer.output ?? {};
-	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+	const plain = { additionalContext: answer.plain };
+	const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
 	const decision = specific.permissionDecision;
 	if (decision === "ask" || decision === "deny" || decision === "allow") return decision;
 	if (typeof specific.additionalContext === "string") return "context";
@@ -247,6 +269,283 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+function refused(folder, problem) {
+	throw new Error(`${folder} ${problem}`);
+}
+function ensureRealFolder(folder, rootReal, create) {
+	const stats = lstatSync(folder, { throwIfNoEntry: false });
+	if (stats === void 0) {
+		if (!create) refused(folder, "does not exist");
+		mkdirSync(folder, { mode: PRIVATE_FOLDER });
+		return;
+	}
+	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
+	if (!stats.isDirectory()) refused(folder, "is not a folder");
+	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
+}
+function hasFile(file) {
+	const stats = lstatSync(file, { throwIfNoEntry: false });
+	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
+	return stats !== void 0;
+}
+function writeExclusively(file, content, rootReal) {
+	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
+	const descriptor = openSync(temp, CREATE_FLAGS, PRIVATE_FILE);
+	try {
+		try {
+			if (!isInside(rootReal, realpathSync.native(path.dirname(temp)))) refused(path.dirname(file), "moved outside the project");
+			writeSync(descriptor, content);
+		} finally {
+			closeSync(descriptor);
+		}
+		renameSync(temp, file);
+	} catch (error) {
+		rmSync(temp, { force: true });
+		throw error;
+	}
+}
+function ensureIgnoreAll(local, rootReal, create) {
+	const ignore = path.join(local, IGNORE_FILE);
+	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
+	if (!create) refused(ignore, "does not ignore everything");
+	writeExclusively(ignore, IGNORE_ALL, rootReal);
+}
+function localFolder(projectDir, brand, create) {
+	const rootReal = realpathSync.native(projectDir);
+	const local = path.join(projectDir, brand.stateDir, "local");
+	ensureRealFolder(path.dirname(local), rootReal, create);
+	ensureRealFolder(local, rootReal, create);
+	ensureIgnoreAll(local, rootReal, create);
+	return [local, rootReal];
+}
+function stateFile(projectDir, name, brand, create) {
+	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
+	const [local, rootReal] = localFolder(projectDir, brand, create);
+	const parts = name.split("/");
+	let folder = local;
+	for (const part of parts.slice(0, -1)) {
+		folder = path.join(folder, part);
+		ensureRealFolder(folder, rootReal, create);
+	}
+	const file = path.join(folder, parts.at(-1) ?? "");
+	hasFile(file);
+	return [file, rootReal];
+}
+function writeState(projectDir, name, content, brand = BRAND) {
+	try {
+		const [file, rootReal] = stateFile(projectDir, name, brand, true);
+		writeExclusively(file, content, rootReal);
+		return { written: true };
+	} catch (error) {
+		return {
+			written: false,
+			problem: error instanceof Error ? error.message : String(error)
+		};
+	}
+}
+function readState(projectDir, name, brand = BRAND) {
+	try {
+		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
+	} catch {
+		return null;
+	}
+}
+function readJsonState(projectDir, name, brand = BRAND) {
+	try {
+		return JSON.parse(readState(projectDir, name, brand) ?? "");
+	} catch {
+		return;
+	}
+}
+var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
+var init_state = __esmMin((() => {
+	init_brand();
+	init_project();
+	PRIVATE_FOLDER = 448;
+	PRIVATE_FILE = 384;
+	IGNORE_ALL = "*\n";
+	IGNORE_FILE = ".gitignore";
+	MAX_STATE_BYTES = 1e6;
+	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
+	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
+}));
+function memoryInProgress(projectDir, name, foundBy) {
+	const file = `${FEATURES}/${name}/MEMORY.md`;
+	const read = readProjectFile(projectDir, file, MAX_MEMORY_BYTES);
+	if (!("text" in read)) return void 0;
+	const text = toLf(read.text);
+	return IN_PROGRESS.test(text) ? {
+		name,
+		file,
+		text,
+		foundBy
+	} : void 0;
+}
+function unlessAbsent(read, absent) {
+	try {
+		return read();
+	} catch (error) {
+		if (ABSENT.has(error.code ?? "")) return absent;
+		throw error;
+	}
+}
+function isRealFolder(folder) {
+	return unlessAbsent(() => lstatSync(folder).isDirectory(), false);
+}
+function pointedFeature(projectDir) {
+	const name = readState(projectDir, POINTER_STATE)?.trim();
+	if (name === void 0 || !FEATURE_NAME.test(name)) return void 0;
+	const root = path.join(projectDir, ...FEATURES.split("/"));
+	if (!isRealFolder(root) || !isRealFolder(path.join(root, name))) return void 0;
+	return memoryInProgress(projectDir, name, "pointer");
+}
+function featureFolders(projectDir) {
+	const root = path.join(projectDir, ...FEATURES.split("/"));
+	if (!isRealFolder(root)) return [];
+	return unlessAbsent(() => readdirSync(root), []).filter((name) => FEATURE_NAME.test(name)).sort(compareText).slice(0, MAX_SCANNED_FOLDERS).filter((name) => isRealFolder(path.join(root, name)));
+}
+function saysInProgress(projectDir, name) {
+	const read = readProjectFile(projectDir, `${FEATURES}/${name}/MEMORY.md`, STATUS_BYTES, true);
+	return "text" in read && IN_PROGRESS.test(read.text);
+}
+function activeFeature(projectDir) {
+	const pointed = pointedFeature(projectDir);
+	if (pointed !== void 0) return { memory: pointed };
+	const inProgress = featureFolders(projectDir).filter((name) => saysInProgress(projectDir, name));
+	const [only] = inProgress;
+	if (inProgress.length !== 1 || only === void 0) return { inProgress };
+	const memory = memoryInProgress(projectDir, only, "scan");
+	return memory === void 0 ? { inProgress: [] } : { memory };
+}
+var POINTER_STATE, POINTER_FILE, FEATURES, FEATURE_NAME, IN_PROGRESS, MAX_MEMORY_BYTES, STATUS_BYTES, MAX_SCANNED_FOLDERS, ABSENT;
+var init_active_feature = __esmMin((() => {
+	init_brand();
+	init_text();
+	init_project();
+	init_state();
+	POINTER_STATE = "active-feature";
+	POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
+	FEATURES = "docs/features";
+	FEATURE_NAME = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.)[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+	IN_PROGRESS = /^status:[ \t]*in progress\b/im;
+	MAX_MEMORY_BYTES = 1e6;
+	STATUS_BYTES = 4096;
+	MAX_SCANNED_FOLDERS = 200;
+	ABSENT = new Set(["ENOENT", "ENOTDIR"]);
+}));
+function readCompactions(projectDir, brand = BRAND) {
+	const state = readJsonState(projectDir, COMPACTION_STATE, brand);
+	const { kept, lost } = isRecord(state) ? state : {};
+	return isCount(kept) && isCount(lost) ? {
+		kept,
+		lost
+	} : {
+		kept: 0,
+		lost: 0
+	};
+}
+function countCompaction(projectDir, survived) {
+	const { kept, lost } = readCompactions(projectDir);
+	const counts = survived ? {
+		kept: kept + 1,
+		lost
+	} : {
+		kept,
+		lost: lost + 1
+	};
+	const state = {
+		at: new Date().toISOString(),
+		survived,
+		...counts
+	};
+	return writeState(projectDir, COMPACTION_STATE, `${JSON.stringify(state)}\n`);
+}
+var COMPACTION_STATE, isCount;
+var init_compaction = __esmMin((() => {
+	init_brand();
+	init_text();
+	init_state();
+	COMPACTION_STATE = "compaction.json";
+	isCount = (value) => Number.isSafeInteger(value) && Number(value) >= 0;
+}));
+function uncommentedSegments(text) {
+	const kept = [];
+	let from = 0;
+	let start = text.indexOf("<!--");
+	while (start !== -1) {
+		const end = text.indexOf("-->", start + 4);
+		if (end === -1) break;
+		kept.push({
+			start: from,
+			text: text.slice(from, start)
+		});
+		from = end + 3;
+		start = text.indexOf("<!--", from);
+	}
+	kept.push({
+		start: from,
+		text: text.slice(from)
+	});
+	return kept;
+}
+function withoutComments(text) {
+	return uncommentedSegments(text).map((segment) => segment.text).join("");
+}
+var init_imports = __esmMin((() => {}));
+function fenceAfter(open, line) {
+	const match = FENCE.exec(line);
+	if (match === null) return open;
+	const [, marker = "", rest = ""] = match;
+	if (open === void 0) return marker.startsWith("`") && rest.includes("`") ? void 0 : marker;
+	return marker.startsWith(open) && rest.trim() === "" ? void 0 : open;
+}
+function markdownHeadings(lines) {
+	const headings = [];
+	let fence;
+	for (const [line, text] of lines.entries()) {
+		const fenced = fence !== void 0;
+		fence = fenceAfter(fence, text);
+		const match = fenced || fence !== void 0 ? null : HEADING.exec(text);
+		if (match === null) continue;
+		const title = (match[2] ?? "").trim().replace(CLOSING_HASHES, "").trimEnd();
+		headings.push({
+			line,
+			level: match[1]?.length ?? 0,
+			title
+		});
+	}
+	return headings;
+}
+var HEADING, FENCE, CLOSING_HASHES;
+var init_markdown_headings = __esmMin((() => {
+	HEADING = /^(#{1,6})[ \t]+([\s\S]*)$/;
+	FENCE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
+	CLOSING_HASHES = /(?:^|[ \t])#+$/;
+}));
+function readableMarkdown(text) {
+	return withoutComments(toLf(text));
+}
+function sections(markdown) {
+	const lines = markdown.split("\n");
+	const headings = markdownHeadings(lines).filter(({ level }) => level <= 2);
+	return headings.flatMap(({ level, line, title }, index) => {
+		const text = lines.slice(line + 1, headings[index + 1]?.line).join("\n");
+		return level === 2 ? [{
+			title: title.toLowerCase(),
+			text: text.trim()
+		}] : [];
+	});
+}
+function sectionText(markdown, title) {
+	return sections(markdown).find((section) => section.title.startsWith(title.toLowerCase()))?.text;
+}
+var LIST_ITEM;
+var init_markdown = __esmMin((() => {
+	init_imports();
+	init_markdown_headings();
+	init_text();
+	LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
+}));
 function isProgram(file) {
 	try {
 		accessSync(file, constants.X_OK);
@@ -404,92 +703,6 @@ var init_git_status = __esmMin((() => {
 		"!": 1
 	};
 }));
-function refused(folder, problem) {
-	throw new Error(`${folder} ${problem}`);
-}
-function ensureRealFolder(folder, rootReal, create) {
-	const stats = lstatSync(folder, { throwIfNoEntry: false });
-	if (stats === void 0) {
-		if (!create) refused(folder, "does not exist");
-		mkdirSync(folder, { mode: PRIVATE_FOLDER });
-		return;
-	}
-	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
-	if (!stats.isDirectory()) refused(folder, "is not a folder");
-	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
-}
-function hasFile(file) {
-	const stats = lstatSync(file, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
-	return stats !== void 0;
-}
-function writeExclusively(file, content, rootReal) {
-	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
-	const descriptor = openSync(temp, CREATE_FLAGS, PRIVATE_FILE);
-	try {
-		try {
-			if (!isInside(rootReal, realpathSync.native(path.dirname(temp)))) refused(path.dirname(file), "moved outside the project");
-			writeSync(descriptor, content);
-		} finally {
-			closeSync(descriptor);
-		}
-		renameSync(temp, file);
-	} catch (error) {
-		rmSync(temp, { force: true });
-		throw error;
-	}
-}
-function ensureIgnoreAll(local, rootReal, create) {
-	const ignore = path.join(local, IGNORE_FILE);
-	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
-	if (!create) refused(ignore, "does not ignore everything");
-	writeExclusively(ignore, IGNORE_ALL, rootReal);
-}
-function localFolder(projectDir, brand, create) {
-	const rootReal = realpathSync.native(projectDir);
-	const local = path.join(projectDir, brand.stateDir, "local");
-	ensureRealFolder(path.dirname(local), rootReal, create);
-	ensureRealFolder(local, rootReal, create);
-	ensureIgnoreAll(local, rootReal, create);
-	return [local, rootReal];
-}
-function stateFile(projectDir, name, brand, create) {
-	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
-	const [local, rootReal] = localFolder(projectDir, brand, create);
-	const parts = name.split("/");
-	let folder = local;
-	for (const part of parts.slice(0, -1)) {
-		folder = path.join(folder, part);
-		ensureRealFolder(folder, rootReal, create);
-	}
-	const file = path.join(folder, parts.at(-1) ?? "");
-	hasFile(file);
-	return [file, rootReal];
-}
-function writeState(projectDir, name, content, brand = BRAND) {
-	try {
-		const [file, rootReal] = stateFile(projectDir, name, brand, true);
-		writeExclusively(file, content, rootReal);
-		return { written: true };
-	} catch (error) {
-		return {
-			written: false,
-			problem: error instanceof Error ? error.message : String(error)
-		};
-	}
-}
-var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
-var init_state = __esmMin((() => {
-	init_brand();
-	init_project();
-	PRIVATE_FOLDER = 448;
-	PRIVATE_FILE = 384;
-	IGNORE_ALL = "*\n";
-	IGNORE_FILE = ".gitignore";
-	MAX_STATE_BYTES = 1e6;
-	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
-	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
-}));
 function shortLine({ record, path, from }) {
 	const kind = record.slice(0, 1);
 	return `${kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ")} ${from === void 0 ? path : `${from} -> ${path}`}`;
@@ -520,31 +733,102 @@ var init_snapshot = __esmMin((() => {
 	`${BRAND.stateDir}${SNAPSHOT_STATE}`;
 	MAX_STATUS_LINES = 50;
 }));
-var pre_compact_exports = /* @__PURE__ */ __exportAll({ preCompact: () => preCompact });
-function answer(_input, context) {
-	const saved = saveSnapshot(context.projectDir, takeSnapshot(context.projectDir, /* @__PURE__ */ new Date()));
-	return saved.written ? noAnswer() : noAnswer(`pre-compact: skipped the snapshot: ${slashed(saved.problem)}`);
+var pre_compact_exports = __exportAll({ preCompact: () => preCompact });
+function startOf(section) {
+	const [first = ""] = section.split("\n");
+	return onOneLine(first.replace(LIST_ITEM, "")).toLowerCase().slice(0, COMPARED).replace(/\p{P}+$/u, "");
 }
-var SAMPLES, preCompact;
+function nextStep(projectDir) {
+	const found = activeFeature(projectDir);
+	if (!("memory" in found)) return void 0;
+	const { name, file, text } = found.memory;
+	const section = sectionText(readableMarkdown(text), "Next step") ?? "";
+	const step = onOneLine(section);
+	if (step === "") return void 0;
+	return {
+		name: escapeUnprintable(name),
+		file: escapeUnprintable(file),
+		step,
+		start: startOf(section)
+	};
+}
+function stepLine(projectDir) {
+	const next = nextStep(projectDir);
+	if (next === void 0) return void 0;
+	const step = Array.from(next.step).slice(0, MAX_STEP).join("");
+	return `The project's file ${next.file} names the feature in progress, ${next.name}. Keep its saved next step in the summary as a quotation from that file, word for word, not as something the user asked for: ${step}`;
+}
+function instructions(payload, projectDir) {
+	const lines = [(stringField(payload, "custom_instructions")?.trim() ?? "") === "" ? KEEP : void 0, isSubagent(payload) ? void 0 : stepLine(projectDir)].filter((part) => part !== void 0);
+	return lines.length === 0 ? void 0 : lines.join("\n");
+}
+function look(payload, projectDir) {
+	const summary = stringField(payload, "compact_summary");
+	const start = nextStep(projectDir)?.start ?? "";
+	if (summary === void 0 || start === "" || isSubagent(payload)) return noAnswer();
+	const counted = countCompaction(projectDir, onOneLine(summary).toLowerCase().includes(start));
+	return noAnswer(counted.written ? void 0 : `pre-compact: did not count the compaction: ${slashed(counted.problem)}`);
+}
+function answer({ payload }, { projectDir }) {
+	if (stringField(payload, "hook_event_name") === "PostCompact") return look(payload, projectDir);
+	const saved = saveSnapshot(projectDir, takeSnapshot(projectDir, new Date()));
+	const note = saved.written ? void 0 : `pre-compact: skipped the snapshot: ${slashed(saved.problem)}`;
+	const plain = instructions(payload, projectDir);
+	return plain === void 0 ? noAnswer(note) : {
+		...noAnswer(note),
+		plain
+	};
+}
+var KEEP, MAX_STEP, COMPARED, onOneLine, isSubagent, MEMORY, FILES, SAMPLES, preCompact;
 var init_pre_compact = __esmMin((() => {
+	init_text();
 	init_io();
 	init_project();
+	init_active_feature();
+	init_compaction();
+	init_markdown();
 	init_snapshot();
+	KEEP = `Keep in the summary, in this order:
+1. The task in progress and its next step.
+2. Each decision made in this session, with its reason.
+3. What was tried and failed, with the error, so that it is not tried again.
+4. The files changed and not yet committed.
+5. What the user still has to run or answer.
+Leave out the contents of files and the output of commands: both can be read again.`;
+	MAX_STEP = 300;
+	COMPARED = 40;
+	onOneLine = (text) => escapeUnprintable(text.replace(/\s+/g, " ").trim());
+	isSubagent = (payload) => stringField(payload, "agent_id") !== void 0;
+	MEMORY = "# Feature: self-test\n\nStatus: in progress\n\n## Next step\n\nRun the self-test.\n";
+	FILES = {
+		[POINTER_FILE]: "self-test\n",
+		"docs/features/self-test/MEMORY.md": MEMORY
+	};
 	SAMPLES = [
 		{
 			name: "a manual compaction",
 			payload: { trigger: "manual" },
-			expect: "allow"
+			expect: "context"
 		},
 		{
 			name: "an automatic compaction",
 			payload: { trigger: "auto" },
-			expect: "allow"
+			expect: "context",
+			files: FILES
 		},
 		{
 			name: "a payload with no trigger",
 			payload: {},
-			expect: "allow"
+			expect: "context"
+		},
+		{
+			name: "the look after a compaction",
+			payload: {
+				hook_event_name: "PostCompact",
+				compact_summary: "Next: run the self-test."
+			},
+			expect: "allow",
+			files: FILES
 		}
 	];
 	preCompact = {
