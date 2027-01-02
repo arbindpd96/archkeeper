@@ -43,8 +43,8 @@ function toolSteps(tool: ComposeTool): string[] {
 }
 
 /**
- * The tools the config composes with that the user still has to add: not one that init installed, found installed, or
- * failed to install and said how to add.
+ * The tools the config composes with that the user still has to add.
+ * Left out is one that init installed, found installed, or failed to install and said how to add.
  */
 export function toolsLeft(planned: Planned, compose: ComposeCatalog): ComposeTool[] {
   const chosen = planned.next.config.compose;

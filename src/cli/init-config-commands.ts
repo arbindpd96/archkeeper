@@ -129,10 +129,8 @@ export function configCommandWarnings(planned: Planned, brand: Brand): string[] 
 }
 
 /**
- * The {@link configCommandWarnings} a plan prints. While the user has not agreed to the stop check's command,
- * `agreementWarnings` says what happens instead. A run that `asks` shows the rest in its question, so there only a stop
- * check with a yes from before is left to name, unless one of the hooks is installed already: a no to the question
- * leaves that one running, and only the warnings say how to end it.
+ * The {@link configCommandWarnings} a plan prints, but for what `agreementWarnings` or a question says instead.
+ * A hook that is installed already keeps its warning beside the question, since a no leaves it running.
  */
 export function shownCommandWarnings(
   planned: Planned,
