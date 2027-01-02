@@ -1,0 +1,47 @@
+== 40 columns, plain
+   /^\  ‹name› remove
+
+   x Stopped. .‹name›/lock.json
+   is missing, so remove cannot tell
+   what the kit wrote.
+
+   Way out  Restore it from git.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
+
+   ‹bold red›✗ Stopped. .‹name›/lock.json‹/›
+   ‹bold red›is missing, so remove cannot tell‹/›
+   ‹bold red›what the kit wrote.‹/›
+
+   ‹grey›Way out‹/›  Restore it from git.
+
+== 80 columns, plain
+   /^\  ‹name› remove
+
+   x Stopped. .‹name›/lock.json is missing, so remove cannot tell what
+   the kit wrote.
+
+   Way out  Restore it from git.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
+
+   ‹bold red›✗ Stopped. .‹name›/lock.json is missing, so remove cannot tell what‹/›
+   ‹bold red›the kit wrote.‹/›
+
+   ‹grey›Way out‹/›  Restore it from git.
+
+== 120 columns, plain
+   /^\  ‹name› remove
+
+   x Stopped. .‹name›/lock.json is missing, so remove cannot tell what the kit wrote.
+
+   Way out  Restore it from git.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
+
+   ‹bold red›✗ Stopped. .‹name›/lock.json is missing, so remove cannot tell what the kit wrote.‹/›
+
+   ‹grey›Way out‹/›  Restore it from git.

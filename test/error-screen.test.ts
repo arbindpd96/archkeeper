@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import type { CliContext } from '../src/cli/context.js';
+import { errorPage } from '../src/cli/error-screen.js';
+import type { Theme } from '../src/cli/look/theme.js';
+import { main } from '../src/cli/main.js';
+import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
+import { ApplyError, ConfigError, UsageError } from '../src/core/errors.js';
+import { tempDir } from './helpers.js';
+import { INFO, KIT } from './init-helpers.js';
+import { terminal } from './look-helpers.js';
+import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
+
+const MISSING = new UsageError({
+  file: `${BRAND.stateDir}/lock.json`,
+  location: '',
+  problem: 'is missing, so remove cannot tell what the kit wrote',
+  hint: 'restore it from git',
+});
+const COMMAND = new UsageError({
+  file: 'parts',
+  location: '',
+  problem: 'takes on or off and one module',
+  hint: `run ${npxLine('parts')}`,
+});
+const PLACED = new ConfigError({
+  file: 'package.json',
+  location: 'line 12',
+  problem: 'a comma is missing',
+  hint: 'add the comma, then run it again',
+});
+
+const draw =
+  (error: unknown, command = 'parts') =>
+  (theme: Theme): string =>
+    errorPage(theme, error, command, BRAND);
+
+checkScreens({
+  'error-file': draw(MISSING, 'remove'),
+  'error-command': draw(COMMAND),
+  'error-place': draw(PLACED, 'update'),
+  'error-unexpected': draw(new TypeError('x is undefined'), ''),
+});
+checkHostile({
+  error: draw(new ApplyError({ file: NASTY, location: NASTY, problem: NASTY, hint: NASTY })),
+  'error from a name': draw(new ApplyError({ file: NASTY, location: '', problem: NASTY, hint: NASTY })),
+  'unexpected error': draw(new Error(NASTY)),
+});
+
+describe('where an error goes', () => {
+  async function failing(args: readonly string[], changed: Partial<CliContext> = {}) {
+    const written = { stdout: '', stderr: '' };
+    const code = await main(['modules', 'on', 'nothing', ...args], {
+      output: {
+        stdout: (text) => void (written.stdout += text),
+        stderr: (text) => void (written.stderr += text),
+      },
+      readInfo: () => INFO,
+      loadKit: () => KIT,
+      cwd: tempDir(),
+      home: tempDir(),
+      interactive: false,
+      terminal: terminal(),
+      errors: terminal(),
+      ...changed,
+    });
+    return { code, ...written };
+  }
+
+  it('is a screen on stderr for a person, named by the word of today', async () => {
+    const { code, stdout, stderr } = await failing([]);
+    expect([code, stdout]).toEqual([1, '']);
+    expect(stderr).toContain('parts');
+    expect(stderr).toContain('Stopped. parts "nothing" is not a module.');
+    expect(stderr).not.toContain('Error:');
+  });
+
+  it.each([
+    ['--yes', ['--yes'], {}],
+    ['--json', ['--json'], {}],
+    ['stderr in a file', [], { errors: terminal({ isScreen: false }) }],
+    ['stdout in a pipe', [], { terminal: terminal({ isScreen: false }) }],
+  ])('stays the two lines of before with %s', async (_, args, changed) => {
+    const { code, stderr } = await failing(args, changed);
+    expect(code).toBe(1);
+    expect(stderr).toMatch(/^Error: parts: "nothing" is not a module\nTry: .+\n$/u);
+  });
+
+  it('has the stack trace only with --debug', async () => {
+    expect((await failing([])).stderr).not.toContain('UsageError');
+    expect((await failing(['--debug'])).stderr).toContain('UsageError');
+  });
+});
